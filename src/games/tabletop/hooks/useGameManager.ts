@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLatestTask } from './useLatestTask';
+import { useMissingImagesNotice } from './useMissingImagesNotice';
 import { useTabletopGames } from './useTabletopGames';
 import {
   deleteTabletopGame,
@@ -56,6 +57,7 @@ const isPickerCancelled = (e: unknown) => e instanceof Error && e.name === 'Abor
 
 export function useGameManager(open: boolean) {
   const { t } = useTranslation();
+  const tellMissing = useMissingImagesNotice();
   const server = useTabletopGames();
   const { serverConnected, games: serverGames, refresh, loadGameFromServer } = server;
   const [localGames, setLocalGames] = useState<TabletopGameSummary[]>([]);
@@ -140,6 +142,7 @@ export function useGameManager(open: boolean) {
       const full = await getTabletopGame(id);
       if (!full) throw new TabletopError('game_not_found');
       const entry = await saveGameOnServer(full);
+      tellMissing(entry);
       await moveToServerId(id, entry.id);
       await moveOwnServerSaves(id, entry.id).catch((err) =>
         console.warn('[Tabletop] Server saves keep the old game id:', err),
@@ -170,6 +173,7 @@ export function useGameManager(open: boolean) {
     const summary = serverGames.find((g) => g.id === current.id);
     const upload = async (): Promise<ManagerNotice> => {
       const entry = await saveGameOnServer(game, summary?.serverSaved ? current.id : undefined);
+      tellMissing(entry);
       closeEditor();
       await refresh();
       return { kind: summary?.serverSaved ? 'saved' : 'saved_copy', name: entry.name };

@@ -1,4 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setHelperToken } from '../../../../lib/companion/companionSettings';
+import { idbAssetStore } from '../assetCacheStore';
 import { blobToDataUrl, classifyAssetUrl, prepareGameForServer } from '../serverGameSnapshot';
 import {
   isNativeGameDefinition,
@@ -38,7 +42,7 @@ describe('prepareGameForServer', () => {
     const fetchAsset = vi.fn(
       async () => new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' }),
     );
-    const out = await prepareGameForServer(
+    const { game: out } = await prepareGameForServer(
       game(
         {
           a: { type: 'card', image: media, faces: [media, 'blob:http://x/1'] },
@@ -66,7 +70,7 @@ describe('prepareGameForServer', () => {
   it('keeps remote images of imported games remote (per-device cache, #693)', async () => {
     const fetchAsset = vi.fn(async () => new Blob(['x']));
     const remote = 'https://i.imgur.com/elfenland.png';
-    const out = await prepareGameForServer(
+    const { game: out } = await prepareGameForServer(
       game({ t: { type: 'token', image: remote } }),
       BASE,
       fetchAsset,
@@ -78,24 +82,110 @@ describe('prepareGameForServer', () => {
   it('marks copies of imported third-party games private to the companion (D4)', async () => {
     const fetchAsset = vi.fn(async () => new Blob(['x']));
     const imported = { ...game({}), format: 'tts-workshop' } as TabletopGameDefinition;
-    expect((await prepareGameForServer(imported, BASE, fetchAsset)).companionPrivate).toBe(true);
-    const own = await prepareGameForServer(game({}), BASE, fetchAsset);
+    expect((await prepareGameForServer(imported, BASE, fetchAsset)).game.companionPrivate).toBe(
+      true,
+    );
+    const { game: own } = await prepareGameForServer(game({}), BASE, fetchAsset);
     expect(own.companionPrivate).toBeUndefined();
-  });
-
-  it('reports images that cannot be loaded', async () => {
-    const fetchAsset = vi.fn(async () => {
-      throw new Error('gone');
-    });
-    await expect(
-      prepareGameForServer(game({ a: { image: 'blob:x' } }), BASE, fetchAsset),
-    ).rejects.toThrow('gone');
   });
 
   it('encodes large images in chunks', async () => {
     const big = new Blob([new Uint8Array(100_000).fill(65)], { type: 'image/webp' });
     const url = await blobToDataUrl(big);
     expect(url.startsWith('data:image/webp;base64,QUFB')).toBe(true);
+  });
+});
+
+describe('images that cannot be loaded (#2268)', () => {
+  const media = (path: string, token = 'secret') =>
+    `${BASE}/tabletop/media?path=${encodeURIComponent(path)}&token=${token}`;
+  const image = (value: string, label?: string) => ({ type: 'token', image: value, label });
+  const imageOf = (g: TabletopGameDefinition, id: string) =>
+    (g.widgets[id] as unknown as { image: string }).image;
+  /** The real loader with a server that answers `failing` with that status. */
+  const serve = (failing: number | Error) =>
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (!String(input).includes('gone')) return new Response(new Uint8Array([1, 2, 3]));
+      if (failing instanceof Error) throw failing;
+      return new Response('Access Denied or File Not Found', { status: failing });
+    });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    setHelperToken('');
+    globalThis.indexedDB = new IDBFactory();
+  });
+
+  // the server says 403 for a file that is gone (`serveMedia`), and 401 for a wrong key
+  it.each([403, 404, 410])('leaves out a file the server no longer has (%i)', async (status) => {
+    serve(status);
+    const { game: out, missingImages } = await prepareGameForServer(
+      game({
+        a: image(media('/games/x/good.png')),
+        b: image(media('/games/x/gone ace.png')),
+        c: image(media('/games/x/gone ace.png')),
+      }),
+      BASE,
+    );
+    expect(missingImages).toEqual(['gone ace.png']);
+    expect(imageOf(out, 'a')).toMatch(/^data:.*AQID$/);
+    expect(JSON.stringify(out)).not.toContain('secret');
+    expect(imageOf(out, 'b')).toBe(media('/games/x/gone ace.png', ''));
+    expect(imageOf(out, 'c')).toBe(imageOf(out, 'b'));
+  });
+
+  it('leaves out a dead blob: address and names the piece it belongs to', async () => {
+    serve(new TypeError('Failed to fetch'));
+    const { game: out, missingImages } = await prepareGameForServer(
+      game({ a: image('blob:http://x/gone', 'Red pawn'), b: image('blob:http://x/gone2') }),
+      BASE,
+    );
+    expect(missingImages).toEqual(['Red pawn', '']);
+    expect(JSON.stringify(out)).not.toContain('blob:');
+  });
+
+  it('asks with the own token for an image that an earlier save left out', async () => {
+    setHelperToken('my key');
+    const left = game({ a: image(media('/games/x/gone.png', '')) });
+    const fetchSpy = serve(403);
+    const still = await prepareGameForServer(left, BASE);
+    expect(fetchSpy).toHaveBeenCalledWith(media('/games/x/gone.png', 'my%20key'));
+    expect(still.missingImages).toEqual(['gone.png']);
+    expect(imageOf(still.game, 'a')).toBe(media('/games/x/gone.png', ''));
+
+    fetchSpy.mockImplementation(async () => new Response(new Uint8Array([1, 2, 3])));
+    const back = await prepareGameForServer(left, BASE);
+    expect(back.missingImages).toEqual([]);
+    expect(imageOf(back.game, 'a')).toMatch(/^data:.*AQID$/);
+  });
+
+  it('stores the copy this device still has of a file that is gone', async () => {
+    serve(403);
+    const url = media('/games/x/gone.png');
+    const blob = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' });
+    await idbAssetStore.put({ url, status: 'ok', blob, host: '192.168.1.5', fetchedAt: 1 });
+    const { game: out, missingImages } = await prepareGameForServer(game({ a: image(url) }), BASE);
+    expect(missingImages).toEqual([]);
+    expect(imageOf(out, 'a')).toBe('data:image/png;base64,AQID');
+  });
+
+  it.each([401, 500])('stops and names the image when the server refuses (%i)', async (status) => {
+    serve(status);
+    await expect(
+      prepareGameForServer(game({ a: image(media('C:\\games\\gone.png')) }), BASE),
+    ).rejects.toMatchObject({ code: 'image_http', detail: String(status), fileName: 'gone.png' });
+  });
+
+  it('stops when the server does not answer', async () => {
+    serve(new TypeError('Failed to fetch'));
+    await expect(
+      prepareGameForServer(game({ a: image(media('/games/x/gone.png')) }), BASE),
+    ).rejects.toThrow('Failed to fetch');
+  });
+
+  it('shows the image again once the server has the file back', async () => {
+    const raw = JSON.stringify(game({ a: image(media('/games/x/gone.png', '')) }));
+    const current = media('/games/x/gone.png', 'mine');
+    expect(imageOf(await parseServerGame('g', raw, { 'gone.png': current }), 'a')).toBe(current);
   });
 });
 
