@@ -30,11 +30,11 @@ const game = (widgets: Record<string, unknown>, assetFiles?: Record<string, stri
 
 describe('classifyAssetUrl', () => {
   it('inlines device-only and token URLs, unwraps the image proxy, keeps the rest', () => {
-    expect(classifyAssetUrl('blob:http://x/abc', BASE)).toBe('inline');
-    expect(classifyAssetUrl(`${BASE}/tabletop/media?path=%2Fa.png&token=t`, BASE)).toBe('inline');
-    expect(classifyAssetUrl(`${BASE}/tabletop/proxy-image?url=x&token=t`, BASE)).toBe('unproxy');
-    expect(classifyAssetUrl('https://steamusercontent.com/a.png', BASE)).toBeNull();
-    expect(classifyAssetUrl('data:image/png;base64,AA==', BASE)).toBeNull();
+    expect(classifyAssetUrl('blob:http://x/abc')).toBe('inline');
+    expect(classifyAssetUrl(`${BASE}/tabletop/media?path=%2Fa.png&token=t`)).toBe('inline');
+    expect(classifyAssetUrl(`${BASE}/tabletop/proxy-image?url=x&token=t`)).toBe('unproxy');
+    expect(classifyAssetUrl('https://steamusercontent.com/a.png')).toBeNull();
+    expect(classifyAssetUrl('data:image/png;base64,AA==')).toBeNull();
   });
 });
 

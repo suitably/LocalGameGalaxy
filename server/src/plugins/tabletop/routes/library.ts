@@ -16,6 +16,7 @@ import {
   upsertGameInCache,
 } from '../services/scanner';
 import { toClientGameEntry as toClient } from './games';
+import { withoutMediaKeys } from '../services/mediaAddresses';
 import type { HonoEnv, TabletopGameEntry } from '../../../core/types';
 
 /** Save, overwrite and delete games from the client (see `savedGamesRoot`). */
@@ -27,7 +28,10 @@ export const MAX_GAME_BODY_BYTES = 2 * MAX_GAME_BYTES;
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** Reads `{ game }` (object) or `{ rawJson }` (string); returns the JSON text or an error message. */
+/**
+ * Reads `{ game }` (object) or `{ rawJson }` (string); returns the JSON text or an error message.
+ * The text holds no media key, whatever the app sent (#2291).
+ */
 export function parseGameBody(body: unknown): { json: string; name: string } | string {
   if (!body || typeof body !== 'object') return 'Body must be a JSON object';
   const b = body as Record<string, unknown>;
@@ -40,7 +44,7 @@ export function parseGameBody(body: unknown): { json: string; name: string } | s
     }
   }
   if (!game || typeof game !== 'object' || Array.isArray(game)) return 'game must be a JSON object';
-  const json = JSON.stringify(game, null, 2);
+  const json = withoutMediaKeys(JSON.stringify(game, null, 2));
   if (Buffer.byteLength(json) > MAX_GAME_BYTES) return 'Game is too large';
   const g = game as Record<string, unknown>;
   const rawName = [b.name, g.name, g.SaveName].find((v) => typeof v === 'string' && v.trim());
