@@ -3278,7 +3278,8 @@
     "playedTonight": {
       "title": "Heute Abend gespielt",
       "add": "Zu meiner Bibliothek",
-      "started": "Download gestartet",
+      "running": "Wird heruntergeladen …",
+      "retry": "Erneut versuchen",
       "owned": "In deiner Bibliothek",
       "failed": "Dein Server konnte es nicht laden."
     },

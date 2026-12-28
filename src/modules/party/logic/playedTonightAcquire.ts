@@ -3,8 +3,9 @@
  * [ID: MOD-PARTY-PLAYED-ACQUIRE]
  */
 import { companionRequest, jsonBody } from '../../../lib/companion/companionHttp';
-import { RELAYED_LIMIT_MS } from '../../../lib/companion/companionRequest';
+import { CompanionRequestError, RELAYED_LIMIT_MS } from '../../../lib/companion/companionRequest';
 import { getHelperToken, isHelperActive } from '../../../lib/companion/companionSettings';
+import { getSongDownloadStatus, shortDownloadError } from '../../../lib/companion/songDownloadApi';
 import {
   acquisitionOf,
   normalizeName,
@@ -72,23 +73,78 @@ async function jobFor(song: PlayedSong, source: PlayedSource) {
   return usdbId ? { ...base, usdbId } : null;
 }
 
-/** Queues the download on the own server, trying the sources best first; throws when none works. */
+/** No source led to the song; `reason` is the server's own words when it gave any. */
+export class PlayedDownloadError extends Error {
+  readonly reason?: string;
+
+  constructor(reason?: string) {
+    super(reason || 'download failed');
+    this.reason = reason || undefined;
+  }
+}
+
+const POLL_MS = 2000;
+/** So many polls in a row without an answer, and the server counts as gone; a restart is shorter. */
+const MAX_UNANSWERED = 20;
+
+/** `unknown`: the server forgot the job (cancelled, or cleared from the list) or is gone. */
+type JobEnd = { end: 'done' } | { end: 'unknown' } | { end: 'error'; error: string | null };
+
+/** Follows a queued job until it ends. */
+async function jobEnd(jobId: string): Promise<JobEnd> {
+  let unanswered = 0;
+  while (unanswered < MAX_UNANSWERED) {
+    try {
+      const { status, error } = await getSongDownloadStatus(jobId);
+      if (status === 'done') return { end: 'done' };
+      if (status === 'error') return { end: 'error', error };
+      unanswered = 0;
+    } catch (e) {
+      if (e instanceof CompanionRequestError && e.status === 404 && e.reason)
+        return { end: 'unknown' };
+      unanswered += 1;
+    }
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
+  return { end: 'unknown' };
+}
+
+/**
+ * Lets the own server download the song and waits for the end, trying the sources best first.
+ * Throws a `PlayedDownloadError` when none works. A job whose end stays unknown ends the attempt:
+ * somebody cancelled it, or it may still run, so another source could fetch the song twice.
+ */
 export async function downloadPlayedSong(song: PlayedSong): Promise<void> {
-  let failure: unknown = new Error('no source');
+  let reason: string | undefined;
+  const triedUsdbIds = new Set<string>();
   for (const source of song.sources.filter(usable)) {
+    let jobId: string | undefined;
     try {
       const job = await jobFor(song, source);
       if (!job) continue;
+      if ('usdbId' in job) {
+        // the search mostly finds the song of the exact id again
+        if (triedUsdbIds.has(job.usdbId)) continue;
+        triedUsdbIds.add(job.usdbId);
+      }
       const { jobIds } = await companionRequest<{ jobIds: string[] }>(
         '/api/usdb/download',
         jsonBody('POST', [job]),
       );
-      if (jobIds?.[0]) return;
+      jobId = jobIds?.[0];
     } catch (e) {
-      failure = e;
+      reason = e instanceof CompanionRequestError ? e.reason : undefined;
     }
+    if (!jobId) continue;
+    const result = await jobEnd(jobId);
+    if (result.end === 'done') return;
+    if (result.end === 'unknown') {
+      if ((await ownSongIds()).has(song.id)) return;
+      throw new PlayedDownloadError();
+    }
+    reason = shortDownloadError(result.error);
   }
-  throw failure;
+  throw new PlayedDownloadError(reason);
 }
 
 /** Ids of the songs the own server already has; empty when it cannot be asked. */
