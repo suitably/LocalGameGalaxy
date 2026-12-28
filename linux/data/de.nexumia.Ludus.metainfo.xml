@@ -37,22 +37,29 @@
   <screenshots>
     <screenshot type="default">
       <caption>Run the server and share its address with the room</caption>
-      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.1/main-phone-light.png</image>
+      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.2/main-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Run the server and share its address with the room</caption>
-      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.1/main-desktop-light.png</image>
+      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.2/main-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>See what the server reports</caption>
-      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.1/server-log-phone-light.png</image>
+      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.2/server-log-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>See what the server reports</caption>
-      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.1/server-log-desktop-light.png</image>
+      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.2/server-log-desktop-light.png</image>
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.3.2" date="2026-12-28">
+      <description>
+        <ul>
+          <li>The built-in Nexumia server is updated to version 1.7.0.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.3.1" date="2026-12-27">
       <description>
         <ul>

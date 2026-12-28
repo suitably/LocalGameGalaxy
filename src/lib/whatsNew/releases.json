@@ -1,5 +1,191 @@
 [
   {
+    "version": "1.7.0",
+    "date": "2026-12-28",
+    "items": [
+      {
+        "type": "security",
+        "en": "**Draw pot:** results marked as secret now stay secret from the host as well.",
+        "de": "**Lostopf:** Geheime Ergebnisse bleiben jetzt auch vor dem Host geheim."
+      },
+      {
+        "type": "security",
+        "en": "Song downloads on your server only accept YouTube videos, so guests cannot reach your home network with them.",
+        "de": "Song-Downloads auf deinem Server nehmen nur YouTube-Videos an; Gäste erreichen so nicht dein Heimnetz."
+      },
+      {
+        "type": "security",
+        "en": "**Game table:** the rules of an imported game can no longer cover the app or load images from other sites.",
+        "de": "**Spieltisch:** Regeln importierter Spiele können die App nicht mehr verdecken oder fremde Bilder laden."
+      },
+      {
+        "type": "security",
+        "en": "**Party rooms:** strangers can no longer disturb a running game by sending recorded moves again.",
+        "de": "**Party-Räume:** Fremde können ein laufendes Spiel nicht mehr stören, indem sie aufgezeichnete Züge erneut senden."
+      },
+      {
+        "type": "security",
+        "en": "Your server no longer writes access keys into its log, so you can share the log when you ask for help.",
+        "de": "Dein Server schreibt keine Zugangsschlüssel mehr in sein Protokoll; du kannst es also teilen, wenn du Hilfe suchst."
+      },
+      {
+        "type": "security",
+        "en": "**Melodiq Notes:** guests can only rename or move songs on your server if you gave their key that right.",
+        "de": "**Melodiq Notes:** Gäste können Songs auf deinem Server nur mit dem passenden Recht umbenennen oder verschieben."
+      },
+      {
+        "type": "fixed",
+        "en": "**GuessArt:** the bin of an active game asks before it deletes the game and its drawings.",
+        "de": "**GuessArt:** Der Papierkorb eines laufenden Spiels fragt nach, bevor er Spiel und Zeichnungen löscht."
+      },
+      {
+        "type": "fixed",
+        "en": "**Unsent turns stay:** drawings, story texts and a new draw pot are still there when you leave and come back.",
+        "de": "**Nichts geht verloren:** Zeichnungen, Texte und ein neuer Lostopf sind nach dem Verlassen noch da."
+      },
+      {
+        "type": "fixed",
+        "en": "**Draw pot:** removing a pot from your list now warns you and offers the host link or deleting the pot.",
+        "de": "**Lostopf:** Vor dem Entfernen aus der Liste kannst du jetzt den Host-Link kopieren oder den Topf löschen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** a phone asks for the microphone only after you tap \"Allow microphone\", and says what it is for.",
+        "de": "**Melodiq:** Das Handy fragt erst nach dem Mikrofon, wenn du auf „Mikrofon erlauben“ tippst, und sagt, wofür."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf:** a role you save in the role editor stays saved, however you close the editor.",
+        "de": "**Werwolf:** Eine im Rollen-Editor gespeicherte Rolle bleibt erhalten, egal wie du den Editor schließt."
+      },
+      {
+        "type": "fixed",
+        "en": "**Delete questions:** holding Enter no longer deletes, and the question says what would be deleted.",
+        "de": "**Löschfragen:** Gedrücktes Enter löscht nicht mehr, und die Frage nennt, was gelöscht würde."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** the setting for singer lanes explains itself, reports typos and sits under \"Advanced\".",
+        "de": "**Melodiq:** Die Einstellung für Sänger-Bahnen ist erklärt, meldet Tippfehler und steht unter „Erweitert“."
+      },
+      {
+        "type": "fixed",
+        "en": "**Install banner:** once closed it stays closed. You can still install the app under Settings → About.",
+        "de": "**Installationshinweis:** Einmal geschlossen bleibt er weg. Installieren geht weiter unter Einstellungen → Info."
+      },
+      {
+        "type": "fixed",
+        "en": "**Slow connection:** the first visit waits for the texts and offers \"Try again\" if they do not load.",
+        "de": "**Langsame Verbindung:** Der erste Besuch wartet auf die Texte und bietet sonst „Erneut versuchen“ an."
+      },
+      {
+        "type": "fixed",
+        "en": "**Settings:** scrolling with a finger on a slider no longer changes the setting.",
+        "de": "**Einstellungen:** Wer beim Scrollen einen Regler berührt, verstellt ihn nicht mehr."
+      },
+      {
+        "type": "fixed",
+        "en": "**Game Table:** on a phone you can read every playing card of a big hand and swipe sideways through it.",
+        "de": "**Spieltisch:** Auf dem Handy ist jede Spielkarte einer großen Hand lesbar, und du kannst seitlich durch sie wischen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** a song you tap shows that it is starting, and a message with \"Try again\" if the server does not answer.",
+        "de": "**Melodiq:** Ein angetippter Song zeigt, dass er startet, und bietet einen neuen Versuch, wenn der Server schweigt."
+      },
+      {
+        "type": "fixed",
+        "en": "**Drawing Telephone:** while your device connects to the party room, the game now says so instead of showing an empty page.",
+        "de": "**Zeichen-Stille-Post:** Während sich dein Gerät mit dem Party-Raum verbindet, steht das jetzt da, statt einer leeren Seite."
+      },
+      {
+        "type": "fixed",
+        "en": "**Home page:** the home button brings you back to the place in the list where you opened the game.",
+        "de": "**Startseite:** Der Home-Knopf bringt dich an die Stelle der Liste zurück, an der du das Spiel geöffnet hast."
+      },
+      {
+        "type": "security",
+        "en": "**Draw pot:** people you played other games with can no longer look up what you drew.",
+        "de": "**Lostopf:** Wer mit dir andere Spiele gespielt hat, kann nicht mehr nachsehen, was du gezogen hast."
+      },
+      {
+        "type": "security",
+        "en": "**Melodiq:** guests can only replace the recording or video of songs on your server if you gave their key that right.",
+        "de": "**Melodiq:** Gäste können Aufnahme oder Video von Songs auf deinem Server nur mit dem passenden Recht ersetzen."
+      },
+      {
+        "type": "security",
+        "en": "**Melodiq:** guests can only redo a song's vocal separation or AI lyrics sync if you gave their key that right.",
+        "de": "**Melodiq:** Gäste können Gesangstrennung und KI-Textsync von Songs nur mit dem passenden Recht neu starten."
+      },
+      {
+        "type": "security",
+        "en": "**Melodiq:** phones that may only download songs can no longer replace a song that is already there.",
+        "de": "**Melodiq:** Handys, die Songs nur herunterladen dürfen, können vorhandene Songs nicht mehr ersetzen."
+      },
+      {
+        "type": "security",
+        "en": "**Melodiq:** guests can no longer cancel your song downloads and AI jobs, only the ones they started.",
+        "de": "**Melodiq:** Gäste können deine Song-Downloads und KI-Aufträge nicht mehr abbrechen, nur ihre eigenen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** a download that gets no lyrics from USDB now says so and can be tried again.",
+        "de": "**Melodiq:** Ein Download ohne Liedtext von USDB meldet das jetzt und lässt sich erneut versuchen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** your server no longer overwrites score names and part settings when a song's file is damaged.",
+        "de": "**Melodiq Notes:** Eine beschädigte Songdatei kostet auf deinem Server keine Namen und Einstellungen mehr."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** a favourite or playlist the server cannot save, for example on a full disk, now says so.",
+        "de": "**Melodiq:** Kann der Server Favoriten oder Playlists nicht speichern, etwa bei voller Platte, meldet er das."
+      },
+      {
+        "type": "fixed",
+        "en": "**Storage full:** the app now says when a table, an edited game, a story or a score cannot be saved.",
+        "de": "**Speicher voll:** Die App sagt jetzt, wenn Tisch, Spiel, Geschichte oder Punkte nicht gespeichert werden."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** a failed online search says why and offers \"Try again\"; old results no longer stay on screen.",
+        "de": "**Melodiq:** Schlägt die Online-Suche fehl, steht da, warum; alte Treffer bleiben nicht mehr stehen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** the download list works again once the server key is corrected, without reloading the app.",
+        "de": "**Melodiq:** Die Download-Liste läuft wieder, sobald der Server-Schlüssel stimmt, ohne die App neu zu laden."
+      },
+      {
+        "type": "fixed",
+        "en": "Song list, Game Table and draw pot now say so when the server does not answer, instead of loading forever.",
+        "de": "Songliste, Spieltisch und Lostopf melden jetzt, wenn der Server nicht antwortet, statt endlos zu laden."
+      },
+      {
+        "type": "fixed",
+        "en": "**Game Table:** one missing image no longer stops saving on the server; the app names what is missing.",
+        "de": "**Spieltisch:** Ein fehlendes Bild verhindert das Speichern auf dem Server nicht mehr; die App nennt es."
+      },
+      {
+        "type": "fixed",
+        "en": "**Five Dice in a party room:** a second tap no longer uses up a throw, and no box is struck for dice you have not seen.",
+        "de": "**Fünf Würfel im Party-Raum:** Doppeltes Tippen kostet keinen Wurf, kein Feld wird für ungesehene Würfel gestrichen."
+      },
+      {
+        "type": "added",
+        "en": "**Melodiq, Android app:** search and download songs without a server (experimental, untested on phones).",
+        "de": "**Melodiq, Android-App:** Songs ohne Server suchen und laden (Experiment, auf Handys ungetestet)."
+      },
+      {
+        "type": "changed",
+        "en": "**Where should your games run?** Setup now starts with your phone or computer; a permanent server is optional.",
+        "de": "**Wo sollen deine Spiele laufen?** Die Einrichtung beginnt bei Handy oder Computer, ein Dauer-Server ist optional."
+      }
+    ]
+  },
+  {
     "version": "1.6.0",
     "date": "2026-12-27",
     "items": [
