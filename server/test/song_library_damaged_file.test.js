@@ -72,7 +72,7 @@ test('A library file that cannot be used is not replaced by an empty one (#1744)
       throw new Error('disk error');
     };
     try {
-      library.setFavorite('me', 'new', true);
+      assert.throws(() => library.setFavorite('me', 'new', true), /could not be saved/);
     } finally {
       fs.renameSync = realRename;
     }
