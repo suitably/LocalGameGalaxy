@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { NOT_REPLACEABLE } from '../utils/atomicWrite';
 
 /**
  * `config.json` exists but cannot be used. The message is one line, as the Linux host app shows the
@@ -100,9 +101,6 @@ export function readListSetting<T>(
   }
   return [...value];
 }
-
-/** Errors that mean "this file cannot be replaced here", not "the data could not be written". */
-const NOT_REPLACEABLE = new Set(['EBUSY', 'EXDEV', 'EPERM', 'EACCES', 'EROFS']);
 
 /**
  * Writes `text` to a temporary file and renames it, so that a crash or a full disk leaves the old
