@@ -3,16 +3,13 @@ import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useUnmountSignal } from '../../../../hooks/useUnmountSignal';
 import { companionRequest, jsonBody } from '../../../../lib/companion/companionHttp';
-import { rescanTabletopGames } from '../../../../lib/companion/tabletopRescan';
+import {
+  rescanTabletopGames,
+  tabletopScanEnd,
+  type TabletopStatusResponse,
+} from '../../../../lib/companion/tabletopRescan';
 import { isHelperActive } from '../../../../lib/companion/companionSettings';
 import { onServerConnectionChanged } from '../../../../lib/companion/companionSettingsEvents';
-
-/** Shape of `GET /api/tabletop/status` (see server/src/plugins/tabletop/routes/games.ts). */
-export interface TabletopStatusResponse {
-  scanning?: boolean;
-  gameCount?: number;
-  publicUrl?: string | null;
-}
 
 type DirectoriesResponse = string[] | { directories?: string[] } | null;
 
@@ -54,7 +51,26 @@ export function useTabletopCompanion(): TabletopCompanionState {
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /** Counts the scans to follow; a new one replaces the wait for the one before (#2300). */
+  const [scansToFollow, setScansToFollow] = useState(0);
+
   const unmountSignal = useUnmountSignal();
+
+  const followScan = useCallback(() => {
+    setScanning(true);
+    setScansToFollow((n) => n + 1);
+  }, []);
+
+  const showStatus = useCallback(
+    (status: TabletopStatusResponse | null) => {
+      const mapped = mapTabletopStatus(status);
+      setGamesCount(mapped.gamesCount);
+      setTunnelActive(mapped.tunnelActive);
+      if (mapped.scanning) followScan();
+      else setScanning(false);
+    },
+    [followScan],
+  );
 
   const loadData = useCallback(async () => {
     if (!isHelperActive()) {
@@ -70,10 +86,7 @@ export function useTabletopCompanion(): TabletopCompanionState {
       ]);
 
       if (statusRes.status === 'fulfilled') {
-        const mapped = mapTabletopStatus(statusRes.value);
-        setScanning(mapped.scanning);
-        setGamesCount(mapped.gamesCount);
-        setTunnelActive(mapped.tunnelActive);
+        showStatus(statusRes.value);
       }
 
       if (configRes.status === 'fulfilled') {
@@ -91,7 +104,24 @@ export function useTabletopCompanion(): TabletopCompanionState {
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [showStatus, t]);
+
+  useEffect(() => {
+    if (!isServerActive || scansToFollow === 0) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    tabletopScanEnd(signal).then(
+      (status) => {
+        if (!signal.aborted) showStatus(status);
+      },
+      (err: unknown) => {
+        if (signal.aborted) return;
+        setScanning(false);
+        setError(`${t('settings.companion_tabletop_error_load')}: ${companionErrorText(t, err)}`);
+      },
+    );
+    return () => controller.abort();
+  }, [isServerActive, scansToFollow, showStatus, t]);
 
   useEffect(() => {
     const handleUpdate = () => {
@@ -106,54 +136,45 @@ export function useTabletopCompanion(): TabletopCompanionState {
     return onServerConnectionChanged(handleUpdate);
   }, [loadData]);
 
+  /** Resolves with the server's answer; the scan it starts is followed on its own (#2300). */
+  const changeDirectories = useCallback(
+    async (method: 'POST' | 'DELETE', dirPath: string, failedText: string) => {
+      setActionLoading(true);
+      setError(null);
+      try {
+        const data = await companionRequest<DirectoriesResponse>(
+          '/api/tabletop/config/directories',
+          jsonBody(method, { directory: dirPath, path: dirPath }),
+        );
+        const dirs = directoriesOf(data);
+        if (dirs) {
+          setDirectories(dirs);
+        } else {
+          await loadData();
+        }
+        followScan();
+      } catch (err: unknown) {
+        setError(companionErrorText(t, err, failedText));
+      } finally {
+        setActionLoading(false);
+      }
+    },
+    [followScan, loadData, t],
+  );
+
   const addDirectory = useCallback(
     async (dirPath: string) => {
       const trimmed = dirPath.trim();
       if (!trimmed) return;
-      setActionLoading(true);
-      setError(null);
-      try {
-        const data = await companionRequest<DirectoriesResponse>(
-          '/api/tabletop/config/directories',
-          jsonBody('POST', { directory: trimmed, path: trimmed }),
-        );
-        const dirs = directoriesOf(data);
-        if (dirs) {
-          setDirectories(dirs);
-        } else {
-          await loadData();
-        }
-      } catch (err: unknown) {
-        setError(companionErrorText(t, err, t('settings.companion_tabletop_error_add_dir')));
-      } finally {
-        setActionLoading(false);
-      }
+      await changeDirectories('POST', trimmed, t('settings.companion_tabletop_error_add_dir'));
     },
-    [loadData, t],
+    [changeDirectories, t],
   );
 
   const removeDirectory = useCallback(
-    async (dirPath: string) => {
-      setActionLoading(true);
-      setError(null);
-      try {
-        const data = await companionRequest<DirectoriesResponse>(
-          '/api/tabletop/config/directories',
-          jsonBody('DELETE', { directory: dirPath, path: dirPath }),
-        );
-        const dirs = directoriesOf(data);
-        if (dirs) {
-          setDirectories(dirs);
-        } else {
-          await loadData();
-        }
-      } catch (err: unknown) {
-        setError(companionErrorText(t, err, t('settings.companion_tabletop_error_remove_dir')));
-      } finally {
-        setActionLoading(false);
-      }
-    },
-    [loadData, t],
+    (dirPath: string) =>
+      changeDirectories('DELETE', dirPath, t('settings.companion_tabletop_error_remove_dir')),
+    [changeDirectories, t],
   );
 
   const rescan = useCallback(async () => {
