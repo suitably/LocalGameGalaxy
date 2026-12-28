@@ -26,7 +26,15 @@ export const useKniffelBoardState = ({
   showDice,
   onScoreCategory,
 }: Params) => {
-  const [selectedCell, setSelectedCell] = useState<SelectedCell | null>(null);
+  const [selectedCell, setSelectedCell] = useState<(SelectedCell & { rollCount: number }) | null>(
+    null,
+  );
+  // The question was asked for dice that are gone (party room: a helper rolled, the turn passed on).
+  if (
+    selectedCell &&
+    (selectedCell.playerIdx !== activePlayerIndex || selectedCell.rollCount !== rollCount)
+  )
+    setSelectedCell(null);
 
   const handleCellClick = (category: KniffelCategory, playerIdx: number) => {
     if (disabled || playerIdx !== activePlayerIndex) return;
@@ -40,7 +48,7 @@ export const useKniffelBoardState = ({
     } else if (rollCount > 0 && players[playerIdx].scores[category] !== null) {
       return; // a roll never replaces a score
     }
-    setSelectedCell({ category, playerIdx });
+    setSelectedCell({ category, playerIdx, rollCount });
   };
 
   const handleBonusClick = (playerIdx: number) => {
@@ -54,7 +62,7 @@ export const useKniffelBoardState = ({
     });
     if (!allowed) return;
     if (showDice) onScoreCategory('kniffel_bonus', 50);
-    else setSelectedCell({ category: 'kniffel_bonus', playerIdx });
+    else setSelectedCell({ category: 'kniffel_bonus', playerIdx, rollCount });
   };
 
   const handleScoreConfirm = (score: number) => {

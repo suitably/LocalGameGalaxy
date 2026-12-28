@@ -132,7 +132,15 @@ export const KnisterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
             grid={me.grid}
             currentSum={roll && !iPlaced ? roll.sum : null}
             onCellClick={(row, col) =>
-              roll && !iPlaced && dispatchFor(me.id, { type: 'PLACE', row, col, playerId: me.id })
+              roll &&
+              !iPlaced &&
+              dispatchFor(me.id, {
+                type: 'PLACE',
+                row,
+                col,
+                playerId: me.id,
+                rollCount: state.rollCount,
+              })
             }
             disabled={state.isGameOver || !roll || iPlaced}
           />
