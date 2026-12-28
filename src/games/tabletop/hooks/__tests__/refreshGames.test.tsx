@@ -26,6 +26,8 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const server = {
   disk: [] as string[],
   found: [] as string[],
+  /** The list the app got last. */
+  listed: [] as string[],
   scanning: false,
   scan() {
     const read = [...this.disk];
@@ -54,8 +56,10 @@ beforeEach(async () => {
   Object.assign(server, { disk: ['old'], found: ['old'], scanning: false });
   vi.mocked(companionRequest).mockImplementation(async (path) => {
     if (path === '/api/tabletop/status') return { scanning: server.scanning } as never;
-    if (path === '/api/tabletop/games')
+    if (path === '/api/tabletop/games') {
+      server.listed = server.found;
       return server.found.map((id) => ({ id, name: id })) as never;
+    }
     if (server.scanning) throw new CompanionRequestError(409, 'Scan already in progress');
     server.scan();
     return {} as never;
@@ -84,9 +88,10 @@ it('ends two refreshes at the same time with the new list', async () => {
   server.disk.push('new');
   const seen: string[][] = [];
   act(() => {
-    for (let i = 0; i < 2; i += 1) void games.refresh().then(() => seen.push([...server.found]));
+    for (let i = 0; i < 2; i += 1) void games.refresh().then(() => seen.push(server.listed));
   });
-  await advance(6_000);
+  // in small steps: `act` shows a change only at its end
+  for (let ms = 0; ms < 6_000; ms += 250) await advance(250);
   expect(seen).toEqual([
     ['old', 'new'],
     ['old', 'new'],
