@@ -34,8 +34,7 @@ export const MelodiqQueue: React.FC = () => {
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const searchFilterState = useSearchFilters(songs);
-  const { isOnlineSearch, isSearchingOnline, filteredSongs, filteredOnlineSongs } =
-    searchFilterState;
+  const { isOnlineSearch, filteredSongs, filteredOnlineSongs } = searchFilterState;
 
   const { handleDownloadOnly, handleDownloadAndQueue } = useSongDownloader({
     addToQueue,
@@ -121,7 +120,8 @@ export const MelodiqQueue: React.FC = () => {
           >
             {isOnlineSearch ? (
               <OnlineSongsView
-                isSearchingOnline={isSearchingOnline}
+                onlineSearch={searchFilterState.onlineSearch}
+                onRetry={searchFilterState.retryOnlineSearch}
                 viewMode="grid"
                 filteredOnlineSongs={filteredOnlineSongs}
                 songs={songs}
