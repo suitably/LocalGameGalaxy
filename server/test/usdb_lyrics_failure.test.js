@@ -117,6 +117,20 @@ test('a download whose lyrics USDB does not give fails (#2261)', async (t) => {
     assert.deepStrictEqual(fs.readdirSync(folderOf('Silent')), ['Band - Silent.txt']);
   });
 
+  await t.test('a song with only sheet music does not become one without notes', async () => {
+    usdb.login = refused;
+    fs.mkdirSync(folderOf('Sheet'));
+    fs.writeFileSync(path.join(folderOf('Sheet'), 'score.musicxml'), '<score-partwise/>');
+    const meta = { version: 1, id: 'sheet', title: 'Sheet', artist: 'Band' };
+    fs.writeFileSync(path.join(folderOf('Sheet'), 'song.json'), JSON.stringify(meta));
+    const { refreshSongFolder } = require('../dist/plugins/melodiq/services/scanner.js');
+    assert.strictEqual((await refreshSongFolder(folderOf('Sheet')))[0].karaoke, false);
+    const job = await download({ usdbId: '123', artist: 'Band', title: 'Sheet' });
+    assert.strictEqual(job.status, 'error');
+    assert.ok(!fs.existsSync(txtOf('Sheet')));
+    assert.ok(!fs.existsSync(asked));
+  });
+
   await t.test('the next try gets the lyrics once USDB answers', async () => {
     Object.assign(usdb, { login: loggedIn, lyrics: page(`#TITLE:New\n#ARTIST:Band\n${NOTES}`) });
     const job = await download({ usdbId: '123', artist: 'Band', title: 'New' });

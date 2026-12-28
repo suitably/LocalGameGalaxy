@@ -52,8 +52,8 @@ async function fetchLyrics(job: DownloadJob, usdbId: string): Promise<string> {
 
 /**
  * Existing local .txt with notes, else the USDB file; null when nobody asked for lyrics (no USDB id)
- * or no USDB login is saved. Without notes from USDB the job fails (#2261), unless it is for a song
- * of the library (`songId`, e.g. a new video), which stays what it is without them.
+ * or no USDB login is saved. Without notes from USDB the job fails (#2261), unless its request named
+ * a song of the library (`songId`, e.g. a new video), which stays what it is without them.
  */
 export async function resolveLyricsTxt(job: DownloadJob, txtPath: string): Promise<string | null> {
   const local = readLocalLyrics(job, txtPath);
@@ -68,7 +68,7 @@ export async function resolveLyricsTxt(job: DownloadJob, txtPath: string): Promi
     job.log.push('✅ Lyrics successfully downloaded from USDB.');
     return fetched;
   } catch (err: unknown) {
-    if (!job.songId) throw err;
+    if (!job.lyricsOptional) throw err;
     job.log.push(`⚠️ Failed to fetch lyrics from USDB: ${errorMessage(err)}`);
     return null;
   }
