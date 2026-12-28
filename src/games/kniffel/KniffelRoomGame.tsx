@@ -29,10 +29,8 @@ import {
   type KniffelRoomState,
   filledBoxes,
 } from './logic/kniffelRoom';
-import { isBonusTaken } from './logic/kniffelReducer';
-import { evaluatePossibleScores, getTotalScore } from './logic/kniffelScoring';
-import { KniffelBoard } from './components/KniffelBoard';
-import { KniffelDiceRoller } from './components/KniffelDiceRoller';
+import { getTotalScore } from './logic/kniffelScoring';
+import { KniffelRoomTable } from './components/KniffelRoomTable';
 import { KniffelRulesPicker } from './components/KniffelRulesPicker';
 import { loadKniffelRoomRules } from './components/kniffelRulesStorage';
 
@@ -45,7 +43,6 @@ const start = (hostId: string, players: RoomPlayer[]): KniffelRoomAction => ({
 const needsStart = (state: KniffelRoomState) => state.players.length === 0;
 const actorOf = (state: KniffelRoomState) =>
   state.isGameOver ? null : (state.players[state.activePlayerIndex]?.id ?? null);
-const noop = () => {};
 
 export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const { t } = useTranslation();
@@ -70,12 +67,11 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
 
   const active = state.players[state.activePlayerIndex];
   const rules = state.rules ?? 'kniffel';
-  const myTurn = canAct;
   const status = state.isGameOver
     ? t('games.kniffel.game_over')
     : actingFor
       ? t('games.kniffel.room_playing_for', { name: active?.name ?? '' })
-      : myTurn
+      : canAct
         ? t('games.kniffel.room_your_turn')
         : t('games.kniffel.room_turn_of', { name: active?.name ?? '' });
 
@@ -114,26 +110,7 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         <KniffelRulesPicker rules={rules} onChange={(r) => dispatch({ type: 'RULES', rules: r })} />
       )}
 
-      <KniffelDiceRoller
-        dice={state.dice}
-        heldDice={state.heldDice}
-        rollCount={state.rollCount}
-        onRoll={(dice) => dispatch({ type: 'ROLL', dice })}
-        onToggleHold={(index) => dispatch({ type: 'HOLD', index })}
-        disabled={!myTurn || isBonusTaken(state)}
-      />
-
-      <KniffelBoard
-        players={state.players}
-        activePlayerIndex={state.activePlayerIndex}
-        possibleScores={evaluatePossibleScores(state.dice, rules, active?.scores)}
-        rules={rules}
-        rollCount={state.rollCount}
-        onScoreCategory={(category, score) => dispatch({ type: 'SCORE', category, score })}
-        onSwitchPlayer={noop}
-        disabled={!myTurn}
-        showDice
-      />
+      <KniffelRoomTable state={state} dispatch={dispatch} canAct={canAct} />
 
       {state.isGameOver && room.isHost && (
         <Box sx={{ mt: 3, textAlign: 'center' }}>

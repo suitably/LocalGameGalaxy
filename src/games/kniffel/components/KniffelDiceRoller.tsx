@@ -12,6 +12,14 @@ interface KniffelDiceRollerProps {
   onRoll: (newDice: number[]) => void;
   onToggleHold: (index: number) => void;
   disabled?: boolean;
+  /** Party room: the tap on the roll button, before the animation. */
+  onRollStart?: () => void;
+  /** Party room: no roll now, the dice can still be held. */
+  rollLocked?: boolean;
+  /** Party room: dice whose hold the host has not answered yet. */
+  lockedDice?: number[];
+  /** Party room: the roll is on its way to the host. */
+  rolling?: boolean;
 }
 
 export const KniffelDiceRoller: React.FC<KniffelDiceRollerProps> = ({
@@ -21,13 +29,21 @@ export const KniffelDiceRoller: React.FC<KniffelDiceRollerProps> = ({
   onRoll,
   onToggleHold,
   disabled = false,
+  onRollStart,
+  rollLocked = false,
+  lockedDice = [],
+  rolling = false,
 }) => {
   const { t } = useTranslation();
   const { animating, startRoll } = useDiceRollAnimation();
 
-  const handleRollClick = () => {
-    if (disabled || animating || rollCount >= 3) return;
+  const isRolling = animating || rolling;
+  const isRollDisabled = disabled || rollLocked || isRolling || rollCount >= 3;
 
+  const handleRollClick = () => {
+    if (isRollDisabled) return;
+
+    onRollStart?.();
     startRoll(() => {
       const newDice = dice.map((d, i) => {
         if (heldDice[i]) return d; // Keep held dice
@@ -37,7 +53,8 @@ export const KniffelDiceRoller: React.FC<KniffelDiceRollerProps> = ({
     });
   };
 
-  const isRollDisabled = disabled || animating || rollCount >= 3;
+  const isDieDisabled = (index: number) =>
+    disabled || isRolling || rollCount === 0 || rollCount >= 3 || lockedDice.includes(index);
   const rollLabel = `${t('games.kniffel.roll')} (${rollCount}/3)`;
 
   return (
@@ -82,14 +99,12 @@ export const KniffelDiceRoller: React.FC<KniffelDiceRollerProps> = ({
               label={t('common.a11y.die', { no: i + 1, value: val })}
               pressed={heldDice[i]}
               color={heldDice[i] ? 'red' : 'white'}
-              isRolling={animating && !heldDice[i]}
+              isRolling={isRolling && !heldDice[i]}
               isSelected={heldDice[i]}
               onClick={() => {
-                if (!disabled && !animating && rollCount > 0 && rollCount < 3) {
-                  onToggleHold(i);
-                }
+                if (!isDieDisabled(i)) onToggleHold(i);
               }}
-              disabled={disabled || animating || rollCount === 0 || rollCount >= 3}
+              disabled={isDieDisabled(i)}
             />
           </Box>
         ))}
@@ -104,7 +119,7 @@ export const KniffelDiceRoller: React.FC<KniffelDiceRollerProps> = ({
         aria-label={rollLabel}
         sx={{ fontWeight: 'bold', px: { xs: 1.5, sm: 3 }, py: 1, minHeight: 48, borderRadius: 2 }}
       >
-        {animating ? (
+        {isRolling ? (
           t('games.kniffel.rolling')
         ) : (
           <>
