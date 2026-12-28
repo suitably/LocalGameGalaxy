@@ -10,6 +10,7 @@ import { type SongCardSong } from './SongCard';
 import { formatDuration } from '../utils';
 import { useTranslation } from 'react-i18next';
 import { SeparationFailedIcon } from './SeparationFailedIcon';
+import { StartingRing } from './StartingRing';
 import { useSongCover } from '../hooks/useSongCover';
 import { isOnThisDevice } from '../logic/localSongMeta';
 import { aiJobKind, jobLabelKey, showsDownloadButton } from '../logic/songStatus';
@@ -70,6 +71,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
         sx={{
           width: 48,
           height: 48,
+          position: 'relative',
           flexShrink: 0,
           bgcolor: 'action.selected',
           borderRadius: 2,
@@ -88,6 +90,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
         ) : (
           <MusicNoteIcon sx={{ fontSize: 24, opacity: 0.3 }} />
         )}
+        <StartingRing songId={song.id} size={28} />
       </Box>
 
       {/* Song Details */}

@@ -39,14 +39,15 @@ const keyOf = (n: Notice) => `${n.severity}:${n.message}`;
 
 /**
  * Adds a notice behind the shown one (the head). One that is already shown, waiting or counted is
- * not added twice. Warnings and errors go before every waiting info and success notice. Of those,
+ * not added twice, unless it is leaving: a "Try again" that fails at once says so again. Warnings and errors go before every waiting info and success notice. Of those,
  * only `NOTICE_WAITING_LIMIT` wait; the rest are counted in one last "+N more" notice.
  *
  * An `untilClosed` notice goes last. When it is on screen, it makes way and comes back afterwards.
  */
 export function enqueueNotice(queue: readonly Notice[], notice: Notice): readonly Notice[] {
   const key = keyOf(notice);
-  if (queue.some((n) => (n.folded ? n.folded.includes(key) : keyOf(n) === key))) return queue;
+  const says = (n: Notice) => (n.folded ? n.folded.includes(key) : keyOf(n) === key);
+  if (queue.some((n) => !n.closing && says(n))) return queue;
   if (notice.untilClosed) return [...queue, notice];
   const staying = queue.filter(staysOpen).map((n) => (n === queue[0] ? { ...n, seen: true } : n));
   return [
