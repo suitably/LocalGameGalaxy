@@ -23,7 +23,7 @@ const table = (name: string, id = SERVER_ID) => validateAndSanitizeGame({ id, na
 const server = vi.hoisted(() => ({
   games: [] as { id: string }[],
   serverConnected: true,
-  refresh: () => Promise.resolve(),
+  reload: () => Promise.resolve(),
   loadGameFromServer: vi.fn(),
   saveTemplates: true,
 }));

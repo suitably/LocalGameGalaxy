@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
-/** #1590: a failed load is reported instead of looking like an empty library. */
+/** #1590: a failed load is reported instead of looking like an empty library. #2272: the rescan. */
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { companionRequest } from '../../../../../lib/companion/companionHttp';
+import { CompanionRequestError } from '../../../../../lib/companion/companionRequest';
 import { useTabletopCompanion, type TabletopCompanionState } from '../useTabletopCompanion';
 
 vi.mock('react-i18next', () => {
@@ -60,7 +61,31 @@ it('keeps what the other request answered', async () => {
 it('reports a load that fails after a rescan', async () => {
   await load();
   expect(state.error).toBeNull();
-  answers['/api/tabletop/status'] = () => Promise.reject(new Error('Failed to fetch'));
+  answers['/api/tabletop/config'] = () => Promise.reject(new Error('Failed to fetch'));
   await act(() => state.rescan());
   expect(state).toMatchObject({ error: `${FAILED}: server.error.offline`, actionLoading: false });
+});
+
+it('shows the number of games of the finished scan, also when one was running already', async () => {
+  await load();
+  vi.useFakeTimers();
+  // a server from before #2272: it answers at once, and with 409 while it scans
+  let scanEnds = Date.now() + 1_000;
+  let scans = 0;
+  const scanning = () => Date.now() < scanEnds;
+  answers['/api/tabletop/status'] = async () => ({
+    scanning: scanning(),
+    gameCount: scans && !scanning() ? 4 : 3,
+  });
+  answers['/api/tabletop/games/refresh'] = async () => {
+    if (scanning()) throw new CompanionRequestError(409, 'Scan already in progress');
+    scans += 1;
+    scanEnds = Date.now() + 1_000;
+  };
+  act(() => void state.rescan());
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  expect(state).toMatchObject({ error: null, actionLoading: true });
+  await act(() => vi.advanceTimersByTimeAsync(5_000));
+  vi.useRealTimers();
+  expect(state).toMatchObject({ error: null, actionLoading: false, gamesCount: 4 });
 });

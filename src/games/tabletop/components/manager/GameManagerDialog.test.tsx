@@ -35,7 +35,9 @@ vi.mock('../../hooks/useTabletopGames', () => {
     error: null,
     serverConnected: true,
     supportsLocalFolder: true,
+    refreshing: false,
     refresh: () => Promise.resolve(),
+    reload: () => Promise.resolve(),
     loadGameFromServer: (id: string) =>
       new Promise((resolve) => {
         stubs.answers[id] = resolve;

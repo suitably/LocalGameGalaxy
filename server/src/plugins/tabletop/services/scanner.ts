@@ -283,3 +283,6 @@ export const isScanning = scan.isScanning;
 
 /** Scans all configured tabletopDirectories; a failure is logged and keeps the current games. */
 export const scanGames = scan.runLogged;
+
+/** Like `scanGames` for a caller that needs the outcome: rejects when the scan fails. */
+export const rescanGames = scan.run;
