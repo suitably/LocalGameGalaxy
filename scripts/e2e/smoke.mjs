@@ -6,12 +6,14 @@
  *
  * Serves `dist/` with `vite preview`, checks the hub, plays one move of a local game, then goes
  * offline and loads that game and one never opened before from the service worker's precache.
- * Last it imports a game file with hostile rules text (`importedRules.mjs`).
+ * Then it imports a game file with hostile rules text (`importedRules.mjs`) and opens the app with
+ * slow and with missing texts (`firstVisit.mjs`).
  */
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkFirstVisit } from './firstVisit.mjs';
 import { checkImportedRules } from './importedRules.mjs';
 
 const require = createRequire(import.meta.url);
@@ -111,6 +113,7 @@ async function main() {
     browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
     await smoke(browser);
     await checkImportedRules(browser, URL_BASE, record);
+    await checkFirstVisit(browser, URL_BASE, record);
   } catch (error) {
     record('harness', false, error.message);
   } finally {
