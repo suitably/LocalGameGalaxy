@@ -60,8 +60,9 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
   onOpenPlaylist,
 }) => {
   const [tab, setTab] = useState<LibraryTab>('all');
-  const { isOnlineSearch, isSearchingOnline, filteredSongs, filteredOnlineSongs } =
-    searchFilterState;
+  const { isOnlineSearch, onlineSearch, filteredSongs, filteredOnlineSongs } = searchFilterState;
+  /** `LibraryEmptyState` says so for the whole page and offers to connect again. */
+  const libraryUnreachable = hasConnectionError && songs.length === 0;
   return (
     <Box
       sx={{
@@ -98,7 +99,7 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
 
       {(isOnlineSearch || tab === 'all') && (
         <LibraryEmptyState
-          hasConnectionError={hasConnectionError && songs.length === 0}
+          hasConnectionError={libraryUnreachable}
           isLoading={isLoading}
           songsLength={isOnlineSearch ? songs?.length || 0 : filteredSongs?.length || 0}
           isOnlineSearch={isOnlineSearch}
@@ -119,9 +120,10 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
         </Box>
       )}
 
-      {isOnlineSearch && (
+      {isOnlineSearch && !(libraryUnreachable && onlineSearch.kind === 'failed') && (
         <OnlineSongsView
-          isSearchingOnline={isSearchingOnline}
+          onlineSearch={onlineSearch}
+          onRetry={searchFilterState.retryOnlineSearch}
           viewMode={viewMode}
           filteredOnlineSongs={filteredOnlineSongs}
           songs={songs}
