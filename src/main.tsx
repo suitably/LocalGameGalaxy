@@ -8,6 +8,7 @@ import { TitleProvider } from './context/TitleContext';
 import { LayoutProvider } from './context/LayoutContext';
 import { GameSettingsProvider } from './context/GameSettingsContext';
 import { gameRegistry } from './lib/gameRegistry';
+import { TextsGate } from './components/Layout/TextsGate';
 import { GameAppProviders } from './components/Layout/GameAppProviders';
 import { NotificationProvider } from './components/feedback/NotificationProvider';
 import '@fontsource-variable/bricolage-grotesque/opsz.css';
@@ -57,19 +58,21 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <BrowserRouter>
       <ColorModeProvider>
         <CssBaseline />
-        <NotificationProvider>
-          <GameAppProviders>
-            <TitleProvider>
-              <LayoutProvider>
-                <GameSettingsProvider resolveGame={(path) => gameRegistry.findGameByPath(path)}>
-                  <React.Suspense fallback={null}>
-                    <App />
-                  </React.Suspense>
-                </GameSettingsProvider>
-              </LayoutProvider>
-            </TitleProvider>
-          </GameAppProviders>
-        </NotificationProvider>
+        <TextsGate>
+          <NotificationProvider>
+            <GameAppProviders>
+              <TitleProvider>
+                <LayoutProvider>
+                  <GameSettingsProvider resolveGame={(path) => gameRegistry.findGameByPath(path)}>
+                    <React.Suspense fallback={null}>
+                      <App />
+                    </React.Suspense>
+                  </GameSettingsProvider>
+                </LayoutProvider>
+              </TitleProvider>
+            </GameAppProviders>
+          </NotificationProvider>
+        </TextsGate>
       </ColorModeProvider>
     </BrowserRouter>
   </React.StrictMode>,
