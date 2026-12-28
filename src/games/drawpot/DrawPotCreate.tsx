@@ -56,7 +56,11 @@ export const DrawPotCreate: React.FC = () => {
         )}
         {form.submitError && (
           <Alert severity="error">
-            {t(`drawpot.errors.${form.submitError}`, { defaultValue: t('drawpot.errors.network') })}
+            {form.submitError === 'network'
+              ? t('drawpot.errors.network_create')
+              : t(`drawpot.errors.${form.submitError}`, {
+                  defaultValue: t('drawpot.errors.network'),
+                })}
           </Alert>
         )}
         <Button

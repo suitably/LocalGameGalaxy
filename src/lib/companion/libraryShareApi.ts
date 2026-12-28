@@ -4,6 +4,7 @@
  * chosen items from another server's share. Routes: docs/tech/server-security.md §3b.
  */
 import { companionRequest, jsonBody } from './companionHttp';
+import { RELAYED_LIMIT_MS } from './companionRequest';
 
 type ShareItemKind = 'song' | 'tabletop';
 
@@ -64,13 +65,19 @@ export const libraryShareApi = {
 
   pullStatus: () => companionRequest<PullStatus>('/api/share/pull/status'),
   connect: (address: string, code: string) =>
-    companionRequest<PullStatus>('/api/share/pull/connect', post({ address, code })),
+    companionRequest<PullStatus>('/api/share/pull/connect', {
+      ...post({ address, code }),
+      timeoutMs: RELAYED_LIMIT_MS,
+    }),
   manifest: () =>
-    companionRequest<{ items: PullManifestItem[] }>('/api/share/pull/manifest').then(
-      (body) => body.items,
-    ),
+    companionRequest<{ items: PullManifestItem[] }>('/api/share/pull/manifest', {
+      timeoutMs: RELAYED_LIMIT_MS,
+    }).then((body) => body.items),
   start: (items: Pick<PullManifestItem, 'kind' | 'id'>[]) =>
-    companionRequest<PullStatus>('/api/share/pull/start', post({ items })),
+    companionRequest<PullStatus>('/api/share/pull/start', {
+      ...post({ items }),
+      timeoutMs: RELAYED_LIMIT_MS,
+    }),
   cancel: () => companionRequest<PullStatus>('/api/share/pull/cancel', post()),
   disconnect: () => companionRequest<PullStatus>('/api/share/pull/disconnect', post()),
 };

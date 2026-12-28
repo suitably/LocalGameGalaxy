@@ -2,6 +2,7 @@
  * YouTube search and yt-dlp song downloads on the companion server (`melodiq` plugin) [ID: LIB-COMPANION-DOWNLOAD]
  */
 import { companionRequest as request, jsonBody } from './companionHttp';
+import { YOUTUBE_LIMIT_MS } from './companionRequest';
 
 export interface YouTubeResult {
   id: string;
@@ -30,7 +31,9 @@ export interface SongDownloadStatus {
 }
 
 export const searchYouTube = (query: string, limit = 5) =>
-  request<YouTubeResult[]>(`/api/youtube/search?q=${encodeURIComponent(query)}&limit=${limit}`);
+  request<YouTubeResult[]>(`/api/youtube/search?q=${encodeURIComponent(query)}&limit=${limit}`, {
+    timeoutMs: YOUTUBE_LIMIT_MS,
+  });
 
 /**
  * Queues one audio-only download in the server's yt-dlp queue and returns its job id. Melodiq

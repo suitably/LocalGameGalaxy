@@ -3,6 +3,7 @@
  * [ID: MOD-PARTY-PLAYED-ACQUIRE]
  */
 import { companionRequest, jsonBody } from '../../../lib/companion/companionHttp';
+import { RELAYED_LIMIT_MS } from '../../../lib/companion/companionRequest';
 import { getHelperToken, isHelperActive } from '../../../lib/companion/companionSettings';
 import {
   acquisitionOf,
@@ -52,7 +53,7 @@ async function searchUsdbId(artist: string, title: string): Promise<string | nul
   const query = new URLSearchParams({ artist, title });
   const data = await companionRequest<{
     songs?: { usdbId: string; artist: string; title: string }[];
-  }>(`/api/usdb/search?${query}`);
+  }>(`/api/usdb/search?${query}`, { timeoutMs: RELAYED_LIMIT_MS });
   const hit = data.songs?.find(
     (s) =>
       normalizeName(s.artist) === normalizeName(artist) &&
