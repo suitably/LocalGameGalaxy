@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { RELAYED_LIMIT_MS } from '../../../lib/companion/companionRequest';
 import { isDeviceSongHost } from '../../../lib/deviceSongs';
 import { melodiqFetch } from '../api/melodiqFetch';
 import { type UsdbSongItem } from '../types';
@@ -13,8 +14,6 @@ export type OnlineSearch =
   | { kind: 'failed'; error: unknown };
 
 const DEBOUNCE_MS = 800;
-/** Above the server's own 20 s per USDB request, so that its reason arrives; below the phone link's 60 s. */
-const SEARCH_TIMEOUT_MS = 50_000;
 
 const IDLE: OnlineSearch = { kind: 'idle' };
 const SEARCHING: OnlineSearch = { kind: 'searching' };
@@ -47,7 +46,7 @@ export function useOnlineSearch(query: string, enabled: boolean) {
       try {
         const data = await melodiqFetch<UsdbSongItem[] | { songs?: UsdbSongItem[] }>(
           `/api/usdb/search?q=${encodeURIComponent(query)}`,
-          { timeoutMs: SEARCH_TIMEOUT_MS },
+          { timeoutMs: RELAYED_LIMIT_MS },
         );
         if (!current) return;
         const songs = Array.isArray(data) ? data : (data.songs ?? []);

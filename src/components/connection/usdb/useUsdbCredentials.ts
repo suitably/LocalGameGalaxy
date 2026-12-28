@@ -2,6 +2,7 @@ import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { companionRequest } from '../../../lib/companion/companionHttp';
+import { RELAYED_LIMIT_MS } from '../../../lib/companion/companionRequest';
 import { getPrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import type { UsdbCredentialsResponse } from '../serverConfigTypes';
 import { isHelperActive } from '../../../lib/companion/companionSettings';
@@ -64,6 +65,7 @@ export function useUsdbCredentials(showMissingBanner: boolean) {
       await companionRequest('/api/config/usdb-credentials', {
         method: 'POST',
         body: JSON.stringify({ username: username.trim(), password: pwdToSend }),
+        timeoutMs: RELAYED_LIMIT_MS, // the server signs in to USDB
       });
 
       setHasPassword(true);

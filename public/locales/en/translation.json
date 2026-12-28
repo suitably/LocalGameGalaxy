@@ -3963,6 +3963,7 @@
     },
     "errors": {
       "network": "No connection to the draw server. Check your internet connection and try again.",
+      "network_create": "The draw server did not answer. Check your internet connection and try again. The pot may have been created there anyway; nobody has a link to it, and it expires by itself.",
       "invalid": "The request was invalid.",
       "not_found": "This pot does not exist or has expired.",
       "closed": "The host has stopped drawing.",

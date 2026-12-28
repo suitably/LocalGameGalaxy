@@ -1,6 +1,7 @@
 /**
  * Tabletop games on the companion server: load, save, delete [ID: GAME-TABLETOP-SERVER-API]
  */
+import { isNoAnswer } from '../../../lib/companion/companionErrorText';
 import { companionRequest, jsonBody } from '../../../lib/companion/companionHttp';
 import { getHelperUrl } from '../../../lib/companion/companionSettings';
 import { validateAndSanitizeGame, type RawTabletopGameInput } from './gameValidator';
@@ -187,6 +188,6 @@ export async function saveTemplateOnServer(game: TabletopGameDefinition): Promis
   return { missingImages };
 }
 
-/** Browser fetch failures (server down, offline): shown as "not reachable", not as raw text. */
+/** No answer from the server (down, offline, too late): shown as "not reachable", not as raw text. */
 export const isServerUnreachable = (error: string | null | undefined): boolean =>
-  Boolean(error && /failed to fetch|networkerror|load failed|network request failed/i.test(error));
+  Boolean(error && isNoAnswer(error));

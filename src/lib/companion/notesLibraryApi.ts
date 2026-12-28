@@ -86,10 +86,10 @@ export function songArchiveUrl(songId: string): string {
  * song (#563); the source song is gone afterwards. `files`: new name of each moved score.
  */
 export const mergeLibrarySong = (songId: string, intoId: string) =>
-  request<{ song: CompanionSong; files: Record<string, string> }>(
-    `${songPath(songId)}/merge`,
-    jsonBody('POST', { into: intoId }),
-  );
+  request<{ song: CompanionSong; files: Record<string, string> }>(`${songPath(songId)}/merge`, {
+    ...jsonBody('POST', { into: intoId }),
+    timeoutMs: MERGE_LIMIT_MS,
+  });
 
 /** Result of the library re-scan; `migration` is null without management rights. */
 export interface LibraryRescanResult {
@@ -97,6 +97,14 @@ export interface LibraryRescanResult {
   migration: { migrated: number; failed: number } | null;
 }
 
+/** Up to 10 minutes for a scan that runs already, then the migration. */
+const RESCAN_LIMIT_MS = 15 * 60_000;
+/** A merge may copy recordings from one disk to another. */
+const MERGE_LIMIT_MS = 5 * 60_000;
+
 /** Full library scan without a server restart, plus the Notes migration of pieces not moved yet. */
 export const rescanLibrary = () =>
-  request<LibraryRescanResult>('/api/notes/library/rescan', { method: 'POST' });
+  request<LibraryRescanResult>('/api/notes/library/rescan', {
+    method: 'POST',
+    timeoutMs: RESCAN_LIMIT_MS,
+  });

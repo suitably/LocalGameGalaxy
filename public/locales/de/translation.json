@@ -3963,6 +3963,7 @@
     },
     "errors": {
       "network": "Keine Verbindung zum Los-Server. Prüfe deine Internetverbindung und versuch es erneut.",
+      "network_create": "Der Los-Server hat nicht geantwortet. Prüfe deine Internetverbindung und versuch es erneut. Vielleicht gibt es den Lostopf dort trotzdem schon; niemand hat einen Link dazu, und er läuft von selbst ab.",
       "invalid": "Die Anfrage war ungültig.",
       "not_found": "Diesen Lostopf gibt es nicht oder er ist abgelaufen.",
       "closed": "Der Host hat das Ziehen beendet.",
