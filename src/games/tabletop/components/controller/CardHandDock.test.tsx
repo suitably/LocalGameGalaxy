@@ -144,6 +144,26 @@ describe('CardHandDock', () => {
     expect(onSelect.mock.calls).toEqual([['c2']]);
   });
 
+  it('a key works after a swipe up that was let go too early (touch sends no click then)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      await show(hand(3));
+      fire(face('2'), 'pointerdown', 100, 100);
+      fire(face('2'), 'pointermove', 100, 60);
+      fire(face('2'), 'pointerup', 100, 60);
+      vi.advanceTimersByTime(1000);
+      act(() => {
+        named('Spades 2')!.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+        );
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(onFlick).not.toHaveBeenCalled();
+    expect(onSelect.mock.calls).toEqual([['c2']]);
+  });
+
   it('a face-down card is not named', async () => {
     await show([card(1), card(2, { faceUp: false })]);
     expect(named('Spades 2')).toBeNull();

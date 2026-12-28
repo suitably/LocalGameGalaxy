@@ -9,12 +9,15 @@ import { useRef, useState, type PointerEvent } from 'react';
 
 /** A pointer that moved this far (px) in any direction is no tap. */
 const TAP_SLOP = 10;
+/** The click that ends a movement comes within this time (ms); on touch there may be none at all. */
+const CLICK_DELAY = 300;
 
 export function useCardSwipe(onTap: () => void, onSwipeUp: () => void) {
   const [offsetY, setOffsetY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const start = useRef<{ x: number; y: number; time: number } | null>(null);
   const moved = useRef(false);
+  const endedAt = useRef(0);
 
   const reset = () => {
     start.current = null;
@@ -27,7 +30,7 @@ export function useCardSwipe(onTap: () => void, onSwipeUp: () => void) {
     isDragging,
     /** For the click and the keys: a click that ends a movement does nothing. */
     tap: () => {
-      if (!moved.current) onTap();
+      if (!moved.current || Date.now() - endedAt.current > CLICK_DELAY) onTap();
       moved.current = false;
     },
     handlers: {
@@ -46,7 +49,8 @@ export function useCardSwipe(onTap: () => void, onSwipeUp: () => void) {
       },
       onPointerUp: () => {
         if (!start.current) return;
-        const fast = Date.now() - start.current.time < 250;
+        endedAt.current = Date.now();
+        const fast = endedAt.current - start.current.time < 250;
         reset();
         if (offsetY < -100 || (offsetY < -50 && fast)) onSwipeUp();
       },
