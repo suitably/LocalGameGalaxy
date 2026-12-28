@@ -1,18 +1,30 @@
-import React, { useState } from 'react';
-import { Box, Typography, TextField, IconButton, Button } from '@mui/material';
+import React, { useId, useState } from 'react';
+import { Box, Typography, TextField, FormHelperText, IconButton, Button } from '@mui/material';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import { useTranslation } from 'react-i18next';
+import { isLaneRule } from '../gameplay/logic/stageLanes';
 
 interface CustomLayoutsEditorProps {
   layouts: Record<number, string>;
   onChange: (layouts: Record<number, string>) => void;
 }
 
-/** Per-player-count lyric/pitch screen layouts (e.g. "2.2" = two rows of two). */
+/** Singer lanes on the stage per player count (rules: `isLaneRule`, e.g. "2.2" = two rows of two). */
 export const CustomLayoutsEditor: React.FC<CustomLayoutsEditorProps> = ({ layouts, onChange }) => {
   const { t } = useTranslation();
   const [newPlayerCount, setNewPlayerCount] = useState('');
   const [newLayoutStr, setNewLayoutStr] = useState('');
+
+  const errorId = useId();
+  /** An empty field is not an error: the stage arranges the lanes itself. */
+  const isInvalid = (rule: string) => rule !== '' && !isLaneRule(rule);
+  /** Below the whole row: beside the label a phone has no room for the text. */
+  const errorText = (rule: string, id: string) =>
+    isInvalid(rule) && (
+      <FormHelperText error id={id}>
+        {t('melodiq.settings_panel.layout_invalid')}
+      </FormHelperText>
+    );
 
   const handleDelete = (playerCount: number) => {
     const updated = { ...layouts };
@@ -22,8 +34,8 @@ export const CustomLayoutsEditor: React.FC<CustomLayoutsEditorProps> = ({ layout
 
   const handleAdd = () => {
     const count = parseInt(newPlayerCount);
-    if (!isNaN(count) && count > 0 && newLayoutStr.trim() !== '') {
-      onChange({ ...layouts, [count]: newLayoutStr.trim() });
+    if (!isNaN(count) && count > 0 && isLaneRule(newLayoutStr)) {
+      onChange({ ...layouts, [count]: newLayoutStr });
       setNewPlayerCount('');
       setNewLayoutStr('');
     }
@@ -41,34 +53,39 @@ export const CustomLayoutsEditor: React.FC<CustomLayoutsEditorProps> = ({ layout
         {Object.entries(layouts || {}).map(([countStr, layout]) => {
           const count = parseInt(countStr);
           return (
-            <Box key={count} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography sx={{ width: 80 }}>
-                {count} {t('melodiq.settings_panel.players')}:
-              </Typography>
-              <TextField
-                size="small"
-                value={layout}
-                onChange={(e) => onChange({ ...layouts, [count]: e.target.value })}
-                sx={{ flex: 1 }}
-                slotProps={{
-                  htmlInput: {
-                    'aria-label': `${count} ${t('melodiq.settings_panel.players')}`,
-                  },
-                }}
-              />
-              <IconButton
-                aria-label={t('common.delete')}
-                size="small"
-                color="error"
-                onClick={() => handleDelete(count)}
-              >
-                <CloseIcon fontSize="small" />
-              </IconButton>
+            <Box key={count}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Typography sx={{ width: 80 }}>
+                  {count} {t('melodiq.settings_panel.players')}:
+                </Typography>
+                <TextField
+                  size="small"
+                  value={layout}
+                  onChange={(e) => onChange({ ...layouts, [count]: e.target.value.trim() })}
+                  error={isInvalid(layout)}
+                  sx={{ flex: 1 }}
+                  slotProps={{
+                    htmlInput: {
+                      'aria-label': `${count} ${t('melodiq.settings_panel.players')}`,
+                      'aria-describedby': isInvalid(layout) ? `${errorId}-${count}` : undefined,
+                    },
+                  }}
+                />
+                <IconButton
+                  aria-label={t('common.delete')}
+                  size="small"
+                  color="error"
+                  onClick={() => handleDelete(count)}
+                >
+                  <CloseIcon fontSize="small" />
+                </IconButton>
+              </Box>
+              {errorText(layout, `${errorId}-${count}`)}
             </Box>
           );
         })}
       </Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
         <TextField
           size="small"
           label={t('melodiq.settings_panel.players')}
@@ -81,8 +98,14 @@ export const CustomLayoutsEditor: React.FC<CustomLayoutsEditorProps> = ({ layout
           size="small"
           label={t('melodiq.settings_panel.layout_example')}
           value={newLayoutStr}
-          onChange={(e) => setNewLayoutStr(e.target.value)}
-          sx={{ flex: 1 }}
+          onChange={(e) => setNewLayoutStr(e.target.value.trim())}
+          error={isInvalid(newLayoutStr)}
+          slotProps={{
+            htmlInput: {
+              'aria-describedby': isInvalid(newLayoutStr) ? `${errorId}-new` : undefined,
+            },
+          }}
+          sx={{ flex: '1 1 160px' }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -95,6 +118,7 @@ export const CustomLayoutsEditor: React.FC<CustomLayoutsEditorProps> = ({ layout
           {t('melodiq.settings_panel.add')}
         </Button>
       </Box>
+      {errorText(newLayoutStr, `${errorId}-new`)}
     </Box>
   );
 };

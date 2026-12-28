@@ -37,11 +37,6 @@ export const GameSettingsPanel: React.FC<GameSettingsPanelProps> = ({
         {p('title')}
       </Typography>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <CustomLayoutsEditor
-          layouts={settings.customLayouts}
-          onChange={(layouts) => onUpdateSetting('customLayouts', layouts)}
-        />
-
         <SettingToggleGroup
           pill
           title={p('default_view')}
@@ -121,6 +116,18 @@ export const GameSettingsPanel: React.FC<GameSettingsPanelProps> = ({
         <DisplaySettingsSection settings={settings} onUpdateSetting={onUpdateSetting} />
 
         <Accordion sx={{ mt: 2, '&:before': { display: 'none' } }}>
+          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+            <Typography variant="subtitle2">{p('advanced')}</Typography>
+          </AccordionSummary>
+          <AccordionDetails>
+            <CustomLayoutsEditor
+              layouts={settings.customLayouts}
+              onChange={(layouts) => onUpdateSetting('customLayouts', layouts)}
+            />
+          </AccordionDetails>
+        </Accordion>
+
+        <Accordion sx={{ '&:before': { display: 'none' } }}>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>
             <Typography variant="subtitle2">{p('dev_options')}</Typography>
           </AccordionSummary>

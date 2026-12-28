@@ -94,6 +94,13 @@ export function filterVisiblePlayers(
   return list;
 }
 
+/**
+ * Whether the stage understands a lane rule: singers per row, separated by dots or dashes
+ * ("1.2" = one above, two below), "0" (no lanes) or "auto". Others fall back to automatic.
+ */
+export const isLaneRule = (rule: string): boolean =>
+  rule === 'auto' || rule === '0' || /^[1-9]\d*([.-][1-9]\d*)*$/.test(rule);
+
 export function computeGridLayout(
   numPlayers: number,
   customLayouts?: Record<number, string>,
