@@ -283,9 +283,10 @@ export class MqttMailboxService<T> {
     this.missedListener = (topic) => listener(topic.slice(this.topicPrefix.length));
   }
 
-  /** Whether messages of the others arrive here. */
+  /** Whether messages of the others arrive here and somebody takes them. */
   public isSubscribed(channelId: string): boolean {
-    return this.subscribedChannels.has(channelId);
+    const isHeard = this.globalListeners.size > 0 || this.listeners.has(channelId);
+    return isHeard && this.subscribedChannels.has(channelId);
   }
 
   public subscribe(channelId: string, listener: MessageListener<T>): () => void {
@@ -295,28 +296,27 @@ export class MqttMailboxService<T> {
     this.listeners.set(channelId, (this.listeners.get(channelId) ?? new Set()).add(listener));
 
     this.getLinks();
-    for (const { client } of this.connectedLinks()) {
+    for (const { client } of this.connectedLinks())
       client.subscribe(this.getTopic(channelId), { qos: 1 });
-    }
 
     return () => {
       const channelSet = this.listeners.get(channelId);
-      if (channelSet) {
-        channelSet.delete(listener);
-        if (channelSet.size === 0) {
-          this.listeners.delete(channelId);
-          this.subscribedChannels.delete(channelId);
-          for (const { client } of this.connectedLinks()) {
-            client.unsubscribe(this.getTopic(channelId));
-          }
-        }
-      }
+      channelSet?.delete(listener);
+      if (channelSet?.size !== 0) return;
+      this.listeners.delete(channelId);
+      this.subscribedChannels.delete(channelId);
+      for (const { client } of this.connectedLinks()) client.unsubscribe(this.getTopic(channelId));
     };
   }
 
+  /** The last one to leave ends the channels nobody else listens to: what comes counts as unread. */
   public subscribeGlobal(listener: MessageListener<T>): () => void {
     this.globalListeners.add(listener);
-    return () => void this.globalListeners.delete(listener);
+    return () => {
+      this.globalListeners.delete(listener);
+      if (this.links && this.globalListeners.size === 0)
+        this.syncSubscribedChannels([...this.listeners.keys()]);
+    };
   }
 
   public syncSubscribedChannels(channelIds: string[]): void {

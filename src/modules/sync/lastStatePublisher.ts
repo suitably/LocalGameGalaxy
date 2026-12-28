@@ -124,6 +124,12 @@ export class LastStatePublisher<T> {
     watch.quietMs = 0;
     watch.received = false;
     watch.timer = setInterval(() => {
+      // Only its own watch is left and the list was closed: the stored state may be old by now.
+      if (watch.viewers === 1 && !this.mailbox.isSubscribed(channelId)) {
+        const endOwnWatch = this.ownWatches.get(channelId);
+        this.ownWatches.delete(channelId);
+        if (typeof endOwnWatch === 'function') return endOwnWatch(); // the request stays
+      }
       if (this.mailbox.disconnectedSince !== null) {
         watch.quietMs = 0;
         return;

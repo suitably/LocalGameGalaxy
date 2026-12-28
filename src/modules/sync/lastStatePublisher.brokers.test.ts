@@ -98,13 +98,19 @@ function device(turn = 0) {
     retain: () => true,
   });
   const publisher = new LastStatePublisher<State>({ mailbox, readStored: async () => ({ turn }) });
-  const listen = () =>
-    mailbox.subscribe('g', (state) => {
-      const ahead = turn > state.turn;
-      turn = Math.max(turn, state.turn);
-      publisher.received('g');
-      if (ahead) publisher.request('g');
-    });
+  const take = (state: State) => {
+    const ahead = turn > state.turn;
+    turn = Math.max(turn, state.turn);
+    publisher.received('g');
+    if (ahead) publisher.request('g');
+  };
+  const listen = () => mailbox.subscribe('g', take);
+  /** Shows the list of games, which hears every game in it; returns the way out of the app. */
+  const list = () => {
+    const end = mailbox.subscribeGlobal(take);
+    mailbox.syncSubscribedChannels(['g']);
+    return end;
+  };
   /** Shows the game; returns the way back to the list. */
   const open = () => {
     const ends = [listen(), publisher.watch('g')];
@@ -113,7 +119,7 @@ function device(turn = 0) {
   const move = () => mailbox.publish('g', { turn: ++turn });
   const close = open();
   const [toA, toB] = net.opened.slice(-2) as Client[];
-  return { toA, toB, move, open, close, listen, turn: () => turn };
+  return { toA, toB, move, open, close, list, turn: () => turn };
 }
 
 /** Anna reaches only A and moves, Ben reaches both and answers. */
@@ -177,7 +183,7 @@ it('gives it the newest state this device knows, also one of another player', as
 it('does so from the list of games, as long as the list hears the others', async () => {
   const { anna, ben } = await bensAnswer();
   anna.close();
-  anna.listen();
+  anna.list();
   await ben.move();
   await pass(0);
   anna.toB.setOnline(true);
@@ -197,4 +203,36 @@ it('waits for the next opening when this device no longer hears the others', asy
   anna.open();
   await pass(SETTLE_MS + SILENT_MS);
   expect([anna.turn(), a.turn, b.turn]).toEqual([3, 3, 3]);
+});
+
+it('waits as well after the list was left, and hears the answer on the way back', async () => {
+  const { anna, ben } = await bensAnswer();
+  anna.close();
+  anna.list()();
+  await ben.move();
+  await pass(0);
+  ben.close(); // nobody repairs what Anna's device would send
+  anna.toB.setOnline(true);
+  await pass(60_000);
+  expect([anna.turn(), a.turn, b.turn]).toEqual([1, 2, 2]);
+  anna.list();
+  await pass(60_000);
+  expect([anna.turn(), a.turn, b.turn]).toEqual([2, 2, 2]);
+});
+
+it('sends nothing when the list is left before this device is caught up', async () => {
+  const { anna, ben } = await bensAnswer();
+  anna.close();
+  const leave = anna.list();
+  anna.toB.setOnline(true);
+  await pass(1000);
+  leave();
+  await ben.move();
+  await pass(0);
+  ben.close();
+  await pass(60_000);
+  expect([anna.turn(), a.turn, b.turn]).toEqual([1, 2, 2]);
+  anna.open();
+  await pass(60_000);
+  expect([anna.turn(), a.turn, b.turn]).toEqual([2, 2, 2]);
 });
