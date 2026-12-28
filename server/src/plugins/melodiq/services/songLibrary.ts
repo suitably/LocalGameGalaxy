@@ -152,8 +152,8 @@ export class LibraryNotSavedError extends Error {
 }
 
 /**
- * Writes `next` and only then makes it the library, so memory and disk stay the same when that
- * fails. Callers pass a changed copy and never change the library in place.
+ * Writes `next` and only then makes it the library, so a change that fails is not kept in memory
+ * either. Callers pass a changed copy and never change the library in place.
  */
 function save(next: LibraryFile): void {
   if (!libraryFile) return;
@@ -196,13 +196,17 @@ export function migrateLibrarySongIds(songs: Pick<Song, 'id' | 'legacyId'>[]): v
   if (!lists.some((ids) => Array.isArray(ids) && isOld(ids))) return;
   if (libraryFile && !backUpLibrary(libraryFile)) return;
   const current = (ids: string[]) => (Array.isArray(ids) ? toCurrentSongIds(ids, former) : ids);
-  save({
+  const next: LibraryFile = {
     ...lib,
     favorites: Object.fromEntries(
       Object.entries(lib.favorites).map(([owner, ids]) => [owner, current(ids)]),
     ),
     playlists: lib.playlists.map((p) => ({ ...p, songs: current(p.songs) })),
-  });
+  };
+  // Shown even when it cannot be written: the app finds no song for a former id. The next saved
+  // change writes it, or the first scan after a restart does it again.
+  library = next;
+  save(next);
 }
 
 /** Keeps the first library file with old ids; false when it could not be copied. */

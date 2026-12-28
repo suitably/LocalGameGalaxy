@@ -89,21 +89,26 @@ test('A change to the song library that cannot be saved is an error and is undon
     }
   }
 
-  await t.test('new song ids after a scan: undone too, the next scan does it', async () => {
-    const songs = [{ id: 'a-new', legacyId: 'a' }];
-    await assert.rejects(
-      withFailingDisk('ENOSPC', async () => migrateLibrarySongIds(songs)),
-      /disk .* full/,
-    );
-    assert.deepStrictEqual(await shown(), before);
-    migrateLibrarySongIds(songs);
-    assert.deepStrictEqual((await shown()).favorites, ['a-new', 'b']);
-  });
+  await t.test(
+    'new song ids after a scan are shown, and written with the next change',
+    async () => {
+      const songs = [{ id: 'a-new', legacyId: 'a' }];
+      await assert.rejects(
+        withFailingDisk('ENOSPC', async () => migrateLibrarySongIds(songs)),
+        /disk .* full/,
+      );
+      const now = await shown();
+      assert.deepStrictEqual(now.favorites, ['a-new', 'b']);
+      assert.deepStrictEqual(now.playlists[0].songs, ['a-new', 'b', 'c']);
+      assert.strictEqual(fs.readFileSync(file, 'utf-8'), stored);
+    },
+  );
 
   await t.test('once there is room again, a change is saved', async () => {
     assert.strictEqual((await call('PUT', '/favorites/x')).status, 200);
     const onDisk = JSON.parse(fs.readFileSync(file, 'utf-8'));
     assert.deepStrictEqual(onDisk.favorites[alice.id], ['x', 'a-new', 'b']);
+    assert.deepStrictEqual(onDisk.playlists[0].songs, ['a-new', 'b', 'c']);
   });
 });
 
