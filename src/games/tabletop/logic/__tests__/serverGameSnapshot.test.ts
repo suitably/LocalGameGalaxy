@@ -1,7 +1,9 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setHelperToken } from '../../../../lib/companion/companionSettings';
+import { SILENCE_LIMIT_MS } from '../../../../lib/companion/companionRequest';
+import { silentServer } from '../../../../lib/companion/testing/silentServer';
 import { idbAssetStore } from '../assetCacheStore';
 import { blobToDataUrl, classifyAssetUrl, prepareGameForServer } from '../serverGameSnapshot';
 import {
@@ -148,7 +150,10 @@ describe('images that cannot be loaded (#2268)', () => {
     const left = game({ a: image(media('/games/x/gone.png', '')) });
     const fetchSpy = serve(403);
     const still = await prepareGameForServer(left, BASE);
-    expect(fetchSpy).toHaveBeenCalledWith(media('/games/x/gone.png', 'my%20key'));
+    expect(fetchSpy).toHaveBeenCalledWith(
+      media('/games/x/gone.png', 'my%20key'),
+      expect.anything(),
+    );
     expect(still.missingImages).toEqual(['gone.png']);
     expect(imageOf(still.game, 'a')).toBe(media('/games/x/gone.png', ''));
 
@@ -233,5 +238,59 @@ describe('storeWorkshopGameOnServer (#702)', () => {
     expect(init?.method).toBe('POST');
     expect(JSON.parse(String(init?.body)).game.companionPrivate).toBe(true);
     fetchSpy.mockRestore();
+  });
+});
+
+describe('a table with many images (#2290)', () => {
+  const COUNT = 30;
+  const images = Object.fromEntries(
+    Array.from({ length: COUNT }, (_, i) => [
+      `w${i}`,
+      { type: 'token', image: `${BASE}/tabletop/media?path=%2F${i}.png&token=t` },
+    ]),
+  );
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('stops when the server never answers, and asks for no further image', async () => {
+    const server = silentServer();
+    vi.stubGlobal('fetch', server);
+    const save = expect(prepareGameForServer(game(images), BASE)).rejects.toThrow(
+      'API Request Timeout',
+    );
+    await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS);
+    await save;
+    await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS);
+    expect(server).toHaveBeenCalledTimes(4);
+  });
+
+  it('is saved over a slow connection, on which a browser loads six files at a time', async () => {
+    let open = 0;
+    const queue: (() => void)[] = [];
+    const slowly = async () => {
+      if (open === 6) await new Promise<void>((resolve) => queue.push(resolve));
+      else open += 1;
+      await new Promise((resolve) => setTimeout(resolve, SILENCE_LIMIT_MS / 2));
+      const next = queue.shift();
+      if (next) next();
+      else open -= 1;
+      return new Response(new Uint8Array([1, 2, 3]));
+    };
+    // as `fetch`: a request that is given up while it waits for a connection rejects
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>((url, init) => Promise.race([slowly(), silentServer()(url, init)])),
+    );
+    const saved = prepareGameForServer(game(images), BASE);
+    saved.catch(() => {});
+    await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS * COUNT);
+    const { game: out, missingImages } = await saved;
+    expect(missingImages).toEqual([]);
+    expect(JSON.stringify(out).match(/base64,AQID/g)).toHaveLength(COUNT);
   });
 });

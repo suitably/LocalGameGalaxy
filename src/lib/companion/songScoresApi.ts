@@ -7,7 +7,7 @@
  */
 import { getHelperUrl, isHelperActive } from './companionSettings';
 import { companionRequest as request, companionUrl } from './companionHttp';
-import { CompanionRequestError } from './companionRequest';
+import { CompanionRequestError, fetchWhole } from './companionRequest';
 
 export { companionUrl };
 
@@ -131,7 +131,7 @@ export const songRecording = (song: CompanionSong) => song.originalAudio ?? song
  * library, and a wrong key with 401; the paths come from the server's own list, so 403 means gone.
  */
 export async function fetchFileAt(url: string): Promise<ArrayBuffer> {
-  const res = await fetch(url);
+  const res = await fetchWhole(url);
   if (!res.ok) {
     const status = res.status === 403 ? 404 : res.status;
     throw new CompanionRequestError(status, undefined, `HTTP ${res.status}`);

@@ -15,6 +15,7 @@
  * save asks for it again.
  */
 import { getHelperToken } from '../../../lib/companion/companionSettings';
+import { fetchWhole } from '../../../lib/companion/companionRequest';
 import { getCachedBlobs } from './assetCacheStore';
 import type { TabletopGameDefinition } from './types';
 import { isThirdPartyImport } from './shareRules';
@@ -44,7 +45,7 @@ const cachedCopy = async (url: string): Promise<Blob | undefined> => {
 };
 
 const defaultFetcher: AssetFetcher = async (url) => {
-  const res = await fetch(url);
+  const res = await fetchWhole(url);
   if (!res.ok) {
     const cached = GONE.includes(String(res.status)) ? await cachedCopy(url) : undefined;
     if (cached) return cached;
@@ -52,6 +53,26 @@ const defaultFetcher: AssetFetcher = async (url) => {
   }
   return res.blob();
 };
+
+/** Below the browser's six connections per server: a request that waits for one looks unanswered. */
+const PARALLEL_IMAGES = 4;
+
+/** Runs at most `PARALLEL_IMAGES` tasks at a time, the others in turn. */
+function imageTurns() {
+  const waiting: (() => void)[] = [];
+  let running = 0;
+  return async <T>(task: () => Promise<T>): Promise<T> => {
+    if (running < PARALLEL_IMAGES) running += 1;
+    else await new Promise<void>((resolve) => waiting.push(resolve));
+    try {
+      return await task();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else running -= 1;
+    }
+  };
+}
 
 export async function blobToDataUrl(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -80,6 +101,9 @@ export async function prepareGameForServer(
   const base = serverBaseUrl.replace(/\/$/, '');
   const inlined = new Map<string, Promise<string>>();
   const missingImages: string[] = [];
+  const inTurn = imageTurns();
+  /** Why the save stops; the images still waiting are then not asked for. */
+  let refusal: unknown = null;
 
   /** The image as a data URL, or what stands in for one that no longer exists. */
   const inline = async (url: string, label: string): Promise<string> => {
@@ -90,12 +114,19 @@ export async function prepareGameForServer(
     // an earlier save left it out: the server answers only with a token
     const leftOut = !isBlob && !new URL(url).searchParams.get('token');
     const source = leftOut ? withoutToken + encodeURIComponent(getHelperToken()) : url;
-    try {
-      return await blobToDataUrl(await fetchAsset(source));
-    } catch (e) {
-      const gone = e instanceof TabletopError && GONE.includes(e.detail);
-      if (!isBlob && !gone) throw e;
-    }
+    const load = async (): Promise<string | null> => {
+      if (refusal) throw refusal;
+      try {
+        return await blobToDataUrl(await fetchAsset(source));
+      } catch (e) {
+        const gone = e instanceof TabletopError && GONE.includes(e.detail);
+        if (isBlob || gone) return null;
+        refusal = e;
+        throw e;
+      }
+    };
+    const loaded = await inTurn(load);
+    if (loaded !== null) return loaded;
     missingImages.push(isBlob ? label : fileName(mediaPath(url)));
     return withoutToken;
   };

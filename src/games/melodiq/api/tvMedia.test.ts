@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SILENCE_LIMIT_MS } from '../../../lib/companion/companionRequest';
+import { silentServer, tricklingServer } from '../../../lib/companion/testing/silentServer';
 import { loadCompanionMedia, requestMediaKey } from './tvMedia';
 
 const URL_OF_CLIP = 'http://server/media?path=%2Fsongs%2Fclip.mp4&token=t';
@@ -11,6 +13,7 @@ beforeEach(() => {
   warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   warn.mockRestore();
 });
@@ -59,5 +62,25 @@ describe('loadCompanionMedia', () => {
     answer(() => new Response('gone', { status: 404 }));
     expect(await loadCompanionMedia(URL_OF_CLIP, 10)).toBeNull();
     await expect(loadCompanionMedia(URL_OF_CLIP)).rejects.toThrow('HTTP 404');
+  });
+
+  it.each([
+    ['never answers', silentServer()],
+    ['stops in the middle', tricklingServer(['ab'], 0, false)],
+  ])('gives up on a server that %s (#2290)', async (_name, server) => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', server);
+    const sound = expect(loadCompanionMedia(URL_OF_CLIP)).rejects.toThrow('API Request Timeout');
+    const video = expect(loadCompanionMedia(URL_OF_CLIP, 10)).resolves.toBeNull();
+    await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS + 1);
+    await Promise.all([sound, video]);
+  });
+
+  it('waits for a file that comes in slowly', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', tricklingServer(['a', 'b', 'c'], SILENCE_LIMIT_MS * 0.75, true));
+    const file = loadCompanionMedia(URL_OF_CLIP);
+    await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS * 3);
+    expect((await file)?.size).toBe(3);
   });
 });

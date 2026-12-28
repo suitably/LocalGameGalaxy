@@ -11,6 +11,8 @@ import {
   RETRY_TRANSIENT_AFTER_MS,
   type CachedAsset,
 } from '../assetCache';
+import { SILENCE_LIMIT_MS } from '../../../../lib/companion/companionRequest';
+import { silentServer } from '../../../../lib/companion/testing/silentServer';
 import { cacheAssets, type AssetStore } from '../assetPrefetch';
 import { isProxyImageHost as workerAllows } from '../../../../../cloudflare/worker';
 import type { TabletopGameDefinition } from '../types';
@@ -204,6 +206,24 @@ describe('cacheAssets', () => {
     expect(fetcher).not.toHaveBeenCalled();
     expect(summary.cached).toBe(1);
     expect(summary.deadHosts).toEqual({ h: 1 });
+  });
+
+  it('does not wait at every image for a companion that never answers (#2290)', async () => {
+    vi.useFakeTimers();
+    const silent = silentServer();
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      url.startsWith('http://server') ? silent(url, init) : Promise.resolve(png()),
+    );
+    const urls = Array.from({ length: 40 }, (_, i) => `https://i.imgur.com/${i}.png`);
+    const done = cacheAssets(urls, {
+      store: memoryStore().store,
+      proxy: { worker: true, companion: { baseUrl: 'http://server' } },
+    });
+    await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS);
+    vi.useRealTimers();
+    expect(await done).toMatchObject({ total: 40, cached: 40 });
+    vi.unstubAllGlobals();
+    expect(silent).toHaveBeenCalledTimes(4);
   });
 
   it('rejects an SPA fallback page as an image', async () => {
