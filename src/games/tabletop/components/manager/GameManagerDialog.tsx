@@ -87,7 +87,7 @@ export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
         <DialogTitle sx={{ pb: 1 }}>{t('games.tabletop.manager_title')}</DialogTitle>
 
         <DialogContent dividers sx={{ pt: 2.5 }}>
-          {manager.notice && !manager.editing && (
+          {manager.notice && (
             <Alert
               severity={
                 manager.notice.kind === 'saved' || manager.notice.kind === 'saved_copy'
@@ -136,7 +136,7 @@ export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
       <EditGameDialog
         open={Boolean(manager.editing)}
         game={manager.editing}
-        error={manager.editing && manager.notice ? noticeText(manager.notice) : null}
+        error={manager.editNotice && noticeText(manager.editNotice)}
         onClose={manager.cancelEdit}
         onSave={manager.saveEdit}
       />

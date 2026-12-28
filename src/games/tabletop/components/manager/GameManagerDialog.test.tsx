@@ -215,10 +215,34 @@ describe('what goes wrong in the game manager is said (#1768)', () => {
     await save();
     expect(stubs.editing).toBe('mine');
     expect(editor().error).toBe('games.tabletop.device_save_failed|QuotaExceeded');
+    expect(alertText()).toBeUndefined();
 
     await save();
     expect(stubs.editing).toBeNull();
     expect(vi.mocked(saveTabletopGame).mock.lastCall![0].name).toBe('edited');
     expect(alertText()).toBeUndefined();
+  });
+
+  it('keeps what another game reports out of the editor and shows it afterwards (#2264)', async () => {
+    const game = (id: string) => ({ id, name: id, supportedModes: ['solo'] });
+    stubs.local = [game('gone'), game('mine')];
+    let failDelete = (_: Error) => {};
+    vi.mocked(deleteTabletopGame).mockReturnValueOnce(
+      new Promise((_, reject) => {
+        failDelete = reject;
+      }),
+    );
+    vi.mocked(getTabletopGame).mockResolvedValueOnce(
+      game('mine') as unknown as TabletopGameDefinition,
+    );
+    await show(true);
+    await act(async () => card('gone').onDelete('gone'));
+    await click('onEdit', 'mine');
+    await act(async () => failDelete(new Error('blocked')));
+    expect(stubs.editing).toBe('mine');
+    expect(editor().error).toBeNull();
+
+    await act(async () => editor().onClose());
+    expect(alertText()).toBe('games.tabletop.delete_failed|blocked');
   });
 });

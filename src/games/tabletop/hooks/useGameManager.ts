@@ -30,15 +30,26 @@ export interface OpeningGame {
   action: 'play' | 'edit';
 }
 
+/** The game in the editor and where it came from. */
+interface EditedGame {
+  game: TabletopGameDefinition;
+  source: GameSource;
+  id: string;
+}
+
 /** `error`: saving on the server failed; `store_failed`: saving on this device. */
 type FailureKind = 'error' | 'store_failed' | 'import_failed' | 'delete_failed';
 
 export type ManagerNotice =
   | { kind: 'saved'; name: string }
   | { kind: 'saved_copy'; name: string }
-  | { kind: FailureKind; error: string }
+  /** `edited`: the game whose edits could not be stored; its editor says so while it is open. */
+  | { kind: FailureKind; error: string; edited?: EditedGame }
   /** An export of a third-party import was refused (`shareRules.ts`). */
   | { kind: 'share_blocked' };
+
+const isAbout = (notice: ManagerNotice | null, edited: EditedGame | null) =>
+  edited !== null && notice !== null && 'edited' in notice && notice.edited === edited;
 
 /** The user closed the folder picker without choosing one. */
 const isPickerCancelled = (e: unknown) => e instanceof Error && e.name === 'AbortError';
@@ -48,11 +59,7 @@ export function useGameManager(open: boolean) {
   const server = useTabletopGames();
   const { serverConnected, games: serverGames, refresh, loadGameFromServer } = server;
   const [localGames, setLocalGames] = useState<TabletopGameSummary[]>([]);
-  const [editing, setEditing] = useState<{
-    game: TabletopGameDefinition;
-    source: GameSource;
-    id: string;
-  } | null>(null);
+  const [editing, setEditing] = useState<EditedGame | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [opening, setOpening] = useState<OpeningGame | null>(null);
   const { start: startOpening, cancel: abortOpening } = useLatestTask();
@@ -110,13 +117,14 @@ export function useGameManager(open: boolean) {
     id: string,
     task: () => Promise<ManagerNotice | null>,
     failed: FailureKind = 'error',
+    edited?: EditedGame,
   ) => {
     setBusyId(id);
     setNotice(null);
     try {
       setNotice(await task());
     } catch (e) {
-      setNotice({ kind: failed, error: tabletopErrorText(e, t) });
+      setNotice({ kind: failed, error: tabletopErrorText(e, t), edited });
     } finally {
       setBusyId(null);
     }
@@ -157,15 +165,16 @@ export function useGameManager(open: boolean) {
         reloadLocal();
         return null;
       };
-      return withBusy(current.id, store, 'store_failed');
+      return withBusy(current.id, store, 'store_failed', current);
     }
     const summary = serverGames.find((g) => g.id === current.id);
-    return withBusy(current.id, async () => {
+    const upload = async (): Promise<ManagerNotice> => {
       const entry = await saveGameOnServer(game, summary?.serverSaved ? current.id : undefined);
       closeEditor();
       await refresh();
       return { kind: summary?.serverSaved ? 'saved' : 'saved_copy', name: entry.name };
-    });
+    };
+    return withBusy(current.id, upload, 'error', current);
   };
 
   const remove = (id: string, source: GameSource) => {
@@ -189,14 +198,12 @@ export function useGameManager(open: boolean) {
   const startEdit = (id: string, source: GameSource) =>
     whileOpening({ id, action: 'edit' }, async (signal) => {
       const game = await fetchFull(id, source);
-      if (!game || signal.aborted) return;
-      setNotice(null); // the editor shows only what goes wrong in it
-      setEditing({ game, source, id });
+      if (game && !signal.aborted) setEditing({ game, source, id });
     });
 
   const cancelEdit = () => {
     setEditing(null);
-    setNotice(null);
+    setNotice((shown) => (isAbout(shown, editing) ? null : shown));
   };
 
   /**
@@ -234,6 +241,8 @@ export function useGameManager(open: boolean) {
     }
   };
 
+  const editFailed = isAbout(notice, editing);
+
   return {
     server,
     // copies of server games (kept for offline play) are listed with the server's games
@@ -242,7 +251,9 @@ export function useGameManager(open: boolean) {
     busyId,
     opening,
     cancelOpening,
-    notice,
+    /** What the list shows; what went wrong in the open editor is `editNotice`. */
+    notice: editFailed ? null : notice,
+    editNotice: editFailed ? notice : null,
     clearNotice: () => setNotice(null),
     showNotice: setNotice,
     fetchFull,
