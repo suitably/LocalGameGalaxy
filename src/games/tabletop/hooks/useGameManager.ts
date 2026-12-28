@@ -30,10 +30,13 @@ export interface OpeningGame {
   action: 'play' | 'edit';
 }
 
+/** `error`: saving on the server failed; `store_failed`: saving on this device. */
+type FailureKind = 'error' | 'store_failed' | 'import_failed' | 'delete_failed';
+
 export type ManagerNotice =
   | { kind: 'saved'; name: string }
   | { kind: 'saved_copy'; name: string }
-  | { kind: 'error' | 'import_failed' | 'delete_failed'; error: string }
+  | { kind: FailureKind; error: string }
   /** An export of a third-party import was refused (`shareRules.ts`). */
   | { kind: 'share_blocked' };
 
@@ -106,7 +109,7 @@ export function useGameManager(open: boolean) {
   const withBusy = async (
     id: string,
     task: () => Promise<ManagerNotice | null>,
-    failed: 'error' | 'delete_failed' = 'error',
+    failed: FailureKind = 'error',
   ) => {
     setBusyId(id);
     setNotice(null);
@@ -138,17 +141,28 @@ export function useGameManager(open: boolean) {
       return { kind: 'saved', name: entry.name };
     });
 
-  /** Server games: saved ones are overwritten, read-only ones get a saved copy. */
+  /**
+   * Server games: saved ones are overwritten, read-only ones get a saved copy. The editor closes only
+   * once the game is stored; a failure leaves it open with the edits (#2264).
+   */
   const saveEdit = (game: TabletopGameDefinition) => {
     const current = editing;
-    setEditing(null);
     if (!current) return Promise.resolve();
+    // the editor may show another game by then
+    const closeEditor = () => setEditing((shown) => (shown === current ? null : shown));
     if (current.source === 'local' || !serverConnected) {
-      return saveTabletopGame(game).then(reloadLocal);
+      const store = async () => {
+        await saveTabletopGame(game);
+        closeEditor();
+        reloadLocal();
+        return null;
+      };
+      return withBusy(current.id, store, 'store_failed');
     }
     const summary = serverGames.find((g) => g.id === current.id);
     return withBusy(current.id, async () => {
       const entry = await saveGameOnServer(game, summary?.serverSaved ? current.id : undefined);
+      closeEditor();
       await refresh();
       return { kind: summary?.serverSaved ? 'saved' : 'saved_copy', name: entry.name };
     });
@@ -175,8 +189,15 @@ export function useGameManager(open: boolean) {
   const startEdit = (id: string, source: GameSource) =>
     whileOpening({ id, action: 'edit' }, async (signal) => {
       const game = await fetchFull(id, source);
-      if (game && !signal.aborted) setEditing({ game, source, id });
+      if (!game || signal.aborted) return;
+      setNotice(null); // the editor shows only what goes wrong in it
+      setEditing({ game, source, id });
     });
+
+  const cancelEdit = () => {
+    setEditing(null);
+    setNotice(null);
+  };
 
   /**
    * Keeps a copy on this device before playing, so the game also runs offline. Resolves false when
@@ -228,7 +249,7 @@ export function useGameManager(open: boolean) {
     reloadLocal,
     saveToServer,
     saveEdit,
-    cancelEdit: () => setEditing(null),
+    cancelEdit,
     startEdit,
     remove,
     prepareToPlay,

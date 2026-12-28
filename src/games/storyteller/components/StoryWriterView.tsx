@@ -8,12 +8,8 @@ import { StoryContextCard } from './StoryContextCard';
 import { ModifierRouletteBar } from './ModifierRouletteBar';
 import { ModifierTimerBar } from './ModifierTimerBar';
 import { extractPrecedingContext, evaluateRouletteWords } from '../logic/modifiers';
-import {
-  loadStoryDraft,
-  removeStoryDraft,
-  saveStoryDraft,
-  storyDraftSlot,
-} from '../logic/storyDraft';
+import { loadStoryDraft, saveStoryDraft, storyDraftSlot } from '../logic/storyDraft';
+import { useStoryTurnSubmit } from '../hooks/useStoryTurnSubmit';
 import { useTurnTimer } from '../hooks/useTurnTimer';
 import type { StoryEntry, StoryGameRecord, StoryTurnOptions } from '../types';
 import { onHover } from '../../../lib/hover';
@@ -41,7 +37,12 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
   const [slot] = useState(() => storyDraftSlot(game, roomId));
   const [draft] = useState(() => loadStoryDraft(slot));
   const [text, setText] = useState(draft?.text ?? '');
-  const [submitting, setSubmitting] = useState(false);
+  const { submitting, timeoutUnsent, submit, finish } = useStoryTurnSubmit({
+    slot,
+    onSubmitTurn,
+    onFinishStory,
+    onSent: () => setText(''),
+  });
 
   const modifiers = game.options.modifiers;
   const timeAttack = modifiers.timeAttack;
@@ -67,27 +68,17 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
     return trimmed ? trimmed.split(/\s+/).length : 0;
   }, [text]);
 
-  const submit = async (turnText: string, options?: StoryTurnOptions) => {
-    setSubmitting(true);
-    try {
-      await onSubmitTurn(turnText, options);
-      if (roomId) return; // the text stays until the host takes the turn: they may be away
-      removeStoryDraft(slot); // the next turn may have replaced this view already
-      setText('');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleSend = async () => {
-    const trimmed = text.trim();
-    if (!trimmed || !allRouletteWordsMet || submitting || loading) return;
-    await submit(trimmed);
-  };
-
   // Time is up: the turn passes on with what was written, or with a fallback sentence.
   const handleTimerExpire = () =>
     void submit(text.trim() || t('storyteller.timeoutFallback'), { timedOut: true });
+
+  const canSend =
+    !submitting && !loading && (timeoutUnsent || (Boolean(text.trim()) && allRouletteWordsMet));
+  const handleSend = () => {
+    if (!canSend) return;
+    if (timeoutUnsent) handleTimerExpire();
+    else void submit(text.trim());
+  };
 
   const { timeLeft, percentRemaining, isExpiringSoon, isCritical } = useTurnTimer({
     durationSeconds: timeAttack.timeLimitSeconds || 45,
@@ -98,11 +89,6 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
 
   const secondsLeft = timeAttack.enabled ? timeLeft : undefined;
   useEffect(() => saveStoryDraft(slot, { text, secondsLeft }), [slot, text, secondsLeft]);
-
-  const finish = async () => {
-    await onFinishStory();
-    if (!roomId) removeStoryDraft(slot);
-  };
 
   const activePlayer = game.players[game.currentPlayerIndex] || {
     name: t('storyteller.defaultPlayer'),
@@ -224,7 +210,7 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
                   variant="contained"
                   size="small"
                   onClick={handleSend}
-                  disabled={!text.trim() || !allRouletteWordsMet || submitting || loading}
+                  disabled={!canSend}
                   startIcon={<SendRoundedIcon />}
                   sx={{
                     fontWeight: 600,

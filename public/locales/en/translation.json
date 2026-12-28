@@ -1944,6 +1944,7 @@
       "server_save_failed": "Saving on the server failed: {{error}}",
       "folder_import_failed": "The game folder could not be opened: {{error}}",
       "delete_failed": "Deleting failed: {{error}}",
+      "device_save_failed": "Saving on this device failed: {{error}}",
       "errors": {
         "folder_unsupported": "This browser cannot open local folders.",
         "folder_no_json": "There is no JSON file in the folder.",
@@ -3770,6 +3771,9 @@
     "liveDesc": "Everyone writes in turn the same evening: invite players to the lobby, the host starts.",
     "overDaysDesc": "Play over days: add the players below and send each one their own link.",
     "timeoutFallback": "…and suddenly an unexpected twist occurred!",
+    "startFailed": "The story could not be saved, so it did not start. This device's storage may be full or blocked.",
+    "turnFailed": "Your text could not be saved, so it was not sent. This device's storage may be full or blocked. Your text is still here.",
+    "finishFailed": "The story could not be finished: this device's storage may be full or blocked.",
     "waitingTitle": "Waiting for",
     "waitingSubtitle": "This player is marked as remote. As soon as their turn is submitted, the story will continue automatically.",
     "shareTurnLink": "Send turn link to player",

@@ -1944,6 +1944,7 @@
       "server_save_failed": "Speichern auf dem Server fehlgeschlagen: {{error}}",
       "folder_import_failed": "Der Spielordner konnte nicht geöffnet werden: {{error}}",
       "delete_failed": "Löschen fehlgeschlagen: {{error}}",
+      "device_save_failed": "Speichern auf diesem Gerät fehlgeschlagen: {{error}}",
       "errors": {
         "folder_unsupported": "Dieser Browser kann keine lokalen Ordner öffnen.",
         "folder_no_json": "Im Ordner ist keine JSON-Datei.",
@@ -3770,6 +3771,9 @@
     "liveDesc": "Alle schreiben nacheinander am selben Abend: Mitspieler in die Lobby einladen, der Host startet.",
     "overDaysDesc": "Über Tage spielen: Mitspieler unten eintragen und jedem einen eigenen Link schicken.",
     "timeoutFallback": "…und plötzlich geschah eine unerwartete Wendung!",
+    "startFailed": "Die Geschichte konnte nicht gespeichert werden und startet deshalb nicht. Der Speicher dieses Geräts ist vielleicht voll oder gesperrt.",
+    "turnFailed": "Dein Text konnte nicht gespeichert werden und wurde deshalb nicht gesendet. Der Speicher dieses Geräts ist vielleicht voll oder gesperrt. Dein Text ist noch da.",
+    "finishFailed": "Die Geschichte konnte nicht beendet werden: Der Speicher dieses Geräts ist vielleicht voll oder gesperrt.",
     "waitingTitle": "Warten auf",
     "waitingSubtitle": "Dieser Spieler ist als Remote markiert. Sobald der Zug eingegangen ist, geht es hier automatisch weiter.",
     "shareTurnLink": "Zug-Link an Spieler senden",

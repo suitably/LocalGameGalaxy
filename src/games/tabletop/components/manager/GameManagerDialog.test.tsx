@@ -3,16 +3,19 @@
 import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { EditGameDialog } from './EditGameDialog';
 import type { GameCardItem } from './GameCardItem';
-import { deleteTabletopGame, saveTabletopGame } from '../../logic/tabletopStorage';
+import { deleteTabletopGame, getTabletopGame, saveTabletopGame } from '../../logic/tabletopStorage';
 import { TabletopError } from '../../logic/tabletopErrors';
 import type { TabletopGameDefinition } from '../../logic/types';
 import { GameManagerDialog } from './GameManagerDialog';
 
+type EditorProps = ComponentProps<typeof EditGameDialog>;
 type CardProps = ComponentProps<typeof GameCardItem>;
 const stubs = vi.hoisted(() => ({
   cards: {} as Record<string, unknown>,
   editing: null as string | null,
+  editor: null as unknown,
   answers: {} as Record<string, (game: unknown) => void>,
   failFolder: (_: unknown) => {},
   local: [] as unknown[],
@@ -47,7 +50,7 @@ vi.mock('../../hooks/useTabletopGames', () => {
 });
 vi.mock('../../logic/tabletopStorage', () => ({
   listTabletopGames: () => Promise.resolve(stubs.local),
-  getTabletopGame: () => Promise.resolve(null),
+  getTabletopGame: vi.fn(() => Promise.resolve(null)),
   saveTabletopGame: vi.fn(() => Promise.resolve()),
   deleteTabletopGame: vi.fn(),
 }));
@@ -58,8 +61,9 @@ vi.mock('./GameCardItem', () => ({
   },
 }));
 vi.mock('./EditGameDialog', () => ({
-  EditGameDialog: ({ game }: { game: { id: string } | null }) => {
-    stubs.editing = game?.id ?? null;
+  EditGameDialog: (props: EditorProps) => {
+    stubs.editing = props.game?.id ?? null;
+    stubs.editor = props;
     return null;
   },
 }));
@@ -68,6 +72,7 @@ vi.mock('./ImportWorkshopDialog', () => ({ ImportWorkshopDialog: () => null }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const card = (id: string) => stubs.cards[id] as CardProps;
+const editor = () => stubs.editor as EditorProps;
 const onPlayLocal = vi.fn();
 const onPlayParty = vi.fn();
 const onClose = vi.fn();
@@ -197,5 +202,23 @@ describe('what goes wrong in the game manager is said (#1768)', () => {
     await show(true);
     await act(async () => card('mine').onDelete('mine'));
     expect(alertText()).toBe('games.tabletop.delete_failed|blocked');
+  });
+
+  it('keeps the editor open with the reason until the game is stored (#2264)', async () => {
+    const mine = { id: 'mine', name: 'mine', supportedModes: ['solo'] };
+    stubs.local = [mine];
+    vi.mocked(getTabletopGame).mockResolvedValueOnce(mine as unknown as TabletopGameDefinition);
+    vi.mocked(saveTabletopGame).mockRejectedValueOnce(new Error('QuotaExceeded'));
+    await show(true);
+    await click('onEdit', 'mine');
+    const save = () => act(() => editor().onSave({ ...editor().game!, name: 'edited' }));
+    await save();
+    expect(stubs.editing).toBe('mine');
+    expect(editor().error).toBe('games.tabletop.device_save_failed|QuotaExceeded');
+
+    await save();
+    expect(stubs.editing).toBeNull();
+    expect(vi.mocked(saveTabletopGame).mock.lastCall![0].name).toBe('edited');
+    expect(alertText()).toBeUndefined();
   });
 });
