@@ -53,12 +53,9 @@ export { standbyHosts } from './logic/hostHandover';
 export { chosenStandbyId } from './logic/hostJoin';
 export { usePlayedTonight } from './hooks/usePlayedTonight';
 export { recordPlayedSong, recordPlayedTabletop } from './logic/playedTonightCollect';
-export {
-  downloadPlayedSong,
-  hasPairedServer,
-  libraryActionOf,
-  ownSongIds,
-} from './logic/playedTonightAcquire';
+export { hasPairedServer, libraryActionOf, ownSongIds } from './logic/playedTonightAcquire';
+export { startPlayedDownload } from './logic/playedTonightDownloads';
+export { usePlayedDownloads } from './hooks/usePlayedDownloads';
 export type { PlayedSong, PlayedTabletopGame } from './logic/playedTonight';
 export * from './hooks/useOnPlayerReturn';
 export type { SealedKeep } from './logic/sealedGameKeep';

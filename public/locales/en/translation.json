@@ -3278,7 +3278,8 @@
     "playedTonight": {
       "title": "Played tonight",
       "add": "Add to my library",
-      "started": "Download started",
+      "running": "Downloading…",
+      "retry": "Try again",
       "owned": "In your library",
       "failed": "Your server could not fetch it."
     },

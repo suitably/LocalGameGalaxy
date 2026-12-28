@@ -49,5 +49,17 @@ export async function startSongDownload(req: SongDownloadRequest): Promise<strin
   return jobIds[0];
 }
 
-export const getSongDownloadStatus = (jobId: string) =>
-  request<SongDownloadStatus>(`/api/usdb/status/${encodeURIComponent(jobId)}`);
+export const getSongDownloadStatus = (jobId: string, timeoutMs?: number) =>
+  request<SongDownloadStatus>(`/api/usdb/status/${encodeURIComponent(jobId)}`, { timeoutMs });
+
+const MAX_REASON = 120;
+
+/** The readable part of a job error: yt-dlp's last `ERROR:` line without extractor and video id. */
+export function shortDownloadError(error: string | null | undefined): string {
+  const lines = (error ?? '').split('\n').map((line) => line.trim());
+  const ytDlp = lines.filter((line) => line.includes('ERROR:')).at(-1);
+  const text = ytDlp
+    ? ytDlp.replace(/^.*ERROR:\s*(\[[^\]]+\]\s*)?([\w-]+:\s+)?/, '')
+    : (lines.find(Boolean) ?? '');
+  return text.length > MAX_REASON ? `${text.slice(0, MAX_REASON - 1).trimEnd()}…` : text;
+}

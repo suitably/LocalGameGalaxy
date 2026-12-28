@@ -50,15 +50,3 @@ export function findJobSong(
     library.find((s) => sameText(s.title, job.title) && sameText(s.artist, job.artist))
   );
 }
-
-const MAX_REASON = 120;
-
-/** The readable part of a job error: yt-dlp's last `ERROR:` line without extractor and video id. */
-export function shortDownloadError(error: string | null | undefined): string {
-  const lines = (error ?? '').split('\n').map((line) => line.trim());
-  const ytDlp = lines.filter((line) => line.includes('ERROR:')).at(-1);
-  const text = ytDlp
-    ? ytDlp.replace(/^.*ERROR:\s*(\[[^\]]+\]\s*)?([\w-]+:\s+)?/, '')
-    : (lines.find(Boolean) ?? '');
-  return text.length > MAX_REASON ? `${text.slice(0, MAX_REASON - 1).trimEnd()}…` : text;
-}
