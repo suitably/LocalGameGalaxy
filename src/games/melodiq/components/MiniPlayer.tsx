@@ -1,16 +1,5 @@
 import React from 'react';
-import {
-  alpha,
-  Box,
-  Typography,
-  IconButton,
-  LinearProgress,
-  Card,
-  Badge,
-  useTheme,
-  Chip,
-  Avatar,
-} from '@mui/material';
+import { alpha, Box, IconButton, LinearProgress, Card, Badge, useTheme } from '@mui/material';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import PauseIcon from '@mui/icons-material/PauseRounded';
 import SkipNextIcon from '@mui/icons-material/SkipNextRounded';
@@ -18,14 +7,13 @@ import OpenInFullIcon from '@mui/icons-material/OpenInFullRounded';
 import QueueMusicIcon from '@mui/icons-material/QueueMusicRounded';
 import RestartAltIcon from '@mui/icons-material/RestartAltRounded';
 import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutlineRounded';
-import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 import { useTranslation } from 'react-i18next';
 import { MINI_PLAYER_OFFSET } from './miniPlayerLayout';
 import { SAFE_BOTTOM } from '../../../lib/safeArea';
 import type { SongMeta, Song } from '../db';
-import { coverUrlOf } from '../logic/songStatus';
 import { CONTROLLER_TARGET } from '../../../lib/touchTarget';
-import { clickableProps } from '../../../lib/a11y';
+import { useStartingSong } from '../hooks/startingSongStore';
+import { MiniPlayerSong } from './MiniPlayerSong';
 
 interface MiniPlayerProps {
   song: SongMeta | Song | null;
@@ -59,6 +47,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
 }) => {
   const theme = useTheme();
   const { t } = useTranslation();
+  const starting = useStartingSong();
   // Phone client: primary playback buttons use the controller size (DESIGN.md §4).
   const primarySx = isClient ? { width: CONTROLLER_TARGET, height: CONTROLLER_TARGET } : {};
 
@@ -100,44 +89,12 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
         }}
       />
 
-      {song && (
-        <Avatar
-          variant="rounded"
-          src={coverUrlOf(song) ?? undefined}
-          alt=""
-          sx={{ width: 40, height: 40, mr: 1.5, flexShrink: 0 }}
-        >
-          <MusicNoteIcon fontSize="small" />
-        </Avatar>
-      )}
-
-      {/* Song Info */}
-      <Box
-        sx={{ flexGrow: 1, overflow: 'hidden', mr: 2, cursor: song ? 'pointer' : 'default' }}
-        {...(song && !isRestored ? clickableProps(onMaximize) : {})}
-      >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography variant="subtitle2" noWrap sx={{ fontWeight: 'bold', color: 'text.primary' }}>
-            {song ? song.title : t('melodiq.no_song_playing')}
-          </Typography>
-          {isRestored && (
-            <Chip
-              label={t('melodiq.paused')}
-              size="small"
-              sx={{
-                height: 16,
-                fontSize: '0.75rem',
-                bgcolor: (theme) => alpha(theme.palette.text.primary, 0.12),
-                color: 'text.secondary',
-                flexShrink: 0,
-              }}
-            />
-          )}
-        </Box>
-        <Typography variant="caption" color="text.secondary" noWrap>
-          {song ? song.artist : t('melodiq.select_song_hint')}
-        </Typography>
-      </Box>
+      <MiniPlayerSong
+        song={starting ?? song}
+        isStarting={starting !== null}
+        isRestored={isRestored}
+        onMaximize={onMaximize}
+      />
 
       {/* Controls */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -177,6 +134,8 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
                   onTogglePlay();
                 }}
                 size="medium"
+                // With nothing on, play takes the queue's next song, in place of the one starting
+                disabled={starting !== null && !isPlaying}
                 sx={{ color: 'text.primary', ...primarySx }}
                 aria-label={isPlaying && song ? t('common.a11y.pause') : t('common.a11y.play')}
               >
@@ -226,7 +185,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
           }}
           size="medium"
           sx={{ color: 'text.primary', ml: 1 }}
-          disabled={!song}
+          disabled={!song || starting !== null}
           aria-label={t('common.a11y.expand')}
         >
           <OpenInFullIcon fontSize="small" />

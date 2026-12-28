@@ -146,3 +146,11 @@ it("a phone gets the host's song with its lyrics when the link drops while it as
   await act(async () => deliverPhoneHostResponse({ reqId, status: 200, data: full }));
   expect(phone.selectedSong?.txtContent).toBe('#TITLE:s1');
 });
+
+it("a phone shows what the host sent when the host's server has no details (#2209)", async () => {
+  await answer(0, ['s1']);
+  await act(async () => callClientSessionSync({ activeSong: { id: 's1', title: 'Title s1' } }));
+  const { reqId } = requests[1];
+  await act(async () => deliverPhoneHostResponse({ reqId, status: 500, error: 'down' }));
+  expect(phone.selectedSong).toMatchObject({ id: 's1', title: 'Title s1' });
+});
