@@ -21,7 +21,8 @@ export function useHomeNavigation(
         navigate('/');
       }
     } else {
-      navigate('/');
+      // On the hub it only scrolls to the top (`usePageScroll`): no history entry for that.
+      navigate('/', { replace: location.pathname === '/' });
     }
   };
 }
