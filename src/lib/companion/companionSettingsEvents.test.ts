@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
+  concernsServerConnection,
   notifyCompanionSettingsChanged,
   onCompanionSettingsChanged,
   notifyServerConnectionChanged,
@@ -45,6 +46,21 @@ describe('companionSettingsEvents', () => {
     onCompanionSettingsChanged(listener);
     window.dispatchEvent(new Event('melodiq_settings_updated'));
     expect(listener).toHaveBeenCalledWith(undefined);
+  });
+});
+
+describe('concernsServerConnection', () => {
+  it.each([
+    [undefined, true],
+    [{ helperUrl: '' }, true],
+    [{ enableHelper: false }, true],
+    [{ helperToken: '' }, true],
+    [{ forceReload: true }, true],
+    [{ forceReload: false }, false],
+    [{ signalingUrl: 'wss://x' }, false],
+    [{}, false],
+  ])('%o: %s', (detail, expected) => {
+    expect(concernsServerConnection(detail)).toBe(expected);
   });
 });
 
