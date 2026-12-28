@@ -3,7 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setHelperToken } from '../../../../lib/companion/companionSettings';
 import { SILENCE_LIMIT_MS } from '../../../../lib/companion/companionRequest';
-import { silentServer } from '../../../../lib/companion/testing/silentServer';
+import { silentServer, slowServer } from '../../../../lib/companion/testing/silentServer';
 import { idbAssetStore } from '../assetCacheStore';
 import { blobToDataUrl, classifyAssetUrl, prepareGameForServer } from '../serverGameSnapshot';
 import {
@@ -270,22 +270,7 @@ describe('a table with many images (#2290)', () => {
   });
 
   it('is saved over a slow connection, on which a browser loads six files at a time', async () => {
-    let open = 0;
-    const queue: (() => void)[] = [];
-    const slowly = async () => {
-      if (open === 6) await new Promise<void>((resolve) => queue.push(resolve));
-      else open += 1;
-      await new Promise((resolve) => setTimeout(resolve, SILENCE_LIMIT_MS / 2));
-      const next = queue.shift();
-      if (next) next();
-      else open -= 1;
-      return new Response(new Uint8Array([1, 2, 3]));
-    };
-    // as `fetch`: a request that is given up while it waits for a connection rejects
-    vi.stubGlobal(
-      'fetch',
-      vi.fn<typeof fetch>((url, init) => Promise.race([slowly(), silentServer()(url, init)])),
-    );
+    vi.stubGlobal('fetch', slowServer(SILENCE_LIMIT_MS / 2));
     const saved = prepareGameForServer(game(images), BASE);
     saved.catch(() => {});
     await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS * COUNT);

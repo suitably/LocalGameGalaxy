@@ -1,7 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SILENCE_LIMIT_MS } from '../../../lib/companion/companionRequest';
-import { silentServer, tricklingServer } from '../../../lib/companion/testing/silentServer';
+import {
+  silentServer,
+  slowServer,
+  tricklingServer,
+} from '../../../lib/companion/testing/silentServer';
 import { loadCompanionMedia, requestMediaKey } from './tvMedia';
 
 const URL_OF_CLIP = 'http://server/media?path=%2Fsongs%2Fclip.mp4&token=t';
@@ -82,5 +86,14 @@ describe('loadCompanionMedia', () => {
     const file = loadCompanionMedia(URL_OF_CLIP);
     await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS * 3);
     expect((await file)?.size).toBe(3);
+  });
+
+  it('loads the files for several screens over a slow connection (#2290)', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', slowServer(SILENCE_LIMIT_MS * 0.75));
+    const files = Promise.all(Array.from({ length: 10 }, () => loadCompanionMedia(URL_OF_CLIP)));
+    files.catch(() => {});
+    await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS * 3);
+    expect((await files).map((file) => file?.size)).toEqual(Array(10).fill(3));
   });
 });

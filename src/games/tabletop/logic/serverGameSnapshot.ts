@@ -16,6 +16,7 @@
  */
 import { getHelperToken } from '../../../lib/companion/companionSettings';
 import { fetchWhole } from '../../../lib/companion/companionRequest';
+import { fileTurns } from '../../../lib/companion/fileTurns';
 import { getCachedBlobs } from './assetCacheStore';
 import type { TabletopGameDefinition } from './types';
 import { isThirdPartyImport } from './shareRules';
@@ -54,26 +55,6 @@ const defaultFetcher: AssetFetcher = async (url) => {
   return res.blob();
 };
 
-/** Below the browser's six connections per server: a request that waits for one looks unanswered. */
-const PARALLEL_IMAGES = 4;
-
-/** Runs at most `PARALLEL_IMAGES` tasks at a time, the others in turn. */
-function imageTurns() {
-  const waiting: (() => void)[] = [];
-  let running = 0;
-  return async <T>(task: () => Promise<T>): Promise<T> => {
-    if (running < PARALLEL_IMAGES) running += 1;
-    else await new Promise<void>((resolve) => waiting.push(resolve));
-    try {
-      return await task();
-    } finally {
-      const next = waiting.shift();
-      if (next) next();
-      else running -= 1;
-    }
-  };
-}
-
 export async function blobToDataUrl(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let binary = '';
@@ -101,7 +82,7 @@ export async function prepareGameForServer(
   const base = serverBaseUrl.replace(/\/$/, '');
   const inlined = new Map<string, Promise<string>>();
   const missingImages: string[] = [];
-  const inTurn = imageTurns();
+  const inTurn = fileTurns();
   /** Why the save stops; the images still waiting are then not asked for. */
   let refusal: unknown = null;
 

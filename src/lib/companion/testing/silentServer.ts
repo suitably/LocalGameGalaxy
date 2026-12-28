@@ -1,4 +1,4 @@
-/** Servers that take every connection and then go silent (#2267), as stand-ins for `fetch`. */
+/** Servers that go silent (#2267) or are slow, as stand-ins for `fetch`. */
 import { vi } from 'vitest';
 
 /** Rejects only when the caller gives up, as the real `fetch` does. */
@@ -25,3 +25,21 @@ export const tricklingServer = (pieces: BlobPart[], everyMs: number, ends: boole
     });
     return new Response(body);
   });
+
+/** Answers each request after `ms`, six at a time as a browser asks one server; the others wait. */
+export const slowServer = (ms: number) => {
+  let open = 0;
+  const queue: (() => void)[] = [];
+  const slowly = async () => {
+    if (open === 6) await new Promise<void>((resolve) => queue.push(resolve));
+    else open += 1;
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    const next = queue.shift();
+    if (next) next();
+    else open -= 1;
+    return new Response(new Uint8Array([1, 2, 3]));
+  };
+  // a request that is given up while it waits for a connection rejects
+  const givenUp = silentServer();
+  return vi.fn<typeof fetch>((url, init) => Promise.race([slowly(), givenUp(url, init)]));
+};
