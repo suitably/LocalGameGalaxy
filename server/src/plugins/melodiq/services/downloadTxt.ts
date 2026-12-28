@@ -21,58 +21,57 @@ import { getUsdbCookie, fetchUsdbTxt } from './usdb';
 
 const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-/** Existing local .txt with notes, else the USDB file (one re-login retry), else null. */
+/** The song's local `.txt`, or null without one that has notes. */
+function readLocalLyrics(job: DownloadJob, txtPath: string): string | null {
+  if (!fs.existsSync(txtPath)) return null;
+  try {
+    const existing = fs.readFileSync(txtPath, 'utf-8');
+    if (hasNotes(existing)) {
+      job.log.push('📄 Using existing local .txt file with lyrics...');
+      return existing;
+    }
+    job.log.push('⚠️ Existing local .txt has no lyrics notes.');
+  } catch (err: unknown) {
+    job.log.push(`⚠️ Failed to read existing .txt: ${errorMessage(err)}`);
+  }
+  return null;
+}
+
+/** The USDB file, asked for once more with a new login when the first try fails. */
+async function fetchLyrics(job: DownloadJob, usdbId: string): Promise<string> {
+  job.log.push('🔐 Logging in to USDB...');
+  try {
+    const cookie = await getUsdbCookie();
+    job.log.push('📄 Downloading lyrics (.txt)...');
+    return await fetchUsdbTxt(usdbId, cookie);
+  } catch {
+    job.log.push('Session expired or error – re-logging in...');
+    return fetchUsdbTxt(usdbId, await getUsdbCookie(true));
+  }
+}
+
+/**
+ * Existing local .txt with notes, else the USDB file; null when nobody asked for lyrics (no USDB id)
+ * or no USDB login is saved. Without notes from USDB the job fails (#2261), unless it is for a song
+ * of the library (`songId`, e.g. a new video), which stays what it is without them.
+ */
 export async function resolveLyricsTxt(job: DownloadJob, txtPath: string): Promise<string | null> {
-  let txtContent: string | null = null;
-
-  if (fs.existsSync(txtPath)) {
-    try {
-      const existing = fs.readFileSync(txtPath, 'utf-8');
-      if (hasNotes(existing)) {
-        job.log.push('📄 Using existing local .txt file with lyrics...');
-        txtContent = existing;
-      } else {
-        job.log.push('⚠️ Existing local .txt has no lyrics notes. Fetching from USDB...');
-      }
-    } catch (err: unknown) {
-      job.log.push(`⚠️ Failed to read existing .txt: ${errorMessage(err)}`);
-    }
-  }
-
-  if (
-    (!txtContent || !hasNotes(txtContent)) &&
-    job.usdbId &&
-    serverConfig.usdbUsername &&
-    serverConfig.usdbPassword
-  ) {
-    job.log.push('🔐 Logging in to USDB...');
-    try {
-      const cookie = await getUsdbCookie();
-      job.log.push('📄 Downloading lyrics (.txt)...');
-      const fetched = await fetchUsdbTxt(job.usdbId, cookie);
-      if (fetched && hasNotes(fetched)) {
-        txtContent = fetched;
-        job.log.push('✅ Lyrics successfully downloaded from USDB.');
-      } else if (fetched) {
-        txtContent = fetched;
-      }
-    } catch {
-      job.log.push('Session expired or error – re-logging in...');
-      try {
-        const cookie = await getUsdbCookie(true);
-        const fetched = await fetchUsdbTxt(job.usdbId, cookie);
-        if (fetched) {
-          txtContent = fetched;
-          job.log.push('✅ Lyrics successfully downloaded from USDB.');
-        }
-      } catch (err: unknown) {
-        job.log.push(`⚠️ Failed to fetch lyrics from USDB: ${errorMessage(err)}`);
-      }
-    }
-  } else if (!txtContent) {
+  const local = readLocalLyrics(job, txtPath);
+  if (local) return local;
+  if (!job.usdbId || !serverConfig.usdbUsername || !serverConfig.usdbPassword) {
     job.log.push('⚠️ No USDB credentials / USDB ID – generating minimal .txt.');
+    return null;
   }
-  return txtContent;
+  try {
+    const fetched = await fetchLyrics(job, job.usdbId);
+    if (!hasNotes(fetched)) throw new Error('USDB has no notes for this song');
+    job.log.push('✅ Lyrics successfully downloaded from USDB.');
+    return fetched;
+  } catch (err: unknown) {
+    if (!job.songId) throw err;
+    job.log.push(`⚠️ Failed to fetch lyrics from USDB: ${errorMessage(err)}`);
+    return null;
+  }
 }
 
 /**
