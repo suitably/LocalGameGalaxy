@@ -2,6 +2,8 @@
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SILENCE_LIMIT_MS } from '../../../lib/companion/companionRequest';
+import { silentServer } from '../../../lib/companion/testing/silentServer';
 import { drawPotApi } from '../logic/api';
 import { clearPotDraft, EMPTY_POT_FIELDS, loadPotDraft } from '../logic/createDraft';
 import { useCreatePotForm, type CreatePotForm } from './useCreatePotForm';
@@ -76,6 +78,18 @@ describe('the form of a new draw pot (#2199)', () => {
     expect(navigate).toHaveBeenCalled();
     leaveAndReturn();
     expect(form).toMatchObject({ title: '', entriesText: '', mode: 'pot' });
+  });
+
+  it('gives up on a server that does not answer (#2267)', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', silentServer());
+    fill();
+    await act(async () => void form.submit());
+    expect(form).toMatchObject({ submitting: true, submitError: null });
+    await act(() => vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS + 1000));
+    expect(form).toMatchObject({ submitting: false, submitError: 'network' });
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it('keeps nothing when nothing is typed', () => {

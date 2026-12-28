@@ -9,6 +9,7 @@
  *   carry the server address as `?server=` so participants reach the same server.
  */
 import { hostedApiOrigin, isWorkerHost } from '../../../lib/hostedApi';
+import { fetchInTime } from '../../../lib/companion/companionRequest';
 import { getHelperToken } from '../../../lib/companion/companionSettings';
 import type {
   CreateDrawPotInput,
@@ -102,16 +103,21 @@ async function request<T>(
   init: RequestInit = {},
 ): Promise<T> {
   const base = backend.kind === 'cloud' ? apiOrigin() : backend.url;
-  let res: Response;
-  try {
-    res = await fetch(`${base}/api/drawpot${path}`, {
-      ...init,
-      headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) },
-    });
-  } catch {
+  const headers = { 'Content-Type': 'application/json', ...(init.headers ?? {}) };
+  // no connection, no answer in time, or one that broke off
+  const { res, body } = await fetchInTime(
+    `${base}/api/drawpot${path}`,
+    { ...init, headers },
+    async (res) => {
+      const body = (await res.json().catch((e: unknown) => {
+        if (e instanceof SyntaxError) return {};
+        throw e;
+      })) as T | DrawPotError;
+      return { res, body };
+    },
+  ).catch(() => {
     throw new DrawPotApiError('network', 0);
-  }
-  const body = (await res.json().catch(() => ({}))) as T | DrawPotError;
+  });
   if (!res.ok) {
     const err = body as DrawPotError;
     const code = res.status === 401 ? 'forbidden' : (err.error ?? 'unavailable');

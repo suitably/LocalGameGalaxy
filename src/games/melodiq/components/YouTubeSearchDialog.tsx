@@ -1,4 +1,5 @@
 import { companionErrorText } from '../../../lib/companion/companionErrorText';
+import { YOUTUBE_LIMIT_MS } from '../../../lib/companion/companionRequest';
 import React, { useState } from 'react';
 import { melodiqFetch } from '../api/melodiqFetch';
 import {
@@ -92,6 +93,7 @@ export const YouTubeSearchDialog: React.FC<YouTubeSearchDialogProps> = ({
     try {
       const data = await melodiqFetch<YouTubeResult[]>(
         `/api/youtube/search?q=${encodeURIComponent(q)}&limit=5`,
+        { timeoutMs: YOUTUBE_LIMIT_MS },
       );
       setResults(data);
     } catch (err: unknown) {
@@ -105,6 +107,7 @@ export const YouTubeSearchDialog: React.FC<YouTubeSearchDialogProps> = ({
     if (open && initialQuery.trim() && !isDirectUrl(initialQuery)) {
       melodiqFetch<YouTubeResult[]>(
         `/api/youtube/search?q=${encodeURIComponent(initialQuery)}&limit=5`,
+        { timeoutMs: YOUTUBE_LIMIT_MS },
       )
         .then((data) => setResults(data))
         .catch((err: unknown) => setError(companionErrorText(t, err)))

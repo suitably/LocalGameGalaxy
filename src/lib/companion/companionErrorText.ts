@@ -10,6 +10,9 @@ import { PhoneHostDisconnectedError } from './phoneHostLink';
 const NO_ANSWER =
   /failed to fetch|networkerror|load failed|network request failed|api request timeout|webrtc connection timeout/i;
 
+/** Whether `message` is that of a request the server did not answer (in time). */
+export const isNoAnswer = (message: string): boolean => NO_ANSWER.test(message);
+
 const kindOf = (status: number): 'denied' | 'not_found' | 'failed' | 'rejected' => {
   if (status === 401 || status === 403) return 'denied';
   if (status === 404) return 'not_found';
@@ -26,7 +29,7 @@ export function companionErrorText(t: TFunction, error: unknown, fallback?: stri
     return error.reason ? `${text} (${error.reason})` : text;
   }
   const message = error instanceof Error ? error.message : String(error);
-  if (error instanceof PhoneHostDisconnectedError || NO_ANSWER.test(message)) {
+  if (error instanceof PhoneHostDisconnectedError || isNoAnswer(message)) {
     return t('server.error.offline');
   }
   return fallback ?? message;

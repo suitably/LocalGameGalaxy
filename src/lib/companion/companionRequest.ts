@@ -4,9 +4,19 @@
  */
 
 export interface CompanionRequestInit extends RequestInit {
-  /** Fails the request when the server has not answered by then; without it, it waits on. */
+  /** Fails the request once the server was silent for so long; `SILENCE_LIMIT_MS` without it. */
   timeoutMs?: number;
 }
+
+/** Enough for a sleeping disk; the server answers most requests from memory (#2267). */
+export const SILENCE_LIMIT_MS = 20_000;
+/**
+ * For answers the server gets from another one. Above its own 20 s per request, so that its reason
+ * arrives; below the phone link's 60 s.
+ */
+export const RELAYED_LIMIT_MS = 50_000;
+/** The server may install yt-dlp before it searches. */
+export const YOUTUBE_LIMIT_MS = 120_000;
 
 /** The text of an error without a reason; phones know a host from before #1340 by it. */
 export const NO_REASON = 'API Request Failed';
@@ -45,18 +55,56 @@ export class CompanionRequestError extends Error {
   }
 }
 
-/** `fetch` with the limit of `timeoutMs`, which includes reading the answer with `read`. */
+/** Time to send a body at 50 kB/s: `fetch` does not say how far an upload is. */
+function sendingMs(body: RequestInit['body']): number {
+  const parts = body instanceof FormData ? [...body.values()] : [body];
+  const bytes = parts.reduce((sum: number, part) => {
+    if (typeof part === 'string') return sum + part.length;
+    return part instanceof Blob ? sum + part.size : sum;
+  }, 0);
+  return bytes / 50;
+}
+
+/** The whole answer, with `onData` at each piece; one without a readable body is handed on as is. */
+async function received(res: Response, onData: () => void): Promise<Response> {
+  if (!res.body) return res;
+  const reader = res.body.getReader();
+  const pieces: BlobPart[] = [];
+  for (let next = await reader.read(); !next.done; next = await reader.read()) {
+    onData();
+    pieces.push(next.value);
+  }
+  const { status, statusText, headers } = res;
+  // Chromium gives a 204 a readable body too, but takes none for a new one
+  return new Response(pieces.length ? new Blob(pieces) : null, { status, statusText, headers });
+}
+
+/**
+ * `fetch` that gives up on a server that stays silent (`timeoutMs`): before the answer, or in the
+ * middle of it. A long answer over a slow connection may take as long as it needs (#2267).
+ */
 export async function fetchInTime<T>(
   url: string,
-  { timeoutMs, ...init }: CompanionRequestInit,
+  { timeoutMs, signal, ...init }: CompanionRequestInit,
   read: (res: Response) => Promise<T>,
 ): Promise<T> {
-  if (timeoutMs === undefined) return read(await fetch(url, init));
+  const limit = timeoutMs ?? SILENCE_LIMIT_MS + sendingMs(init.body);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(new Error('API Request Timeout')), timeoutMs);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const heard = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => controller.abort(new Error('API Request Timeout')), limit);
+  };
+  const cancel = () => controller.abort(signal?.reason);
+  if (signal?.aborted) cancel();
+  signal?.addEventListener('abort', cancel);
+  heard();
   try {
-    return await read(await fetch(url, { ...init, signal: controller.signal }));
+    const res = await fetch(url, { ...init, signal: controller.signal });
+    heard();
+    return await read(await received(res, heard));
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
   }
 }
