@@ -75,7 +75,8 @@ async function received(res: Response, onData: () => void): Promise<Response> {
     pieces.push(next.value);
   }
   const { status, statusText, headers } = res;
-  return new Response(new Blob(pieces), { status, statusText, headers });
+  // Chromium gives a 204 a readable body too, but takes none for a new one
+  return new Response(pieces.length ? new Blob(pieces) : null, { status, statusText, headers });
 }
 
 /**
