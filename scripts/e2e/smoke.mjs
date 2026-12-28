@@ -6,13 +6,15 @@
  *
  * Serves `dist/` with `vite preview`, checks the hub, plays one move of a local game, then goes
  * offline and loads that game and one never opened before from the service worker's precache.
- * Last it imports a game file with hostile rules text (`importedRules.mjs`).
+ * Then it imports a game file with hostile rules text (`importedRules.mjs`) and moves a finger over
+ * the sliders of a settings page (`sliderTouch.mjs`).
  */
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkImportedRules } from './importedRules.mjs';
+import { checkSliderTouch } from './sliderTouch.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -111,6 +113,7 @@ async function main() {
     browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
     await smoke(browser);
     await checkImportedRules(browser, URL_BASE, record);
+    await checkSliderTouch(browser, URL_BASE, record);
   } catch (error) {
     record('harness', false, error.message);
   } finally {
