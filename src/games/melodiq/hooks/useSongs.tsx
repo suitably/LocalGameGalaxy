@@ -19,6 +19,7 @@ import {
 } from '../logic/serverSongsProvider';
 import { SongsContext, type LoadingProgress, type UseSongsResult } from './useSongsCore';
 import {
+  concernsServerConnection,
   onCompanionSettingsChanged,
   type CompanionSettingsChange,
 } from '../../../lib/companion/companionSettingsEvents';
@@ -158,15 +159,7 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (usesServerLibrary()) void fetchServerLibrary(false);
 
     const handleSettingsUpdate = (detail: CompanionSettingsChange | undefined) => {
-      if (
-        !detail ||
-        detail.helperUrl !== undefined ||
-        detail.enableHelper !== undefined ||
-        detail.helperToken !== undefined ||
-        detail.forceReload
-      ) {
-        loadServerSongs();
-      }
+      if (concernsServerConnection(detail)) loadServerSongs();
     };
 
     const handleRtcConnected = () => {

@@ -23,6 +23,17 @@ export interface CompanionSettingsChange {
   signalingUrl?: unknown;
 }
 
+/** Whether a change may concern the server's address, key or on/off switch, so its data is loaded again. */
+export function concernsServerConnection(detail: CompanionSettingsChange | undefined): boolean {
+  return (
+    !detail ||
+    detail.helperUrl !== undefined ||
+    detail.enableHelper !== undefined ||
+    detail.helperToken !== undefined ||
+    Boolean(detail.forceReload)
+  );
+}
+
 /** Announces a changed connection or settings; omit `detail` when anything may have changed. */
 export function notifyCompanionSettingsChanged(detail?: CompanionSettingsChange): void {
   window.dispatchEvent(
