@@ -9,10 +9,11 @@ generated:
   by: claude-code
 verified:
   by: claude-code
-  at: 2026-12-22T00:00:00Z
+  at: 2026-12-28T00:00:00Z
   method: 'read src/lib/i18n.ts, public/locales/*/translation.json top-level keys, scripts/check-repo-hygiene.mjs (parity and addResourceBundle checks); grep for addResourceBundle in src finds nothing'
 sources:
   - 'src/lib/i18n.ts'
+  - 'src/components/Layout/TextsGate.tsx'
   - 'public/locales/'
   - 'scripts/check-repo-hygiene.mjs'
   - 'merged from: previous version of 2026-09-27'
@@ -38,12 +39,15 @@ sources:
 
 ## 2. Initialization (`src/lib/i18n.ts`)
 
-- Initial language: `storage.get(STORAGE_KEYS.LANGUAGE)` (`lgg_language`), then the legacy key `language`, then `navigator.language` (`de*` → `de`, else `en`). Changes are written back to both keys.
-- `i18next-http-backend` loads `/locales/{{lng}}/{{ns}}.json`; `fallbackLng: 'en'`, `preload: ['en', 'de']`, default namespace `translation`, `useSuspense: false`.
+- Initial language: `storage.get(STORAGE_KEYS.LANGUAGE)` (`lgg_language`), then the legacy key `language`, then `navigator.language`; whatever it is, `de*` → `de`, else `en`. Changes are written back to both keys.
+- `i18next-http-backend` loads `/locales/{{lng}}/{{ns}}.json`; default namespace `translation`, `useSuspense: false`.
+- **The app is drawn only once the texts of the current language are here** (#2206): `TextsGate` (`src/components/Layout/TextsGate.tsx`, around everything in `main.tsx` that calls `t()`) waits for `loadTexts()` and shows the lock-up with a spinner until then (nothing in the first 0.4 s). Nothing that wraps the gate may use `t()`.
+- **They cannot be loaded:** three automatic retries (0.35, 0.7 and 1.4 s apart), then a message in both languages with "Try again"; the browser's `online` event tries again too. A request that gets no answer at all stays on the spinner until the browser gives up.
+- **The other language** is requested 10 s after the first, or at once when somebody switches to it, so it does not compete with the first screen for bandwidth. From then on each language is the fallback of the other: a switch to one that cannot be loaded leaves the old texts, not keys.
 
 ## 3. One place where strings live
 
-Every string, of the app shell and of every game, is in `public/locales/{en,de}/translation.json`, loaded by the HTTP backend at start-up. One exception: the What's New texts per release come in both languages from `src/lib/whatsNew/releases.json`, which the release script writes ([ci-cd-pipelines §2.6](../workflows/ci-cd-pipelines.md#26-changelog-release-pr--tag-changelog-releaseyml)). There are no per-game bundles (`addResourceBundle`); `npm run check:hygiene` fails when one is added. Decision and reasons: [ADR-0011 item 8](../adr/0011-one-game-catalogue.md#decision).
+Every string, of the app shell and of every game, is in `public/locales/{en,de}/translation.json`, loaded by the HTTP backend at start-up. Two exceptions: the start message of `TextsGate`, needed exactly when that file is missing, and the What's New texts per release, which come in both languages from `src/lib/whatsNew/releases.json`, which the release script writes ([ci-cd-pipelines §2.6](../workflows/ci-cd-pipelines.md#26-changelog-release-pr--tag-changelog-releaseyml)). There are no per-game bundles (`addResourceBundle`); `npm run check:hygiene` fails when one is added. Decision and reasons: [ADR-0011 item 8](../adr/0011-one-game-catalogue.md#decision).
 
 ## 4. Namespaces in `translation.json`
 
