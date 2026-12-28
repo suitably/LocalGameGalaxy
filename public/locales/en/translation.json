@@ -1971,6 +1971,7 @@
       "view_board": "Table",
       "view_my_area": "My area",
       "flick_hint": "Swipe a card up to throw it onto the TV.",
+      "swipe_hint": "Swipe onto the table",
       "current_table_card": "Current card on the table",
       "table_card": "Table: {{card}}",
       "error_invalid_token": "Invalid or missing server token",

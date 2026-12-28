@@ -1,87 +1,75 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { Box } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import type { CardWidget } from '../../logic/types';
+import { useCardSwipe } from '../../hooks/useCardSwipe';
 import { PlayingCardFace } from '../widgets/PlayingCardFace';
+import { clickableProps } from '../../../../lib/a11y';
 import { vibrate } from '../../../../lib/haptics';
+
+export const CONTROLLER_CARD_W = 80;
+const CONTROLLER_CARD_H = 125;
 
 interface HandCardItemProps {
   card: CardWidget;
   isSelected?: boolean;
   onSelect: (cardId: string) => void;
   onFlick: (cardId: string) => void;
+  /** The card is being swiped up (the dock shows the hint). */
+  onSwiping: (swiping: boolean) => void;
 }
 
 export const HandCardItem: React.FC<HandCardItemProps> = ({
   card,
-  isSelected,
+  isSelected = false,
   onSelect,
   onFlick,
+  onSwiping,
 }) => {
-  const [dragOffsetY, setDragOffsetY] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const startYRef = useRef<number | null>(null);
-  const startTimeRef = useRef<number>(0);
+  const { t } = useTranslation();
+  const { offsetY, isDragging, tap, handlers } = useCardSwipe(
+    () => onSelect(card.id),
+    () => {
+      vibrate(25);
+      onFlick(card.id);
+    },
+  );
+  const swiping = offsetY < -30;
+  useEffect(() => {
+    if (!swiping) return;
+    onSwiping(true);
+    return () => onSwiping(false);
+  }, [swiping, onSwiping]);
 
-  const handlePointerDown = (e: React.PointerEvent) => {
-    startYRef.current = e.clientY;
-    startTimeRef.current = Date.now();
-    setIsDragging(true);
-    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (startYRef.current === null) return;
-    const deltaY = e.clientY - startYRef.current;
-    if (deltaY < 0) {
-      setDragOffsetY(deltaY);
-    }
-  };
-
-  const handlePointerUp = () => {
-    if (startYRef.current !== null) {
-      const elapsed = Date.now() - startTimeRef.current;
-      const isFlick = dragOffsetY < -100 || (dragOffsetY < -50 && elapsed < 250);
-
-      if (isFlick) {
-        vibrate(25);
-        onFlick(card.id);
-      } else if (Math.abs(dragOffsetY) < 10) {
-        onSelect(card.id);
-      }
-    }
-
-    startYRef.current = null;
-    setDragOffsetY(0);
-    setIsDragging(false);
-  };
-
-  const content = card.frontContent;
+  const { type, value } = card.frontContent;
+  const name =
+    card.faceUp === false
+      ? t('games.tabletop.cardBack')
+      : card.label || (type === 'text' && value) || t('games.tabletop.cardFront');
 
   return (
     <Box
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
+      {...clickableProps(tap)}
+      {...handlers}
+      aria-label={name}
+      aria-pressed={isSelected}
       sx={{
-        width: 80,
-        height: 125,
+        width: CONTROLLER_CARD_W,
+        height: CONTROLLER_CARD_H,
         flexShrink: 0,
         borderRadius: 3,
-        bgcolor: 'text.primary',
-        color: content.color || '#111',
+        bgcolor: 'common.white',
+        color: 'common.black',
         boxShadow: isSelected ? 8 : isDragging ? 6 : 3,
         border: '2px solid',
         borderColor: isSelected ? 'primary.main' : 'rgba(0,0,0,0.12)',
         cursor: 'grab',
-        touchAction: 'none',
+        // Sideways scrolls the hand, up and down belong to the card.
+        touchAction: 'pan-x',
+        pointerEvents: 'auto',
         userSelect: 'none',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        p: 1,
         transition: isDragging ? 'none' : 'transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)',
-        transform: `translateY(${dragOffsetY}px) ${isSelected ? 'translateY(-16px) scale(1.05)' : ''}`,
+        transform: `translateY(${offsetY}px) ${isSelected ? 'translateY(-16px) scale(1.05)' : ''}`,
         overflow: 'hidden',
         boxSizing: 'border-box',
       }}
@@ -91,28 +79,9 @@ export const HandCardItem: React.FC<HandCardItemProps> = ({
         backContent={card.backContent}
         isFaceUp={card.faceUp !== false}
         label={card.label}
-        width={80}
-        height={125}
+        width={CONTROLLER_CARD_W}
+        height={CONTROLLER_CARD_H}
       />
-
-      {/* Swipe up indicator hint */}
-      {isDragging && dragOffsetY < -30 && (
-        <Box
-          sx={{
-            position: 'absolute',
-            top: -24,
-            fontSize: '0.75rem',
-            fontWeight: 700,
-            color: 'primary.text',
-            bgcolor: 'background.paper',
-            px: 1,
-            borderRadius: 2,
-            boxShadow: 2,
-          }}
-        >
-          ▲ Zum TV wischen
-        </Box>
-      )}
     </Box>
   );
 };

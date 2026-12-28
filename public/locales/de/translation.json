@@ -1971,6 +1971,7 @@
       "view_board": "Tisch",
       "view_my_area": "Mein Bereich",
       "flick_hint": "Wische eine Karte nach oben, um sie auf den TV zu werfen.",
+      "swipe_hint": "Auf den Tisch wischen",
       "current_table_card": "Aktuelle Karte auf dem Tisch",
       "table_card": "Tisch: {{card}}",
       "error_invalid_token": "Ungültiger oder fehlender Server-Token",
