@@ -21,6 +21,7 @@
     "install_pwa_short": "Installieren",
     "install_pwa_desc": "Installiere LocalGameGalaxy auf deinem Smartphone oder PC für ein Vollbild-Erlebnis ohne Browser-Suchleiste.",
     "install_pwa_hub_banner": "Installiere die App auf deinem Smartphone für ein natives Vollbild-Erlebnis ohne störende Browser-Leiste.",
+    "install_pwa_settings": "Die App öffnet sich dann in einem eigenen Fenster, ohne die Adressleiste des Browsers.",
     "ios_install_title": "Auf iOS (iPhone / iPad) installieren",
     "ios_install_step1": "1. Tippe in Safari unten oder oben auf das 'Teilen'-Symbol.",
     "ios_install_step2": "2. Scrolle im Menü nach unten und wähle 'Zum Home-Bildschirm'.",

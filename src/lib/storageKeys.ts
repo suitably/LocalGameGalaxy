@@ -232,6 +232,7 @@ export const STORAGE_KEYS = {
   // App & Environment
   /** Ids of the games opened last, newest first (`string[]` JSON, `src/lib/recentGames.ts`). */
   RECENT_GAMES: 'galaxy_recent_games',
+  /** `'true'` once the hub's install banner was closed; it then stays closed on this device. */
   PWA_BANNER_DISMISSED: 'pwa-banner-dismissed',
   /** Version this device ran last, for the What's New notice (JSON, `src/lib/whatsNew/lastVersion.ts`). */
   APP_LAST_VERSION: 'lgg_last_version',
