@@ -95,7 +95,9 @@ describe('add to my library', () => {
       Response.json(
         url.includes('/search')
           ? { songs: [{ usdbId: '7', artist: 'artist', title: 'ONE' }] }
-          : { jobIds: ['j'] },
+          : url.includes('/status/')
+            ? { status: 'done' }
+            : { jobIds: ['j'] },
       ),
     );
     vi.stubGlobal('fetch', fetchMock);
