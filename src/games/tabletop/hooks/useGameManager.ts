@@ -30,12 +30,26 @@ export interface OpeningGame {
   action: 'play' | 'edit';
 }
 
+/** The game in the editor and where it came from. */
+interface EditedGame {
+  game: TabletopGameDefinition;
+  source: GameSource;
+  id: string;
+}
+
+/** `error`: saving on the server failed; `store_failed`: saving on this device. */
+type FailureKind = 'error' | 'store_failed' | 'import_failed' | 'delete_failed';
+
 export type ManagerNotice =
   | { kind: 'saved'; name: string }
   | { kind: 'saved_copy'; name: string }
-  | { kind: 'error' | 'import_failed' | 'delete_failed'; error: string }
+  /** `edited`: the game whose edits could not be stored; its editor says so while it is open. */
+  | { kind: FailureKind; error: string; edited?: EditedGame }
   /** An export of a third-party import was refused (`shareRules.ts`). */
   | { kind: 'share_blocked' };
+
+const isAbout = (notice: ManagerNotice | null, edited: EditedGame | null) =>
+  edited !== null && notice !== null && 'edited' in notice && notice.edited === edited;
 
 /** The user closed the folder picker without choosing one. */
 const isPickerCancelled = (e: unknown) => e instanceof Error && e.name === 'AbortError';
@@ -45,11 +59,7 @@ export function useGameManager(open: boolean) {
   const server = useTabletopGames();
   const { serverConnected, games: serverGames, refresh, loadGameFromServer } = server;
   const [localGames, setLocalGames] = useState<TabletopGameSummary[]>([]);
-  const [editing, setEditing] = useState<{
-    game: TabletopGameDefinition;
-    source: GameSource;
-    id: string;
-  } | null>(null);
+  const [editing, setEditing] = useState<EditedGame | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [opening, setOpening] = useState<OpeningGame | null>(null);
   const { start: startOpening, cancel: abortOpening } = useLatestTask();
@@ -106,14 +116,15 @@ export function useGameManager(open: boolean) {
   const withBusy = async (
     id: string,
     task: () => Promise<ManagerNotice | null>,
-    failed: 'error' | 'delete_failed' = 'error',
+    failed: FailureKind = 'error',
+    edited?: EditedGame,
   ) => {
     setBusyId(id);
     setNotice(null);
     try {
       setNotice(await task());
     } catch (e) {
-      setNotice({ kind: failed, error: tabletopErrorText(e, t) });
+      setNotice({ kind: failed, error: tabletopErrorText(e, t), edited });
     } finally {
       setBusyId(null);
     }
@@ -138,20 +149,32 @@ export function useGameManager(open: boolean) {
       return { kind: 'saved', name: entry.name };
     });
 
-  /** Server games: saved ones are overwritten, read-only ones get a saved copy. */
+  /**
+   * Server games: saved ones are overwritten, read-only ones get a saved copy. The editor closes only
+   * once the game is stored; a failure leaves it open with the edits (#2264).
+   */
   const saveEdit = (game: TabletopGameDefinition) => {
     const current = editing;
-    setEditing(null);
     if (!current) return Promise.resolve();
+    // the editor may show another game by then
+    const closeEditor = () => setEditing((shown) => (shown === current ? null : shown));
     if (current.source === 'local' || !serverConnected) {
-      return saveTabletopGame(game).then(reloadLocal);
+      const store = async () => {
+        await saveTabletopGame(game);
+        closeEditor();
+        reloadLocal();
+        return null;
+      };
+      return withBusy(current.id, store, 'store_failed', current);
     }
     const summary = serverGames.find((g) => g.id === current.id);
-    return withBusy(current.id, async () => {
+    const upload = async (): Promise<ManagerNotice> => {
       const entry = await saveGameOnServer(game, summary?.serverSaved ? current.id : undefined);
+      closeEditor();
       await refresh();
       return { kind: summary?.serverSaved ? 'saved' : 'saved_copy', name: entry.name };
-    });
+    };
+    return withBusy(current.id, upload, 'error', current);
   };
 
   const remove = (id: string, source: GameSource) => {
@@ -177,6 +200,11 @@ export function useGameManager(open: boolean) {
       const game = await fetchFull(id, source);
       if (game && !signal.aborted) setEditing({ game, source, id });
     });
+
+  const cancelEdit = () => {
+    setEditing(null);
+    setNotice((shown) => (isAbout(shown, editing) ? null : shown));
+  };
 
   /**
    * Keeps a copy on this device before playing, so the game also runs offline. Resolves false when
@@ -213,6 +241,8 @@ export function useGameManager(open: boolean) {
     }
   };
 
+  const editFailed = isAbout(notice, editing);
+
   return {
     server,
     // copies of server games (kept for offline play) are listed with the server's games
@@ -221,14 +251,16 @@ export function useGameManager(open: boolean) {
     busyId,
     opening,
     cancelOpening,
-    notice,
+    /** What the list shows; what went wrong in the open editor is `editNotice`. */
+    notice: editFailed ? null : notice,
+    editNotice: editFailed ? notice : null,
     clearNotice: () => setNotice(null),
     showNotice: setNotice,
     fetchFull,
     reloadLocal,
     saveToServer,
     saveEdit,
-    cancelEdit: () => setEditing(null),
+    cancelEdit,
     startEdit,
     remove,
     prepareToPlay,

@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
+import { hasStorageWriteFailed } from '../../../../lib/storageWriteFailure';
 import type { Song } from '../../db';
 import { PlayerRuntime } from './PlayerRuntime';
 import { useSessionEnd } from './useSessionEnd';
@@ -14,16 +15,14 @@ vi.mock('../../logic/melodiqRepository', () => repository);
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-it('stores no score for a singer whose microphone never opened (#1468)', async () => {
-  const singer = (id: string) => new PlayerRuntime({ id, name: id, hue: 1, deviceId: 'mic' });
-  const heard = singer('heard');
-  heard.trackScores = { 0: 1200 };
-  const unheard = singer('unheard');
-  unheard.micFailure = 'denied';
+const singer = (id: string) => new PlayerRuntime({ id, name: id, hue: 1, deviceId: 'mic' });
+
+/** Ends a song of these singers; returns the rows of the score board. */
+async function endSong(singers: PlayerRuntime[]) {
   const setResults = vi.fn();
   function Session() {
     const { handleSongEnd } = useSessionEnd({
-      playersRef: { current: [heard, unheard] },
+      playersRef: { current: singers },
       song: { id: 'song' } as Song,
       setResults,
       setIsFinished: () => {},
@@ -37,12 +36,32 @@ it('stores no score for a singer whose microphone never opened (#1468)', async (
   const root = createRoot(host);
   await act(async () => root.render(<Session />));
   await act(async () => host.querySelector('button')!.click());
+  await act(async () => root.unmount());
+  return setResults.mock.calls[0][0];
+}
+
+it('stores no score for a singer whose microphone never opened (#1468)', async () => {
+  const heard = singer('heard');
+  heard.trackScores = { 0: 1200 };
+  const unheard = singer('unheard');
+  unheard.micFailure = 'denied';
+  const results = await endSong([heard, unheard]);
 
   expect(repository.addPlayerScore.mock.calls.map(([entry]) => entry.profileId)).toEqual(['heard']);
-  const [results] = setResults.mock.calls[0];
   expect(results).toMatchObject([
     { score: 1200, isRemote: false },
     { score: 0, isRemote: false, isNewRecord: false },
   ]);
-  await act(async () => root.unmount());
+  expect(hasStorageWriteFailed()).toBe(false);
+});
+
+it('shows a score that cannot be stored and brings up the storage warning (#2264)', async () => {
+  const silent = [vi.spyOn(console, 'error'), vi.spyOn(console, 'warn')];
+  silent.forEach((spy) => spy.mockImplementation(() => {}));
+  repository.addPlayerScore.mockRejectedValueOnce(new DOMException('full', 'QuotaExceededError'));
+  const heard = singer('heard');
+  heard.trackScores = { 0: 1200 };
+  expect(await endSong([heard])).toMatchObject([{ score: 1200, isNewRecord: false }]);
+  expect(hasStorageWriteFailed()).toBe(true);
+  silent.forEach((spy) => spy.mockRestore());
 });

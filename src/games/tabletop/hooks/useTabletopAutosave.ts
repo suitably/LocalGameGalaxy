@@ -4,8 +4,10 @@
  * Only the device that owns the state saves (host or local play); phones resume via snapshot.
  * A table of another game than the one `key` belongs to is never saved under it (#1300).
  * A change still waiting is written at once when the table is left or the page is hidden (#1772).
+ * A table that cannot be stored brings up the app's storage warning (#2264).
  */
 import { useCallback, useEffect, useRef } from 'react';
+import { reportStorageWriteFailure } from '../../../lib/storageWriteFailure';
 import { saveTabletopSession } from '../logic/tabletopStorage';
 import type { TabletopGameDefinition } from '../logic/types';
 
@@ -26,9 +28,10 @@ export function useTabletopAutosave(
     const pending = unsaved.current;
     unsaved.current = null;
     if (!pending) return;
-    saveTabletopSession(pending.key, pending.game).catch((err) =>
-      console.warn('[Tabletop] Autosave failed:', err),
-    );
+    saveTabletopSession(pending.key, pending.game).catch((err) => {
+      console.warn('[Tabletop] Autosave failed:', err);
+      reportStorageWriteFailure('tabletop session', err);
+    });
   }, []);
 
   useEffect(() => {

@@ -21,6 +21,7 @@ interface GameManagerDialogProps {
 
 const FAILED_TEXT = {
   error: 'games.tabletop.server_save_failed',
+  store_failed: 'games.tabletop.device_save_failed',
   import_failed: 'games.tabletop.folder_import_failed',
   delete_failed: 'games.tabletop.delete_failed',
 } as const;
@@ -135,6 +136,7 @@ export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
       <EditGameDialog
         open={Boolean(manager.editing)}
         game={manager.editing}
+        error={manager.editNotice && noticeText(manager.editNotice)}
         onClose={manager.cancelEdit}
         onSave={manager.saveEdit}
       />

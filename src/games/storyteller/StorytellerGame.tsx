@@ -4,6 +4,7 @@ import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { usePageTitle } from '../../context/titleContextCore';
+import { useNotify } from '../../hooks/notifyContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useStorytellerLobby } from './hooks/useStorytellerLobby';
 import { StoryLobby } from './components/StoryLobby';
@@ -26,6 +27,7 @@ import { notifyAfterOwnTurn, notifyIncomingTurn, storyTurnPushes } from './logic
 const StorytellerLocalGame: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const notify = useNotify();
   usePageTitle(t('games.storyteller.title'));
 
   const [activeGameId, setActiveGameId] = useState<string | null>(null);
@@ -150,6 +152,9 @@ const StorytellerLocalGame: React.FC = () => {
     try {
       const record = await createGame(options);
       broadcastSnapshot(record, []);
+    } catch (err) {
+      console.error('Failed to start the story', err);
+      notify(t('storyteller.startFailed'), 'error');
     } finally {
       setGameLoading(false);
     }
