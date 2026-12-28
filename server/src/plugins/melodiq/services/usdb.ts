@@ -83,8 +83,8 @@ export async function searchUsdb(filters: UsdbSearchFilters): Promise<UsdbSearch
 
 export async function fetchUsdbTxt(usdbId: string, cookie?: string): Promise<string> {
   const url = `https://usdb.animux.de/?link=gettxt&id=${usdbId}`;
-  const res = await httpsPost(url, USDB_LYRICS_FORM, cookie ? { Cookie: cookie } : undefined);
-  if (res.status !== 200) throw new Error(`USDB txt fetch HTTP ${res.status}`);
+  const res = await askUsdb(url, USDB_LYRICS_FORM, cookie ? { Cookie: cookie } : undefined);
+  if (res.status !== 200) throw new UsdbUnavailable(`USDB txt fetch HTTP ${res.status}`);
 
   return parseUsdbLyrics(res.body);
 }

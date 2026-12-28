@@ -244,6 +244,8 @@ export interface DownloadJob {
   audioFile: string | null;
   /** Existing song folder to download into; once done, the indexed song (also for new folders). */
   songId: string | null;
+  /** The request named the song (`songId`), e.g. a new video: goes on without USDB's notes (#2261). */
+  lyricsOptional?: boolean;
   /** False skips auto vocal separation for this download (Melodiq Notes needs no stems, #941). */
   autoSeparate: boolean;
   /** Queued with management rights: a missing yt-dlp is installed for this job (#1736). */

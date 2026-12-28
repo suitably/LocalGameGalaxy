@@ -89,6 +89,7 @@ export function addDownloadJobs(
       skipAudio: !!skipAudio,
       audioFile: audioFile || null,
       songId: songId || null,
+      lyricsOptional: !!songId,
       autoSeparate: autoSeparate !== false,
       mayInstallTools,
       mayEditSongs: mayEditSongs && !newSongsOnly,
