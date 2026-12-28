@@ -1941,6 +1941,8 @@
       "local_games_hint_offline": "These games only live in this browser. With a companion server you can save them there.",
       "server_saved": "\"{{name}}\" is saved on the server.",
       "server_saved_copy": "The original is read-only – \"{{name}}\" was saved on the server as a copy.",
+      "images_missing_one": "Saved on the server, but {{count}} image was not found.",
+      "images_missing_other": "Saved on the server, but {{count}} images were not found.",
       "server_save_failed": "Saving on the server failed: {{error}}",
       "folder_import_failed": "The game folder could not be opened: {{error}}",
       "delete_failed": "Deleting failed: {{error}}",
@@ -1951,7 +1953,7 @@
         "archive_no_game": "The archive contains no game file (template.json or state.json).",
         "archive_broken": "The archive cannot be unpacked ({{detail}}).",
         "invalid_game_file": "The game file is not valid ({{detail}}).",
-        "image_http": "An image could not be loaded (HTTP {{detail}}).",
+        "image_http": "The image \"{{file}}\" could not be loaded (HTTP {{detail}}).",
         "save_not_found": "This save no longer exists.",
         "game_not_found": "This game is no longer on this device."
       },

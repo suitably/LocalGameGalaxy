@@ -159,6 +159,13 @@ test('Tabletop Plugin - Endpoints, Scanner & Media Serving', async (t) => {
       );
       assert.strictEqual(resForbidden.status, 403);
 
+      // A file that is gone -> 403 as well; the app counts it as missing (#2268)
+      const gonePath = path.join(assetsDir, 'gone.png');
+      const resGone = await app.request(
+        `/tabletop/media?path=${encodeURIComponent(gonePath)}&token=${token}`,
+      );
+      assert.strictEqual(resGone.status, 403);
+
       // 5. Invalid token -> 401
       const resUnauthorized = await app.request(
         `/tabletop/media?path=${encodeURIComponent(jpgPath)}&token=wrong_token`,

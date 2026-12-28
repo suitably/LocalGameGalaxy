@@ -35,7 +35,7 @@ const SERVER_ID = '0123456789abcdef';
 const table = (name: string, id = DEVICE_ID) => validateAndSanitizeGame({ id, name });
 const upload = vi.mocked(saveGameOnServer);
 const answerWith = (id: string) =>
-  upload.mockResolvedValue({ id, name: 'My Game' } as ServerGameEntry);
+  upload.mockResolvedValue({ ...({ id, name: 'My Game' } as ServerGameEntry), missingImages: [] });
 
 const readAll = async () => {
   const open = await db.openTabletopDb();
