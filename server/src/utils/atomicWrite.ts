@@ -21,8 +21,11 @@ export async function writeFileAtomic(target: string, data: string): Promise<fs.
   }
 }
 
-/** Errors that mean "this file cannot be replaced here", not "the data could not be written". */
-export const NOT_REPLACEABLE = new Set(['EBUSY', 'EXDEV', 'EPERM', 'EACCES', 'EROFS']);
+/**
+ * Errors that mean "this file cannot be replaced here", not "the data could not be written". EINVAL:
+ * a Flatpak or container does not know the file's group, so no other file can be given to it.
+ */
+export const NOT_REPLACEABLE = new Set(['EBUSY', 'EXDEV', 'EPERM', 'EACCES', 'EROFS', 'EINVAL']);
 
 const errorCode = (e: unknown): string => (e as NodeJS.ErrnoException).code ?? '';
 
@@ -53,8 +56,9 @@ async function copyAccess(temp: string, current: fs.Stats): Promise<void> {
 
 /**
  * `writeFileAtomic` for a file of the user, which other programs edit too: its mode, its group and
- * a symbolic link stay. Where it cannot be replaced (folder not writable, file mounted alone), it is
- * written in place; a full disk is an error and leaves the old file (#2273).
+ * a symbolic link stay. Where it cannot be replaced (folder not writable, file mounted alone, group
+ * that cannot be kept), it is written in place; a full disk is an error and leaves the old file
+ * (#2273).
  * @throws EACCES or EPERM for a file made read-only: a rename would replace it all the same
  */
 export async function replaceUserFile(file: string, data: string): Promise<void> {

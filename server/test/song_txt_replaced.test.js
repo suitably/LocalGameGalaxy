@@ -133,6 +133,23 @@ test('Where the file cannot be replaced, it is written in place', async (t) => {
     assert.strictEqual(read(), txtOf('New'));
     assert.deepStrictEqual(fs.readdirSync(dir), ['song.txt']);
   });
+  await t.test('its group is unknown in this Flatpak or container', posix, async (t2) => {
+    const { dir, txt, read } = songFolder(t2);
+    const target = fs.realpathSync(txt);
+    const realStat = fs.promises.stat;
+    t2.mock.method(fs.promises, 'stat', async (file) => {
+      const stats = await realStat(file);
+      if (file === target) stats.gid += 1;
+      return stats;
+    });
+    const chown = t2.mock.method(fs.promises, 'chown', async () => {
+      throw failure('EINVAL');
+    });
+    await writeSongTxt(txt, txtOf('New'));
+    assert.ok(chown.mock.callCount() > 0);
+    assert.strictEqual(read(), txtOf('New'));
+    assert.deepStrictEqual(fs.readdirSync(dir), ['song.txt']);
+  });
 });
 
 test('A read-only text file is not replaced', posix, async (t) => {

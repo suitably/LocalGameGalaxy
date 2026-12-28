@@ -126,7 +126,7 @@ Apart from draw pots (names the host typed in, a random id per participant) the 
 
 **Replacing a file:** use `writeFileAtomic` (`server/src/utils/atomicWrite.ts`: temp file + rename), so a crash or a concurrent read never meets half a file (#1745). Saves, templates, saved games, `song.json` and bar marks go through it.
 
-A song's `.txt` belongs to the user, who edits it with other programs too: `services/songTxtFile.ts` writes it with `replaceUserFile` (same module, #2273). It keeps the file's mode, group and symbolic link, its owner only where the server may give files away (root), and refuses a file made read-only. The temp file is hidden (`.<random>.tmp`), so scan, ZIP and library sharing skip it. Where the file cannot be replaced (folder not writable, file mounted alone) it is written in place, without this protection; a full disk is an error and the old text stays.
+A song's `.txt` belongs to the user, who edits it with other programs too: `services/songTxtFile.ts` writes it with `replaceUserFile` (same module, #2273). It keeps the file's mode, group and symbolic link, its owner only where the server may give files away (root), and refuses a file made read-only. The temp file is hidden (`.<random>.tmp`), so scan, ZIP and library sharing skip it. Where the file cannot be replaced (folder not writable, file mounted alone, a group that cannot be kept, as in a Flatpak that does not know it) it is written in place, without this protection; a full disk is an error and the old text stays.
 
 ## 4. Songs in the Android app
 
