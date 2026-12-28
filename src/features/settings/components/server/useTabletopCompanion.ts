@@ -1,7 +1,9 @@
 import { companionErrorText } from '../../../../lib/companion/companionErrorText';
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useUnmountSignal } from '../../../../hooks/useUnmountSignal';
 import { companionRequest, jsonBody } from '../../../../lib/companion/companionHttp';
+import { rescanTabletopGames } from '../../../../lib/companion/tabletopRescan';
 import { isHelperActive } from '../../../../lib/companion/companionSettings';
 import { onServerConnectionChanged } from '../../../../lib/companion/companionSettingsEvents';
 
@@ -51,6 +53,8 @@ export function useTabletopCompanion(): TabletopCompanionState {
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const unmountSignal = useUnmountSignal();
 
   const loadData = useCallback(async () => {
     if (!isHelperActive()) {
@@ -153,17 +157,19 @@ export function useTabletopCompanion(): TabletopCompanionState {
   );
 
   const rescan = useCallback(async () => {
+    const signal = unmountSignal();
     setActionLoading(true);
     setError(null);
     try {
-      await companionRequest('/api/tabletop/games/refresh', { method: 'POST' });
+      await rescanTabletopGames(signal);
       await loadData();
     } catch (err: unknown) {
+      if (signal?.aborted) return;
       setError(companionErrorText(t, err, t('settings.companion_tabletop_error_rescan')));
     } finally {
       setActionLoading(false);
     }
-  }, [loadData, t]);
+  }, [loadData, t, unmountSignal]);
 
   return {
     isServerActive,

@@ -103,6 +103,7 @@ export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
           <InstalledGamesTab
             games={server.games}
             loading={server.loading}
+            refreshing={server.refreshing}
             error={server.error}
             serverConnected={server.serverConnected}
             supportsLocalFolder={server.supportsLocalFolder}
@@ -146,7 +147,7 @@ export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
         initialUrl={initialWorkshopId ?? ''}
         onClose={() => {
           setWorkshopOpen(false);
-          void server.refresh();
+          void server.reload();
           manager.reloadLocal();
         }}
         onPlayGame={(id) => {

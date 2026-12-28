@@ -278,14 +278,39 @@ test('Tabletop Plugin - Endpoints, Scanner & Media Serving', async (t) => {
     },
   );
 
-  await t.test('POST /api/tabletop/games/refresh triggers rescan', async () => {
+  const refresh = () =>
+    app.request('/api/tabletop/games/refresh', { method: 'POST', headers: auth });
+  const listedNames = async () => {
+    const res = await app.request('/api/tabletop/games', { headers: auth });
+    return (await res.json()).map((game) => game.name);
+  };
+  const copyGame = (name) =>
+    fs.writeFileSync(
+      path.join(tempDir, `${name}.json`),
+      JSON.stringify({ ...structuredGameJson, name }),
+    );
+
+  await t.test('a new game is in the list once the refresh has answered (#2272)', async () => {
     while (isScanning()) {
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
-    const res = await app.request('/api/tabletop/games/refresh', { method: 'POST', headers: auth });
+    copyGame('Copied Game');
+    const res = await refresh();
     assert.strictEqual(res.status, 200);
-    const json = await res.json();
-    assert.strictEqual(json.message, 'Scan started');
+    assert.ok((await listedNames()).includes('Copied Game'));
+  });
+
+  await t.test('refreshes during a scan wait for one that finds the new game', async () => {
+    const first = scanGames();
+    copyGame('Late Game');
+    const lists = await Promise.all(
+      [refresh(), refresh()].map(async (answer) => {
+        assert.strictEqual((await answer).status, 200);
+        return listedNames();
+      }),
+    );
+    for (const names of lists) assert.ok(names.includes('Late Game'));
+    await first;
   });
 
   // Cleanup test files
