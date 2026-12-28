@@ -6,7 +6,8 @@ import { companionRequest, jsonBody } from '../../../lib/companion/companionHttp
 import { getHelperUrl } from '../../../lib/companion/companionSettings';
 import { validateAndSanitizeGame, type RawTabletopGameInput } from './gameValidator';
 import { parsePcioFile } from './pcioParser';
-import { prepareGameForServer } from './serverGameSnapshot';
+import { prepareGameForServer, type PreparedGame } from './serverGameSnapshot';
+import { replaceMediaUrls } from './serverMedia';
 import type { TabletopGameDefinition, TabletopGameFormat } from './types';
 
 export interface ServerGameEntry {
@@ -23,6 +24,9 @@ export interface ServerGameEntry {
   /** Saved from the app, so it can be overwritten and deleted (older servers omit it). */
   saved?: boolean;
 }
+
+/** Images that no longer exist and are therefore missing in what was stored (#2268). */
+export type MissingImages = Pick<PreparedGame, 'missingImages'>;
 
 interface TabletopRawResponse {
   id: string;
@@ -56,7 +60,7 @@ export async function parseServerGame(
   }
   if (isNativeGameDefinition(parsed)) {
     // keyed by the server id, so playing and saving again address the same game
-    return validateAndSanitizeGame({ ...parsed, id: serverId });
+    return replaceMediaUrls(validateAndSanitizeGame({ ...parsed, id: serverId }), assetMap);
   }
   // the same for imported files; `legacyId` finds what was stored under the importer's id (#1329)
   const game = await parsePcioFile(rawJson, { assetFiles: assetMap });
@@ -74,13 +78,14 @@ export async function loadServerGame(id: string): Promise<TabletopGameDefinition
 export async function saveGameOnServer(
   game: TabletopGameDefinition,
   serverId?: string,
-): Promise<ServerGameEntry> {
+): Promise<ServerGameEntry & MissingImages> {
   // the stored id is ignored on load: the server's id replaces it (see parseServerGame)
-  const prepared = await prepareGameForServer(game, getHelperUrl());
-  return companionRequest<ServerGameEntry>(
+  const { game: prepared, missingImages } = await prepareGameForServer(game, getHelperUrl());
+  const entry = await companionRequest<ServerGameEntry>(
     serverId ? `/api/tabletop/games/${encodeURIComponent(serverId)}` : '/api/tabletop/games',
     jsonBody(serverId ? 'PUT' : 'POST', { game: prepared }),
   );
+  return { ...entry, missingImages };
 }
 
 /**
@@ -91,12 +96,13 @@ export async function saveGameOnServer(
 export async function storeWorkshopGameOnServer(
   workshopId: string,
   game: TabletopGameDefinition,
-): Promise<ServerGameEntry> {
-  const prepared = await prepareGameForServer(game, getHelperUrl());
-  return companionRequest<ServerGameEntry>(
+): Promise<ServerGameEntry & MissingImages> {
+  const { game: prepared, missingImages } = await prepareGameForServer(game, getHelperUrl());
+  const entry = await companionRequest<ServerGameEntry>(
     `/api/tabletop/workshop/${encodeURIComponent(workshopId)}/import`,
     jsonBody('POST', { game: prepared }),
   );
+  return { ...entry, missingImages };
 }
 
 export const deleteGameOnServer = (serverId: string) =>
@@ -136,12 +142,13 @@ export async function saveStateOnServer(
   game: TabletopGameDefinition,
   name: string,
   saveId?: string,
-): Promise<ServerSaveEntry> {
-  const prepared = await prepareGameForServer(game, getHelperUrl());
-  return companionRequest<ServerSaveEntry>(
+): Promise<ServerSaveEntry & MissingImages> {
+  const { game: prepared, missingImages } = await prepareGameForServer(game, getHelperUrl());
+  const entry = await companionRequest<ServerSaveEntry>(
     saveId ? `/api/tabletop/saves/${encodeURIComponent(saveId)}` : '/api/tabletop/saves',
     jsonBody(saveId ? 'PUT' : 'POST', { name, gameId: game.id, game: prepared }),
   );
+  return { ...entry, missingImages };
 }
 
 /**
@@ -172,12 +179,13 @@ export const deleteServerSave = (id: string) =>
   });
 
 /** Makes the current table the state every new table of this server game starts from. */
-export async function saveTemplateOnServer(game: TabletopGameDefinition): Promise<void> {
-  const prepared = await prepareGameForServer(game, getHelperUrl());
+export async function saveTemplateOnServer(game: TabletopGameDefinition): Promise<MissingImages> {
+  const { game: prepared, missingImages } = await prepareGameForServer(game, getHelperUrl());
   await companionRequest<{ success: true }>(
     `/api/tabletop/games/${encodeURIComponent(game.id)}/template`,
     jsonBody('PUT', { game: prepared }),
   );
+  return { missingImages };
 }
 
 /** No answer from the server (down, offline, too late): shown as "not reachable", not as raw text. */

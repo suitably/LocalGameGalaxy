@@ -30,6 +30,7 @@ import { listUnderBothIds } from '../logic/legacyGameId';
 import { TabletopError, tabletopErrorText } from '../logic/tabletopErrors';
 import { refreshServerMedia } from '../logic/serverMedia';
 import { useLatestTask } from './useLatestTask';
+import { useMissingImagesNotice } from './useMissingImagesNotice';
 import { supportsLocalTemplate, type TableOrigin } from '../logic/gameSource';
 import type { TabletopGameDefinition } from '../logic/types';
 import { generateUUID } from '../../../lib/uuid';
@@ -97,6 +98,7 @@ export function useTableSaves(
   active: boolean,
 ) {
   const { t } = useTranslation();
+  const tellMissing = useMissingImagesNotice();
   const { id: gameId, legacyId } = game;
   const serverAvailable = isHelperActive();
   const localTemplateAllowed = supportsLocalTemplate(origin);
@@ -181,7 +183,7 @@ export function useTableSaves(
     run(() =>
       target === 'local'
         ? putNamedSave({ id: overwriteId ?? newId(), gameId, name: name.trim(), game })
-        : saveStateOnServer(game, name.trim(), overwriteId),
+        : saveStateOnServer(game, name.trim(), overwriteId).then(tellMissing),
     );
 
   /** Puts a save on the table; resolves true when it is there, false when given up or failed. */
@@ -218,7 +220,7 @@ export function useTableSaves(
   /** The new default also replaces what this device would start the game from instead (#1348). */
   const saveTemplate = () =>
     run(async () => {
-      await saveTemplateOnServer(game);
+      tellMissing(await saveTemplateOnServer(game));
       await deleteLocalTemplate(gameId);
       if (await isServerCopy(gameId)) await saveTabletopGame(game);
     });
