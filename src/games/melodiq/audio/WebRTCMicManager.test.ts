@@ -18,7 +18,8 @@ describe('WebRTCMicManager', () => {
         return () => {};
       },
       onGone: () => () => {},
-      sendLine: () => {},
+      sendLine: () => true,
+      bufferedAmount: () => 0,
       broadcastLine: () => {},
       deviceIdOf: () => 'device-1',
     };

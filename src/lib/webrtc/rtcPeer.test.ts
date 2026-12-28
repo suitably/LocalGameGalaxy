@@ -57,6 +57,13 @@ describe.each(Object.entries(peers))('%s', (_kind, create) => {
     expect(c.events).toEqual(expected);
   });
 
+  it('says how much waits in its channel, which `WebRTCHostManager` relies on (#2270)', async () => {
+    const { peer, pc } = await connectedPeer(create);
+    expect(peer.bufferSize).toBe(0);
+    pc.channel.bufferedAmount = 1234;
+    expect(peer.bufferSize).toBe(1234);
+  });
+
   it('delivers text messages as bytes', async () => {
     const { peer, pc } = await connectedPeer(create);
     const received: string[] = [];

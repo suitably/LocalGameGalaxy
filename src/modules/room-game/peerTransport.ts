@@ -22,6 +22,8 @@ export interface PeerHostLike {
   on(event: 'message', listener: (peerId: string, data: unknown) => void): () => void;
   /** `false`: the message was refused (too large for the link). Same for `broadcast`. */
   sendToPeer(peerId: string, data: unknown): unknown;
+  /** Optional: bytes sent to the peer that still wait on this device; null when it is gone. */
+  bufferedAmount?(peerId: string): number | null;
   broadcast(data: unknown): unknown;
   getConnectedPeers(): { peerId: string; deviceId?: string }[];
   /** Optional: called when a phone's channel opens. Enables the late-joiner state. */

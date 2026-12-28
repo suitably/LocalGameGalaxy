@@ -11,7 +11,8 @@ function fakeManager() {
   const manager = {
     on: (_event: 'message', fn: MessageFn) => (messages.add(fn), () => void messages.delete(fn)),
     onPeerDisconnected: (fn: (id: string) => void) => (gone.add(fn), () => void gone.delete(fn)),
-    sendToPeer: vi.fn(),
+    sendToPeer: vi.fn((): unknown => true),
+    bufferedAmount: () => 7,
     broadcast: vi.fn(),
     getConnectedPeers: () => [{ peerId: 'a', deviceId: 'dev-a' }],
   } satisfies PeerHostLike;
@@ -43,12 +44,15 @@ describe('host lines', () => {
     receive({ type: 'room', channel: 'c', msg: {} });
     expect(got).toEqual(['1:a x']);
     expect(lines?.deviceIdOf('1:a')).toBe('dev-a');
-    lines?.sendLine('1:a', 'z');
+    expect(lines?.bufferedAmount('1:a')).toBe(7);
+    expect(lines?.sendLine('1:a', 'z')).toBe(true);
     expect(manager.sendToPeer).toHaveBeenLastCalledWith('a', {
       type: 'lines',
       app: 'melodiq',
       line: 'z',
     });
+    manager.sendToPeer.mockReturnValueOnce(false);
+    expect(lines?.sendLine('1:a', 'refused')).toBe(false);
     leave();
     expect(gone).toEqual(['1:a']);
 
