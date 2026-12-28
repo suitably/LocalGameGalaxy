@@ -89,12 +89,12 @@ async function runDownloadJob(job: DownloadJob, signal: AbortSignal): Promise<vo
     const ytBin = await untilCancelled(ensureYtDlp(job), signal);
 
     const { songDir, safeName } = downloadTarget(job);
-    fs.mkdirSync(songDir, { recursive: true });
-    job.log.push(`📁 Folder: ${songDir}`);
-
     const txtPath = path.join(songDir, `${safeName}.txt`);
     const txtContent = await untilCancelled(resolveLyricsTxt(job, txtPath), signal);
     job.progress = 15;
+    // only now: a job that gets no lyrics leaves no folder behind (#2261)
+    fs.mkdirSync(songDir, { recursive: true });
+    job.log.push(`📁 Folder: ${songDir}`);
 
     const url = await resolveYoutubeUrl(ytBin, job, signal);
     const newMedia = await downloadMedia(ytBin, job, url, { songDir, safeName }, signal);
