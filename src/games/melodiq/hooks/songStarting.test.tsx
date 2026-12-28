@@ -3,6 +3,7 @@ import { act, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Notify } from '../../../hooks/notifyContextCore';
+import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import type { Song, SongMeta } from '../db';
 import { useStartingSong } from './startingSongStore';
 import { useSongSelection } from './useSongSelection';
@@ -75,9 +76,11 @@ function Host({ isTVConnected }: { isTVConnected: boolean }) {
 }
 
 let cleanup = noop;
+let rerender = noop;
 function startHost(isTVConnected: boolean) {
   const root = createRoot(document.createElement('div'));
-  act(() => root.render(<Host isTVConnected={isTVConnected} />));
+  rerender = () => act(() => root.render(<Host isTVConnected={isTVConnected} />));
+  rerender();
   cleanup = () => act(() => root.unmount());
 }
 
@@ -178,6 +181,43 @@ describe('a song that takes long to start (#2209)', () => {
     startHost(false);
     await pick('a');
     expect(setRestoredSong.mock.calls).toEqual([[null], [meta('a')]]);
+  });
+
+  it('gives it back after a second tap too', async () => {
+    restoredSong = meta('r');
+    const a = deferred<Song | undefined>();
+    lookups = { a: a.promise };
+    startHost(false);
+    await pick('a');
+    restoredSong = null;
+    rerender();
+    await pick('a');
+    a.reject(new Error('API Request Timeout'));
+    await pass(0);
+    expect(setRestoredSong).toHaveBeenLastCalledWith(meta('r'));
+  });
+
+  it('does not bring back a song that was resumed since, from a list with an old handler', async () => {
+    restoredSong = meta('r');
+    lookups = { a: Promise.reject(new Error('API Request Timeout')) };
+    startHost(false);
+    const { handleSelectSong } = host;
+    restoredSong = null;
+    rerender();
+    await act(async () => void handleSelectSong(meta('a')));
+    expect(notify).toHaveBeenCalledOnce();
+    expect(setRestoredSong).not.toHaveBeenCalled();
+  });
+
+  it('does not try again once the host left Melodiq', async () => {
+    lookups = { a: Promise.reject(new Error('API Request Timeout')) };
+    startHost(false);
+    await pick('a');
+    cleanup();
+    cleanup = noop;
+    storage.remove(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS);
+    await act(async () => notify.mock.calls[0][2]?.onClick());
+    expect(storage.getJson(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS, null)).toBeNull();
   });
 
   it('says nothing once the host left Melodiq', async () => {

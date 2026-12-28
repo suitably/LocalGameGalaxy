@@ -23,6 +23,13 @@ describe('notify queue', () => {
     expect(enqueueNotice(queue, { ...notice(3, 'a'), severity: 'error' })).toHaveLength(2);
   });
 
+  it('shows the same text again when the first one is already leaving (#2209)', () => {
+    const leaving = closeNotice([notice(1, 'a')], 1);
+    const queue = enqueueNotice(leaving, notice(2, 'a'));
+    expect(queue.map((n) => n.id)).toEqual([1, 2]);
+    expect(enqueueNotice(queue, notice(3, 'a'))).toBe(queue);
+  });
+
   const fill = (count: number, start: readonly Notice[] = []) => {
     let queue = start;
     for (let id = 1; id <= count; id++) queue = enqueueNotice(queue, notice(id));

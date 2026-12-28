@@ -84,6 +84,13 @@ export function useSongSelection(a: UseSongSelectionArgs) {
     remoteSongRef.current = a.remoteSong;
   }, [a.remoteSong]);
 
+  const restoredSongRef = useRef(a.restoredSong);
+  useEffect(() => {
+    restoredSongRef.current = a.restoredSong;
+  }, [a.restoredSong]);
+  /** The restored song that made way for the start under way, for when that fails. */
+  const replacedRestoredRef = useRef<SongMeta | null>(null);
+
   /** The latest `handleSelectSong`, for a retry long after the render of the first try. */
   const selectRef = useRef<SelectSong | null>(null);
 
@@ -160,12 +167,16 @@ export function useSongSelection(a: UseSongSelectionArgs) {
         return outcomeOfPlay(false);
       }
 
+      // A pick that replaces a start under way takes over what that one replaced
+      const restored =
+        restoredSongRef.current ?? (isStartingSong() ? replacedRestoredRef.current : null);
+      replacedRestoredRef.current = restored;
       startingRef.current = start;
       unmark = markSongStarting(songMeta);
-      if (a.restoredSong) {
+      if (restored) {
         a.setRestoredSong(null);
       }
-      const isResumingRestored = a.restoredSong?.id === songMeta.id;
+      const isResumingRestored = restored?.id === songMeta.id;
       if (
         !isResumingRestored &&
         (!selectedSongRef.current || selectedSongRef.current.id !== songMeta.id)
@@ -232,11 +243,14 @@ export function useSongSelection(a: UseSongSelectionArgs) {
       console.error('Failed to load song', e);
       if (isNewest() && isMountedRef.current) {
         // The mini player offers it again, as before the tap
-        if (a.restoredSong) a.setRestoredSong(a.restoredSong);
+        if (replacedRestoredRef.current) a.setRestoredSong(replacedRestoredRef.current);
         a.setFeedbackMessage(t('melodiq.song_load_failed', { title: songMeta.title }), 'error', {
           label: t('melodiq.song_load_retry'),
-          onClick: () =>
-            void selectRef.current?.(songMeta, forcePlay, participants, requester, requesterId),
+          onClick: () => {
+            // The toast outlives the screen
+            if (!isMountedRef.current) return;
+            void selectRef.current?.(songMeta, forcePlay, participants, requester, requesterId);
+          },
         });
       }
       return undefined;
