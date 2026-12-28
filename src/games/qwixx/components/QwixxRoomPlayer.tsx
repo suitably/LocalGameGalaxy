@@ -115,7 +115,7 @@ export const QwixxRoomPlayer: React.FC<Props> = ({
           <Button
             variant="contained"
             size="large"
-            onClick={() => dispatch({ type: 'DONE', playerId: myId })}
+            onClick={() => dispatch({ type: 'DONE', playerId: myId, rollNo: state.rollNo })}
             data-room-target="qwixx.done"
             sx={{ minHeight: 48, minWidth: 200, fontWeight: 800, borderRadius: 999 }}
           >
