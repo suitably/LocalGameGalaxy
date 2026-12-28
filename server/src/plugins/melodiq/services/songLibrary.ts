@@ -124,21 +124,59 @@ function load(): LibraryFile {
     };
   } else {
     library = { version: 1, favorites: {}, playlists: importLegacyPlaylists(dir) };
-    if (library.playlists.length > 0) save();
+    try {
+      if (library.playlists.length > 0) save(library);
+    } catch {
+      // Logged; playlists.json is still there, so the lists are shown and nothing is lost
+    }
   }
   return library;
 }
 
-function save(): void {
-  if (!library || !libraryFile) return;
+/** A change that could not be written; nothing of it is kept (#2263). */
+export class LibraryNotSavedError extends Error {
+  readonly diskFull: boolean;
+
+  constructor(cause: unknown) {
+    const code = (cause as NodeJS.ErrnoException | null)?.code;
+    const diskFull = code === 'ENOSPC' || code === 'EDQUOT';
+    super(
+      diskFull
+        ? 'The disk of the server is full, the change was not saved'
+        : 'The change could not be saved on the server',
+      { cause },
+    );
+    this.name = 'LibraryNotSavedError';
+    this.diskFull = diskFull;
+  }
+}
+
+/**
+ * Writes `next` and only then makes it the library, so a change that fails is not kept in memory
+ * either. Callers pass a changed copy and never change the library in place.
+ */
+function save(next: LibraryFile): void {
+  if (!libraryFile) return;
+  // temp file + rename: a crash while writing leaves the old file
+  const temp = `${libraryFile}.${process.pid}.tmp`;
   try {
     fs.mkdirSync(path.dirname(libraryFile), { recursive: true });
-    // temp file + rename: a crash while writing leaves the old file
-    const temp = `${libraryFile}.${process.pid}.tmp`;
-    fs.writeFileSync(temp, JSON.stringify(library, null, 2), { encoding: 'utf-8', flush: true });
+    fs.writeFileSync(temp, JSON.stringify(next, null, 2), { encoding: 'utf-8', flush: true });
     fs.renameSync(temp, libraryFile);
   } catch (e) {
     console.error('[SongLibrary] Failed to save:', e instanceof Error ? e.message : e);
+    removeTemp(temp);
+    throw new LibraryNotSavedError(e);
+  }
+  library = next;
+}
+
+/** Half a file would take up room on a full disk. */
+function removeTemp(temp: string): void {
+  try {
+    fs.rmSync(temp, { force: true });
+  } catch {
+    // the error of the write is the one to report
   }
 }
 
@@ -157,13 +195,18 @@ export function migrateLibrarySongIds(songs: Pick<Song, 'id' | 'legacyId'>[]): v
   const lists = [...Object.values(lib.favorites), ...lib.playlists.map((p) => p.songs)];
   if (!lists.some((ids) => Array.isArray(ids) && isOld(ids))) return;
   if (libraryFile && !backUpLibrary(libraryFile)) return;
-  for (const [owner, ids] of Object.entries(lib.favorites)) {
-    if (Array.isArray(ids)) lib.favorites[owner] = toCurrentSongIds(ids, former);
-  }
-  for (const p of lib.playlists) {
-    if (Array.isArray(p.songs)) p.songs = toCurrentSongIds(p.songs, former);
-  }
-  save();
+  const current = (ids: string[]) => (Array.isArray(ids) ? toCurrentSongIds(ids, former) : ids);
+  const next: LibraryFile = {
+    ...lib,
+    favorites: Object.fromEntries(
+      Object.entries(lib.favorites).map(([owner, ids]) => [owner, current(ids)]),
+    ),
+    playlists: lib.playlists.map((p) => ({ ...p, songs: current(p.songs) })),
+  };
+  // Shown even when it cannot be written: the app finds no song for a former id. The next saved
+  // change writes it, or the first scan after a restart does it again.
+  library = next;
+  save(next);
 }
 
 /** Keeps the first library file with old ids; false when it could not be copied. */
@@ -182,8 +225,8 @@ export const getFavorites = (ownerId: string): string[] => load().favorites[owne
 
 export function setFavorites(ownerId: string, songIds: string[]): string[] {
   const ids = toCurrentSongIds(songIds, former);
-  load().favorites[ownerId] = ids;
-  save();
+  const lib = load();
+  save({ ...lib, favorites: { ...lib.favorites, [ownerId]: ids } });
   return ids;
 }
 
@@ -217,8 +260,8 @@ export function createPlaylist(
     ownerName: owner.name,
     updatedAt: Date.now(),
   };
-  load().playlists.push(playlist);
-  save();
+  const lib = load();
+  save({ ...lib, playlists: [...lib.playlists, playlist] });
   return playlist;
 }
 
@@ -228,10 +271,11 @@ export function updatePlaylist(
 ): StoredPlaylist | undefined {
   const playlist = getPlaylist(id);
   if (!playlist) return undefined;
-  Object.assign(playlist, patch, { updatedAt: Date.now() });
-  if (patch.songs) playlist.songs = toCurrentSongIds(patch.songs, former);
-  save();
-  return playlist;
+  const changed: StoredPlaylist = { ...playlist, ...patch, updatedAt: Date.now() };
+  if (patch.songs) changed.songs = toCurrentSongIds(patch.songs, former);
+  const lib = load();
+  save({ ...lib, playlists: lib.playlists.map((p) => (p === playlist ? changed : p)) });
+  return changed;
 }
 
 /** Adds songs at the end; the ones it has already stay where they are (#1314). */
@@ -276,9 +320,8 @@ export function movePlaylistSong(
 
 export function deletePlaylist(id: string): boolean {
   const lib = load();
-  const before = lib.playlists.length;
-  lib.playlists = lib.playlists.filter((p) => p.id !== id);
-  if (lib.playlists.length === before) return false;
-  save();
+  const playlists = lib.playlists.filter((p) => p.id !== id);
+  if (playlists.length === lib.playlists.length) return false;
+  save({ ...lib, playlists });
   return true;
 }
