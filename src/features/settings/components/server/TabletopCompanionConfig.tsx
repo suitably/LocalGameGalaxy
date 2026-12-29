@@ -22,7 +22,7 @@ import RefreshIcon from '@mui/icons-material/RefreshRounded';
 import VpnLockIcon from '@mui/icons-material/VpnLockRounded';
 import PublicOffIcon from '@mui/icons-material/PublicOffRounded';
 import { useTranslation } from 'react-i18next';
-import { settingsCardSx } from '../../../../components/settings/settingsStyles';
+import { settingsCardSx, settingsChipWrapSx } from '../../../../components/settings/settingsStyles';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
 import { useTabletopCompanion } from './useTabletopCompanion';
 import { LoadingState } from '../../../../components/common/LoadingState';
@@ -96,6 +96,7 @@ export const TabletopCompanionConfig: React.FC = () => {
               color={tunnelActive ? 'info' : 'default'}
               size="small"
               variant="outlined"
+              sx={settingsChipWrapSx}
             />
           </Box>
 
