@@ -101,6 +101,25 @@ export function filterVisiblePlayers(
 export const isLaneRule = (rule: string): boolean =>
   rule === 'auto' || rule === '0' || /^[1-9]\d*([.-][1-9]\d*)*$/.test(rule);
 
+/** Singers per row of a rule; empty when it names no usable number. */
+const laneRows = (rule: string): number[] =>
+  rule
+    .split(/[.-]/)
+    .map(Number)
+    .filter((n) => !isNaN(n) && n > 0);
+
+const placesIn = (rows: number[]): number => rows.reduce((sum, n) => sum + n, 0);
+
+export type LaneRuleProblem = { kind: 'malformed' } | { kind: 'tooFew'; places: number };
+
+/** Why the stage cannot use a rule for this many singers; more places than singers are fine. */
+export function laneRuleProblem(rule: string, numPlayers: number): LaneRuleProblem | null {
+  if (!isLaneRule(rule)) return { kind: 'malformed' };
+  if (rule === 'auto' || rule === '0') return null;
+  const places = placesIn(laneRows(rule));
+  return places < numPlayers ? { kind: 'tooFew', places } : null;
+}
+
 export function computeGridLayout(
   numPlayers: number,
   customLayouts?: Record<number, string>,
@@ -111,11 +130,9 @@ export function computeGridLayout(
   let layoutRule = customLayouts ? customLayouts[numPlayers] : '';
 
   if (layoutRule && layoutRule !== 'auto' && layoutRule !== '0') {
-    const rows = layoutRule
-      .split(/[.-]/)
-      .map(Number)
-      .filter((n) => !isNaN(n) && n > 0);
-    if (rows.length > 0) {
+    const rows = laneRows(layoutRule);
+    // With too few places a singer would have no lane: arrange them automatically instead.
+    if (rows.length > 0 && placesIn(rows) >= numPlayers) {
       const maxCols = Math.max(...rows);
       return { rows, columnWidthPercent: 100 / maxCols };
     } else {
