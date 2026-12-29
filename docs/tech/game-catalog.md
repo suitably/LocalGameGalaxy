@@ -188,7 +188,7 @@ Rules a player could expect differently, decided in [#1175](../tasks/ISSUE-1175-
 - **Draw & Guess:** answers up to 6 letters must be exact, 7–9 letters allow one typo, longer ones two (`guessEvaluator.ts`). The word is sent to every device: accepted, reading it needs developer tools.
 - **Gartic Phone:** a guest sees `PartyRoomConnecting` until the host's first state arrives (no players yet); who joins after the first submitted step owns no book and waits for the next game (`isPlayingGartic`); "New game" after the album deals only to who is still in the room (`restart` with `playerIds`); there is no time limit. What a player does in a round (write, draw, describe) comes from their book (`getGarticRoundTask`), not from `state.phase`, which is `drawing` in every round after the first. The starting ideas are `gartic.ideas` in the locale files (at least 60 per language, at most 70 characters each). All books are on every device: accepted.
 - **Kniffel:** five of a kind is no Full House except as a joker (`international` rules); the room host rejects a score the dice do not give.
-- **Darts count-up:** 8 rounds, highest total wins, a tie is a draw (`getDartsResult`, derived from the turns).
+- **Darts count-up:** 8 rounds, highest total wins, a tie is a draw (`getDartsResult`, derived from the turns). An upright phone has its own scoreboard (`DartsPhoneScoreboard.tsx`): one low card and a row of the other players that scrolls sideways, so all scores stay above the number pad (#2277).
 - **Party room:** the newer copy of a player brings its score, so a reset spreads (`mergeRoster`; a writer must set `updatedAt`); two guests may share a name until the host's next state renames one.
 
 ## 7. Re-deriving this page

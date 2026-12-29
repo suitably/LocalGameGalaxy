@@ -88,6 +88,8 @@
       "restart_desc": "Are you sure you want to restart? All current scores and throws will be lost.",
       "score_label": "Score",
       "last_turn_label": "Last turn",
+      "last_turn_points": "Last turn: {{points}}",
+      "other_players": "Other players",
       "new_game": "New game",
       "round": "Round {{current}}/{{total}}",
       "draw": "Draw",
