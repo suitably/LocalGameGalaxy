@@ -3,7 +3,9 @@
  *
  * React keeps the box when only the page inside changes, and the browser restores the window's
  * scroll position only. A new page starts at the top; back and forward return to where it was.
- * The hub returns to its last position however it is opened; home on the hub itself goes to the top.
+ * The hub returns to its last position however it is opened, back and forward too: it keeps one filter
+ * for all its history entries, so an older position may belong to another list (#2259). Home on the hub
+ * itself goes to the top.
  */
 import { useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
@@ -30,10 +32,12 @@ export function usePageScroll<T extends HTMLElement>() {
       positions.current.set(key, el.scrollTop);
       if (onHub) hubPosition.current = el.scrollTop;
     };
-    if (navigationType === 'POP') {
+    if (onHub && before.pathname !== pathname) {
+      el.scrollTop = hubPosition.current;
+    } else if (navigationType === 'POP') {
       el.scrollTop = positions.current.get(key) ?? 0;
     } else if (before.pathname !== pathname) {
-      el.scrollTop = onHub ? hubPosition.current : 0;
+      el.scrollTop = 0;
     } else if (onHub && before.key !== key && before.search === search) {
       el.scrollTop = 0;
     }

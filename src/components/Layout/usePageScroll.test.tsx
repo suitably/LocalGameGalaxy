@@ -79,6 +79,16 @@ it.each([false, true])('the way home from a game returns to it (replace: %s)', a
   expect(box().scrollTop).toBe(300);
 });
 
+it('back to an older entry of the hub returns to its last position, which fits its filter', async () => {
+  scroll(300);
+  await navigate('/games/sudoku');
+  await navigate('/');
+  scroll(40);
+  await navigate(-1);
+  await navigate(-1);
+  expect(box().scrollTop).toBe(40);
+});
+
 it('the way home from the settings returns to it, the settings still open at the top', async () => {
   scroll(300);
   await navigate('/settings');
