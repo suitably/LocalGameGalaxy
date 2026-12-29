@@ -1,5 +1,6 @@
 import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { DartsPhoneScoreboard } from './components/DartsPhoneScoreboard';
 import { DartsScoreboard } from './components/DartsScoreboard';
 import { DartsInput } from './components/DartsInput';
 import { useDartsGame } from './useDartsGame';
@@ -14,7 +15,7 @@ import InfoIcon from '@mui/icons-material/InfoRounded';
 import TuneIcon from '@mui/icons-material/TuneRounded';
 import RestartAltIcon from '@mui/icons-material/RestartAltRounded';
 import { SAFE_BOTTOM } from '../../lib/safeArea';
-import { useIsShortLandscape } from '../../hooks/useBreakpoint';
+import { useIsPhone, useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { useWakeLock } from '../../hooks/useWakeLock';
 
 export function DartsGame() {
@@ -25,6 +26,7 @@ export function DartsGame() {
   useWakeLock(gameState.result.status === 'running');
   // Phone held sideways: scoreboard left, input pad right, so both stay visible.
   const sideBySide = useIsShortLandscape();
+  const uprightPhone = useIsPhone() && !sideBySide;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [confirmRestartOpen, setConfirmRestartOpen] = useState(false);
@@ -67,12 +69,16 @@ export function DartsGame() {
         <Box
           sx={{
             flex: 1,
-            minHeight: sideBySide ? 0 : '30dvh',
+            minHeight: sideBySide ? 0 : uprightPhone ? 'auto' : '30dvh',
             minWidth: 0,
             ...(sideBySide && { overflowY: 'auto' }),
           }}
         >
-          <DartsScoreboard state={gameState} compact={sideBySide} />
+          {uprightPhone ? (
+            <DartsPhoneScoreboard state={gameState} />
+          ) : (
+            <DartsScoreboard state={gameState} compact={sideBySide} />
+          )}
         </Box>
 
         <Box
