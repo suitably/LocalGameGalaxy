@@ -64,6 +64,15 @@ describe('visualRuns', () => {
       ['say ', '24/7', '<שלום ', ' now'],
     ],
     ['a sign at the end', 'אני rock!', 'rtl', ['<!', 'rock', '<אני ']],
+    [
+      'brackets in an English quote',
+      'אני rock (yeah) יפה',
+      'rtl',
+      ['< יפה', 'rock (yeah)', '<אני '],
+    ],
+    ['brackets in a Hebrew quote', 'say שלום (לך) now', 'ltr', ['say ', '<שלום (לך)', ' now']],
+    ['English in brackets after Hebrew', 'אני (yeah)', 'rtl', ['<)', 'yeah', '<אני (']],
+    ['a bracket that never closes', 'אני rock (yeah', 'rtl', ['rock (yeah', '<אני ']],
     ['a line of signs', '~ ', 'ltr', ['~ ']],
     ['an empty line', '', 'ltr', []],
   ])('orders %s', (_name, text, base, runs) => {

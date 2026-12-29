@@ -62,20 +62,58 @@ function charKinds(text: string, base: TextDirection): CharKind[] {
   return kinds;
 }
 
+/** The side a neighbour pulls a sign to; numbers count as right to left, nothing as the line. */
+function sideOf(kind: CharKind | undefined, base: TextDirection): TextDirection {
+  if (!kind || kind === 'neutral') return base;
+  return kind === 'ltr' ? 'ltr' : 'rtl';
+}
+
+const BRACKETS: Record<string, string> = { '(': ')', '[': ']', '{': '}' };
+
+/** Index pairs of the brackets that belong together, in the order they open. */
+function bracketPairs(text: string): [number, number][] {
+  const open: { close: string; at: number }[] = [];
+  const pairs: [number, number][] = [];
+  for (let i = 0; i < text.length; i++) {
+    if (BRACKETS[text[i]]) open.push({ close: BRACKETS[text[i]], at: i });
+    const match = open.map((o) => o.close).lastIndexOf(text[i]);
+    if (match >= 0) pairs.push([open.splice(match)[0].at, i]);
+  }
+  return pairs.sort((a, b) => a[0] - b[0]);
+}
+
+/**
+ * Gives both brackets of a pair one direction (Unicode's rule N0), so `(yeah)` in a Hebrew line is not
+ * torn apart: the line's when the text inside has some of it, else that of the text before them.
+ */
+function joinBrackets(text: string, kinds: CharKind[], base: TextDirection) {
+  for (const [open, close] of bracketPairs(text)) {
+    const inside = kinds.slice(open + 1, close).filter((k) => k !== 'neutral');
+    if (inside.length === 0) continue;
+    const before = kinds
+      .slice(0, open)
+      .filter((k) => k !== 'neutral')
+      .pop();
+    const kind = inside.some((k) => sideOf(k, base) === base) ? base : sideOf(before, base);
+    kinds[open] = kind;
+    kinds[close] = kind;
+  }
+}
+
 /** Embedding depth per unit: even runs from left to right, odd from right to left. */
 function levels(text: string, base: TextDirection): number[] {
   const kinds = charKinds(text, base);
+  joinBrackets(text, kinds, base);
   const ltrLevel = base === 'ltr' ? 0 : 2;
   const levelOf = { ltr: ltrLevel, rtl: 1, number: 2, neutral: base === 'ltr' ? 0 : 1 };
-  const sideOf = (kind: CharKind | undefined) => (!kind ? base : kind === 'ltr' ? 'ltr' : 'rtl');
   const result: number[] = [];
   for (let i = 0; i < kinds.length;) {
     let end = i + 1;
     if (kinds[i] === 'neutral') {
       // spaces and signs join the text around them when both sides agree, else the line
       while (kinds[end] === 'neutral') end++;
-      const side = sideOf(kinds[i - 1]);
-      const level = levelOf[side === sideOf(kinds[end]) ? side : 'neutral'];
+      const side = sideOf(kinds[i - 1], base);
+      const level = levelOf[side === sideOf(kinds[end], base) ? side : 'neutral'];
       while (i < end) result[i++] = level;
     } else {
       result[i] = levelOf[kinds[i]];
