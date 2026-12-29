@@ -15,7 +15,7 @@ import {
 } from '@mui/material';
 import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import { useTranslation } from 'react-i18next';
-import { useIsShortLandscape } from '../../hooks/useBreakpoint';
+import { useBoardLayout } from '../../hooks/useBreakpoint';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { usePageTitle } from '../../context/titleContextCore';
 import { GameLayout } from '../../components/Layout/GameLayout';
@@ -33,7 +33,8 @@ export const SudokuGame: React.FC = () => {
   const { t } = useTranslation();
   usePageTitle(t('games.sudoku.title'));
 
-  const landscape = useIsShortLandscape();
+  const layout = useBoardLayout();
+  const landscape = layout !== 'stacked';
   const [helpOpen, setHelpOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const [pendingDifficulty, setPendingDifficulty] = useState<SudokuDifficulty | null>(null);
@@ -81,7 +82,7 @@ export const SudokuGame: React.FC = () => {
   );
   const gridEl = (
     <SudokuGrid
-      fitHeight={landscape}
+      layout={layout}
       grid={state.grid}
       selectedCell={state.selectedCell}
       onSelectCell={selectCell}
@@ -107,12 +108,13 @@ export const SudokuGame: React.FC = () => {
       isPencilMode={state.isPencilMode}
       onTogglePencil={togglePencilMode}
       remainingCounts={remainingCounts}
+      narrow={layout === 'beside'}
       disabled={state.isPaused || state.isCompleted || state.isGameOver}
     />
   );
 
   return (
-    <GameLayout maxWidth="sm" disablePadding>
+    <GameLayout maxWidth={layout === 'beside' ? 'lg' : 'md'} disablePadding>
       <Box
         sx={{
           width: '100%',
