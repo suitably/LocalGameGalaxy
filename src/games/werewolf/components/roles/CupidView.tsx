@@ -41,6 +41,7 @@ export const CupidView: React.FC<RoleViewProps> = ({ players, onAction, onSkip, 
           <Button
             key={p.id}
             variant={selectedIds.includes(p.id) ? 'contained' : 'outlined'}
+            aria-pressed={selectedIds.includes(p.id)}
             onClick={() => handleSelect(p.id)}
             color={selectedIds.includes(p.id) ? 'error' : 'primary'}
           >

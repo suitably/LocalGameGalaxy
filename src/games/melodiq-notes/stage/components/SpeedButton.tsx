@@ -62,6 +62,7 @@ export function SpeedButton({ engine }: { engine: StageEngine }) {
                 key={p}
                 size="small"
                 variant={percent === Math.round(p * 100) ? 'contained' : 'outlined'}
+                aria-pressed={percent === Math.round(p * 100)}
                 onClick={() => engine.setSpeed(p)}
               >
                 {Math.round(p * 100)} %
