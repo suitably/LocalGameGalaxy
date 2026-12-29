@@ -120,7 +120,7 @@ export const TabletopCompanionConfig: React.FC = () => {
           {t('settings.companion_tabletop_dir_title')}
         </Typography>
 
-        <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1, mb: 2 }}>
           <TextField
             size="small"
             fullWidth
@@ -137,7 +137,7 @@ export const TabletopCompanionConfig: React.FC = () => {
             startIcon={<AddIcon />}
             onClick={handleAdd}
             disabled={!newDir.trim() || actionLoading || !isServerActive}
-            sx={{ textTransform: 'none', px: 2, whiteSpace: 'nowrap' }}
+            sx={{ textTransform: 'none', px: 2, whiteSpace: 'nowrap', flexShrink: 0 }}
           >
             {t('settings.companion_tabletop_dir_add')}
           </Button>
