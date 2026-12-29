@@ -17,7 +17,7 @@ import { WordleDuelModal } from './components/WordleDuelModal';
 import { WordleHistoryModal } from './components/WordleHistoryModal';
 import { WordleHelpDialog } from './components/WordleHelpDialog';
 import { WordleToast } from './components/WordleToast';
-import { useIsShortLandscape } from '../../hooks/useBreakpoint';
+import { useBoardLayout } from '../../hooks/useBreakpoint';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useWordleHeaderActions } from './hooks/useWordleHeaderActions';
 
@@ -46,8 +46,8 @@ export const WordleGame: React.FC = () => {
 
   const finished = state.status !== 'playing';
   useWakeLock(!finished);
-  // Phone held sideways: board left, controls and keyboard right, no page scroll.
-  const sideBySide = useIsShortLandscape();
+  // Phone held sideways or low window: board left, controls and keyboard right, no page scroll.
+  const sideBySide = useBoardLayout() !== 'stacked';
 
   const board = (
     <WordleBoard

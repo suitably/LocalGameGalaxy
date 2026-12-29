@@ -70,6 +70,8 @@ The app renders across three distinct device contexts:
 
 Use `useIsPhone()` (`theme.breakpoints.down('sm')`, < 600px) or `useIsDesktop()` (`up('md')`, ≥ 900px) from `src/hooks/useBreakpoint.ts` to conditionally render mobile vs desktop layouts; do not call MUI `useMediaQuery` directly (ratchet `scripts/media-query-baselines.json`).
 
+A game with one square board and its controls (Sudoku, Word Guess) takes its layout from `useBoardLayout()` in the same file: `sideways` on a phone held sideways (landscape, ≤ 500px high), `beside` in a landscape window at least 720px wide and at most 900px high (laptops), else `stacked`. In the first two the controls stand beside the board, so the board takes the height of the window instead of what the controls leave of it (#2276). `useIsShortLandscape()` alone answers only the phone question.
+
 ---
 
 ## 4. Capacitor Edge-to-Edge & Safe Areas
