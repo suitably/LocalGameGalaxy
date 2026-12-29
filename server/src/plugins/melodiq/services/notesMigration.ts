@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
 import { resolveSecurePath } from '../../../utils/helpers';
+import { withKeyLock } from '../../../utils/keyedLock';
 import { findScoreFiles, type SongScoreFile } from '../../../utils/scoreFiles';
 import { copySongFiles } from './songFileCopy';
 import {
@@ -21,7 +22,8 @@ import type { Song } from '../../../core/types';
  * `.txt`, with `song.json`. Scores, their `.marks.json` and recordings are copied; name clashes
  * get `name (2)`, and a file the song folder already holds with the same content (an earlier
  * import of song-folder scores) is not copied twice. The originals stay in `NOTES_DIR` until the
- * migration is confirmed. The marker file lists each migrated piece, so nothing moves twice.
+ * migration is confirmed. The marker file lists each migrated piece, so nothing moves twice; runs
+ * and confirmations of one `NOTES_DIR` wait for each other (#2302), as each reads and rewrites it.
  */
 export const MIGRATION_MARKER = '.song-folders-migrated.json';
 const LEGACY_META_FILE = 'piece.json';
@@ -63,6 +65,10 @@ interface LegacyPiece {
   scores: SongScoreFile[];
   recordings: SongRecordingFile[];
 }
+
+/** Not reentrant: code that runs inside it calls `migratePieces`, not `migrateNotesPieces`. */
+const withMarkerLock = <T>(notesDir: string, fn: () => Promise<T>): Promise<T> =>
+  withKeyLock(`notes-migration:${path.resolve(notesDir)}`, fn);
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const emptyMarker = (): MigrationMarker => ({
@@ -157,14 +163,16 @@ async function migratePiece(piece: LegacyPiece, songs: Song[], root: string | nu
   return folder;
 }
 
-/**
- * Copies every piece of the old Notes library not migrated yet into a song folder. `songs` is the
- * song cache (to find linked songs), `root` where new song folders go.
- */
-export async function migrateNotesPieces(
-  options: { notesDir?: string; songs?: Song[]; root?: string | null } = {},
+interface MigrationOptions {
+  songs?: Song[];
+  root?: string | null;
+}
+
+/** The migration itself; the caller holds the marker lock. */
+async function migratePieces(
+  notesDir: string,
+  options: MigrationOptions = {},
 ): Promise<NotesMigrationResult> {
-  const notesDir = options.notesDir ?? serverConfig.notesDir;
   const songs = options.songs ?? getSongCache();
   const root = options.root === undefined ? songCreationRoot() : options.root;
   const result: NotesMigrationResult = { migrated: 0, skipped: 0, failed: 0, songFolders: [] };
@@ -205,11 +213,25 @@ export async function migrateNotesPieces(
   return result;
 }
 
+/**
+ * Copies every piece of the old Notes library not migrated yet into a song folder. `songs` is the
+ * song cache (to find linked songs), `root` where new song folders go.
+ */
+export async function migrateNotesPieces(
+  options: MigrationOptions & { notesDir?: string } = {},
+): Promise<NotesMigrationResult> {
+  const notesDir = options.notesDir ?? serverConfig.notesDir;
+  return withMarkerLock(notesDir, () => migratePieces(notesDir, options));
+}
+
 /** Startup: runs the migration unless an earlier run completed it. */
-export async function migrateNotesPiecesOnce(notesDir = serverConfig.notesDir) {
-  const marker = await readMarker(notesDir);
-  if (marker.completedAt) return null;
-  return migrateNotesPieces({ notesDir });
+export async function migrateNotesPiecesOnce(
+  notesDir = serverConfig.notesDir,
+): Promise<NotesMigrationResult | null> {
+  return withMarkerLock(notesDir, async () => {
+    const marker = await readMarker(notesDir);
+    return marker.completedAt ? null : migratePieces(notesDir);
+  });
 }
 
 export async function notesMigrationStatus(
@@ -229,15 +251,17 @@ export async function notesMigrationStatus(
  * still exists; returns how many were removed.
  */
 export async function confirmNotesMigration(notesDir = serverConfig.notesDir): Promise<number> {
-  const marker = await readMarker(notesDir);
-  let removed = 0;
-  for (const [name, folder] of Object.entries(marker.migrated)) {
-    const original = path.join(notesDir, path.basename(name));
-    if (!fs.existsSync(original) || !fs.existsSync(folder)) continue;
-    await fs.promises.rm(original, { recursive: true, force: true });
-    removed++;
-  }
-  marker.confirmedAt = new Date().toISOString();
-  await writeMarker(notesDir, marker);
-  return removed;
+  return withMarkerLock(notesDir, async () => {
+    const marker = await readMarker(notesDir);
+    let removed = 0;
+    for (const [name, folder] of Object.entries(marker.migrated)) {
+      const original = path.join(notesDir, path.basename(name));
+      if (!fs.existsSync(original) || !fs.existsSync(folder)) continue;
+      await fs.promises.rm(original, { recursive: true, force: true });
+      removed++;
+    }
+    marker.confirmedAt = new Date().toISOString();
+    await writeMarker(notesDir, marker);
+    return removed;
+  });
 }
