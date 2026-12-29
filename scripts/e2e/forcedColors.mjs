@@ -1,5 +1,6 @@
 /**
- * Smoke step: a contrast theme of the system shows what is chosen (#2279).
+ * Smoke step: a contrast theme of the system shows what is chosen (#2279) and the parts that are
+ * drawn with a fill alone: sliders, primary buttons, colours to choose from, pieces (#2328).
  * Runs in a browser because only it replaces the colours of a page (`forced-colors: active`).
  * Emulated in Chromium: the palettes of real Windows contrast themes differ.
  */
@@ -26,11 +27,19 @@ const contrasts = (el) => {
   const own = getComputedStyle(el);
   const clear = (rgb(own.backgroundColor)[3] ?? 1) === 0;
   const fill = clear ? page : own.backgroundColor;
+  // What lies behind the element.
+  let ground = page;
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const { backgroundColor } = getComputedStyle(p);
+    if ((rgb(backgroundColor)[3] ?? 1) === 0) continue;
+    ground = backgroundColor;
+    break;
+  }
   const outlined = own.outlineStyle !== 'none' && parseFloat(own.outlineWidth) >= 2;
   return {
     fill: ratio(fill, page),
     text: ratio(own.color, fill),
-    ink: ratio(own.color, page),
+    ink: ratio(own.color, ground),
     outline: outlined ? ratio(own.outlineColor, page) : 1,
   };
 };
@@ -63,7 +72,58 @@ async function checkScheme(browser, urlBase, record, colorScheme) {
   const entry = (name) => page.getByRole('navigation').getByRole('button', { name, exact: true });
   await filled('the open settings page', entry('General'), entry('Audio'));
 
+  await page.goto(`${urlBase}/settings/games/melodiq-notes`);
+  const slider = page.locator('.MuiSlider-root').first();
+  await slider.waitFor();
+  const parts = {};
+  for (const part of ['rail', 'track', 'thumb']) {
+    parts[part] = await slider.locator(`.MuiSlider-${part}`).evaluate(contrasts);
+  }
+  report(
+    'rail, track and thumb of a slider',
+    Object.values(parts).every(({ fill }) => fill >= MARK),
+    parts,
+  );
+
+  await page.goto(`${urlBase}/settings/games/melodiq`);
+  /** Different colours that a list of controls is filled with. */
+  const fills = (controls) =>
+    controls.evaluateAll((all) => [
+      ...new Set(all.map((el) => getComputedStyle(el).backgroundColor)),
+    ]);
+  const profile = page.getByRole('button', { name: /^Change colou?r/ }).first();
+  await profile.waitFor();
+  const seen = { profile: await fills(profile) };
+  await profile.click();
+  const choices = page.getByRole('radio');
+  await choices.first().waitFor();
+  const edge = await page.locator('.MuiPopover-paper').evaluate((el) => {
+    const { outlineStyle, outlineWidth } = getComputedStyle(el);
+    return { outlineStyle, outlineWidth };
+  });
+  report('the frame of a popover', edge.outlineStyle === 'solid', edge);
+  seen.choices = await fills(choices);
+  report(
+    'the colours of a profile',
+    seen.choices.length === (await choices.count()) && seen.choices.includes(seen.profile[0]),
+    seen,
+  );
+
+  await page.goto(`${urlBase}/games/kniffel`);
+  const roll = page.getByRole('button', { name: /^Roll/ }).first();
+  const button = await roll.evaluate(contrasts);
+  report('the frame of a primary button', button.outline >= MARK, button);
+  await roll.click();
+  await page.getByRole('button', { name: /^Die 1:/ }).click();
+  const dice = page.getByRole('button', { name: /^Die [12]:/ });
+  await page.waitForTimeout(400);
+  const held = await fills(dice);
+  report('a held die of Five Dice', held.length === 2, held);
+
   await page.goto(`${urlBase}/`);
+  const icon = page.locator('.MuiCardActionArea-root', { hasText: 'Five Dice' }).locator('svg');
+  const drawn = await icon.first().evaluate(contrasts);
+  report('the icon of a game', drawn.ink >= MARK, drawn);
   const area = (name) => page.getByRole('button', { name, exact: true });
   await area('Music').click();
   await filled('the chosen area of the hub', area('Music'), area('Card games'));
@@ -84,7 +144,11 @@ async function checkScheme(browser, urlBase, record, colorScheme) {
   );
 
   await page.goto(`${urlBase}/games/qwixx`);
+  await page.locator('[data-chain-cell], [aria-pressed="false"]').first().waitFor();
+  const rows = await fills(page.getByRole('group', { name: /^(Red|Yellow|Green|Blue)/ }));
+  report('the colours of Color Rows', rows.length === 4, rows);
   await page.locator('[data-chain-cell], [aria-pressed="false"]').nth(2).click();
+  await page.waitForTimeout(400);
   const cross = await page.locator('[aria-pressed="true"] svg').first().evaluate(contrasts);
   report('a crossed number of Color Rows', cross.ink >= MARK, cross);
   await context.close();

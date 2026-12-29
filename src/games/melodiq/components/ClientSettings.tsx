@@ -18,6 +18,7 @@ import { RemoteLatencyCalibrator } from './RemoteLatencyCalibrator';
 import { LiveMicTest } from './LiveMicTest';
 import { MIC_GAIN_DEFAULT } from '../logic/clientProfile';
 import { singerColor } from '../logic/singerColor';
+import { KEEP_COLORS } from '../../../lib/themeForcedColors';
 
 type DisplayMode = 'lyrics' | 'self' | 'all';
 
@@ -101,6 +102,7 @@ export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabe
               borderRadius: 2,
               // The piece colour the host and the TV show for this hue
               bgcolor: singerColor(hue),
+              ...KEEP_COLORS,
             }}
           />
         </Box>

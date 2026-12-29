@@ -5,6 +5,7 @@ import ShieldIcon from '@mui/icons-material/ShieldRounded';
 import AddCircleIcon from '@mui/icons-material/AddCircleRounded';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesomeRounded';
 import { useTranslation } from 'react-i18next';
+import { KEEP_COLORS } from '../../../lib/themeForcedColors';
 
 interface LegendItemProps {
   icon: React.ReactNode;
@@ -51,6 +52,7 @@ const PartnerDots: React.FC = () => {
         borderRadius: '50%',
         bgcolor: color,
         border: `1px solid ${palette.text.primary}`,
+        ...KEEP_COLORS,
       }}
     />
   );
