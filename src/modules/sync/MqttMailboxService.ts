@@ -21,6 +21,7 @@ import mqtt from 'mqtt';
 import { publishToBrokers, type BrokerLink, type WaitingMessage } from './brokerPublish';
 import { decryptPayload, encryptPayload, parseEncryptedEnvelope } from './roomCrypto';
 import { getRoomKey } from './roomKeys';
+import { ChannelListeners } from './channelListeners';
 import { compressText, decompressText, type MqttEnvelope } from './mailboxEnvelope';
 import { MessageNumbers } from './messageNumbers';
 import { RecentMessages } from './recentMessages';
@@ -66,9 +67,9 @@ export class MqttMailboxService<T> {
   private links: BrokerLink[] | null = null;
   /** Publishes waiting for the first broker to connect. */
   private readonly outbox = new OfflineOutbox<WaitingMessage>();
+  /** The channels the brokers send, each for one of the listeners below. */
   private subscribedChannels: Set<string> = new Set();
-  private listeners: Map<string, Set<MessageListener<T>>> = new Map();
-  private globalListeners: Set<MessageListener<T>> = new Set();
+  private readonly listeners = new ChannelListeners<T>();
   /** Names this device in its messages (own echoes are ignored); every room member reads it. */
   private readonly senderId: string;
   private readonly topicPrefix: string;
@@ -142,9 +143,7 @@ export class MqttMailboxService<T> {
       const waiting = this.outbox.takeAll();
       // A state in the outbox goes out from there, in order with the messages around it.
       const inOutbox = new Set(waiting.map(({ slot }) => slot));
-      link.missed.isBack(inOutbox, this.missedListener, (topic) =>
-        this.isSubscribed(topic.slice(this.topicPrefix.length)),
-      );
+      link.missed.isBack(inOutbox, this.missedListener);
       for (const { send } of waiting) send(link);
       const dropped = this.outbox.takeDropped();
       if (isBack || dropped) this.outage.tellBack();
@@ -164,7 +163,7 @@ export class MqttMailboxService<T> {
       if (!message || message.length === 0) return;
 
       const channelId = this.getChannelIdFromTopic(topic);
-      if (!channelId || !this.isSubscribed(channelId)) return;
+      if (!channelId || !this.subscribedChannels.has(channelId)) return;
 
       try {
         const wire = message.toString();
@@ -183,6 +182,9 @@ export class MqttMailboxService<T> {
           return;
         }
 
+        // Before it counts as seen: the last listener may have left during the decryption.
+        if (!this.listeners.isNeeded(channelId)) return;
+
         // The same message arrives once per shared broker, again as retained on reconnect, and
         // whenever a stranger repeats it. Without a number (a kept state, whose receivers refuse
         // an older one, or an app version before #2194) only the last ones are compared.
@@ -192,17 +194,13 @@ export class MqttMailboxService<T> {
             : this.numbers.isNew(channelId, envelope.senderClientId, envelope.number);
         if (!isNew) return;
 
-        const notify = async (kind: string, listeners: Iterable<MessageListener<T>> = []) => {
-          for (const listener of listeners) {
-            try {
-              await listener(envelope.payload, channelId, envelope.timestamp);
-            } catch (err) {
-              console.warn(`[MqttMailbox:${this.topicPrefix}] ${kind} listener error:`, err);
-            }
+        for (const [kind, listener] of this.listeners.takers(channelId)) {
+          try {
+            await listener(envelope.payload, channelId, envelope.timestamp);
+          } catch (err) {
+            console.warn(`[MqttMailbox:${this.topicPrefix}] ${kind} listener error:`, err);
           }
-        };
-        await notify('Channel', this.listeners.get(channelId));
-        await notify('Global', this.globalListeners);
+        }
       } catch (err) {
         console.warn(`[MqttMailbox:${this.topicPrefix}] Failed to parse message:`, err);
       }
@@ -269,68 +267,82 @@ export class MqttMailboxService<T> {
   /**
    * For channels several devices write to: a broker that comes back does not get the last state this
    * device sent, which another device may have replaced since (#2274), nor one it left unconfirmed
-   * (#2305). `listener` is told the channel instead, and whether any broker confirmed that state,
-   * and publishes what counts now. Exception: a state no broker confirmed, on a channel this device
-   * no longer hears, is sent (`isBack`).
+   * (#2305). `listener` is told the channel instead and publishes what counts now.
    */
-  public leaveMissedTo(listener: (channelId: string, isOut: () => boolean) => void): void {
-    this.missedListener = (topic, isOut) => listener(topic.slice(this.topicPrefix.length), isOut);
+  public leaveMissedTo(listener: (channelId: string) => void): void {
+    this.missedListener = (topic) => listener(topic.slice(this.topicPrefix.length));
   }
 
-  /** Whether messages of the others arrive here and somebody takes them. */
-  public isSubscribed(channelId: string): boolean {
-    const isHeard = this.globalListeners.size > 0 || this.listeners.has(channelId);
-    return isHeard && this.subscribedChannels.has(channelId);
-  }
-
-  public subscribe(channelId: string, listener: MessageListener<T>): () => void {
+  /** Has the brokers send the channel, starting with what they keep. */
+  private openChannel(channelId: string): void {
     this.subscribedChannels.add(channelId);
     this.numbers.open(channelId);
-
-    this.listeners.set(channelId, (this.listeners.get(channelId) ?? new Set()).add(listener));
-
     this.getLinks();
     for (const { client } of this.connectedLinks())
       client.subscribe(this.getTopic(channelId), { qos: 1 });
+  }
+
+  /** Ends the channel unless somebody still listens to it. */
+  private leaveChannel(channelId: string): void {
+    if (this.listeners.isNeeded(channelId)) return;
+    this.subscribedChannels.delete(channelId);
+    for (const { client } of this.connectedLinks()) client.unsubscribe(this.getTopic(channelId));
+  }
+
+  /** The next screen that listens gets again what only a stand-in has taken so far. */
+  private relieveStandIn(channelId: string): void {
+    if (this.listeners.hasOnlyStandIn(channelId)) this.recent.forget(channelId);
+  }
+
+  public subscribe(channelId: string, listener: MessageListener<T>): () => void {
+    this.relieveStandIn(channelId);
+    this.listeners.add(channelId, listener);
+    this.openChannel(channelId);
 
     return () => {
-      const channelSet = this.listeners.get(channelId);
-      channelSet?.delete(listener);
-      if (channelSet?.size !== 0) return;
-      this.listeners.delete(channelId);
-      this.subscribedChannels.delete(channelId);
-      for (const { client } of this.connectedLinks()) client.unsubscribe(this.getTopic(channelId));
+      this.listeners.remove(channelId, listener);
+      this.leaveChannel(channelId);
+    };
+  }
+
+  /**
+   * Hears a channel while no screen does (one stand-in per channel): `listener` gets what the
+   * brokers keep and what comes, but nothing as long as anybody else listens. Returns the end.
+   */
+  public standIn(channelId: string, listener: MessageListener<T>): () => void {
+    this.listeners.setStandIn(channelId, listener);
+    if (this.listeners.hasOnlyStandIn(channelId)) this.openChannel(channelId);
+    return () => {
+      this.relieveStandIn(channelId);
+      this.listeners.removeStandIn(channelId, listener);
+      this.leaveChannel(channelId);
     };
   }
 
   /** The last one to leave ends the channels nobody else listens to: what comes counts as unread. */
   public subscribeGlobal(listener: MessageListener<T>): () => void {
-    this.globalListeners.add(listener);
+    this.listeners.global.add(listener);
     return () => {
-      this.globalListeners.delete(listener);
-      if (this.links && this.globalListeners.size === 0)
-        this.syncSubscribedChannels([...this.listeners.keys()]);
+      this.listeners.global.delete(listener);
+      if (this.links && this.listeners.global.size === 0) this.syncSubscribedChannels([]);
     };
   }
 
   public syncSubscribedChannels(channelIds: string[]): void {
-    const newSet = new Set(channelIds.filter(Boolean));
+    const listed = new Set(channelIds.filter(Boolean));
     this.getLinks();
-    const connected = this.connectedLinks();
 
-    for (const id of newSet) {
-      if (this.isSubscribed(id)) continue;
-      this.subscribedChannels.add(id);
-      this.numbers.open(id);
-      for (const { client } of connected) client.subscribe(this.getTopic(id), { qos: 1 });
+    for (const id of listed) {
+      if (this.listeners.isHeard(id)) continue;
+      this.relieveStandIn(id);
+      this.openChannel(id);
     }
+    this.listeners.listed = listed;
 
     for (const id of this.subscribedChannels) {
-      if (!newSet.has(id)) {
-        this.subscribedChannels.delete(id);
-        this.recent.forget(id);
-        for (const { client } of connected) client.unsubscribe(this.getTopic(id));
-      }
+      if (listed.has(id)) continue;
+      this.leaveChannel(id);
+      if (!this.subscribedChannels.has(id)) this.recent.forget(id);
     }
   }
 
@@ -394,7 +406,6 @@ export class MqttMailboxService<T> {
     this.receiveQueue.clear();
     this.subscribedChannels.clear();
     this.listeners.clear();
-    this.globalListeners.clear();
     this.lockedListeners.clear();
     this.sentListeners.clear();
     this.outage.clear();

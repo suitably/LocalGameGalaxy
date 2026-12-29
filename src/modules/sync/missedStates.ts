@@ -11,15 +11,11 @@
  */
 import type { MqttClient } from 'mqtt';
 
-/** Told the topic, and `LastState.isOut`, instead of the broker getting the old message. */
-export type MissedListener = (topic: string, isOut: () => boolean) => void;
+/** Told the topic instead of the broker getting the old message. */
+export type MissedListener = (topic: string) => void;
 
-/** The part of a published message that all brokers share. */
-export interface LastState {
-  send: () => void;
-  /** Whether any broker confirmed it, so that another player may have answered it. */
-  isOut: () => boolean;
-}
+/** Sends a published message to the broker again; another function for every message. */
+export type LastState = () => void;
 
 export class MissedStates {
   private readonly missed = new Map<string, LastState>();
@@ -62,20 +58,12 @@ export class MissedStates {
     for (const id of [...this.messageIds]) client.removeOutgoingMessage(id);
   }
 
-  /**
-   * The broker is back. What is in `sentAnyway` reaches it in another way. `isHeard`: whether this
-   * device hears the others on a topic. If not, the listener could only wait, so a state no broker
-   * confirmed goes out as it is: hardly anybody can have answered it, and they wait for it.
-   */
-  isBack(
-    sentAnyway: ReadonlySet<string | null>,
-    listener: MissedListener | null,
-    isHeard: (topic: string) => boolean,
-  ): void {
+  /** The broker is back. What is in `sentAnyway` reaches it in another way. */
+  isBack(sentAnyway: ReadonlySet<string | null>, listener: MissedListener | null): void {
     const missed = [...this.missed].filter(([topic]) => !sentAnyway.has(topic));
     this.missed.clear();
-    for (const [topic, { send, isOut }] of missed) {
-      if (listener && (isOut() || isHeard(topic))) listener(topic, isOut);
+    for (const [topic, send] of missed) {
+      if (listener) listener(topic);
       else send();
     }
   }

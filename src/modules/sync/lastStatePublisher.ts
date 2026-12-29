@@ -13,9 +13,8 @@
  *
  * A broker that was away when this device published gets the stored state too, never the one sent
  * then: another player may have moved since (#2274). As that broker may keep a newer state, this
- * device catches up again first; from a list of games as well, if the list hears the others. If the
- * game is left before that, the request waits for the next opening, unless no broker has the state at
- * all: the next player waits for it, so it goes out then (#2305).
+ * device catches up again first, also when no screen shows the game (#2313): the publisher then
+ * hears the game itself until it has published, and imports what comes (`importReceived`).
  */
 import type { MqttMailboxService } from './MqttMailboxService';
 
@@ -36,27 +35,32 @@ interface Watch {
 export interface LastStatePublisherOptions<T> {
   mailbox: Pick<
     MqttMailboxService<T>,
-    'publish' | 'disconnectedSince' | 'leaveMissedTo' | 'isSubscribed'
+    'publish' | 'disconnectedSince' | 'leaveMissedTo' | 'standIn'
   >;
   /** The message with the game as it is stored now. */
   readStored: (channelId: string) => Promise<T>;
+  /**
+   * Stores a state that arrived while no screen heard the game, if it is newer. Must ignore a game
+   * that is not on this device: it was deleted here.
+   */
+  importReceived: (channelId: string, state: T) => Promise<unknown>;
 }
 
 export class LastStatePublisher<T> {
   private readonly mailbox: LastStatePublisherOptions<T>['mailbox'];
   private readonly readStored: LastStatePublisherOptions<T>['readStored'];
+  private readonly importReceived: LastStatePublisherOptions<T>['importReceived'];
   private readonly requested = new Set<string>();
   private readonly tasks = new Map<string, () => void>();
   private readonly watches = new Map<string, Watch>();
   /** Ends the watch opened for a broker that is back; it outlasts the one of a screen. */
   private readonly ownWatches = new Map<string, () => void>();
-  /** Whether any broker confirmed the state that the one that is back did not get. */
-  private readonly isOut = new Map<string, () => boolean>();
 
-  constructor({ mailbox, readStored }: LastStatePublisherOptions<T>) {
+  constructor({ mailbox, readStored, importReceived }: LastStatePublisherOptions<T>) {
     this.mailbox = mailbox;
     this.readStored = readStored;
-    mailbox.leaveMissedTo((channelId, isOut) => this.brokerIsBack(channelId, isOut));
+    this.importReceived = importReceived;
+    mailbox.leaveMissedTo((channelId) => this.brokerIsBack(channelId));
   }
 
   /**
@@ -98,17 +102,23 @@ export class LastStatePublisher<T> {
   }
 
   /** A broker is back that did not get the last state published here. */
-  private brokerIsBack(channelId: string, isOut: () => boolean): void {
+  private brokerIsBack(channelId: string): void {
     this.requested.add(channelId);
-    this.isOut.set(channelId, isOut);
     const watch = this.watches.get(channelId);
     if (watch) {
       this.stopTimer(watch);
       this.catchUp(channelId, watch);
     }
-    if (!this.ownWatches.has(channelId) && this.mailbox.isSubscribed(channelId)) {
-      this.ownWatches.set(channelId, this.watch(channelId));
-    }
+    if (this.ownWatches.has(channelId)) return;
+    const endHearing = this.mailbox.standIn(channelId, async (state) => {
+      await this.importReceived(channelId, state);
+      this.received(channelId);
+    });
+    const endWatch = this.watch(channelId);
+    this.ownWatches.set(channelId, () => {
+      endWatch();
+      endHearing();
+    });
   }
 
   private proceed(channelId: string): void {
@@ -130,17 +140,6 @@ export class LastStatePublisher<T> {
     watch.quietMs = 0;
     watch.received = false;
     watch.timer = setInterval(() => {
-      // Only its own watch is left and nobody hears the others: the stored state may be old by now.
-      if (watch.viewers === 1 && !this.mailbox.isSubscribed(channelId)) {
-        const endOwnWatch = this.ownWatches.get(channelId);
-        this.ownWatches.delete(channelId);
-        if (typeof endOwnWatch === 'function') {
-          endOwnWatch();
-          const isOut = this.isOut.get(channelId);
-          if (typeof isOut === 'function' && !isOut()) this.publishRequested(channelId);
-          return; // else the request stays
-        }
-      }
       if (this.mailbox.disconnectedSince !== null) {
         watch.quietMs = 0;
         return;
@@ -164,7 +163,6 @@ export class LastStatePublisher<T> {
   }
 
   private publishRequested(channelId: string): void {
-    this.isOut.delete(channelId);
     if (!this.requested.delete(channelId)) return;
     this.readStored(channelId)
       .then((state) => this.mailbox.publish(channelId, state))
