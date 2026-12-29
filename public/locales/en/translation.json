@@ -4273,6 +4273,7 @@
       "players": "Players",
       "layout_example": "Rows (e.g. 1.2)",
       "layout_invalid": "Use numbers separated by dots, e.g. 1.2, or 0 or auto.",
+      "layout_too_few": "This has room for {{places}} of {{singers}} singers.",
       "add": "Add",
       "default_view": "Default view",
       "list_view": "List",

@@ -4273,6 +4273,7 @@
       "players": "Spieler",
       "layout_example": "Reihen (z. B. 1.2)",
       "layout_invalid": "Bitte Zahlen mit Punkten eingeben, z. B. 1.2, oder 0 oder auto.",
+      "layout_too_few": "Das reicht nur für {{places}} von {{singers}} Sängern.",
       "add": "Hinzufügen",
       "default_view": "Standardansicht",
       "list_view": "Liste",
