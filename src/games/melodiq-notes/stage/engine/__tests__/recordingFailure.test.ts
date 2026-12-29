@@ -86,4 +86,20 @@ describe('a recording that does not come (#2307)', () => {
     await run(1);
     expect(media.load).toHaveBeenCalledTimes(1);
   });
+
+  it('goes on at once without the failed recording when it is turned off on the pause card', async () => {
+    await run(LIMIT * 1.5);
+    expect(engine.recordingFailed).toBe(true);
+    engine.setRecordingAudible(false);
+    engine.start();
+    const { beat } = engine;
+    await run(2);
+    expect(engine).toMatchObject({ state: 'playing', recordingFailed: false });
+    expect(engine.beat).toBeGreaterThan(beat + 2);
+    expect(media.load).not.toHaveBeenCalled();
+
+    engine.setRecordingAudible(true);
+    await run(1);
+    expect(media.load).toHaveBeenCalledTimes(1);
+  });
 });

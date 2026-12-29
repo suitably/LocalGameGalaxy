@@ -75,8 +75,10 @@ export function createElementRecording(
     },
     setVolume: (volume) => {
       el.volume = volume;
-      // turned on again: missed from now on
-      if (volume > 0 && source === 'failed') stop();
+      if (source === 'ok') return;
+      // turned on again: missed from now on; turned off: the stage does not wait for it once more
+      if (volume > 0) stop();
+      else source = 'failed';
     },
   };
   el.addEventListener('error', fail);
