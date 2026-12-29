@@ -30,7 +30,10 @@ const singers = {
     { profileId: 'p1', name: 'Ann' },
     { profileId: 'p2', name: 'Bo' },
   ],
-  selectableProfiles: [],
+  selectableProfiles: [
+    { id: 'p3', name: 'Cy' },
+    { id: 'p4', name: '' },
+  ],
 } as unknown as SongParticipantsApi;
 
 let cleanUp = () => {};
@@ -108,4 +111,23 @@ it.each(lists)('announces a move in the %s in the app language (#2213)', async (
   expect(announced()).toBe(`${a} aufgenommen. Position 1 von 2.`);
   await press('Escape', 27);
   expect(announced()).toBe(`Abgebrochen. ${a} ist wieder auf Position 1 von 2.`);
+});
+
+it('names each singer switch after its singer (#2323)', async () => {
+  await show(
+    <QueueParticipantDialog
+      open
+      onClose={() => {}}
+      target={CURRENT_SONG}
+      songParticipants={singers}
+    />,
+  );
+  const switches = [...document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+  expect(switches.map((input) => [input.getAttribute('aria-label'), input.checked])).toEqual([
+    ['Ann', true],
+    ['Bo', true],
+    [de.melodiq.participant_bot, false],
+    ['Cy', false],
+    [de.melodiq.participant_unknown, false],
+  ]);
 });

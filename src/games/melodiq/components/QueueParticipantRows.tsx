@@ -111,6 +111,7 @@ export const ActiveParticipantRow: React.FC<ActiveRowProps> = ({
           <Switch
             edge="end"
             checked
+            slotProps={{ input: { 'aria-label': name } }}
             onChange={() => onToggle((p.profileId || p.deviceId) as string, p)}
           />
         </ListItem>
@@ -133,6 +134,7 @@ export const AvailableProfileRow: React.FC<AvailableRowProps> = ({ profile, onTo
       : profile.isRemote
         ? 'participant_phone'
         : 'participant_local';
+  const name = profile.name || t('melodiq.participant_unknown');
   return (
     <ListItem>
       <Box sx={{ width: 40 }} /> {/* Spacer for drag handle alignment */}
@@ -143,8 +145,13 @@ export const AvailableProfileRow: React.FC<AvailableRowProps> = ({ profile, onTo
           sx={{ fontWeight: 'normal', color: piecePalette.contrastText }}
         />
       </ListItemAvatar>
-      <ListItemText primary={profile.name} secondary={t(`melodiq.${kind}`)} />
-      <Switch edge="end" checked={false} onChange={() => onToggle(profile.id, profile)} />
+      <ListItemText primary={name} secondary={t(`melodiq.${kind}`)} />
+      <Switch
+        edge="end"
+        checked={false}
+        slotProps={{ input: { 'aria-label': name } }}
+        onChange={() => onToggle(profile.id, profile)}
+      />
     </ListItem>
   );
 };
