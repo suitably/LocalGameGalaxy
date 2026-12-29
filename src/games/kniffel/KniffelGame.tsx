@@ -97,6 +97,7 @@ export const KniffelGame: React.FC = () => {
   return (
     <GameLayout dense maxWidth={isDesktop ? false : 'md'}>
       <Box
+        data-print-flow
         sx={{
           ...(isDesktop && { width: '100%', maxWidth: 1000, mx: 'auto' }),
           ...(sideBySide && {
@@ -109,9 +110,16 @@ export const KniffelGame: React.FC = () => {
           }),
         }}
       >
-        {/* Dice Roller (sticky left column on desktop) */}
+        {/* Dice Roller (sticky left column on desktop). Not on paper: the sheet needs the room. */}
         {showDice && (
-          <Box sx={{ position: sideBySide ? 'sticky' : 'static', top: 8, zIndex: 3 }}>
+          <Box
+            sx={{
+              position: sideBySide ? 'sticky' : 'static',
+              top: 8,
+              zIndex: 3,
+              displayPrint: 'none',
+            }}
+          >
             <KniffelDiceRoller
               dice={state.dice}
               heldDice={state.heldDice}
@@ -125,6 +133,7 @@ export const KniffelGame: React.FC = () => {
 
         {/* Score Board */}
         <Box
+          data-print-flow
           sx={{
             minWidth: 0,
             ...(shortLandscape && {

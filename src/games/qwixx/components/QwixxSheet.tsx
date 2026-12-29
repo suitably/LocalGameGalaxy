@@ -144,6 +144,7 @@ export const QwixxSheet: React.FC<QwixxSheetProps> = ({
   return (
     <Box
       ref={fillRef}
+      data-print-flow={sideBySide || undefined}
       sx={{
         display: 'flex',
         flexDirection: sideBySide ? 'row' : 'column',
@@ -160,7 +161,12 @@ export const QwixxSheet: React.FC<QwixxSheetProps> = ({
             flexDirection: 'column',
             gap,
             // Sideways: rows that do not fit scroll here, dice and score stay in view.
-            ...(sideBySide && { flex: '0 1 auto', minHeight: 0, overflowY: 'auto' }),
+            ...(sideBySide && {
+              flex: '0 1 auto',
+              minHeight: 0,
+              overflowY: 'auto',
+              '@media print': { overflowY: 'visible' },
+            }),
           }}
         >
           {sheet.sheetType === 'connected_chains' && (

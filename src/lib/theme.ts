@@ -13,6 +13,7 @@ import {
   piecePalette,
   type PiecePalette,
 } from './themeTokens';
+import { printStableMatchMedia } from './printStableMedia';
 import { TOUCH_TARGET, coarseDeletableChip, invisibleHitArea } from './touchTarget';
 import { snackbarSafeAreaOverrides } from './snackbarSafeArea';
 import { buttonSizes, chipSizes } from './themeTypeScale';
@@ -107,6 +108,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
   },
   components: {
     ...controlOverrides,
+    MuiUseMediaQuery: { defaultProps: { matchMedia: printStableMatchMedia } },
     MuiCssBaseline: {
       styleOverrides: (theme) => ({ ':focus-visible': focusRing(theme), ...forcedColorsBaseline }),
     },
