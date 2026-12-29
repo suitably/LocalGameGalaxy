@@ -1,126 +1,20 @@
 /** Games over days with two brokers, one of them out of reach for a while (#2274). */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { storage } from '../../lib/storage';
-import { LastStatePublisher, SETTLE_MS, SILENT_MS } from './lastStatePublisher';
-import { MqttMailboxService } from './MqttMailboxService';
+import { SETTLE_MS, SILENT_MS } from './lastStatePublisher';
+import { device, pass } from './testing/daysDevice';
+import { net, type Broker } from './testing/twoBrokers';
 
-type Handler = (...args: unknown[]) => void;
-type State = { turn: number };
-const [A, B] = ['wss://a.example/mqtt', 'wss://b.example/mqtt'];
-const TOPIC = 'lgg/days/g';
+vi.mock('mqtt', async () => (await import('./testing/twoBrokers')).twoBrokersModule);
 
-/** A broker with its kept messages; it delivers at once. */
-class Broker {
-  readonly kept = new Map<string, string>();
-  readonly clients = new Set<Client>();
-
-  /** The turn of the state somebody who opens the game here gets. */
-  get turn(): number | null {
-    const wire = this.kept.get(TOPIC);
-    return wire ? (JSON.parse(wire) as { payload: State }).payload.turn : null;
-  }
-}
-
-class Client {
-  connected = false;
-  private readonly topics = new Set<string>();
-  private readonly handlers = new Map<string, Handler[]>();
-  private readonly broker: Broker;
-
-  constructor(broker: Broker) {
-    this.broker = broker;
-    broker.clients.add(this);
-  }
-  on(event: string, handler: Handler): this {
-    this.handlers.set(event, [...(this.handlers.get(event) ?? []), handler]);
-    return this;
-  }
-  subscribe(topic: string): void {
-    this.topics.add(topic);
-    const kept = this.broker.kept.get(topic);
-    if (kept) this.receive(topic, kept);
-  }
-  unsubscribe(topic: string): void {
-    this.topics.delete(topic);
-  }
-  publish(topic: string, wire: string, _options: unknown, done: () => void): void {
-    this.broker.kept.set(topic, wire);
-    for (const client of this.broker.clients) client.receive(topic, wire);
-    done();
-  }
-  setOnline(online: boolean): void {
-    this.connected = online;
-    if (!online) this.topics.clear();
-    this.emit(online ? 'connect' : 'close');
-  }
-  private receive(topic: string, wire: string): void {
-    if (this.connected && this.topics.has(topic)) this.emit('message', topic, wire);
-  }
-  private emit(event: string, ...args: unknown[]): void {
-    for (const handler of this.handlers.get(event) ?? []) handler(...args);
-  }
-}
-
-const net = vi.hoisted(() => ({ brokers: new Map<string, unknown>(), opened: [] as unknown[] }));
-vi.mock('mqtt', () => ({
-  default: {
-    connect: (url: string) => {
-      const client = new Client(net.brokers.get(url) as Broker);
-      net.opened.push(client);
-      return client;
-    },
-  },
-}));
-
-const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 let a: Broker;
 let b: Broker;
 
 beforeEach(() => {
   vi.useFakeTimers();
-  [a, b] = [new Broker(), new Broker()];
-  net.brokers = new Map([
-    [A, a],
-    [B, b],
-  ]);
-  net.opened = [];
+  net.reset();
+  ({ a, b } = net);
 });
 afterEach(() => vi.useRealTimers());
-
-/** A device that stores the newest state it knows, wired like the games. */
-function device(turn = 0) {
-  storage.clear();
-  const mailbox = new MqttMailboxService<State>({
-    topicPrefix: 'lgg/days',
-    brokerUrls: [A, B],
-    useCompression: false,
-    keyFor: () => null,
-    retain: () => true,
-  });
-  const publisher = new LastStatePublisher<State>({ mailbox, readStored: async () => ({ turn }) });
-  const take = (state: State) => {
-    const ahead = turn > state.turn;
-    turn = Math.max(turn, state.turn);
-    publisher.received('g');
-    if (ahead) publisher.request('g');
-  };
-  const listen = () => mailbox.subscribe('g', take);
-  /** Shows the list of games, which hears every game in it; returns the way out of the app. */
-  const list = () => {
-    const end = mailbox.subscribeGlobal(take);
-    mailbox.syncSubscribedChannels(['g']);
-    return end;
-  };
-  /** Shows the game; returns the way back to the list. */
-  const open = () => {
-    const ends = [listen(), publisher.watch('g')];
-    return () => ends.forEach((end) => end());
-  };
-  const move = () => mailbox.publish('g', { turn: ++turn });
-  const close = open();
-  const [toA, toB] = net.opened.slice(-2) as Client[];
-  return { toA, toB, move, open, close, list, turn: () => turn };
-}
 
 /** Anna reaches only A and moves, Ben reaches both and answers. */
 async function bensAnswer() {

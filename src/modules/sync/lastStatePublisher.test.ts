@@ -6,10 +6,10 @@ let stored: string;
 let mailbox: {
   disconnectedSince: number | null;
   publish: ReturnType<typeof vi.fn>;
-  leaveMissedTo: (listener: (channelId: string) => void) => void;
+  leaveMissedTo: (listener: typeof brokerIsBack) => void;
   isSubscribed: () => boolean;
 };
-let brokerIsBack: (channelId: string) => void;
+let brokerIsBack: (channelId: string, isOut: () => boolean) => void;
 let publisher: LastStatePublisher<string>;
 
 beforeEach(() => {
@@ -159,7 +159,7 @@ it('runs a task once caught up, only the newest and without publishing', async (
 it('catches up again before a broker that is back gets the stored state (#2274)', async () => {
   publisher.watch('g');
   await pass(SILENT_MS);
-  brokerIsBack('g');
+  brokerIsBack('g', () => true);
   await pass(TICK);
   stored = 'what that broker kept';
   publisher.received('g');
@@ -170,8 +170,8 @@ it('catches up again before a broker that is back gets the stored state (#2274)'
 });
 
 it('ends its own watch for a broker that is back, not the one of a screen', async () => {
-  brokerIsBack('g');
-  brokerIsBack('g');
+  brokerIsBack('g', () => true);
+  brokerIsBack('g', () => true);
   await pass(SILENT_MS);
   expect(sent()).toHaveLength(1);
   publisher.request('g'); // not on screen: waits again
@@ -181,7 +181,7 @@ it('ends its own watch for a broker that is back, not the one of a screen', asyn
   publisher.watch('g');
   await pass(SILENT_MS);
   expect(sent()).toHaveLength(2);
-  brokerIsBack('g');
+  brokerIsBack('g', () => true);
   await pass(SILENT_MS);
   publisher.request('g');
   await pass(0);
