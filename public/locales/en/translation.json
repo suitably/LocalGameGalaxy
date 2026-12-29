@@ -1081,6 +1081,7 @@
         "backing_none": "Silent",
         "recording_on": "Recording on",
         "recording_off": "Recording off",
+        "recording_failed": "The recording could not be loaded or played. Resume to try again, or turn the recording off to play without it.",
         "notes_empty": "Nothing saved yet. Open a score and tap \"Save to Notes library\".",
         "notes_recordings_one": "{{count}} recording",
         "notes_recordings_other": "{{count}} recordings",

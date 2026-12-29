@@ -6,6 +6,8 @@
  * avatar shows its icon when it does not load). A `blob:` URL and a companion URL, which carries
  * the host's key (#1735), never leave the host.
  */
+import { fetchWhole } from '../../../lib/companion/companionRequest';
+import { fileTurns } from '../../../lib/companion/fileTurns';
 import { createCoverThumbnail } from './coverThumbnail';
 import { carriesCompanionKey, withoutCompanionKeys } from './phoneSafeData';
 import type { CoverSource } from './songStatus';
@@ -74,8 +76,10 @@ export function songForPhone<S extends CoverSource>(song: S): S {
 type ThumbnailMaker = (blob: Blob) => Promise<string | undefined>;
 type BlobLoader = (url: string) => Promise<Blob>;
 
+const inTurn = fileTurns();
+
 const loadBlob: BlobLoader = async (url) => {
-  const res = await fetch(url);
+  const res = await inTurn(() => fetchWhole(url));
   if (!res.ok) throw new Error(`cover ${res.status}`);
   return res.blob();
 };

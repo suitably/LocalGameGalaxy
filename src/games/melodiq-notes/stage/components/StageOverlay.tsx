@@ -92,6 +92,11 @@ export function StageOverlay({ engine, onStart, onPractise }: StageOverlayProps)
         <Typography variant="h5" fontWeight={800}>
           {paused ? k('pause') : title}
         </Typography>
+        {engine.recordingFailed && (
+          <Typography role="alert" color="error">
+            {k('recording_failed')}
+          </Typography>
+        )}
         <Typography color="text.secondary">
           {paused
             ? k('paused_at', {

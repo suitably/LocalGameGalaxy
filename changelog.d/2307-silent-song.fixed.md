@@ -1,0 +1,4 @@
+en: Melodiq and Melodiq Notes now say so when a song's sound stops coming from the server, and can try again.
+de: Melodiq und Melodiq Notes melden jetzt, wenn der Ton eines Songs vom Server ausbleibt, und laden ihn neu.
+
+- **A song whose server goes silent** (#2307): an `<audio>` element waits without a limit on a server that keeps the connection open but sends nothing. It is now given up after 20 s without data while it should play, at the start or in the middle. Melodiq shows the notice with "Try again"; when only the vocals do not come, the song plays without them. Melodiq Notes pauses the stage and names the reason on the pause card, also when the recording cannot be loaded at all; "Resume" loads it again. Covers for phones and coloured SVG pieces of the game table have the same limit and load four at a time.

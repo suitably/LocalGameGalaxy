@@ -1081,6 +1081,7 @@
         "backing_none": "Stumm",
         "recording_on": "Aufnahme an",
         "recording_off": "Aufnahme aus",
+        "recording_failed": "Die Aufnahme konnte nicht geladen oder abgespielt werden. Mit „Weiter“ versuchst du es erneut, oder du schaltest die Aufnahme aus und spielst ohne sie.",
         "notes_empty": "Noch nichts gespeichert. Öffne Noten und tippe auf „In Notes-Bibliothek speichern\".",
         "notes_recordings_one": "{{count}} Aufnahme",
         "notes_recordings_other": "{{count}} Aufnahmen",

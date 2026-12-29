@@ -5,6 +5,7 @@ import { buildSections, sectionIndexAt, type Section } from '../logic/sections';
 import { advancePlayer, learnWait, resetRange } from './advance';
 import { focused, playLane, playPitch } from './input';
 import {
+  attachRecording,
   introBeat,
   leaveLoop,
   loopSections,
@@ -67,6 +68,8 @@ export class StageEngine {
   /** Grows whenever notes become playable again (start over, jump, loop pass); pults judge for one pass. */
   pass = 0;
   recording: StageRecording | null = null;
+  /** The stage is paused because its recording did not load; starting again tries once more (#2307). */
+  recordingFailed = false;
   /** Lyrics from the song folder's karaoke `.txt` when the score has no vocal part (vocal lane). */
   lyrics: TxtLyrics | null = null;
   private bandEvents: BandEvent[] = [];
@@ -161,6 +164,7 @@ export class StageEngine {
     this.sound.stopAll();
     this.recording?.pause();
     this.state = 'idle';
+    this.recordingFailed = false;
     this.partial = false;
     this.pass++;
     if (!this.song) return this.emit();
@@ -225,12 +229,7 @@ export class StageEngine {
   }
 
   setRecording(recording: StageRecording | null) {
-    const from = this.startBeat;
-    this.recording?.pause();
-    this.recording = recording;
-    recording?.setVolume(this.recordingAudible ? 1 : 0);
-    if (this.startBeat !== from || this.state === 'idle') this.reset();
-    else this.emit();
+    attachRecording(this, recording);
   }
 
   /** Keys, MIDI and microphone of this screen only ever drive a player on this screen. */
@@ -255,6 +254,7 @@ export class StageEngine {
     if (!this.song || !this.players.length) return;
     if (this.state === 'done') this.reset();
     this.state = 'playing';
+    this.recordingFailed = false;
     this.emit();
   }
 
