@@ -9,7 +9,6 @@ import {
   List,
   ListItem,
   ListItemText,
-  ListItemSecondaryAction,
   Divider,
   Alert,
   Tooltip,
@@ -101,21 +100,25 @@ export const ServerDirectoryManager: React.FC = () => {
                 <FolderIcon color="primary" sx={{ mr: 1.5, fontSize: 20 }} />
                 <ListItemText
                   primary={dir}
-                  primaryTypographyProps={{ fontFamily: 'monospace', fontSize: '0.875rem' }}
+                  primaryTypographyProps={{
+                    fontFamily: 'monospace',
+                    fontSize: '0.875rem',
+                    sx: { overflowWrap: 'anywhere' },
+                  }}
                 />
-                <ListItemSecondaryAction>
-                  <Tooltip title={t('server.directories.remove')}>
-                    <IconButton
-                      edge="end"
-                      size="small"
-                      color="error"
-                      disabled={!canManage}
-                      onClick={() => setDirToDelete(dir)}
-                    >
-                      <DeleteIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                </ListItemSecondaryAction>
+                {/* In the row, not a `secondaryAction`, which lies on top of the path (#2318). */}
+                <Tooltip title={t('server.directories.remove')}>
+                  <IconButton
+                    edge="end"
+                    size="small"
+                    color="error"
+                    disabled={!canManage}
+                    onClick={() => setDirToDelete(dir)}
+                    sx={{ ml: 1, flexShrink: 0 }}
+                  >
+                    <DeleteIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
               </ListItem>
             ))
           )}
@@ -146,7 +149,13 @@ export const ServerDirectoryManager: React.FC = () => {
           </Typography>
           <Typography
             variant="body2"
-            sx={{ fontFamily: 'monospace', bgcolor: 'action.hover', p: 1, borderRadius: 2 }}
+            sx={{
+              fontFamily: 'monospace',
+              overflowWrap: 'anywhere',
+              bgcolor: 'action.hover',
+              p: 1,
+              borderRadius: 2,
+            }}
           >
             {downloadDir || t('server.directories.empty')}
           </Typography>

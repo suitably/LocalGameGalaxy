@@ -46,7 +46,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     <Dialog open={open} onClose={onDismiss ?? onCancel} maxWidth="xs" fullWidth>
       {title && <DialogTitle sx={{ fontWeight: 700 }}>{title}</DialogTitle>}
       <DialogContent>
-        {typeof message === 'string' ? <DialogContentText>{message}</DialogContentText> : message}
+        {typeof message === 'string' ? (
+          <DialogContentText sx={{ overflowWrap: 'anywhere' }}>{message}</DialogContentText>
+        ) : (
+          message
+        )}
       </DialogContent>
       <DialogActions sx={{ p: 2 }} onKeyDown={ignoreHeldEnter}>
         <Button onClick={onCancel} color="inherit" autoFocus={destructive}>
