@@ -333,7 +333,8 @@ export class MqttMailboxService<T> {
     this.getLinks();
 
     for (const id of listed) {
-      if (this.listeners.isHeard(id)) continue;
+      // Listed is not enough: without a listener the channel may have ended since.
+      if (this.listeners.isHeard(id) && this.subscribedChannels.has(id)) continue;
       this.relieveStandIn(id);
       this.openChannel(id);
     }

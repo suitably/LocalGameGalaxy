@@ -103,3 +103,13 @@ it('leaves a list its game when the screen of that game closes', async () => {
   await send(1);
   expect([list.turns, screen.turns]).toEqual([[1], []]);
 });
+
+it('lets a list hear a game again that it listed only after it was left', async () => {
+  const [list, screen] = [taker(), taker()];
+  mailbox.syncSubscribedChannels(['g']); // the games were read when the list was gone
+  mailbox.subscribe('g', screen)();
+  mailbox.subscribeGlobal(list);
+  mailbox.syncSubscribedChannels(['g']);
+  await send(1);
+  expect([list.turns, screen.turns]).toEqual([[1], []]);
+});
