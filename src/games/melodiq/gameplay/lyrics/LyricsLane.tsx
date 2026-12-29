@@ -3,6 +3,7 @@ import { Box, Typography } from '@mui/material';
 import type { Note } from '../../logic/songVocals';
 import { LyricsLine, LeadInIndicator, type LineGroup } from '../LyricsLineView';
 import { LineWords } from './LineWords';
+import { lineDirection } from '../logic/lyricsDirection';
 import { ACTIVE_LINE_REM, type LyricsRows } from '../logic/lyricsFit';
 import { selectActiveLineIndex } from '../logic/lyricsLineSelection';
 import {
@@ -69,6 +70,7 @@ const UpcomingLine: React.FC<{
   >
     <Typography
       component="div"
+      dir={lineDirection(line.notes)}
       sx={{
         textAlign: align,
         lineHeight: LINE_HEIGHT,
@@ -88,11 +90,11 @@ const UpcomingLine: React.FC<{
     >
       <LineWords
         notes={line.notes}
-        renderNote={(note, key) => (
+        renderNote={(note, key, display) => (
           <Box
             key={key}
             component="span"
-            sx={{ display: 'inline-block', whiteSpace: 'pre', textShadow: LEGIBILITY_SHADOW }}
+            sx={{ display, whiteSpace: 'pre', textShadow: LEGIBILITY_SHADOW }}
           >
             {note.text}
           </Box>
