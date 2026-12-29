@@ -2,9 +2,9 @@ import type { RefObject } from 'react';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import type { Song, SongMeta } from '../db';
 import type { MelodiqSessionHandle } from '../gameplay/MelodiqSession';
-import type { MelodiqParticipant } from '../types';
 import type { TvRemoteCommand } from '../logic/tvCommands';
 import type { QueueItem } from './queueContext';
+import type { SelectSong } from './useSongSelection';
 import { IDLE_PLAYBACK_STATE, type PlaybackState } from './usePlaybackReporting';
 
 interface UseMiniPlayerNextArgs {
@@ -23,7 +23,7 @@ interface UseMiniPlayerNextArgs {
   setPlaybackState: (state: PlaybackState) => void;
   setFeedbackMessage: (msg: string | null) => void;
   waitingForDownloadText: string;
-  onSelectSong: (song: SongMeta, forcePlay?: boolean, participants?: MelodiqParticipant[]) => void;
+  onSelectSong: (...args: Parameters<SelectSong>) => void;
   onExitSession: (forceHome?: boolean) => void;
   onRestoreSession: () => void;
 }
@@ -93,7 +93,8 @@ export function advanceQueue(a: AdvanceArgs, opts: AdvanceOptions = {}): QueueAd
   }
   const nextItem = decision === 'play' ? a.popNext() : null;
   if (nextItem) {
-    a.onSelectSong(nextItem.song, true, nextItem.participants);
+    // The entry goes along: it is back in the queue when its song cannot start
+    a.onSelectSong(nextItem.song, true, nextItem.participants, undefined, undefined, nextItem);
     return 'play';
   }
   if (opts.resetOnEmpty !== false) {
