@@ -52,6 +52,7 @@ export const HandDockHeader: React.FC<HandDockHeaderProps> = ({
             size="small"
             clickable
             color={!showSupplies ? 'primary' : 'default'}
+            aria-pressed={!showSupplies}
             onClick={() => onSelectTab('cards')}
             label={`${t('games.tabletop.cards')} (${handCount})`}
             sx={chipSx}
@@ -60,6 +61,7 @@ export const HandDockHeader: React.FC<HandDockHeaderProps> = ({
             size="small"
             clickable
             color={showSupplies ? 'primary' : 'default'}
+            aria-pressed={showSupplies}
             onClick={() => onSelectTab('supplies')}
             label={`${t('games.tabletop.reserve')} (${supplyCount})`}
             sx={chipSx}

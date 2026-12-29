@@ -9,6 +9,7 @@ import type { SudokuCell, SudokuGridData } from '../logic/types';
 import type { BoardLayout } from '../../../hooks/useBreakpoint';
 import { onHover } from '../../../lib/hover';
 import { transitionOf } from '../../../lib/motion';
+import { FORCED_COLORS } from '../../../lib/themeForcedColors';
 
 /** What a screen reader says about a cell, beyond its position. */
 function cellLabelKey(cell: SudokuCell): string {
@@ -165,6 +166,12 @@ const SudokuGridView: React.FC<SudokuGridProps> = ({
                     outline: (th) => `3px solid ${th.palette.primary.main}`,
                     outlineOffset: '-3px',
                     zIndex: 1,
+                  },
+                  [FORCED_COLORS]: {
+                    '&[aria-selected="true"]': {
+                      outline: '3px solid Highlight',
+                      outlineOffset: '-3px',
+                    },
                   },
                   display: 'flex',
                   alignItems: 'center',

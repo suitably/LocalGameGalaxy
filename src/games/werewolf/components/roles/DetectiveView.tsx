@@ -67,6 +67,7 @@ export const DetectiveView: React.FC<RoleViewProps> = ({
             <Button
               key={p.id}
               variant={selected.includes(p.id) ? 'contained' : 'outlined'}
+              aria-pressed={selected.includes(p.id)}
               onClick={() => {
                 if (selected.includes(p.id)) setSelected(selected.filter((i) => i !== p.id));
                 else if (selected.length < 2) setSelected([...selected, p.id]);

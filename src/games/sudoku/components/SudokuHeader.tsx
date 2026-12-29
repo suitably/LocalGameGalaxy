@@ -51,6 +51,7 @@ export const SudokuHeader: React.FC<SudokuHeaderProps> = ({
           <Button
             key={d.key}
             variant={difficulty === d.key ? 'contained' : 'outlined'}
+            aria-pressed={difficulty === d.key}
             color="primary"
             onClick={() => onChangeDifficulty(d.key)}
             sx={{ fontWeight: 700, fontSize: { xs: '0.75rem', sm: '0.85rem' } }}
