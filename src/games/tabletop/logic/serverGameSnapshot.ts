@@ -17,8 +17,14 @@
  * a game while the app may use `localhost`, and a tunnel address changes. So every address of these
  * two routes counts as one of the server set in the app and is loaded from there with the app's own
  * key; the key in the address is never used and never stored.
+ * An exported file (#2294) is the same copy for people who may not reach the server at all: an image
+ * that cannot be loaded, for whatever reason, is left out and named, and no server address stays.
  */
-import { getHelperToken } from '../../../lib/companion/companionSettings';
+import {
+  getHelperToken,
+  getHelperUrl,
+  isHelperActive,
+} from '../../../lib/companion/companionSettings';
 import { fetchWhole } from '../../../lib/companion/companionRequest';
 import { fileTurns } from '../../../lib/companion/fileTurns';
 import { getCachedBlobs } from './assetCacheStore';
@@ -72,23 +78,36 @@ export async function blobToDataUrl(blob: Blob): Promise<string> {
 const MEDIA_ADDRESS = /^https?:\/\/[^?#]+\/tabletop\/media\?(.*&)?path=/;
 const PROXY_ADDRESS = /^https?:\/\/[^?#]+\/tabletop\/proxy-image\?(.*&)?url=/;
 
-/** What a string value becomes on the server copy; null keeps it as it is. */
+/** What a string value becomes on the copy; null keeps it as it is. */
 export function classifyAssetUrl(value: string): 'inline' | 'unproxy' | null {
   if (value.startsWith('blob:') || MEDIA_ADDRESS.test(value)) return 'inline';
   return PROXY_ADDRESS.test(value) ? 'unproxy' : null;
 }
 
-export async function prepareGameForServer(
+/** The copy that is stored on the server. Rejects when the server refuses or does not answer. */
+export const prepareGameForServer = (
   game: TabletopGameDefinition,
   serverBaseUrl: string,
   fetchAsset: AssetFetcher = defaultFetcher,
+): Promise<PreparedGame> => prepareGame(game, serverBaseUrl, fetchAsset, 'server');
+
+/** The copy for a file that is given to others; it is made without the server too. */
+export const prepareGameForFile = (game: TabletopGameDefinition): Promise<PreparedGame> =>
+  prepareGame(game, getHelperUrl(), defaultFetcher, 'file');
+
+async function prepareGame(
+  game: TabletopGameDefinition,
+  serverBaseUrl: string,
+  fetchAsset: AssetFetcher,
+  target: 'server' | 'file',
 ): Promise<PreparedGame> {
+  const forFile = target === 'file';
   const base = serverBaseUrl.replace(/\/$/, '');
   const inlined = new Map<string, Promise<string>>();
   const missingImages: string[] = [];
   const inTurn = fileTurns();
-  /** Why the save stops; the images still waiting are then not asked for. */
-  let refusal: unknown = null;
+  /** Why the server is not asked for the images still waiting; a save stops with it. */
+  let refusal: unknown = forFile && !isHelperActive() ? new Error('server switched off') : null;
 
   /** The address of the file on the server set in the app, with an empty token. */
   const withoutToken = (url: string) =>
@@ -99,13 +118,16 @@ export async function prepareGameForServer(
     const isBlob = url.startsWith('blob:');
     const source = isBlob ? url : withoutToken(url) + encodeURIComponent(getHelperToken());
     const load = async (): Promise<string | null> => {
-      if (refusal) throw refusal;
+      if (refusal && !forFile) throw refusal;
+      if (refusal && !isBlob) return null;
       try {
         return await blobToDataUrl(await fetchAsset(source));
       } catch (e) {
-        const gone = e instanceof TabletopError && GONE.includes(e.detail);
-        if (isBlob || gone) return null;
-        refusal = e;
+        const status = e instanceof TabletopError ? e.detail : '';
+        if (isBlob || GONE.includes(status)) return null;
+        // an error about one image (5xx) does not cost a file the others
+        if (!forFile || status === '' || status === '401') refusal = e;
+        if (forFile) return null;
         throw e;
       }
     };
@@ -114,7 +136,7 @@ export async function prepareGameForServer(
     const cached = isBlob ? undefined : await cachedCopy([url, source]);
     if (cached) return blobToDataUrl(cached);
     missingImages.push(isBlob ? label : fileName(param(url, 'path')));
-    return isBlob ? '' : withoutToken(url);
+    return isBlob || forFile ? '' : withoutToken(url);
   };
 
   const mapString = (value: string, label: string): string | Promise<string> => {

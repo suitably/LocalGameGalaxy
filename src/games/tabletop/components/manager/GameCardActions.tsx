@@ -69,14 +69,17 @@ export const GameCardActions: React.FC<GameCardActionsProps> = ({
           </span>
         </Tooltip>
         <Tooltip title={t('games.tabletop.share')}>
-          <IconButton
-            size="small"
-            color="primary"
-            aria-label={t('games.tabletop.share')}
-            onClick={(e) => setShareAnchor(e.currentTarget)}
-          >
-            <ShareIcon fontSize="small" />
-          </IconButton>
+          <span>
+            <IconButton
+              size="small"
+              color="primary"
+              aria-label={t('games.tabletop.share')}
+              loading={busy}
+              onClick={(e) => setShareAnchor(e.currentTarget)}
+            >
+              <ShareIcon fontSize="small" />
+            </IconButton>
+          </span>
         </Tooltip>
         <Menu anchorEl={shareAnchor} open={Boolean(shareAnchor)} onClose={closeShare}>
           {shareBlocked && (
