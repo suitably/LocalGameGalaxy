@@ -32,11 +32,10 @@ it.each([0, 1])(
     let ids = await reload();
     const other = stored ? ids.ownParticipantId('potTwo', undefined) : '';
     full = true;
-    ids.ownParticipantId('potOne', undefined);
-    const drawnWith = ids.participantIdFor('potOne', undefined);
+    const drawnWith = ids.ownParticipantId('potOne', undefined);
 
     ids = await reload();
-    expect(ids.participantIdFor('potOne', undefined)).toBe(drawnWith);
+    expect(ids.ownParticipantId('potOne', undefined)).toBe(drawnWith);
     if (stored) expect(ids.participantIdFor('potTwo', undefined)).toBe(other);
   },
 );
@@ -44,7 +43,7 @@ it.each([0, 1])(
 it('keeps one id for the session when nothing at all can be stored', async () => {
   full = true;
   const ids = await reload();
-  const id = ids.participantIdFor('potOne', undefined);
+  const id = ids.ownParticipantId('potOne', undefined);
   expect(ids.ownParticipantId('potOne', undefined)).toBe(id);
   expect(ids.participantIdFor('potOne', undefined)).toBe(id);
 });
