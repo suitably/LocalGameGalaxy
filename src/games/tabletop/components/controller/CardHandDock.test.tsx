@@ -181,4 +181,19 @@ describe('CardHandDock', () => {
     await show(hand(13));
     expect(row.scrollLeft).toBe(40);
   });
+
+  it('a card with its own text has it in the corner that stays visible (#2255)', async () => {
+    const own = (rank: number, value: string) =>
+      card(rank, { label: '', frontContent: { type: 'text', value, color: '#b91c1c' } });
+    await show([own(1, '+2'), own(2, 'Draw 4'), own(3, 'Go back to the start'), card(4)]);
+    const corner = (name: string) =>
+      [...(named(name)!.querySelector('[data-testid="card-index"]')?.children ?? [])].map(
+        (line) => line.textContent,
+      );
+    expect(corner('+2')).toEqual(['+2']);
+    expect(corner('Draw 4')).toEqual(['Dra', '4']);
+    // A long text starts in the corner itself; a playing card has its own index.
+    expect(corner('Go back to the start')).toEqual([]);
+    expect(corner('Spades 4')).toEqual([]);
+  });
 });
