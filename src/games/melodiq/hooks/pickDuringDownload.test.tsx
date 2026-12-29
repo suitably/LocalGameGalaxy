@@ -54,6 +54,8 @@ function Host() {
     isTVConnected: true,
     getSongById: () => new Promise((resolve) => (find = resolve)),
     addToQueue: noop,
+    takeFromQueue: () => null,
+    returnToQueue: () => {},
     setNowPlaying: noop,
     playSongOnTV,
     sendRemoteCommand: noop,

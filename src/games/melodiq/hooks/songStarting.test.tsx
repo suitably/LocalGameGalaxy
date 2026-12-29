@@ -63,6 +63,8 @@ function Host({ isTVConnected }: { isTVConnected: boolean }) {
     setSelectedSong,
     setCurrentView,
     addToQueue: noop,
+    takeFromQueue: () => null,
+    returnToQueue: noop,
     setNowPlaying: noop,
     sendRemoteCommand: noop,
     setSessionInstanceId: noop,

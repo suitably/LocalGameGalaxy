@@ -37,6 +37,13 @@ export function markSongStarting(song: SongMeta): () => void {
   };
 }
 
+/** Whether the host is starting a song, from the first moment on. */
+export const isSongStarting = (): boolean => current !== null;
+
+/** `isSongStarting` for controls that wait for the end of the start. */
+export const useIsAnySongStarting = (): boolean =>
+  useSyncExternalStore(subscribe, isSongStarting, isSongStarting);
+
 const shownSong = () => (current?.isShown ? current.song : null);
 
 /** The song that is starting, once that takes long enough to be shown; null on phones. */

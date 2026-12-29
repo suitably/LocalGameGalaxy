@@ -26,6 +26,8 @@ interface UseMelodiqPlaybackArgs
       | 'isTVConnected'
       | 'getSongById'
       | 'addToQueue'
+      | 'takeFromQueue'
+      | 'returnToQueue'
       | 'setNowPlaying'
       | 'playSongOnTV'
       | 'sendRemoteCommand'

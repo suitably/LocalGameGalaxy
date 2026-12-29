@@ -79,6 +79,8 @@ const PhoneQueueProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       addNext,
       removeFromQueue,
       popNext: () => null,
+      takeFromQueue: () => null,
+      returnToQueue: noop,
       clearQueue,
       moveItem,
       replaceItem: noop,

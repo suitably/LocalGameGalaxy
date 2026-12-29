@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import { useTranslation } from 'react-i18next';
+import { useIsAnySongStarting } from '../../hooks/startingSongStore';
 
 interface ScoreBoardFooterProps {
   isPassive?: boolean;
@@ -26,6 +27,7 @@ export const ScoreBoardFooter: React.FC<ScoreBoardFooterProps> = ({
   onMainMenu,
 }) => {
   const { t } = useTranslation();
+  const isStarting = useIsAnySongStarting();
   // Without host rights there is no continue / next: only the host advances the queue
   if (isPassive) {
     return (
@@ -108,10 +110,11 @@ export const ScoreBoardFooter: React.FC<ScoreBoardFooterProps> = ({
       <Button
         variant="contained"
         size="large"
+        disabled={isStarting}
         onClick={() => onExit(false)}
         sx={{ px: 6, py: 1.5, fontSize: '1.2rem' }}
       >
-        {primaryLabel}
+        {isStarting ? t('melodiq.song_starting') : primaryLabel}
       </Button>
     </Box>
   );
