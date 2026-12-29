@@ -8,8 +8,8 @@
  * offline and loads that game and one never opened before from the service worker's precache.
  * Then it imports a game file with hostile rules text (`importedRules.mjs`), opens the app with slow
  * and with missing texts (`firstVisit.mjs`), moves a finger over the sliders of a settings page
- * (`sliderTouch.mjs`) and measures the row that adds a game folder and the tunnel chip
- * (`gameFolders.mjs`).
+ * (`sliderTouch.mjs`) and measures the row that adds a game folder, the tunnel chip and the lists of
+ * game and song folders (`gameFolders.mjs`).
  */
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';

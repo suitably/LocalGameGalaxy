@@ -10,7 +10,6 @@ import {
   List,
   ListItem,
   ListItemText,
-  ListItemSecondaryAction,
   Chip,
   CircularProgress,
   Alert,
@@ -161,19 +160,23 @@ export const TabletopCompanionConfig: React.FC = () => {
                 <FolderIcon sx={{ color: 'piece.red', mr: 1.5, fontSize: 20 }} />
                 <ListItemText
                   primary={dir}
-                  primaryTypographyProps={{ variant: 'body2', fontFamily: 'monospace' }}
+                  primaryTypographyProps={{
+                    variant: 'body2',
+                    fontFamily: 'monospace',
+                    sx: { overflowWrap: 'anywhere' },
+                  }}
                 />
-                <ListItemSecondaryAction>
-                  <IconButton
-                    edge="end"
-                    size="small"
-                    onClick={() => setDirToDelete(dir)}
-                    disabled={actionLoading}
-                    aria-label={t('settings.companion_tabletop_dir_remove')}
-                  >
-                    <DeleteIcon fontSize="small" />
-                  </IconButton>
-                </ListItemSecondaryAction>
+                {/* In the row, not a `secondaryAction`, which lies on top of the path (#2318). */}
+                <IconButton
+                  edge="end"
+                  size="small"
+                  onClick={() => setDirToDelete(dir)}
+                  disabled={actionLoading}
+                  aria-label={t('settings.companion_tabletop_dir_remove')}
+                  sx={{ ml: 1, flexShrink: 0 }}
+                >
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
               </ListItem>
             ))}
           </List>

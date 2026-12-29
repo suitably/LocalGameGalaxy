@@ -16,7 +16,10 @@ export const DataFolderAlert: React.FC<{ folders: DataFolder[] }> = ({ folders }
         {folders.map((folder) => (
           <li key={`${folder.kind}:${folder.path}`}>
             {t(`server.data_folders.kind.${folder.kind}`)}{' '}
-            <Typography component="span" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
+            <Typography
+              component="span"
+              sx={{ fontFamily: 'monospace', fontSize: '0.875rem', overflowWrap: 'anywhere' }}
+            >
               {folder.path}
             </Typography>
           </li>
