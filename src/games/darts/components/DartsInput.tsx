@@ -88,7 +88,11 @@ export function DartsInput({ state, compact = false }: Props) {
               onClick={undoThrow}
               aria-label={t('common.a11y.undo_throw')}
               disabled={state.turns.length === 0 && state.currentTurnThrows.length === 0}
-              sx={{ px: compact ? 1 : 3, minWidth: 0, height: '100%' }}
+              sx={{
+                px: compact ? 1 : { xs: 1.5, sm: 3 },
+                minWidth: compact ? 0 : 48,
+                height: '100%',
+              }}
             >
               <BackspaceIcon />
             </Button>

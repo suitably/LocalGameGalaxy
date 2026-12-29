@@ -88,6 +88,8 @@
       "restart_desc": "Bist du sicher? Der aktuelle Spielstand geht verloren.",
       "score_label": "Punktestand",
       "last_turn_label": "Letzter Zug",
+      "last_turn_points": "Letzter Zug: {{points}}",
+      "other_players": "Andere Spieler",
       "new_game": "Neues Spiel",
       "round": "Runde {{current}}/{{total}}",
       "draw": "Unentschieden",
