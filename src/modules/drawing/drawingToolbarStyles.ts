@@ -1,4 +1,12 @@
 import type { SxProps, Theme } from '@mui/material';
+import { FORCED_COLORS, KEEP_COLORS } from '../../lib/themeForcedColors';
+
+/** The tool or colour in use; contrast themes drop fill and shadow, a border stays. */
+const activeSx = {
+  bgcolor: 'action.selected',
+  boxShadow: 'inset 0 0 0 2px currentColor',
+  [FORCED_COLORS]: { border: '3px solid Highlight' },
+};
 
 /** Tools and colours in two rows of 48px targets; side by side where both fit (landscape). */
 export const drawingToolbarSx: SxProps<Theme> = {
@@ -17,7 +25,7 @@ export const toolButtonSx = (active: boolean) =>
     height: 48,
     borderRadius: 2,
     color: 'text.primary',
-    ...(active && { bgcolor: 'action.selected', boxShadow: 'inset 0 0 0 2px currentColor' }),
+    ...(active && activeSx),
   }) satisfies SxProps<Theme>;
 
 export const swatchSx = (color: string, selected: boolean) =>
@@ -34,8 +42,9 @@ export const swatchSx = (color: string, selected: boolean) =>
       bgcolor: color,
       border: '1px solid',
       borderColor: 'text.secondary',
+      ...KEEP_COLORS,
     },
-    ...(selected && { bgcolor: 'action.selected', boxShadow: 'inset 0 0 0 2px currentColor' }),
+    ...(selected && activeSx),
   }) satisfies SxProps<Theme>;
 
 /** A line as thick as the pencil draws it: Excalidraw's freehand line is 4.25 × the width. */
@@ -45,6 +54,11 @@ export const strokeSampleSx = (width: number) =>
     height: Math.round(width * 4.25),
     borderRadius: 5,
     bgcolor: 'currentColor',
+    // As a shadow: the fill of what lies in a chosen menu entry is cleared.
+    [FORCED_COLORS]: {
+      forcedColorAdjust: 'none',
+      boxShadow: 'inset 0 0 0 26px currentColor',
+    },
   }) satisfies SxProps<Theme>;
 
 /**

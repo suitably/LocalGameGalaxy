@@ -59,11 +59,19 @@ The second argument is needed where MUI has its own touch hover rule that would 
 
 ### Contrast themes
 
-With a contrast theme of the system (`forced-colors: active`) the browser replaces every background and most text colours, so a state shown by a fill alone is lost (#2279). `src/lib/themeForcedColors.ts`, part of the global baseline in `src/lib/theme.ts`, paints what is chosen in the system colours `Highlight` / `HighlightText`:
+With a contrast theme of the system (`forced-colors: active`) the browser replaces every background and most text colours, so what is shown by a fill alone is lost (#2279, #2328). `src/lib/themeForcedColors.ts`, part of the global baseline in `src/lib/theme.ts`, paints what is chosen in the system colours `Highlight` / `HighlightText`:
 
 - MUI controls with `selected` (`ToggleButton`, `ListItemButton`, `MenuItem`, `Tab`, `TableRow`): nothing to do.
 - A `Button` or `Chip` that shows a choice by `variant` or `color`: set `aria-pressed` (or `aria-checked` / `aria-selected` with the matching role). The rule reads that state, and screen readers do too. Not on a button whose label already changes with the state, and not on plain action buttons.
-- Anything else (a cell, a card): an outline or border in a system colour inside `[FORCED_COLORS]: { … }`, as in `SudokuGrid.tsx`. An `SvgIcon` keeps its own colour there; give it a system colour if that colour only fits its fill (`QwixxCell.tsx`).
+- Anything else (a cell, a card): an outline or border in a system colour inside `[FORCED_COLORS]: { … }`, as in `SudokuGrid.tsx`. An `SvgIcon` keeps its own colour there; give it a system colour if that colour only fits a fill that is gone.
+
+The same rules draw the parts that are nothing but a fill; nothing to do for them:
+
+- `Slider`: rail and thumb in `ButtonText`, track in `Highlight`, disabled in `GrayText`. `LinearProgress`: bar in `Highlight`, frame in `CanvasText`.
+- Contained `Button` and `Fab`: a 2px outline inside the edge, heavier than the 1px border of a secondary button; the focus ring takes its place.
+- `Dialog`, `Popover` and `Menu`: a 1px outline.
+
+Where the colour is the content (a swatch, a die, a row of Color Rows, the board of the Game Table, the plate of a game icon, a level meter), spread `...KEEP_COLORS` into its `sx`: it and everything in it keep their own colours, and a border it has takes `CanvasText`. Everything in it must then be readable on the fill without a system colour.
 
 Check with Playwright `newContext({ forcedColors: 'active', colorScheme })`, light and dark; `scripts/e2e/forcedColors.mjs` does it in the browser smoke test.
 
