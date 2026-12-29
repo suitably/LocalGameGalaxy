@@ -11,14 +11,18 @@ const ROUNDS = 8;
 
 const single = (value) => ({ value, multiplier: 1, score: value });
 
-/** Count-up, the mode with the highest card: it also names the round. Nobody has equal totals. */
-function savedGame(turnCount, currentTurnThrows) {
+/**
+ * Count-up, the mode with the highest card: it also names the round. Nobody has equal totals,
+ * except in a draw, where everyone has.
+ */
+function savedGame(turnCount, currentTurnThrows, draw = false) {
   const totals = NAMES.map(() => 0);
   const turns = Array.from({ length: turnCount }, (_, i) => {
     const player = i % NAMES.length;
-    const throws = [single(20), single(20), single(10 + player)];
+    const last = draw ? 10 : 10 + player;
+    const throws = [single(20), single(20), single(last)];
     const scoreBefore = totals[player];
-    totals[player] += 50 + player;
+    totals[player] += 40 + last;
     return { playerId: `p${player}`, throws, scoreBefore, scoreAfter: totals[player] };
   });
   const state = {
@@ -35,6 +39,7 @@ function savedGame(turnCount, currentTurnThrows) {
 const GAMES = {
   running: savedGame(NAMES.length * 2, [single(20), single(20)]),
   over: savedGame(NAMES.length * ROUNDS, []),
+  draw: savedGame(NAMES.length * ROUNDS, [], true),
 };
 
 /** Texts not above the pad; one beside the window counts only when its row scrolls sideways. */

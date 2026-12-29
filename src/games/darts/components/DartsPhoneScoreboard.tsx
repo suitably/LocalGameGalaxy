@@ -11,7 +11,7 @@ import { lastTurnOf, splitPlayers } from '../logic/scoreboard';
 
 type DartsGameState = ReturnType<typeof useDartsGame>;
 
-/** Name and score of a player who is not in turn, with the last turn below. */
+/** Name and score of a player in the row, with the last turn below. */
 function PlayerChip({ player, state }: { player: Player; state: DartsGameState }) {
   const { t } = useTranslation();
   const lastTurn = lastTurnOf(state.turns, player.id);
@@ -60,6 +60,9 @@ export function DartsPhoneScoreboard({ state }: { state: DartsGameState }) {
   const { players, currentPlayerIndex, currentTurnThrows, result } = state;
   const isOver = result.status !== 'running';
   const { focus, others } = splitPlayers(players, currentPlayerIndex, result);
+  // The names of a draw may not fit on the card, so the row then has everyone.
+  const isDraw = result.status === 'draw';
+  const row = isDraw ? players : others;
   const names = { bull: t('games.darts.bull'), bullseye: t('games.darts.bullseye') };
 
   return (
@@ -100,7 +103,7 @@ export function DartsPhoneScoreboard({ state }: { state: DartsGameState }) {
               {t('games.darts.round', { current: state.round, total: COUNT_UP_ROUNDS })}
             </Typography>
           )}
-          {result.status === 'draw' && <Typography noWrap>{t('games.darts.draw')}</Typography>}
+          {isDraw && <Typography noWrap>{t('games.darts.draw')}</Typography>}
           <Box sx={{ flex: 1 }} />
           {!isOver &&
             currentTurnThrows.map((throwData, i) => (
@@ -122,13 +125,13 @@ export function DartsPhoneScoreboard({ state }: { state: DartsGameState }) {
         </Box>
       </Paper>
 
-      {others.length > 0 && (
+      {row.length > 0 && (
         <Box
           component="ul"
-          aria-label={t('games.darts.other_players')}
+          aria-label={t(isDraw ? 'common.players' : 'games.darts.other_players')}
           sx={{ display: 'flex', gap: 1, m: 0, p: 0, listStyle: 'none', overflowX: 'auto' }}
         >
-          {others.map((player) => (
+          {row.map((player) => (
             <PlayerChip key={player.id} player={player} state={state} />
           ))}
         </Box>
