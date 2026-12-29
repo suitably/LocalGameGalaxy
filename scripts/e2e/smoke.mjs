@@ -11,14 +11,16 @@
  * (`sliderTouch.mjs`), measures the row that adds a game folder, the tunnel chip and the lists of
  * game and song folders (`gameFolders.mjs`), plays with the keyboard only (`keyboardFocus.mjs`),
  * looks for the scores of four darts players on a phone (`dartsScores.mjs`), measures the boards of
- * Sudoku and Word Guess in windows of many sizes (`boardSize.mjs`) and looks for what is chosen in
- * a contrast theme of the system (`forcedColors.mjs`).
+ * Sudoku and Word Guess in windows of many sizes (`boardSize.mjs`), looks for what is chosen in a
+ * contrast theme of the system (`forcedColors.mjs`) and asks for the colour scheme of the parts the
+ * browser draws (`colorScheme.mjs`).
  */
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkBoardSize } from './boardSize.mjs';
+import { checkColorScheme } from './colorScheme.mjs';
 import { checkDartsScores } from './dartsScores.mjs';
 import { checkFirstVisit } from './firstVisit.mjs';
 import { checkForcedColors } from './forcedColors.mjs';
@@ -131,6 +133,7 @@ async function main() {
     await checkDartsScores(browser, URL_BASE, record);
     await checkBoardSize(browser, URL_BASE, record);
     await checkForcedColors(browser, URL_BASE, record);
+    await checkColorScheme(browser, URL_BASE, record);
   } catch (error) {
     record('harness', false, error.message);
   } finally {
