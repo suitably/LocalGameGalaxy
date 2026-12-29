@@ -25,7 +25,7 @@ interface WordleKeyboardProps {
   keyStatuses: Record<string, LetterStatus>;
   language?: string;
   disabled?: boolean;
-  /** Short landscape: shorter keys, no outer margins. */
+  /** Beside the board: shorter keys, no outer margins. */
   compact?: boolean;
 }
 
