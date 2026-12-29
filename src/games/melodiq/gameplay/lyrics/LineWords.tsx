@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box } from '@mui/material';
 import type { Note } from '../../logic/songVocals';
-import { syllableDisplay } from '../logic/lyricsDirection';
+import { syllableDisplay } from '../../../../modules/music-score';
 import { groupNotesIntoWords } from '../logic/lyricsFit';
 
 type SyllableDisplay = ReturnType<typeof syllableDisplay>;

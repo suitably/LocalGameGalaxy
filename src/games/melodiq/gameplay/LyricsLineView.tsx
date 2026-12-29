@@ -3,7 +3,7 @@ import { alpha, Box, lighten, Typography } from '@mui/material';
 import type { Note } from '../logic/songVocals';
 import { transitionOf } from '../../../lib/motion';
 import { LineWords } from './lyrics/LineWords';
-import { lineDirection } from './logic/lyricsDirection';
+import { lineDirection } from '../../../modules/music-score';
 import { ACTIVE_LINE_REM } from './logic/lyricsFit';
 
 export interface LineGroup {
