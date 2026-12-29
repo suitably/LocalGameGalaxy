@@ -8,6 +8,7 @@ import {
   type BarMark,
   type ScoreSong,
 } from '../../../../modules/music-score';
+import { watchMediaSilence } from '../../../../lib/companion/mediaSilence';
 import type { StageRecording } from './types';
 
 /**
@@ -26,6 +27,21 @@ export function createElementRecording(
   el.src = url;
   el.preservesPitch = true;
   let playing = false;
+  // `failed` stays silent until the stage stops it; only then does the next play() load it again,
+  // or a song with a muted recording would ask for it on every frame
+  let source: 'ok' | 'failed' | 'reload' = 'ok';
+  const fail = () => {
+    if (source !== 'ok') return;
+    source = playing ? 'failed' : 'reload';
+    if (!playing) return;
+    el.pause();
+    recording.onFailed?.();
+  };
+  const stop = () => {
+    playing = false;
+    if (source === 'failed') source = 'reload';
+    el.pause();
+  };
   const recording: StageRecording & { element: HTMLAudioElement } = {
     element: el,
     map: createAudioMap(song, marks, offsetSec),
@@ -34,27 +50,37 @@ export function createElementRecording(
       return Number.isFinite(el.duration) ? el.duration : Infinity;
     },
     time: () => el.currentTime,
-    isPlaying: () => playing,
+    // the stage's clock follows a recording that plays: a failed one must not hold it
+    isPlaying: () => playing && source !== 'failed',
     play(fromSec, rate) {
+      if (source === 'failed') return;
+      if (source === 'reload') el.load();
+      source = 'ok';
       el.currentTime = Math.max(0, fromSec);
       el.playbackRate = rate;
       playing = true;
-      el.play().catch(() => {
-        playing = false;
+      el.play().catch((e: unknown) => {
+        const name = (e as { name?: unknown } | null)?.name;
+        // interrupted, or the browser wants a tap first: the next frame tries again
+        if (name === 'AbortError' || name === 'NotAllowedError') playing = false;
+        else fail();
       });
     },
     pause() {
       if (!playing) return;
-      playing = false;
-      el.pause();
+      stop();
     },
     setRate: (rate) => {
       el.playbackRate = rate;
     },
     setVolume: (volume) => {
       el.volume = volume;
+      // turned on again: missed from now on
+      if (volume > 0 && source === 'failed') stop();
     },
   };
+  el.addEventListener('error', fail);
+  watchMediaSilence(el, fail);
   return recording;
 }
 

@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SILENCE_LIMIT_MS } from '../../../lib/companion/companionRequest';
+import { silentServer } from '../../../lib/companion/testing/silentServer';
 import { fetchAndRecolorSvg, recolorSvgDataUri, recolorSvgText } from './svgColorUtils';
 
 const tpl =
@@ -63,5 +65,13 @@ describe('fetchAndRecolorSvg', () => {
     expect(await fetchAndRecolorSvg('https://x/b.svg', 'red')).toBe('https://x/b.svg');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => 'html' }));
     expect(await fetchAndRecolorSvg('https://x/c.svg?v=1', 'red')).toBe('https://x/c.svg?v=1');
+  });
+  it('falls back to the url when the server stays silent (#2307)', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', silentServer());
+    const src = fetchAndRecolorSvg('https://x/silent.svg', 'red');
+    await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS);
+    vi.useRealTimers();
+    expect(await src).toBe('https://x/silent.svg');
   });
 });

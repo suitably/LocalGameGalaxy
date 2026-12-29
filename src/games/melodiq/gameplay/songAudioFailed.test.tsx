@@ -1,80 +1,24 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SettingsProvider } from '../hooks/SettingsContext';
-import { MelodiqSession } from './MelodiqSession';
-import { song } from './testing/singerQuestionFixtures';
+import {
+  audio,
+  button,
+  endSong,
+  env,
+  EXIT,
+  isFailedShown,
+  onExit,
+  press,
+  reportedPlaying,
+  RETRY,
+  settle,
+  startSong,
+} from './testing/songAudioHarness';
 import { TV_GAME_STATE_EVENT } from './logic/windowEvents';
-import type { MelodiqSessionProps } from './types';
 
-const env = vi.hoisted(() => ({
-  rtc: { manager: null, activePeers: [], activeTrackerUrls: [] },
-  queue: [] as { song: { title: string } }[],
-  media: { audioSrc: 'https://server/song.mp3', videoSrc: null, vocalsSrc: null },
-  wakeLock: false,
-}));
-vi.mock('react-i18next', async (importOriginal) => {
-  const t = (key: string) => key;
-  return { ...(await importOriginal<object>()), useTranslation: () => ({ t, i18n: {} }) };
-});
-vi.mock('../audio/webRTCContextCore', () => ({ useWebRTC: () => env.rtc }));
-vi.mock('../hooks/queueContext', () => ({ useQueue: () => ({ queue: env.queue }) }));
-vi.mock('../../../hooks/useWakeLock', () => ({
-  useWakeLock: (enabled: boolean) => {
-    env.wakeLock = enabled;
-  },
-}));
-vi.mock('./hooks/useMediaLoaders', () => ({ useMediaLoaders: () => env.media }));
-vi.mock('./logic/audioResume', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  waitForCanPlay: async () => {},
-}));
-// Canvas and layout have no meaning in happy-dom
-vi.mock('./components/SessionLyricsVisualizer', () => ({ SessionLyricsVisualizer: () => null }));
-
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-const FAILED = 'melodiq.session.audio_failed';
-const RETRY = 'melodiq.session.audio_retry';
-const EXIT = 'melodiq.session.exit';
-
-let root: Root;
 /** Name of the error the next `play()` calls reject with; null plays. */
 let playError: string | null;
-const onExit = vi.fn();
-const onPlaybackUpdate = vi.fn();
-const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
-const audio = () => document.querySelector('audio')!;
-const button = (label: string) =>
-  [...document.querySelectorAll('button')].find(
-    (b) => b.textContent === label || b.getAttribute('aria-label') === label,
-  );
-const press = async (label: string) => {
-  act(() => button(label)!.click());
-  await settle();
-};
-const isFailedShown = () => document.body.textContent!.includes(FAILED);
-/** What the phones and the TV are told (built from the scoring loop's reports). */
-const reportedPlaying = () => onPlaybackUpdate.mock.lastCall![0].isPlaying;
-
-const startSong = async (props: Partial<MelodiqSessionProps> = {}) => {
-  root = createRoot(document.body.appendChild(document.createElement('div')));
-  act(() =>
-    root.render(
-      <SettingsProvider>
-        <MelodiqSession
-          song={song}
-          onExit={onExit}
-          onPlaybackUpdate={onPlaybackUpdate}
-          activeSessionOverride={[]}
-          {...props}
-        />
-      </SettingsProvider>,
-    ),
-  );
-  await settle();
-};
 const failLoading = async () => {
   act(() => void audio().dispatchEvent(new Event('error')));
   await settle();
@@ -82,7 +26,6 @@ const failLoading = async () => {
 
 beforeEach(() => {
   playError = null;
-  env.queue = [];
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   // Like a browser: `paused` is false as soon as play() was allowed, and stays so when the
   // source then turns out not to load
@@ -100,11 +43,8 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  act(() => root.unmount());
-  document.body.innerHTML = '';
+  endSong();
   vi.restoreAllMocks();
-  onExit.mockClear();
-  onPlaybackUpdate.mockClear();
 });
 
 describe('a song whose audio cannot be loaded or played (#1466)', () => {
@@ -155,7 +95,7 @@ describe('a song whose audio cannot be loaded or played (#1466)', () => {
     // Not forced home: the caller plays the next queue entry, if there is one
     expect(onExit).toHaveBeenCalledWith(false);
 
-    act(() => root.unmount());
+    endSong();
     env.queue = [{ song: { title: 'Next one' } }];
     await startSong();
     expect(button(EXIT)).toBeUndefined();
