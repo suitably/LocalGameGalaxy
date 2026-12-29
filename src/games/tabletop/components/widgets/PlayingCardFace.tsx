@@ -1,7 +1,8 @@
 import React from 'react';
-import { alpha, Box, Typography } from '@mui/material';
+import { alpha, Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { CardContent } from '../../logic/types';
+import { CustomTextCardFace } from './CustomTextCardFace';
 import { StandardSuitCardFace } from './StandardSuitCardFace';
 import { parseCardText } from './standardSuitCardFaceCore';
 import { useAssetResolver, type AssetUrlResolver } from '../../hooks/useAssetUrls';
@@ -44,6 +45,7 @@ export const PlayingCardFace: React.FC<PlayingCardFaceProps> = ({
   backContent,
   isFaceUp,
   label,
+  width,
   clipPath,
 }) => {
   const resolve = useAssetResolver();
@@ -155,33 +157,5 @@ export const PlayingCardFace: React.FC<PlayingCardFaceProps> = ({
     return <StandardSuitCardFace suit={parsed.suit} color={parsed.color} rank={parsed.rank} />;
   }
 
-  // Custom text card (e.g. Action/UNO style)
-  return (
-    <Box
-      sx={{
-        width: '100%',
-        height: '100%',
-        bgcolor: frontContent.color || '#f8fafc',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        p: 1,
-        textAlign: 'center',
-        boxSizing: 'border-box',
-      }}
-    >
-      <Typography
-        variant="body2"
-        fontWeight={800}
-        sx={{
-          wordBreak: 'break-word',
-          fontSize: '1rem',
-          color: frontContent.color ? '#fff' : '#1e293b',
-        }}
-      >
-        {frontContent.value}
-      </Typography>
-    </Box>
-  );
+  return <CustomTextCardFace text={frontContent.value} color={frontContent.color} width={width} />;
 };
