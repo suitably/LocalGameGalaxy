@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import type { CardWidget } from '../../logic/types';
 import { CardFaceContent } from '../widgets/CardFaceContent';
 import { onHover } from '../../../../lib/hover';
+import { KEEP_CARD_COLORS, KEEP_COLORS } from '../../../../lib/themeForcedColors';
 
 export const CARD_W = 72;
 export const CARD_H = 108;
@@ -68,6 +69,7 @@ export const HandCardItem: React.FC<HandCardItemProps> = ({
           filter: isUnstyled ? 'drop-shadow(0 8px 18px rgba(0,0,0,0.7))' : 'none',
           borderColor: 'primary.light',
         }),
+        ...(isUnstyled ? KEEP_COLORS : KEEP_CARD_COLORS),
       }}
     >
       <Box
@@ -113,7 +115,7 @@ export const HandCardItem: React.FC<HandCardItemProps> = ({
             top: 4,
             right: 4,
             bgcolor: 'primary.main',
-            color: 'text.primary',
+            color: 'primary.contrastText',
             borderRadius: 3,
             px: 0.7,
             py: 0.1,

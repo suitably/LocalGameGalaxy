@@ -6,6 +6,7 @@ import { alpha, Box, ButtonBase } from '@mui/material';
 import { SUIT_DATA } from '../../components/widgets/standardSuitCardFaceCore';
 import { SUIT_SYMBOL, cardText, isJoker, rankOf, suitOf, type CardId } from '../logic/cardDeck';
 import { transitionOf } from '../../../../lib/motion';
+import { FORCED_COLORS, KEEP_CARD_COLORS } from '../../../../lib/themeForcedColors';
 
 export const CARD_RATIO = 1.45;
 
@@ -116,6 +117,13 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
     opacity: dimmed ? 0.55 : 1,
     transition: transitionOf(['opacity', 'box-shadow']),
     userSelect: 'none',
+    [FORCED_COLORS]: {
+      ...KEEP_CARD_COLORS[FORCED_COLORS],
+      // On a dark page the colour of the text is the white of the card.
+      '&:not(:focus-visible, .Mui-focusVisible)': { outlineColor: 'Highlight', outlineWidth: 4 },
+      // Over the edge of the next card.
+      zIndex: highlighted ? 1 : undefined,
+    },
   } as const;
   const content = card ? <Face card={card} /> : <Back />;
   if (!onClick) return <Box sx={sx}>{content}</Box>;

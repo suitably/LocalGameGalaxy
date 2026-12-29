@@ -9,10 +9,27 @@ export const FORCED_COLORS = '@media (forced-colors: active)';
 
 /**
  * For an element whose colour is its content (a swatch, a die, a game board): it and what lies in it
- * keep their own colours; a border it has takes the colour of the text.
+ * keep their own colours; a border or outline it has lies on the page and takes the colour of the text.
  */
 export const KEEP_COLORS = {
-  [FORCED_COLORS]: { forcedColorAdjust: 'none', borderColor: 'CanvasText' },
+  [FORCED_COLORS]: {
+    forcedColorAdjust: 'none',
+    borderColor: 'CanvasText',
+    // The focus ring too: its own yellow is lost on a white page.
+    '&, &:focus-visible, &.Mui-focusVisible': { outlineColor: 'CanvasText' },
+  },
+} as const;
+
+/**
+ * For a playing card. Cards overlap and are mostly white: the black line separates it from a card
+ * beneath it, the one in the colour of the text a dark card from a dark page.
+ */
+export const KEEP_CARD_COLORS = {
+  [FORCED_COLORS]: {
+    ...KEEP_COLORS[FORCED_COLORS],
+    borderColor: 'transparent',
+    boxShadow: '0 0 0 1px black, 0 0 0 2px CanvasText',
+  },
 } as const;
 
 const MUI_SELECTED = ['ToggleButton', 'ListItemButton', 'MenuItem', 'Tab', 'TableRow'].map(
