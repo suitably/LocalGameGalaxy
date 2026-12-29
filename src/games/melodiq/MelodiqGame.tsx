@@ -39,8 +39,8 @@ const MelodiqGameContent: React.FC = () => {
   const isClient = searchParams.get('role') === 'client';
   const { songs, refreshSongs, getSongById, isLoading, hasConnectionError, localLibrary } =
     useSongs();
-  const { queue, popNext, setNowPlaying, addToQueue, addNext, nowPlaying, replaceItem } =
-    useQueue();
+  const queueValue = useQueue();
+  const { queue, addToQueue, addNext } = queueValue;
   const { jobs } = useDownloads(isClient ? 0 : 2000);
   const setFeedbackMessage = useNotify();
 
@@ -70,23 +70,18 @@ const MelodiqGameContent: React.FC = () => {
   );
 
   const playback = useMelodiqPlayback({
+    ...queueValue,
     isClient,
     clientRole,
     isTVConnected,
     getSongById,
-    addToQueue,
-    setNowPlaying,
     playSongOnTV,
     sendRemoteCommand,
     setFeedbackMessage,
     setCurrentView,
-    nowPlaying,
-    popNext,
     retryDownload: handleDownloadAndQueue,
     jobs,
-    queue,
     refreshSongs,
-    replaceItem,
     songs,
     lastEvent,
     manager,

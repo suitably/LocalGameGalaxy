@@ -49,5 +49,7 @@ export const useScoreBoardAutoplay = ({
 
   const cancel = useCallback(() => setCanceled(true), []);
 
-  return { countdown: active && delay ? Math.max(0, delay - elapsed) : null, cancel };
+  // Over once it ran out: when the next song cannot start, the results stay without a "0s"
+  const isRunning = active && !!delay && elapsed < delay;
+  return { countdown: isRunning ? delay - elapsed : null, cancel };
 };

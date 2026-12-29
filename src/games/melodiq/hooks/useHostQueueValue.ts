@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useMemo } from 'react';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import type { SongMeta } from '../db';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import {
@@ -33,6 +33,13 @@ export function useHostQueueValue(): QueueContextValue {
     return readList(STORAGE_KEYS.QUEUE, isQueueEntry) ?? [];
   });
   const queueRef = useRef(queue);
+  const isMountedRef = useRef(false);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const [nowPlaying, setNowPlayingState] = useState<SongMeta | null>(() => {
     return readNowPlaying(STORAGE_KEYS.NOW_PLAYING);
@@ -105,19 +112,32 @@ export function useHostQueueValue(): QueueContextValue {
     [commitQueue],
   );
 
+  const takeFromQueue = useCallback(
+    (itemId: string): QueueItem | null => {
+      const item = queueRef.current.find((entry) => entry.id === itemId);
+      if (!item) return null;
+      commitQueue((prev) => removeEntry(prev, itemId));
+      return { ...item, song: { ...item.song, requester: item.requester } };
+    },
+    [commitQueue],
+  );
+
   const popNext = useCallback((): QueueItem | null => {
     // Latest queue (ref) includes songs added in the same click (skip and requeue, #921)
-    const nextItem = queueRef.current[0];
-    if (!nextItem) return null;
-    commitQueue((prev) => removeEntry(prev, nextItem.id));
-    return {
-      ...nextItem,
-      song: {
-        ...nextItem.song,
-        requester: nextItem.requester,
-      },
-    };
-  }, [commitQueue]);
+    const head = queueRef.current[0];
+    return head ? takeFromQueue(head.id) : null;
+  }, [takeFromQueue]);
+
+  const returnToQueue = useCallback(
+    (item: QueueItem) => {
+      // The start outlived this provider: the stored queue may have changed since
+      if (!isMountedRef.current) {
+        queueRef.current = readList(STORAGE_KEYS.QUEUE, isQueueEntry) ?? [];
+      }
+      commitQueue((prev) => prependEntry(prev, item));
+    },
+    [commitQueue],
+  );
 
   const clearQueue = useCallback(() => commitQueue(() => []), [commitQueue]);
 
@@ -169,6 +189,8 @@ export function useHostQueueValue(): QueueContextValue {
       addNext,
       removeFromQueue,
       popNext,
+      takeFromQueue,
+      returnToQueue,
       clearQueue,
       moveItem,
       replaceItem,
@@ -185,6 +207,8 @@ export function useHostQueueValue(): QueueContextValue {
       addNext,
       removeFromQueue,
       popNext,
+      takeFromQueue,
+      returnToQueue,
       clearQueue,
       moveItem,
       replaceItem,
