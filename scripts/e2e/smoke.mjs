@@ -8,8 +8,8 @@
  * offline and loads that game and one never opened before from the service worker's precache.
  * Then it imports a game file with hostile rules text (`importedRules.mjs`), opens the app with slow
  * and with missing texts (`firstVisit.mjs`), moves a finger over the sliders of a settings page
- * (`sliderTouch.mjs`) and measures the row that adds a game folder, the tunnel chip and the lists of
- * game and song folders (`gameFolders.mjs`).
+ * (`sliderTouch.mjs`), measures the row that adds a game folder, the tunnel chip and the lists of
+ * game and song folders (`gameFolders.mjs`) and plays with the keyboard only (`keyboardFocus.mjs`).
  */
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { checkFirstVisit } from './firstVisit.mjs';
 import { checkGameFolders } from './gameFolders.mjs';
 import { checkImportedRules } from './importedRules.mjs';
+import { checkKeyboardFocus } from './keyboardFocus.mjs';
 import { checkSliderTouch } from './sliderTouch.mjs';
 
 const require = createRequire(import.meta.url);
@@ -120,6 +121,7 @@ async function main() {
     await checkFirstVisit(browser, URL_BASE, record);
     await checkSliderTouch(browser, URL_BASE, record);
     await checkGameFolders(browser, URL_BASE, record);
+    await checkKeyboardFocus(browser, URL_BASE, record);
   } catch (error) {
     record('harness', false, error.message);
   } finally {

@@ -11,6 +11,7 @@ import { HunterShotView } from './components/HunterShotView';
 import { ContinueGameDialog } from './components/ContinueGameDialog';
 import { GameHelpDialog } from '../../components/common/GameHelp';
 import { useTranslation } from 'react-i18next';
+import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { usePageTitle } from '../../context/titleContextCore';
 import { WerewolfGameProvider } from './context/WerewolfGameContext';
 import { useWerewolfGame } from './context/werewolfGameContextCore';
@@ -62,6 +63,7 @@ const WerewolfGameContent: React.FC = () => {
   } = useWerewolfGame();
 
   useWakeLock(gameState.phase !== 'SETUP');
+  useScreenFocus(gameState.phase);
 
   return (
     <Box

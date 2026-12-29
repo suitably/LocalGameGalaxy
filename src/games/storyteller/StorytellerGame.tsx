@@ -3,6 +3,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useNotify } from '../../hooks/notifyContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
@@ -51,6 +52,7 @@ const StorytellerLocalGame: React.FC = () => {
 
   const isGameActive = Boolean(activeGameId || game);
   useWakeLock(isGameActive);
+  useScreenFocus(game?.id);
 
   // Shared player links: import the story and take the player's seat here
   useStoryJoinLink(async (joinedGame, joinedEntries) => {

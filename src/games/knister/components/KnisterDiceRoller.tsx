@@ -1,8 +1,8 @@
 import React from 'react';
-import { alpha, Box, Paper, Typography, Button, Chip } from '@mui/material';
-import CasinoIcon from '@mui/icons-material/CasinoRounded';
+import { alpha, Box, Paper, Typography, Chip } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { Die3D } from '../../../components/games/Die3D';
+import { RollButton } from '../../../components/games/RollButton';
 import { useDiceRollAnimation } from '../../../components/games/useDiceRollAnimation';
 import { useIsPhone } from '../../../hooks/useBreakpoint';
 import { vibrate } from '../../../lib/haptics';
@@ -27,7 +27,6 @@ export const KnisterDiceRoller: React.FC<KnisterDiceRollerProps> = ({
   const isPhone = useIsPhone();
 
   const handleRollClick = () => {
-    if (disabled || animating || rollCount >= 25 || currentRoll !== null) return;
     vibrate(40);
     startRoll(() => {
       const d1 = Math.floor(Math.random() * 6) + 1;
@@ -124,19 +123,13 @@ export const KnisterDiceRoller: React.FC<KnisterDiceRollerProps> = ({
             sx={{ fontWeight: 800 }}
           />
 
-          <Button
-            variant="contained"
-            color="primary"
-            startIcon={<CasinoIcon />}
+          <RollButton
             onClick={handleRollClick}
-            disabled={disabled || animating || rollCount >= 25 || currentRoll !== null}
+            inactive={disabled || animating || rollCount >= 25 || currentRoll !== null}
             data-room-target="knister.roll"
             sx={{
-              fontWeight: 'bold',
               px: { xs: 2, sm: 3 },
               py: { xs: 0.75, sm: 1 },
-              minHeight: 48,
-              borderRadius: 2,
               textTransform: 'none',
             }}
           >
@@ -147,7 +140,7 @@ export const KnisterDiceRoller: React.FC<KnisterDiceRollerProps> = ({
                 : rollCount >= 25
                   ? t('games.knister.game_over')
                   : t('games.knister.roll_dice')}
-          </Button>
+          </RollButton>
         </Box>
       </Box>
 

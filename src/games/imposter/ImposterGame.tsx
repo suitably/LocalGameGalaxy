@@ -15,6 +15,7 @@ import { useImposterGameState } from './hooks/useImposterGameState';
 import { roundResult } from './logic/roundResult';
 import { useImposterDb } from './hooks/useImposterDb';
 import { ImposterDbGate } from './components/ImposterDbGate';
+import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
@@ -89,6 +90,7 @@ export const ImposterGame: React.FC = () => {
   } = useImposterGameState(lobbyPlayers, i18n.language);
 
   useWakeLock(gameState.phase !== 'LOBBY');
+  useScreenFocus(isWaiting ? 'saved' : `${gameState.phase}-${gameState.currentPlayerIndex}`);
 
   const renderPhase = () => {
     if (isWaiting) return <SavedRoundCard onContinue={continueRound} onNewRound={resetGame} />;

@@ -4,6 +4,7 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoRounded';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useGuessArtLobby } from './hooks/useGuessArtLobby';
@@ -108,6 +109,7 @@ const GuessArtLocalGame: React.FC = () => {
   });
 
   useWakeLock(Boolean(activeGameId));
+  useScreenFocus(activeGameId && game && `${game.id}-${round?.roundNumber}-${round?.status}`);
 
   const handleStartGame = async (options: {
     name?: string;

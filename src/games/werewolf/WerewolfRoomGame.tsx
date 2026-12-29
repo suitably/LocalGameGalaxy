@@ -23,12 +23,14 @@ import { RoomSetup } from './components/room/RoomSetup';
 import { RoomSkip } from './components/room/RoomSkip';
 import { useWerewolfRoom } from './hooks/useWerewolfRoom';
 import { GameLayout } from '../../components/Layout/GameLayout';
+import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 
 export const WerewolfRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const { t } = useTranslation();
   usePageTitle(t('games.werewolf.title'));
   const { view, dispatch, synced, retry, isHost, myId, tts, start, nightAction, nightSkip } =
     useWerewolfRoom(roomId);
+  useScreenFocus(view?.phase);
 
   if (!synced || !view)
     return (
