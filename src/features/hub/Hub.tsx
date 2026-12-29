@@ -10,12 +10,13 @@ import { loadRecentGames } from '../../lib/recentGames';
 import { PWAInstallBanner } from '../../components/pwa';
 import { PlayModeSheet } from '../../components/common/PlayModeSheet';
 import { NexumiaBanner } from '../../components/common/NexumiaBanner';
-import { HubAreaFilter, type AreaFilter } from './HubAreaFilter';
+import { HubAreaFilter } from './HubAreaFilter';
 import { HubSection } from './HubSection';
 import { HubRecentGames } from './HubRecentGames';
 import { HubOpenRoom } from './HubOpenRoom';
 import { HubStammtische } from './HubStammtische';
 import { hubSections, recentGames } from './hubSections';
+import { useHubFilter } from './useHubFilter';
 import { useHubOpen } from './useHubOpen';
 import { useUpdateNotice } from './useUpdateNotice';
 import { JoinRoomButton } from '../party/components/JoinRoomButton';
@@ -32,8 +33,7 @@ const AREAS_WITH_GAMES = areasFor([...GAMES, ...TOOLS]);
 
 export const Hub: React.FC = () => {
   const { t } = useTranslation();
-  const [selectedArea, setSelectedArea] = useState<AreaFilter>('all');
-  const [ownDevices, setOwnDevices] = useState(false);
+  const { area: selectedArea, ownDevices, selectArea, toggleOwnDevices, rowRef } = useHubFilter();
   const { open, resume, choosing, choose, close } = useHubOpen();
   const openRoom = useOpenPartyRoom();
   useUpdateNotice();
@@ -89,9 +89,10 @@ export const Hub: React.FC = () => {
       <HubAreaFilter
         areas={AREAS_WITH_GAMES}
         selected={selectedArea}
-        onSelect={setSelectedArea}
+        onSelect={selectArea}
         ownDevices={ownDevices}
-        onToggleOwnDevices={() => setOwnDevices((v) => !v)}
+        onToggleOwnDevices={toggleOwnDevices}
+        rowRef={rowRef}
       />
 
       {sections.map((s) => (
