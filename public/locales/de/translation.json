@@ -4080,6 +4080,15 @@
       "body": "Dieser Song wurde ohne dauerhaften Ordnerzugriff importiert. Wähle zum Abspielen denselben Ordner aus, aus dem du ihn importiert hast.",
       "select": "Song-Ordner auswählen"
     },
+    "reorder": {
+      "instructions": "Zum Umsortieren ziehen. Mit der Tastatur: Leertaste zum Aufnehmen, Pfeiltasten zum Verschieben, noch einmal Leertaste zum Ablegen, Escape zum Abbrechen.",
+      "handle": "{{name}} verschieben",
+      "lifted": "{{name}} aufgenommen. Position {{position}} von {{total}}.",
+      "moved": "{{name}} ist jetzt auf Position {{position}} von {{total}}.",
+      "outside": "{{name}} ist außerhalb der Liste.",
+      "dropped": "{{name}} auf Position {{position}} von {{total}} abgelegt.",
+      "cancelled": "Abgebrochen. {{name}} ist wieder auf Position {{position}} von {{total}}."
+    },
     "queue_drawer": {
       "now_playing": "Läuft gerade",
       "clear": "Leeren",
