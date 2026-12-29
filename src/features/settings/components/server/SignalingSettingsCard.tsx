@@ -15,17 +15,12 @@ import SyncRoundedIcon from '@mui/icons-material/SyncRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import ErrorRoundedIcon from '@mui/icons-material/ErrorRounded';
 import { useTranslation } from 'react-i18next';
+import { settingsChipWrapSx } from '../../../../components/settings/settingsStyles';
 import { useSignalingTrackerState } from './useSignalingTrackerState';
 import { DeviceTrackerSettings } from '../../../../components/connection/DeviceTrackerSettings';
 import { StunServerSettings } from '../../../../components/connection/StunServerSettings';
 import { InviteAddressField } from './InviteAddressField';
 import { getSignalingUrl } from '../../../../lib/webrtc/signalingSettings';
-
-const chipWrapSx = {
-  height: 'auto',
-  maxWidth: '100%',
-  '& .MuiChip-label': { whiteSpace: 'normal', py: 0.5 },
-} as const;
 
 const SignalingSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -86,7 +81,7 @@ const SignalingSettings: React.FC = () => {
               color="success"
               size="small"
               variant="outlined"
-              sx={chipWrapSx}
+              sx={settingsChipWrapSx}
             />
           )}
           {healthStatus === 'offline' && (
@@ -96,7 +91,7 @@ const SignalingSettings: React.FC = () => {
               color="error"
               size="small"
               variant="outlined"
-              sx={chipWrapSx}
+              sx={settingsChipWrapSx}
             />
           )}
           {(healthStatus === 'checking' || healthStatus === 'unused') && (

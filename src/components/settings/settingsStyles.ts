@@ -13,3 +13,10 @@ export const settingsCardSx: SxProps<Theme> = {
   border: 1,
   borderColor: 'divider',
 };
+
+/** A chip whose text can be wider than a phone: it wraps instead of leaving its card. */
+export const settingsChipWrapSx = {
+  height: 'auto',
+  maxWidth: '100%',
+  '& .MuiChip-label': { whiteSpace: 'normal', py: 0.5 },
+} as const;
