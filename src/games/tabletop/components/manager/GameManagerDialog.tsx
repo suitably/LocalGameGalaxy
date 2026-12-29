@@ -6,9 +6,6 @@ import { LocalGamesSection } from './LocalGamesSection';
 import { EditGameDialog } from './EditGameDialog';
 import { ImportWorkshopDialog } from './ImportWorkshopDialog';
 import { useGameManager, type GameSource, type ManagerNotice } from '../../hooks/useGameManager';
-import { exportGameAsJson, exportGameAsPcio } from '../../logic/tabletopExporter';
-import { ShareBlockedError } from '../../logic/shareRules';
-import type { TabletopGameDefinition } from '../../logic/types';
 
 interface GameManagerDialogProps {
   open: boolean;
@@ -24,6 +21,7 @@ const FAILED_TEXT = {
   store_failed: 'games.tabletop.device_save_failed',
   import_failed: 'games.tabletop.folder_import_failed',
   delete_failed: 'games.tabletop.delete_failed',
+  export_failed: 'games.tabletop.export_failed',
 } as const;
 
 export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
@@ -46,16 +44,6 @@ export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
 
   /** The card actions, bound to where the listed games live. */
   const handlersFor = (source: GameSource) => {
-    const withFull = (action: (game: TabletopGameDefinition) => void) => async (id: string) => {
-      const full = await manager.fetchFull(id, source);
-      if (!full) return;
-      try {
-        action(full);
-      } catch (e) {
-        if (!(e instanceof ShareBlockedError)) throw e;
-        manager.showNotice({ kind: 'share_blocked' });
-      }
-    };
     return {
       onPlayParty: async (id: string) => {
         if (!(await manager.prepareToPlay(id, source))) return;
@@ -68,8 +56,8 @@ export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
         onClose();
       },
       onEdit: (id: string) => void manager.startEdit(id, source),
-      onExportJson: withFull(exportGameAsJson),
-      onExportPcio: withFull(exportGameAsPcio),
+      onExportJson: (id: string) => void manager.exportGame(id, source, 'json'),
+      onExportPcio: (id: string) => void manager.exportGame(id, source, 'pcio'),
       onDelete: (id: string) => void manager.remove(id, source),
     };
   };
