@@ -157,5 +157,12 @@ export const PlayingCardFace: React.FC<PlayingCardFaceProps> = ({
     return <StandardSuitCardFace suit={parsed.suit} color={parsed.color} rank={parsed.rank} />;
   }
 
-  return <CustomTextCardFace text={frontContent.value} color={frontContent.color} width={width} />;
+  return (
+    <CustomTextCardFace
+      text={frontContent.value}
+      color={frontContent.color}
+      width={width}
+      clipPath={clipPath}
+    />
+  );
 };

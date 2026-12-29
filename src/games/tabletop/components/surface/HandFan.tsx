@@ -11,9 +11,12 @@ import { fanLayout, type HandSlotItem } from '../../logic/handFan';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { HandCardItem, CARD_W, CARD_H } from './HandCardItem';
 import { onHover } from '../../../../lib/hover';
+import { currentTextScale } from '../../../../lib/textSize';
 
 /** Arc depth; keeps the fan inside the 156 px dock. */
 const MAX_DROP = 6;
+/** Strip of a covered card that shows its corner index, px at standard text size. */
+const INDEX_STRIP = 22;
 
 interface HandFanProps {
   slots: HandSlotItem[];
@@ -22,7 +25,10 @@ interface HandFanProps {
 
 export const HandFan: React.FC<HandFanProps> = ({ slots, onCardPointerDown }) => {
   const { ref, width } = useElementWidth<HTMLDivElement>();
-  const fan = fanLayout(slots.length, width - 8, CARD_W, { maxDrop: MAX_DROP });
+  const fan = fanLayout(slots.length, width - 8, CARD_W, {
+    minStep: Math.round(INDEX_STRIP * currentTextScale()),
+    maxDrop: MAX_DROP,
+  });
 
   return (
     <Box

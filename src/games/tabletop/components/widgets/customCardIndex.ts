@@ -2,8 +2,9 @@
  * Corner index of a card with its own text [ID: LOGIC-TABLETOP-CUSTOM-CARD-INDEX]
  *
  * In a fanned hand only the left strip of a covered card shows (#2255). The index repeats the
- * start of the first and of the last word there, because decks often differ only in the last one
- * ("Draw 2", "Draw 4"), stacked like the rank and suit of a playing card.
+ * start of the first word and of the one that tells the cards apart, stacked like the rank and
+ * suit of a playing card: the last word with a digit ("Draw 2 cards", "Draw 4 cards"), else the
+ * last word ("Draw Two", "Draw Four").
  */
 
 /** Characters of a word that fit the strip. */
@@ -30,6 +31,8 @@ export function customCardIndex(text: string): string[] {
   const trimmed = text.trim();
   if (!trimmed || characters(trimmed).length > MAX_INDEXED_TEXT) return [];
   const words = trimmed.split(/\s+/);
-  const shown = words.length > 1 ? [words[0], words[words.length - 1]] : words;
-  return shown.map(shorten);
+  if (words.length === 1) return words.map(shorten);
+  const rest = words.slice(1);
+  const telling = rest.filter((word) => /\d/.test(word)).pop() ?? rest[rest.length - 1];
+  return [words[0], telling].map(shorten);
 }

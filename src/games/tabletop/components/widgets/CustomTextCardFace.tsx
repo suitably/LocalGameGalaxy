@@ -12,6 +12,8 @@ interface CustomTextCardFaceProps {
   color?: string;
   /** Width of the card, px. */
   width?: number;
+  /** A hexagon or a disc has no corner: its text stays in the middle, without an index. */
+  clipPath?: string;
 }
 
 /** Card with its own text (action cards, imported decks), readable in a fanned hand (#2255). */
@@ -19,11 +21,13 @@ export const CustomTextCardFace: React.FC<CustomTextCardFaceProps> = ({
   text,
   color,
   width = 80,
+  clipPath,
 }) => {
   const index = customCardIndex(text);
-  const showIndex = width >= MIN_INDEXED_WIDTH && index.length > 0;
+  const hasCorner = width >= MIN_INDEXED_WIDTH && !clipPath;
+  const showIndex = hasCorner && index.length > 0;
   // Without an index a long text starts in the corner, so the strip shows the start of its lines.
-  const fromCorner = width >= MIN_INDEXED_WIDTH && !showIndex;
+  const fromCorner = hasCorner && !showIndex;
 
   return (
     <Box
@@ -62,7 +66,8 @@ export const CustomTextCardFace: React.FC<CustomTextCardFaceProps> = ({
       <Typography
         variant="body2"
         fontWeight={800}
-        sx={{ wordBreak: 'break-word', fontSize: '1rem', flexShrink: 0 }}
+        // Close lines: three of them ("Wild Draw Four") fit under the index in extra large text.
+        sx={{ wordBreak: 'break-word', fontSize: '1rem', lineHeight: 1.2, flexShrink: 0 }}
       >
         {text}
       </Typography>

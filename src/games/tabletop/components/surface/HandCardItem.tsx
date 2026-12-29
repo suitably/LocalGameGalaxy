@@ -37,7 +37,12 @@ export const HandCardItem: React.FC<HandCardItemProps> = ({
   const isUnstyled = Boolean(
     showFaceObjects || showBackFaceObjects || hasClipPath || card.isTransparent,
   );
-  const scale = width / (card.width || 80);
+  // A text is laid out on a card of standard size: on a very wide or narrow card its index would
+  // be too small to read here, or missing (#2255).
+  const isText = !isUnstyled && card.faceUp !== false && card.frontContent.type === 'text';
+  const face = isText
+    ? { width: 80, height: 120 }
+    : { width: card.width || 80, height: card.height || 120 };
   const height = Math.round((width * CARD_H) / CARD_W);
 
   return (
@@ -67,15 +72,14 @@ export const HandCardItem: React.FC<HandCardItemProps> = ({
     >
       <Box
         sx={{
-          width: card.width || 80,
-          height: card.height || 120,
-          transform: `scale(${scale})`,
+          ...face,
+          transform: `scale(${width / face.width})`,
           transformOrigin: 'top left',
           pointerEvents: 'none',
           clipPath: card.clipPath,
         }}
       >
-        <CardFaceContent card={card} isFaceUp={card.faceUp !== false} />
+        <CardFaceContent card={card} isFaceUp={card.faceUp !== false} {...face} />
       </Box>
 
       {card.deckId && onReturnToDeck && (
