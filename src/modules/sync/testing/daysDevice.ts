@@ -18,7 +18,11 @@ export function device(turn = 0) {
     keyFor: () => null,
     retain: () => true,
   });
-  const publisher = new LastStatePublisher<State>({ mailbox, readStored: async () => ({ turn }) });
+  const publisher = new LastStatePublisher<State>({
+    mailbox,
+    readStored: async () => ({ turn }),
+    importReceived: async (_id, state) => void (turn = Math.max(turn, state.turn)),
+  });
   const take = (state: State) => {
     const ahead = turn > state.turn;
     turn = Math.max(turn, state.turn);

@@ -1,6 +1,6 @@
 /** Games over days with two brokers, one of them out of reach for a while (#2274). */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { SETTLE_MS, SILENT_MS } from './lastStatePublisher';
+import { SILENT_MS } from './lastStatePublisher';
 import { device, pass } from './testing/daysDevice';
 import { net, type Broker } from './testing/twoBrokers';
 
@@ -85,7 +85,19 @@ it('does so from the list of games, as long as the list hears the others', async
   expect([a.turn, b.turn]).toEqual([2, 2]);
 });
 
-it('waits for the next opening when this device no longer hears the others', async () => {
+it('brings a move to a broker that is back after the game was closed (#2313)', async () => {
+  const anna = device();
+  anna.toA.setOnline(true);
+  await anna.move();
+  anna.close();
+  const ben = device(); // reaches only B
+  ben.toB.setOnline(true);
+  anna.toB.setOnline(true);
+  await pass(SILENT_MS);
+  expect([ben.turn(), a.turn, b.turn]).toEqual([1, 1, 1]);
+});
+
+it('hears the others itself for that, and stops when it is done', async () => {
   const { anna, ben } = await bensAnswer();
   anna.close();
   await ben.move();
@@ -93,13 +105,16 @@ it('waits for the next opening when this device no longer hears the others', asy
   await ben.move();
   anna.toB.setOnline(true);
   await pass(60_000);
-  expect([anna.turn(), a.turn, b.turn]).toEqual([1, 3, 2]);
-  anna.open();
-  await pass(SETTLE_MS + SILENT_MS);
   expect([anna.turn(), a.turn, b.turn]).toEqual([3, 3, 3]);
+  await ben.move();
+  await pass(60_000);
+  expect([anna.turn(), a.turn, b.turn]).toEqual([3, 4, 3]);
+  anna.open();
+  await pass(0);
+  expect(anna.turn()).toBe(4);
 });
 
-it('waits as well after the list was left, and hears the answer on the way back', async () => {
+it('does so after the list was left as well', async () => {
   const { anna, ben } = await bensAnswer();
   anna.close();
   anna.list()();
@@ -108,13 +123,10 @@ it('waits as well after the list was left, and hears the answer on the way back'
   ben.close(); // nobody repairs what Anna's device would send
   anna.toB.setOnline(true);
   await pass(60_000);
-  expect([anna.turn(), a.turn, b.turn]).toEqual([1, 2, 2]);
-  anna.list();
-  await pass(60_000);
   expect([anna.turn(), a.turn, b.turn]).toEqual([2, 2, 2]);
 });
 
-it('sends nothing when the list is left before this device is caught up', async () => {
+it('hears the answer when the list is left before this device is caught up', async () => {
   const { anna, ben } = await bensAnswer();
   anna.close();
   const leave = anna.list();
@@ -125,8 +137,17 @@ it('sends nothing when the list is left before this device is caught up', async 
   await pass(0);
   ben.close();
   await pass(60_000);
-  expect([anna.turn(), a.turn, b.turn]).toEqual([1, 2, 2]);
-  anna.open();
-  await pass(60_000);
   expect([anna.turn(), a.turn, b.turn]).toEqual([2, 2, 2]);
+});
+
+it('leaves the list its games when it is done', async () => {
+  const { anna, ben } = await bensAnswer();
+  anna.close();
+  anna.toB.setOnline(true);
+  await pass(1000);
+  anna.list();
+  await pass(60_000);
+  await ben.move();
+  await pass(0);
+  expect(anna.turn()).toBe(2);
 });

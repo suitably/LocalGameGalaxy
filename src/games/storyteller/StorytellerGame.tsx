@@ -9,7 +9,7 @@ import { useWakeLock } from '../../hooks/useWakeLock';
 import { useStorytellerLobby } from './hooks/useStorytellerLobby';
 import { StoryLobby } from './components/StoryLobby';
 import { StoryActiveView } from './components/StoryActiveView';
-import { LocalStoryEngine } from './logic/engine';
+import { isStorySnapshotNewer, LocalStoryEngine } from './logic/engine';
 import {
   storyPublisher,
   storytellerMailboxService,
@@ -82,27 +82,25 @@ const StorytellerLocalGame: React.FC = () => {
           storyPublisher.received(res.game.id);
           if (res.ahead) storyPublisher.request(res.game.id); // repairs what the broker keeps
         }
-        return res;
+        // Also when it was stored already: it may have come while no screen heard it (#2313).
+        const isShown = game?.id === res.game.id;
+        const updated = res.updated || (isShown && isStorySnapshotNewer(res, game, entries));
+        if (updated) {
+          setGame(res.game);
+          setEntries(res.entries);
+        }
+        return { ...res, updated };
       };
 
       if (msg.type === 'STORY_SYNC' && msg.snapshot) {
         const res = await importState(msg.snapshot);
         if (res.updated) {
-          setGame(res.game);
-          setEntries(res.entries);
-
           noteJoined(res.joined);
           // Tell the next writer if they play on this device and the app is in the background
           if (source === 'mqtt') notifyIncomingTurn(res.game, res.entries).catch(() => {});
         }
       } else if (msg.type === 'STORY_FINISH') {
-        if (msg.snapshot) {
-          const res = await importState(msg.snapshot);
-          if (res.updated) {
-            setGame(res.game);
-            setEntries(res.entries);
-          }
-        }
+        if (msg.snapshot) await importState(msg.snapshot);
         setReaderOpen(true);
       }
     },

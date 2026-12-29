@@ -8,6 +8,7 @@
 import { unsentNames } from '../../../modules/player-management';
 import { LastStatePublisher, MqttMailboxService } from '../../../modules/sync';
 import { LocalStoryEngine } from './engine';
+import { getStoryGame } from './repository';
 import type { StoryGameSnapshot } from '../types';
 
 export interface StorytellerSyncMessage {
@@ -29,5 +30,9 @@ export const storyPublisher = new LastStatePublisher<StorytellerSyncMessage>({
     const snapshot = await LocalStoryEngine.getGameSnapshot(gameId);
     unsentNames.clear(gameId);
     return { type: 'STORY_SYNC', snapshot };
+  },
+  importReceived: async (gameId, { snapshot }) => {
+    if (snapshot?.game?.id !== gameId || !(await getStoryGame(gameId))) return; // deleted here
+    await LocalStoryEngine.importSnapshot(snapshot);
   },
 });

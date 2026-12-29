@@ -40,11 +40,10 @@ export function publishToBrokers(
   return new Promise((resolve) => {
     const connected = links.filter(({ client }) => client.connected);
     let unanswered = connected.length;
-    let isOut = false;
-    const stateFor = (link: BrokerLink): LastState => ({
-      send: () => send(link),
-      isOut: () => isOut,
-    });
+    const stateFor =
+      (link: BrokerLink): LastState =>
+      () =>
+        send(link);
     const send = (link: BrokerLink) => {
       const sent = retain ? link.missed.isSent(topic, stateFor(link), link.client) : null;
       link.client.publish(topic, wire, { qos: 1, retain, cbStorePut: sent?.stored }, (err) => {
@@ -55,7 +54,6 @@ export function publishToBrokers(
           if (unanswered <= 0) resolve(false);
           return;
         }
-        isOut = true;
         onTaken();
         resolve(true);
       });
