@@ -23,6 +23,7 @@ export const PartySheetPicker: React.FC<{
       <Chip
         label={t('party.help.mySheet')}
         color={value === myId ? 'primary' : 'default'}
+        aria-pressed={value === myId}
         onClick={() => onChange(myId)}
         sx={{ minHeight: 40 }}
       />
@@ -32,6 +33,7 @@ export const PartySheetPicker: React.FC<{
           icon={<VolunteerActivismRoundedIcon />}
           label={t('party.help.sheetOf', { name: p.name })}
           color={value === p.id ? 'primary' : 'default'}
+          aria-pressed={value === p.id}
           onClick={() => onChange(p.id)}
           sx={{ minHeight: 40 }}
         />

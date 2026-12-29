@@ -56,6 +56,16 @@ sx={{ bgcolor: 'primary.main', ...onHover({ bgcolor: 'primary.dark' }, { bgcolor
 
 The second argument is needed where MUI has its own touch hover rule that would beat a custom base after a tap: `IconButton` (background), `ListItemButton`, `ToggleButton`, clickable `Chip`, `OutlinedInput` border and the shadow of a `Button`. Review-only: no check enforces this.
 
+### Contrast themes
+
+With a contrast theme of the system (`forced-colors: active`) the browser replaces every background and most text colours, so a state shown by a fill alone is lost (#2279). `src/lib/themeForcedColors.ts`, part of the global baseline in `src/lib/theme.ts`, paints what is chosen in the system colours `Highlight` / `HighlightText`:
+
+- MUI controls with `selected` (`ToggleButton`, `ListItemButton`, `MenuItem`, `Tab`, `TableRow`): nothing to do.
+- A `Button` or `Chip` that shows a choice by `variant` or `color`: set `aria-pressed` (or `aria-checked` / `aria-selected` with the matching role). The rule reads that state, and screen readers do too. Not on a button whose label already changes with the state, and not on plain action buttons.
+- Anything else (a cell, a card): an outline or border in a system colour inside `[FORCED_COLORS]: { … }`, as in `SudokuGrid.tsx`. An `SvgIcon` keeps its own colour there; give it a system colour if that colour only fits its fill (`QwixxCell.tsx`).
+
+Check with Playwright `newContext({ forcedColors: 'active', colorScheme })`, light and dark; `scripts/e2e/forcedColors.mjs` does it in the browser smoke test.
+
 ---
 
 ## 3. Multi-Device Layout

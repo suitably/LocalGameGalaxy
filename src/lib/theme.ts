@@ -19,6 +19,7 @@ import { buttonSizes, chipSizes } from './themeTypeScale';
 import { controlOverrides } from './themeControls';
 import { primaryText, schemeTokens } from './themeScheme';
 import { alertOverrides } from './themeAlert';
+import { forcedColorsBaseline } from './themeForcedColors';
 import { transitions } from './themeMotion';
 
 declare module '@mui/material/styles' {
@@ -107,7 +108,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
   components: {
     ...controlOverrides,
     MuiCssBaseline: {
-      styleOverrides: (theme) => ({ ':focus-visible': focusRing(theme) }),
+      styleOverrides: (theme) => ({ ':focus-visible': focusRing(theme), ...forcedColorsBaseline }),
     },
     MuiButtonBase: {
       styleOverrides: {

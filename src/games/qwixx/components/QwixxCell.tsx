@@ -10,6 +10,7 @@ import { cellLabel } from './cellLabel';
 import { QwixxCellBadge } from './QwixxCellBadges';
 import { getRowTone } from './rowTone';
 import { transitionOf } from '../../../lib/motion';
+import { FORCED_COLORS } from '../../../lib/themeForcedColors';
 import { invisibleHitArea } from '../../../lib/touchTarget';
 
 interface QwixxCellProps {
@@ -140,6 +141,7 @@ export const QwixxCell: React.FC<QwixxCellProps> = ({
                 color: 'common.white',
                 stroke: theme.palette.common.white,
                 strokeWidth: 1.5,
+                [FORCED_COLORS]: { color: 'ButtonText', stroke: 'ButtonText' },
               }}
             />
           )

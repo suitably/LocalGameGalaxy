@@ -85,12 +85,14 @@ export const WordleGame: React.FC = () => {
           <ButtonGroup size="small" variant="outlined" sx={{ mb: 1.5 }}>
             <Button
               variant={state.mode === 'daily' ? 'contained' : 'outlined'}
+              aria-pressed={state.mode === 'daily'}
               onClick={() => switchMode('daily')}
             >
               {t('wordle.mode.daily')}
             </Button>
             <Button
               variant={state.mode === 'practice' ? 'contained' : 'outlined'}
+              aria-pressed={state.mode === 'practice'}
               onClick={() => switchMode('practice')}
             >
               {t('wordle.mode.practice')}

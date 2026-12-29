@@ -71,6 +71,7 @@ export const GarticAlbumReveal: React.FC<GarticAlbumRevealProps> = ({
             color={idx === bookIndex ? 'secondary' : 'default'}
             variant={idx === bookIndex ? 'filled' : 'outlined'}
             onClick={isHost ? () => handleSelectBook(idx) : undefined}
+            aria-pressed={isHost ? idx === bookIndex : undefined}
             sx={{ fontWeight: 700, flexShrink: 0, cursor: isHost ? 'pointer' : 'default' }}
           />
         ))}

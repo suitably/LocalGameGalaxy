@@ -142,7 +142,7 @@ MUI `elevation` stays 0 everywhere else.
 
 ## 6. Components
 
-All interactive parts show **focus-visible** as a 3px `accent` ring with 2px offset. **Disabled**: `bg.raised` fill, `text.disabled` label, no edge — never opacity alone.
+All interactive parts show **focus-visible** as a 3px `accent` ring with 2px offset. **Disabled**: `bg.raised` fill, `text.disabled` label, no edge — never opacity alone. **Contrast themes** of the system remove fills: what is chosen then takes the system's selection colours ([styling](docs/tech/styling.md#contrast-themes)).
 
 | Component                      | Spec                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
