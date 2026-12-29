@@ -57,6 +57,8 @@ export const strokeSampleSx = (width: number) =>
     // As a shadow: the fill of what lies in a chosen menu entry is cleared.
     [FORCED_COLORS]: {
       forcedColorAdjust: 'none',
+      // The text colour of the app may be the colour of the page here; a chosen entry has its own.
+      color: 'CanvasText',
       boxShadow: 'inset 0 0 0 26px currentColor',
     },
   }) satisfies SxProps<Theme>;

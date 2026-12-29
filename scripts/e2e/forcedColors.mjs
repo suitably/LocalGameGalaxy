@@ -97,6 +97,11 @@ async function checkScheme(browser, urlBase, record, colorScheme) {
   await profile.click();
   const choices = page.getByRole('radio');
   await choices.first().waitFor();
+  const edge = await page.locator('.MuiPopover-paper').evaluate((el) => {
+    const { outlineStyle, outlineWidth } = getComputedStyle(el);
+    return { outlineStyle, outlineWidth };
+  });
+  report('the frame of a popover', edge.outlineStyle === 'solid', edge);
   seen.choices = await fills(choices);
   report(
     'the colours of a profile',

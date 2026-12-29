@@ -83,8 +83,9 @@ export const forcedColorsBaseline = {
         },
       },
     },
-    // The edge of what lies over the page is a shadow or the change of fill.
-    '.MuiDialog-paper, .MuiPopover-paper': { outline: '1px solid CanvasText' },
+    // The edge of what lies over the page is a shadow or the change of fill. Two classes for the
+    // popover (and menu): its own `outline: 0` would win over one.
+    '.MuiDialog-paper, .MuiPopover-root .MuiPopover-paper': { outline: '1px solid CanvasText' },
     '.MuiLinearProgress-root': {
       outline: '1px solid CanvasText',
       '& .MuiLinearProgress-bar': fill('Highlight'),
