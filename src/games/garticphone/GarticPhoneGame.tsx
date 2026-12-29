@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import {
   useFollowPartyLobby,
@@ -58,6 +59,7 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
   // Not in the game (watching, or joined after the deal): follow a player's round (#659).
   const playing = gameState.phase !== 'reveal' && gameState.phase !== 'finished';
   useWakeLock(playing && gameState.phase !== 'lobby');
+  useScreenFocus(`${gameState.phase}-${gameState.roundIndex}-${hasSubmitted}`);
   const spectating = !myPlayer && playing && !connecting;
   // Joined after the start: no book, so wait for the next game (the album is shown to them too).
   const waitingForNextGame = !!myPlayer && playing && !isPlayingGartic(gameState, myPlayer.id);

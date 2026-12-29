@@ -10,6 +10,7 @@ import { Box, Button } from '@mui/material';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useScreenFocus } from '../../../../components/Layout/useScreenFocus';
 import { STORAGE_KEYS } from '../../../../lib/storage';
 import { pieceColorForSlot } from '../../../../lib/themeTokens';
 import { HandoverCover } from '../../../../modules/pass-and-play';
@@ -43,6 +44,7 @@ export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) 
     maxPlayers: script.maxPlayers,
   });
   const running = state.game !== null;
+  useScreenFocus(running);
   const [options, setOptions] = useTablePreset(script);
   const changeOptions = (next: ScriptOptions) => {
     setOptions(next);

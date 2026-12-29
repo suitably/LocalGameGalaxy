@@ -137,7 +137,7 @@ Fonts are self-hosted via `@fontsource-variable/figtree` (text, `theme.typograph
 
 ## 7. Primary action of setup screens
 
-Setup and lobby screens render their "start game" button with `StartGameBar` (`src/components/games/StartGameBar.tsx`). It is sticky at the bottom of the scroll container, so it stays reachable on phones with long player lists. Keep it a direct child of the screen's root element (sticky is bounded by its parent). The viewport safe area is already padded by `MainLayout`; the bar only adds `max(8px, safe-area)` itself.
+Setup and lobby screens render their "start game" button with `StartGameBar` (`src/components/games/StartGameBar.tsx`). It is sticky at the bottom of the scroll container, so it stays reachable on phones with long player lists. Keep it a direct child of the screen's root element (sticky is bounded by its parent). The viewport safe area is already padded by `MainLayout`; the bar only adds `max(8px, safe-area)` itself. It sets `scroll-padding-bottom` on the scroll box around it (`useBarScrollPadding.ts`), so the browser scrolls a focused control above the bar and not behind it (WCAG 2.4.11, #2212).
 
 ---
 

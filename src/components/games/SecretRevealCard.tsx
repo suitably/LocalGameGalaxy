@@ -7,12 +7,13 @@
  * The open card has no per-role look on purpose: people hold it up in a circle, so a colour or a
  * different outline gives the role away (#1286). Keep the content alike for every role, too.
  */
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Button, Paper, Stack, Typography } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
 import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOffRounded';
 import CheckIcon from '@mui/icons-material/CheckRounded';
+import { useScreenFocus } from '../Layout/useScreenFocus';
 
 interface SecretRevealCardProps {
   /** Who the phone goes to; shown while the card is closed. */
@@ -51,10 +52,13 @@ export const SecretRevealCard: React.FC<SecretRevealCardProps> = ({
   sx,
 }) => {
   const [revealed, setRevealed] = useState(false);
+  const card = useRef<HTMLDivElement>(null);
+  useScreenFocus(revealed, card);
   const canConfirm = revealed && onDone && confirmLabel;
 
   return (
     <Paper
+      ref={card}
       variant="outlined"
       sx={[
         { maxWidth: 'sm', mx: 'auto', p: 4, borderRadius: 3, textAlign: 'center' },

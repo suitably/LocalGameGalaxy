@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Box } from '@mui/material';
 import InfoIcon from '@mui/icons-material/InfoRounded';
 import { useTranslation } from 'react-i18next';
+import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
@@ -37,6 +38,8 @@ export const WhisperwordGame: React.FC = () => {
   const game = useWhisperwordState(players, i18n.language);
   const { state } = game;
   useWakeLock(state.phase !== 'lobby');
+  const step = state.phase === 'reveal' ? state.index : 0;
+  useScreenFocus(game.isWaiting ? 'saved' : `${state.phase}-${step}`);
 
   const [infoOpen, setInfoOpen] = useState(false);
   const { setMenuItems } = useHeaderLayout();

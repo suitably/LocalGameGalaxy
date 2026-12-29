@@ -1,7 +1,8 @@
-import React, { type ReactNode } from 'react';
+import React, { useRef, type ReactNode } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import { safeBottom } from '../../lib/safeArea';
+import { inBarSx, useBarScrollPadding } from './useBarScrollPadding';
 
 export interface StartGameBarProps {
   label: ReactNode;
@@ -27,49 +28,55 @@ export const StartGameBar: React.FC<StartGameBarProps> = ({
   icon,
   color = 'primary',
   sticky = true,
-}) => (
-  <Box
-    data-testid="start-game-bar"
-    sx={{
-      mt: 2,
-      ...(sticky && {
-        position: 'sticky',
-        bottom: 0,
-        zIndex: 2,
-        bgcolor: 'background.default',
-        pt: 1.5,
-        // MainLayout already pads the viewport safe area; the max() only matters if that changes.
-        pb: safeBottom(8),
-        // Scrollers with bottom padding stop the bar short of their edge; cover that strip.
-        '&::after': {
-          content: '""',
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: '100%',
-          height: 16,
+}) => {
+  const bar = useRef<HTMLDivElement>(null);
+  useBarScrollPadding(bar, sticky);
+  return (
+    <Box
+      ref={bar}
+      data-testid="start-game-bar"
+      sx={{
+        mt: 2,
+        ...(sticky && {
+          position: 'sticky',
+          bottom: 0,
+          zIndex: 2,
           bgcolor: 'background.default',
-          pointerEvents: 'none',
-        },
-        boxShadow: (theme) => `0 -8px 8px -8px ${theme.palette.divider}`,
-      }),
-    }}
-  >
-    {hint && (
-      <Typography variant="body2" color="text.secondary" align="center" sx={{ mb: 1 }}>
-        {hint}
-      </Typography>
-    )}
-    <Button
-      variant="contained"
-      color={color}
-      size="large"
-      fullWidth
-      startIcon={icon ?? <PlayArrowIcon />}
-      disabled={disabled}
-      onClick={onClick}
+          pt: 1.5,
+          // MainLayout already pads the viewport safe area; the max() only matters if that changes.
+          pb: safeBottom(8),
+          // Scrollers with bottom padding stop the bar short of their edge; cover that strip.
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: '100%',
+            height: 16,
+            bgcolor: 'background.default',
+            pointerEvents: 'none',
+          },
+          boxShadow: (theme) => `0 -8px 8px -8px ${theme.palette.divider}`,
+        }),
+      }}
     >
-      {label}
-    </Button>
-  </Box>
-);
+      {hint && (
+        <Typography variant="body2" color="text.secondary" align="center" sx={{ mb: 1 }}>
+          {hint}
+        </Typography>
+      )}
+      <Button
+        variant="contained"
+        color={color}
+        size="large"
+        fullWidth
+        startIcon={icon ?? <PlayArrowIcon />}
+        disabled={disabled}
+        onClick={onClick}
+        sx={inBarSx}
+      >
+        {label}
+      </Button>
+    </Box>
+  );
+};
