@@ -7,23 +7,30 @@ let mailbox: {
   disconnectedSince: number | null;
   publish: ReturnType<typeof vi.fn>;
   leaveMissedTo: (listener: typeof brokerIsBack) => void;
-  isSubscribed: () => boolean;
+  standIn: (channelId: string, listener: (state: string) => Promise<void>) => () => void;
 };
-let brokerIsBack: (channelId: string, isOut: () => boolean) => void;
+let brokerIsBack: (channelId: string) => void;
+/** Delivers a state while no screen hears the game; `null` when the publisher does not listen. */
+let deliver: ((state: string) => Promise<void>) | null;
 let publisher: LastStatePublisher<string>;
 
 beforeEach(() => {
   vi.useFakeTimers();
+  deliver = null;
   stored = 'old copy';
   mailbox = {
     disconnectedSince: null,
     publish: vi.fn(async () => true),
     leaveMissedTo: (listener) => void (brokerIsBack = listener),
-    isSubscribed: () => true,
+    standIn: (_channelId, listener) => {
+      deliver = listener;
+      return () => void (deliver = null);
+    },
   };
   publisher = new LastStatePublisher<string>({
     mailbox: mailbox as never,
     readStored: async () => stored,
+    importReceived: async (_channelId, state) => void (stored = state),
   });
 });
 afterEach(() => vi.useRealTimers());
@@ -132,6 +139,7 @@ it('a game deleted meanwhile is not published', async () => {
   publisher = new LastStatePublisher<string>({
     mailbox: mailbox as never,
     readStored: () => Promise.reject(new Error('not found')),
+    importReceived: async () => {},
   });
   publisher.watch('g');
   publisher.request('g');
@@ -159,7 +167,7 @@ it('runs a task once caught up, only the newest and without publishing', async (
 it('catches up again before a broker that is back gets the stored state (#2274)', async () => {
   publisher.watch('g');
   await pass(SILENT_MS);
-  brokerIsBack('g', () => true);
+  brokerIsBack('g');
   await pass(TICK);
   stored = 'what that broker kept';
   publisher.received('g');
@@ -170,8 +178,8 @@ it('catches up again before a broker that is back gets the stored state (#2274)'
 });
 
 it('ends its own watch for a broker that is back, not the one of a screen', async () => {
-  brokerIsBack('g', () => true);
-  brokerIsBack('g', () => true);
+  brokerIsBack('g');
+  brokerIsBack('g');
   await pass(SILENT_MS);
   expect(sent()).toHaveLength(1);
   publisher.request('g'); // not on screen: waits again
@@ -181,9 +189,20 @@ it('ends its own watch for a broker that is back, not the one of a screen', asyn
   publisher.watch('g');
   await pass(SILENT_MS);
   expect(sent()).toHaveLength(2);
-  brokerIsBack('g', () => true);
+  brokerIsBack('g');
   await pass(SILENT_MS);
   publisher.request('g');
   await pass(0);
   expect(sent()).toHaveLength(4);
+});
+
+it('imports what a broker that is back keeps when no screen shows the game (#2313)', async () => {
+  brokerIsBack('g');
+  await pass(TICK);
+  await deliver!('the answer');
+  await pass(SETTLE_MS - TICK);
+  expect(sent()).toEqual([]);
+  await pass(TICK);
+  expect(sent()).toEqual([['g', 'the answer']]);
+  expect(deliver).toBeNull();
 });

@@ -117,6 +117,19 @@ export const fakeBroker = {
   setOnline(online: boolean): void {
     for (const client of this.clients) client.setOnline(online);
   },
+  /** The connection of the open app breaks during its next message, which is lost, and comes back. */
+  async breakDuring(publish: () => Promise<unknown>): Promise<void> {
+    const [client] = this.clients;
+    const { publish: works } = client;
+    client.publish = (_topic, _payload, _options, done) => {
+      done?.(new Error('connection lost'));
+      return client;
+    };
+    await publish();
+    client.publish = works;
+    client.setOnline(false);
+    client.setOnline(true);
+  },
   /** Delivers a raw payload on `topic` to every client, as the broker would. */
   deliver(topic: string, payload: string): void {
     for (const client of this.clients) client.emit('message', topic, wire(payload));

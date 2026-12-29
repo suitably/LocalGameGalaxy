@@ -90,15 +90,15 @@ it('reports a state no broker confirmed as sent once it is out (the turn push wa
   expect([b.turn, anna.sent]).toEqual([1, [1]]);
 });
 
-it('does so too when the game was left meanwhile, on whichever broker is back first', async () => {
+it('does so too when the game was left meanwhile, on every broker that is back', async () => {
   const anna = await moveWhileTheOnlyOneHangs();
   anna.close();
   anna.toA.setOnline(true);
-  await pass(0);
+  await pass(SILENT_MS);
   expect([a.turn, anna.sent]).toEqual([1, [1]]);
-  anna.toB.setOnline(true); // A has it, so somebody may have answered
-  await pass(60_000);
-  expect([b.turn, anna.sent]).toEqual([null, [1]]);
+  anna.toB.setOnline(true);
+  await pass(SILENT_MS);
+  expect([b.turn, anna.sent]).toEqual([1, [1, 1, 1]]); // A gets it again
 });
 
 it('sends it as well when the game is left before this device is caught up', async () => {
@@ -107,8 +107,23 @@ it('sends it as well when the game is left before this device is caught up', asy
   await pass(1000);
   expect(b.turn).toBe(null);
   anna.close();
-  await pass(1000);
+  await pass(SILENT_MS);
   expect([b.turn, anna.sent]).toEqual([1, [1]]);
+});
+
+it('takes over the answer instead when the game was closed before the broker is back', async () => {
+  const anna = await moveWhileTheOnlyOneHangs('answer lost');
+  anna.close();
+  const ben = device();
+  ben.toB.setOnline(true);
+  await pass(0);
+  await ben.move();
+  ben.close(); // nobody repairs what Anna's device would send
+  expect(b.turn).toBe(2);
+  anna.toB.setOnline(true);
+  expect(b.turn).toBe(2);
+  await pass(60_000);
+  expect([anna.turn(), b.turn]).toEqual([2, 2]);
 });
 
 it('sends the answer it heard, not the unconfirmed state, when the game is left then', async () => {
