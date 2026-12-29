@@ -80,6 +80,7 @@ const SudokuGridView: React.FC<SudokuGridProps> = ({
         gridTemplateColumns: 'repeat(9, 1fr)',
         gap: '1px',
         width: BOARD_WIDTH[layout],
+        '@media print': { width: 'min(100%, 600px)' },
         flexShrink: 0,
         aspectRatio: '1 / 1',
         bgcolor: 'background.paper',
