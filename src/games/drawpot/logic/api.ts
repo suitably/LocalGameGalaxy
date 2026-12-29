@@ -140,8 +140,12 @@ export const drawPotApi = {
       headers: creatorAuth(b),
       body: JSON.stringify(input),
     }),
-  view: (b: DrawPotBackend, potId: string, participantId: string) =>
-    request<DrawPotPublicView>(b, `/${potId}?participant=${encodeURIComponent(participantId)}`),
+  /** Without a participant id the server answers as to somebody who has not drawn. */
+  view: (b: DrawPotBackend, potId: string, participantId?: string) =>
+    request<DrawPotPublicView>(
+      b,
+      `/${potId}${participantId ? `?participant=${encodeURIComponent(participantId)}` : ''}`,
+    ),
   /** `requestId` names one tap: sent again, the server answers with the draw it already made. */
   draw: (
     b: DrawPotBackend,
