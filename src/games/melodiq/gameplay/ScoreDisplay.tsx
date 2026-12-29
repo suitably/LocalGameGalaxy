@@ -3,6 +3,7 @@ import { alpha, Box, Typography } from '@mui/material';
 import { keyframes } from '@emotion/react';
 import { useTranslation } from 'react-i18next';
 import { piecePalette, scoreText } from '../../../lib/themeTokens';
+import { FORCED_COLORS } from '../../../lib/themeForcedColors';
 import { useIsTvMode } from '../../../hooks/useIsTvMode';
 import { singerColor } from '../logic/singerColor';
 
@@ -149,6 +150,7 @@ const PlayerScoreDisplay = ({
                 bgcolor: (theme) => alpha(theme.palette.common.white, 0.2),
                 borderRadius: 2,
                 overflow: 'hidden',
+                [FORCED_COLORS]: { outline: '1px solid CanvasText' },
               }}
             >
               <Box
@@ -157,6 +159,7 @@ const PlayerScoreDisplay = ({
                   width: `${progress}%`,
                   bgcolor: rank.color,
                   transition: 'width 0.3s ease-out',
+                  [FORCED_COLORS]: { forcedColorAdjust: 'none', bgcolor: 'Highlight' },
                 }}
               />
             </Box>

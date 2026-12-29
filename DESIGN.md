@@ -189,7 +189,7 @@ One umbrella brand, **Nexumia**, whose mark is a **couch** ("games on the couch"
 
 The cuts between the couch parts are drawn in ink, so the colour marks sit on dark surfaces (`bg.canvas`/`bg.surface` dark); on light surfaces use the mono mark. Clear space around the mark: ¼ of its width. Never recolour the master mark, add effects or put it on piece colours.
 
-**Word mark:** "Nexumia" in Bricolage Grotesque 800, tracking −0.02em, set to the right of the mark at about 55 % of the mark's height. Outlined as paths (no font needed): `nexumia-wordmark.svg` (light, on dark) and `nexumia-wordmark-ink.svg`; lock-ups `nexumia-lockup.svg` / `nexumia-lockup-ink.svg` (also `src/assets/nexumia-banner.svg`, used by the hub).
+**Word mark:** "Nexumia" in Bricolage Grotesque 800, tracking −0.02em, set to the right of the mark at about 55 % of the mark's height. Outlined as paths (no font needed): `nexumia-wordmark.svg` (light, on dark) and `nexumia-wordmark-ink.svg`; lock-ups `nexumia-lockup.svg` / `nexumia-lockup-ink.svg` (also `src/assets/nexumia-banner.svg` and `nexumia-banner-ink.svg`, drawn by `src/components/common/NexumiaBanner.tsx`).
 
 ### 8.2 Areas
 

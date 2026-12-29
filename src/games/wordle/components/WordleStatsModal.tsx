@@ -20,6 +20,7 @@ import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import { useTranslation } from 'react-i18next';
+import { FORCED_COLORS } from '../../../lib/themeForcedColors';
 import { useShareOrCopy } from '../../../modules/sharing/useShareOrCopy';
 import { wordleEngine } from '../logic/wordleEngine';
 import { displayedStreak } from '../logic/wordleSubmit';
@@ -159,6 +160,8 @@ export const WordleStatsModal: React.FC<WordleStatsModalProps> = ({
                         bgcolor: isCurrentWinningRow ? 'success.main' : 'action.disabledBackground',
                         borderRadius: 2,
                       },
+                      // Every bar has the same colour there.
+                      ...(isCurrentWinningRow && { [FORCED_COLORS]: { outlineWidth: 3 } }),
                     }}
                   />
                   <Typography

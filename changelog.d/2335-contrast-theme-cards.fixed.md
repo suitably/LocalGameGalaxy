@@ -1,0 +1,4 @@
+en: **Contrast themes:** Cards, player colours, the sheet preview of Color Rows and the Nexumia logo can be seen again.
+de: **Kontrastdesigns:** Karten, Spielerfarben, die Blattvorschau von Farbreihen und das Nexumia-Logo sind wieder zu sehen.
+
+- **Contrast themes of the system show cards and seats** (#2335): under `forced-colors: active` hand cards of the Game Table and the cards of the card games keep their own colours and have an edge (`KEEP_CARD_COLORS`), as do seat colours and the sheet previews of Color Rows. The seat whose turn it is, today's bar in the Word Guess statistics and the progress to the next rank in Melodiq have a mark in system colours. The wordmark of the hub and the start screen follows the system's scheme there, not the colour mode of the app. The number on a stack of equal hand cards is dark on yellow in dark mode too.
