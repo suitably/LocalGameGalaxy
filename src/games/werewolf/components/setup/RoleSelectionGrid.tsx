@@ -39,7 +39,10 @@ export const RoleSelectionGrid: React.FC<RoleSelectionGridProps> = ({
     const def = customDef || DEFAULT_ROLES.find((r) => r.id === id);
     if (def) builtIn.push({ def, name: customDef?.name || t(`games.werewolf.roles.${id}`) });
   }
-  const all: RoleEntry[] = [...builtIn, ...customRoles.map((def) => ({ def, name: def.name }))];
+  const custom: RoleEntry[] = customRoles
+    .filter((role) => !DEFAULT_ROLES.some((r) => r.id === role.id))
+    .map((def) => ({ def, name: def.name }));
+  const all = [...builtIn, ...custom];
   const entries = only ? all.filter((e) => only.includes(e.def.id)) : all;
 
   return (

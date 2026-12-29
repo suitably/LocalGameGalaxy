@@ -122,4 +122,14 @@ describe('number of werewolves', () => {
     open(4, ['BLACK_WEREWOLF', 'WHITE_WEREWOLF'], 2);
     expect(setup.tooManyWerewolves).toBe(true);
   });
+
+  it('ignores a base werewolf ticked when a changed one had a checkbox (#2246)', () => {
+    open(5, ['WEREWOLF', 'WHITE_WEREWOLF'], 1);
+    expect(setup.tooManyWerewolves).toBe(false);
+    setup.handleStart();
+    expect([count('WEREWOLF'), count('WHITE_WEREWOLF'), dealt.length]).toEqual([0, 1, 5]);
+    open(5, ['WEREWOLF', 'SEER'], 2);
+    setup.handleStart();
+    expect([count('WEREWOLF'), count('SEER'), dealt.length]).toEqual([2, 1, 5]);
+  });
 });
