@@ -97,6 +97,7 @@ export const KnisterGame: React.FC = () => {
       )}
 
       <Box
+        data-print-flow
         sx={{
           display: twoColumns ? 'grid' : 'block',
           gridTemplateColumns: isDesktop

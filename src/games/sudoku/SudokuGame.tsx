@@ -124,12 +124,21 @@ export const SudokuGame: React.FC = () => {
           justifyContent: landscape ? 'center' : undefined,
           gap: landscape ? 2 : 0,
           py: { xs: 1.5, sm: 2.5 },
+          // Paper is too narrow for both: the controls go below a large board.
+          '@media print': { flexDirection: 'column', alignItems: 'center' },
         }}
       >
         {landscape ? (
           <>
             {gridEl}
-            <Box sx={{ flex: '1 1 0', minWidth: 0, maxWidth: 360 }}>
+            <Box
+              sx={{
+                flex: '1 1 0',
+                minWidth: 0,
+                maxWidth: 360,
+                '@media print': { flex: 'none', width: '100%' },
+              }}
+            >
               {headerEl}
               {numpadEl}
             </Box>
