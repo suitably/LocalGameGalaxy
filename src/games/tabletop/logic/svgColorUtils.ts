@@ -2,6 +2,10 @@
  * SVG recoloring utilities for Tabletop tokens and pieces [ID: LOGIC-TABLETOP-SVG-COLOR]
  */
 
+import { fetchWhole } from '../../../lib/companion/companionRequest';
+import { fileTurns } from '../../../lib/companion/fileTurns';
+
+const inTurn = fileTurns();
 const svgCache = new Map<string, string>();
 
 /**
@@ -72,7 +76,7 @@ export async function fetchAndRecolorSvg(url: string, color: string): Promise<st
   }
 
   try {
-    const res = await fetch(url);
+    const res = await inTurn(() => fetchWhole(url));
     if (!res.ok) return url;
     const text = await res.text();
     if (!text.includes('<svg')) return url;
