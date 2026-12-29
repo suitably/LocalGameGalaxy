@@ -48,7 +48,7 @@ To prevent "spaghetti code" and enforce our Anti-God-Component Architecture, we 
 
 ### Browser Smoke Test
 
-- **`npm run build && npm run e2e:smoke`** (`scripts/e2e/smoke.mjs`): serves `dist/` and checks in Chromium that the hub shows its tiles, a local game takes a move, `/.well-known/security.txt` is served and has not expired, and the local game and a game never opened before load offline from the service worker, and the rules text of an imported game file stays inside its dialog (`importedRules.mjs`, #2193). The GitHub job "Browser Smoke Test (built app)" also runs `e2e:offline-host`; it is deliberately not in `ci-ok` `needs` yet (#1615). Scripts: [`scripts/e2e/README.md`](../../scripts/e2e/README.md).
+- **`npm run build && npm run e2e:smoke`** (`scripts/e2e/smoke.mjs`): serves `dist/` and checks in Chromium that the hub shows its tiles, a local game takes a move, `/.well-known/security.txt` is served and has not expired, and the local game and a game never opened before load offline from the service worker, and the rules text of an imported game file stays inside its dialog (`importedRules.mjs`, #2193), and the button that adds a game folder holds its text at phone and desktop size in both languages (`gameFolders.mjs`, #2310). The GitHub job "Browser Smoke Test (built app)" also runs `e2e:offline-host`; it is deliberately not in `ci-ok` `needs` yet (#1615). Scripts: [`scripts/e2e/README.md`](../../scripts/e2e/README.md).
 
 ### Dead Code
 
