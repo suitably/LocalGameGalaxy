@@ -12,13 +12,13 @@ import { alpha } from '@mui/material/styles';
 import { Draggable } from '@hello-pangea/dnd';
 import { useTranslation } from 'react-i18next';
 import DeleteIcon from '@mui/icons-material/DeleteRounded';
-import DragHandleIcon from '@mui/icons-material/DragHandleRounded';
 import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 import type { QueueItem } from '../hooks/queueContext';
 import type { SongParticipantsApi } from '../hooks/useSongParticipants';
 import { queuedSong } from '../logic/songParticipants';
 import { SingerActions } from './SingerActions';
 import { QueueParticipantAvatars } from './QueueParticipantAvatars';
+import { ReorderHandle } from './ReorderHandle';
 import { onHover } from '../../../lib/hover';
 
 interface QueueDrawerItemProps {
@@ -63,20 +63,12 @@ export const QueueDrawerItem: React.FC<QueueDrawerItemProps> = ({
           }}
         >
           {draggable && (
-            <Box
-              {...provided.dragHandleProps}
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                mr: 1.5,
-                color: 'text.secondary',
-                cursor: 'grab',
-                touchAction: 'none',
-                userSelect: 'none',
-              }}
-            >
-              <DragHandleIcon fontSize="small" />
-            </Box>
+            <ReorderHandle
+              dragHandleProps={provided.dragHandleProps}
+              name={item.song.title}
+              iconSize="small"
+              ml={-2}
+            />
           )}
 
           <Typography
