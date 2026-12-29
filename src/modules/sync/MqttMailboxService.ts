@@ -17,13 +17,14 @@
  * Games inject their own typed listeners to handle snapshots and state transitions.
  */
 
-import mqtt, { type MqttClient } from 'mqtt';
+import mqtt from 'mqtt';
+import { publishToBrokers, type BrokerLink, type WaitingMessage } from './brokerPublish';
 import { decryptPayload, encryptPayload, parseEncryptedEnvelope } from './roomCrypto';
 import { getRoomKey } from './roomKeys';
 import { compressText, decompressText, type MqttEnvelope } from './mailboxEnvelope';
 import { MessageNumbers } from './messageNumbers';
 import { RecentMessages } from './recentMessages';
-import { OfflineOutbox, type OutboxMessage } from './offlineOutbox';
+import { OfflineOutbox } from './offlineOutbox';
 import { MissedStates, type MissedListener } from './missedStates';
 import { OutageWatch } from './outageWatch';
 import { KeyedQueue } from '../../lib/keyedQueue';
@@ -56,20 +57,6 @@ export interface MqttMailboxOptions<T = unknown> {
    * is dropped when no broker connects in time (`offlineOutbox.ts`). Retained ones are always kept.
    */
   newestOf?: (payload: T) => string | null;
-}
-
-type PublishOptions = { qos: 1; retain: boolean };
-
-/** A message for the first broker that connects. */
-interface WaitingMessage extends OutboxMessage {
-  send: (link: BrokerLink) => void;
-}
-
-/** One broker connection. */
-interface BrokerLink {
-  client: MqttClient;
-  /** The last retained message per topic that this broker has not received yet (it was down). */
-  missed: MissedStates;
 }
 
 /** The longest one that every MQTT 3.1.1 broker has to accept. */
@@ -154,7 +141,10 @@ export class MqttMailboxService<T> {
       }
       const waiting = this.outbox.takeAll();
       // A state in the outbox goes out from there, in order with the messages around it.
-      link.missed.isBack(new Set(waiting.map(({ slot }) => slot)), this.missedListener);
+      const inOutbox = new Set(waiting.map(({ slot }) => slot));
+      link.missed.isBack(inOutbox, this.missedListener, (topic) =>
+        this.isSubscribed(topic.slice(this.topicPrefix.length)),
+      );
       for (const { send } of waiting) send(link);
       const dropped = this.outbox.takeDropped();
       if (isBack || dropped) this.outage.tellBack();
@@ -162,6 +152,8 @@ export class MqttMailboxService<T> {
 
     client.on('close', () => {
       if (this.connectedLinks().length === 0) this.outage.down();
+      // Else mqtt.js sends them again on the next connection, before anybody can decide (#2305).
+      if (this.missedListener) link.missed.takeBack(client);
     });
 
     client.on('error', (err) => {
@@ -276,11 +268,13 @@ export class MqttMailboxService<T> {
 
   /**
    * For channels several devices write to: a broker that comes back does not get the last state this
-   * device sent, which another device may have replaced since (#2274). `listener` is told the channel
-   * instead and publishes what counts now.
+   * device sent, which another device may have replaced since (#2274), nor one it left unconfirmed
+   * (#2305). `listener` is told the channel instead, and whether any broker confirmed that state,
+   * and publishes what counts now. Exception: a state no broker confirmed, on a channel this device
+   * no longer hears, is sent (`isBack`).
    */
-  public leaveMissedTo(listener: (channelId: string) => void): void {
-    this.missedListener = (topic) => listener(topic.slice(this.topicPrefix.length));
+  public leaveMissedTo(listener: (channelId: string, isOut: () => boolean) => void): void {
+    this.missedListener = (topic, isOut) => listener(topic.slice(this.topicPrefix.length), isOut);
   }
 
   /** Whether messages of the others arrive here and somebody takes them. */
@@ -341,8 +335,9 @@ export class MqttMailboxService<T> {
   }
 
   /**
-   * Resolves with whether a broker took the message. With no broker connected it waits a short time
-   * (`offlineOutbox.ts`), then resolves with `false`; a last state still goes out later.
+   * Resolves with whether a broker took the message, `false` once every connected one failed. With
+   * no broker connected it waits a short time (`offlineOutbox.ts`), then resolves with `false`; a
+   * last state still goes out later.
    */
   public publish(channelId: string, payload: T): Promise<boolean> {
     const retain = this.retainFor(payload);
@@ -365,38 +360,24 @@ export class MqttMailboxService<T> {
       key ? encryptPayload(messageToSend, key) : messageToSend,
     );
     this.sealQueue = sealed.catch(() => undefined);
-    const options: PublishOptions = { qos: 1, retain };
     const topic = this.getTopic(channelId);
     const newestOf = this.newestOf(payload);
     // A topic holds one retained message, so it is the slot.
-    const slot = options.retain ? topic : newestOf === null ? null : `${topic}|${newestOf}`;
+    const slot = retain ? topic : newestOf === null ? null : `${topic}|${newestOf}`;
     const links = this.getLinks();
 
     return sealed.then(
       (wire) =>
-        new Promise<boolean>((resolve) => {
-          const send = (link: BrokerLink) =>
-            link.client.publish(topic, wire, options, (err) => {
-              if (err) {
-                console.warn(
-                  '[MqttMailbox:%s] Failed to publish to %s:',
-                  this.topicPrefix,
-                  topic,
-                  err,
-                );
-              } else for (const listener of this.sentListeners) listener(channelId, payload);
-              // The first broker that answers decides; later calls of `resolve` are ignored.
-              resolve(!err);
-            });
-          const connected = this.connectedLinks();
-          // A broker that is down gets the last state once it is back, for late joiners there (or the
-          // listener of `leaveMissedTo` is told).
-          for (const link of options.retain ? links : [])
-            link.missed.published(topic, !link.client.connected, () => send(link));
-          if (connected.length > 0) {
-            this.outbox.forget(slot);
-            connected.forEach(send);
-          } else this.outbox.add({ slot, send, resolve });
+        publishToBrokers(links, this.outbox, {
+          topic,
+          wire,
+          retain,
+          slot,
+          onTaken: () => {
+            for (const listener of this.sentListeners) listener(channelId, payload);
+          },
+          onFailed: (err) =>
+            console.warn('[MqttMailbox:%s] Failed to publish to %s:', this.topicPrefix, topic, err),
         }),
       (err) => {
         console.warn('[MqttMailbox:%s] Failed to encrypt for %s:', this.topicPrefix, topic, err);

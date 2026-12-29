@@ -240,7 +240,7 @@ describe('MqttMailboxService', () => {
   it('logs a failed publish with a constant format string', async () => {
     const mockConnect = mqtt.connect as unknown as ReturnType<typeof vi.fn>;
     const failure = new Error('offline');
-    mockConnect.mockImplementationOnce(() => ({
+    const failing = () => ({
       on: vi.fn(),
       once: vi.fn(),
       subscribe: vi.fn(),
@@ -248,7 +248,9 @@ describe('MqttMailboxService', () => {
       publish: vi.fn((_t, _p, _o, cb) => cb && cb(failure)),
       end: vi.fn(),
       connected: true,
-    }));
+    });
+    // Both default brokers: one that takes the message is enough for `true`.
+    mockConnect.mockImplementationOnce(failing).mockImplementationOnce(failing);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     // A channel id with format specifiers must not be read as part of the format.
