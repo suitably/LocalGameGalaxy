@@ -49,12 +49,16 @@ export function useWerewolfSetup(
     );
   };
 
-  // Base werewolves come from the stepper. Older settings may hold one that was ticked while a
-  // changed Werewolf had a checkbox (#2246); nobody could untick it now.
-  const usableRoles = enabledRoles.filter(
-    (role) => role !== 'WEREWOLF' && (!allowedRoles || allowedRoles.includes(role)),
-  );
   const allAvailableRoles = [...DEFAULT_ROLES, ...customRoles];
+  // Only roles with a checkbox count, nobody could untick the others. The saved settings may hold
+  // a custom role that was deleted since (#2245), or a base werewolf that was ticked while a changed
+  // Werewolf had a checkbox (#2246); base werewolves come from the stepper.
+  const usableRoles = enabledRoles.filter(
+    (role) =>
+      role !== 'WEREWOLF' &&
+      allAvailableRoles.some((r) => r.id === role) &&
+      (!allowedRoles || allowedRoles.includes(role)),
+  );
   const selectedWerewolfRolesCount = usableRoles.filter((id) =>
     isWerewolfRole(id, allAvailableRoles),
   ).length;
