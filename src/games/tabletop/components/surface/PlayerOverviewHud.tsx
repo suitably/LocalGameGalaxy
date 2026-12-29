@@ -19,6 +19,7 @@ import StarIcon from '@mui/icons-material/StarRounded';
 import { useTranslation } from 'react-i18next';
 import type { TabletopWidget, SeatWidget } from '../../logic/types';
 import { getPlayerStats } from '../../logic/seatLogic';
+import { KEEP_COLORS } from '../../../../lib/themeForcedColors';
 
 interface PlayerOverviewHudProps {
   open: boolean;
@@ -109,6 +110,7 @@ export const PlayerOverviewHud: React.FC<PlayerOverviewHudProps> = ({
                           borderRadius: '50%',
                           bgcolor: stats.color,
                           border: (theme) => `1.5px solid ${theme.palette.text.primary}`,
+                          ...KEEP_COLORS,
                         }}
                       />
                       <Typography variant="subtitle2" fontWeight={800}>

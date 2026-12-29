@@ -71,7 +71,13 @@ The same rules draw the parts that are nothing but a fill; nothing to do for the
 - Contained `Button` and `Fab`: a 2px outline inside the edge, heavier than the 1px border of a secondary button; the focus ring takes its place.
 - `Dialog`, `Popover` and `Menu`: a 1px outline.
 
-Where the colour is the content (a swatch, a die, a row of Color Rows, the board of the Game Table, the plate of a game icon, a level meter), spread `...KEEP_COLORS` into its `sx`: it and everything in it keep their own colours, and a border it has takes `CanvasText`. Everything in it must then be readable on the fill without a system colour.
+Where the colour is the content (a swatch, a die, a row of Color Rows, the board of the Game Table, the plate of a game icon, a level meter), spread `...KEEP_COLORS` into its `sx`: it and everything in it keep their own colours, and a border, outline or focus ring it has takes `CanvasText`. Everything in it must then be readable on the fill without a system colour. Seat colours and the preview of a Color Rows sheet do the same (#2335).
+
+A playing card outside the board takes `KEEP_CARD_COLORS`: also a double edge, black and `CanvasText`, so white cards of an overlapping hand stay apart on a dark page and have an edge on a light one.
+
+A state that only a colour tells (whose turn it is in `SeatBadges.tsx`, today's bar in `WordleStatsModal.tsx`) needs a second mark inside `[FORCED_COLORS]`, such as an outline in `Highlight` or a thicker one.
+
+An image keeps its colours while the page takes those of the system, so a picture made for one colour mode follows `prefers-color-scheme` there, not the mode of the app: `NexumiaBanner.tsx`.
 
 Check with Playwright `newContext({ forcedColors: 'active', colorScheme })`, light and dark; `scripts/e2e/forcedColors.mjs` does it in the browser smoke test.
 

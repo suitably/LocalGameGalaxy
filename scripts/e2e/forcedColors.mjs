@@ -1,6 +1,7 @@
 /**
  * Smoke step: a contrast theme of the system shows what is chosen (#2279) and the parts that are
- * drawn with a fill alone: sliders, primary buttons, colours to choose from, pieces (#2328).
+ * drawn with a fill alone: sliders, primary buttons, colours to choose from, pieces (#2328), sheet
+ * previews, seats and cards (#2335).
  * Runs in a browser because only it replaces the colours of a page (`forced-colors: active`).
  * Emulated in Chromium: the palettes of real Windows contrast themes differ.
  */
@@ -124,6 +125,21 @@ async function checkScheme(browser, urlBase, record, colorScheme) {
   const icon = page.locator('.MuiCardActionArea-root', { hasText: 'Five Dice' }).locator('svg');
   const drawn = await icon.first().evaluate(contrasts);
   report('the icon of a game', drawn.ink >= MARK, drawn);
+  /** The wordmark is an image: it has to fit the page, whatever colour mode the app is set to. */
+  const wordmark = async (mode) => {
+    await page.evaluate((m) => localStorage.setItem('lgg_color_mode', m), mode);
+    await page.reload();
+    const image = page.getByRole('img', { name: 'Nexumia', exact: true });
+    await image.waitFor();
+    return image.evaluate((el) => el.decode().then(() => el.currentSrc));
+  };
+  const own = await wordmark(colorScheme);
+  const other = await wordmark(colorScheme === 'dark' ? 'light' : 'dark');
+  report('the wordmark in the other colour mode of the app', own !== '' && own === other, {
+    same: own === other,
+  });
+  await wordmark('system');
+
   const area = (name) => page.getByRole('button', { name, exact: true });
   await area('Music').click();
   await filled('the chosen area of the hub', area('Music'), area('Card games'));
@@ -151,6 +167,43 @@ async function checkScheme(browser, urlBase, record, colorScheme) {
   await page.waitForTimeout(400);
   const cross = await page.locator('[aria-pressed="true"] svg').first().evaluate(contrasts);
   report('a crossed number of Color Rows', cross.ink >= MARK, cross);
+  await page.getByRole('button', { name: 'Color Rows Classic', exact: true }).click();
+  const preview = page.getByRole('dialog').locator('.MuiCardActionArea-root .MuiPaper-root');
+  await preview.first().waitFor();
+  const sheet = await fills(preview.first().locator('> *'));
+  report('the preview of a sheet of Color Rows', sheet.length === 4, sheet);
+
+  await page.goto(`${urlBase}/games/tabletop?local=1&gameId=skat`);
+  await page.getByRole('button', { name: 'Deal', exact: true }).click();
+  await page.getByRole('button', { name: /reveal$/ }).click();
+  const seats = page.getByTestId('seat-color');
+  await seats.first().waitFor();
+  const seatColours = await fills(seats);
+  report('the colours of the seats of a card game', seatColours.length === 3, seatColours);
+
+  await page.goto(`${urlBase}/games/tabletop?local=1&gameId=standard-cards`);
+  await page.getByRole('button', { name: /^Shuffle & deal/ }).click();
+  const card = page.getByTestId('hand-fan-card').locator('> *').first();
+  await card.waitFor();
+  const look = () =>
+    card.evaluate((el) => {
+      const { backgroundColor, boxShadow } = getComputedStyle(el);
+      return { backgroundColor, boxShadow };
+    });
+  const face = await look();
+  report(
+    'a card in the hand is white and has an edge',
+    face.backgroundColor === 'rgb(255, 255, 255)' && face.boxShadow !== 'none',
+    face,
+  );
+  await card.hover({ position: { x: 8, y: 60 } });
+  await page.waitForTimeout(400);
+  const hovered = await look();
+  report(
+    'a card in the hand keeps its edge under the pointer',
+    hovered.boxShadow === face.boxShadow,
+    hovered,
+  );
   await context.close();
 }
 

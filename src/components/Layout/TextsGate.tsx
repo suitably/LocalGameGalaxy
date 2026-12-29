@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Box, Button, CircularProgress, Typography } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
-import nexumiaBanner from '../../assets/nexumia-banner.svg';
-import nexumiaBannerInk from '../../assets/nexumia-banner-ink.svg';
+import { NexumiaBanner } from '../common/NexumiaBanner';
 import { hasTexts, loadTexts, startLanguage } from '../../lib/i18n';
 import { motion } from '../../lib/themeTokens';
 
@@ -30,7 +28,6 @@ export function TextsGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<'loading' | 'failed' | 'ready'>(() =>
     hasTexts() ? 'ready' : 'loading',
   );
-  const isLight = useTheme().palette.mode === 'light';
 
   const load = useCallback(
     () => loadTexts().then((loaded) => setState(loaded ? 'ready' : 'failed')),
@@ -71,12 +68,7 @@ export function TextsGate({ children }: { children: ReactNode }) {
             : undefined,
       }}
     >
-      <Box
-        component="img"
-        src={isLight ? nexumiaBannerInk : nexumiaBanner}
-        alt="Nexumia"
-        sx={{ width: '100%', maxWidth: 260, height: 'auto' }}
-      />
+      <NexumiaBanner sx={{ width: '100%', maxWidth: 260, height: 'auto' }} />
       {state === 'loading' ? (
         <CircularProgress aria-hidden />
       ) : (

@@ -64,6 +64,17 @@ export async function checkFirstVisit(browser, urlBase, record) {
   await broken.page.goto(urlBase);
   const again = broken.page.getByRole('button', { name: /Try again/ });
   record('first visit, no texts: a "Try again" button', await shows(again));
+  const { above, below } = await broken.page
+    .getByRole('img', { name: 'Nexumia' })
+    .evaluate((image) => ({
+      above: image.getBoundingClientRect().top,
+      below: window.innerHeight - document.querySelector('button').getBoundingClientRect().bottom,
+    }));
+  record(
+    'first visit, no texts: mark, message and button are in the middle',
+    Math.abs(above - below) <= 2,
+    `${above} px above, ${below} px below`,
+  );
   const brokenKeys = await seenKeys(broken.page);
   record('first visit, no texts: no raw key', !brokenKeys, brokenKeys);
   await shot(broken.page, 'failed');
