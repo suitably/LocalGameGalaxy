@@ -136,7 +136,8 @@ export class LastStatePublisher<T> {
         this.ownWatches.delete(channelId);
         if (typeof endOwnWatch === 'function') {
           endOwnWatch();
-          if (this.isOut.get(channelId)?.() === false) this.publishRequested(channelId);
+          const isOut = this.isOut.get(channelId);
+          if (typeof isOut === 'function' && !isOut()) this.publishRequested(channelId);
           return; // else the request stays
         }
       }
