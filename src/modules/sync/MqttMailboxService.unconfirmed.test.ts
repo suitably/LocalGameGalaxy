@@ -106,7 +106,7 @@ it('takes an unconfirmed state back and tells the listener instead', async () =>
   mailbox.leaveMissedTo(missed);
   const { published } = await loseConfirmation();
   await expect(published).resolves.toBe(false);
-  await vi.waitFor(() => expect(missed).toHaveBeenCalledWith('g'));
+  await vi.waitFor(() => expect(missed).toHaveBeenCalledWith('g', expect.any(Function)));
   // Comes after everything mqtt.js would have sent by itself.
   await expect(mailbox.publish('g', { turn: 2 })).resolves.toBe(true);
   expect(turns).toEqual([[1], [2]]);

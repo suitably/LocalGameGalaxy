@@ -269,11 +269,12 @@ export class MqttMailboxService<T> {
   /**
    * For channels several devices write to: a broker that comes back does not get the last state this
    * device sent, which another device may have replaced since (#2274), nor one it left unconfirmed
-   * (#2305). `listener` is told the channel instead and publishes what counts now. Exception: a
-   * state no broker confirmed, on a channel this device no longer hears, is sent (`isBack`).
+   * (#2305). `listener` is told the channel instead, and whether any broker confirmed that state,
+   * and publishes what counts now. Exception: a state no broker confirmed, on a channel this device
+   * no longer hears, is sent (`isBack`).
    */
-  public leaveMissedTo(listener: (channelId: string) => void): void {
-    this.missedListener = (topic) => listener(topic.slice(this.topicPrefix.length));
+  public leaveMissedTo(listener: (channelId: string, isOut: () => boolean) => void): void {
+    this.missedListener = (topic, isOut) => listener(topic.slice(this.topicPrefix.length), isOut);
   }
 
   /** Whether messages of the others arrive here and somebody takes them. */

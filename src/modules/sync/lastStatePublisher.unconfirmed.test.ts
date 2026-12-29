@@ -69,11 +69,11 @@ it('gives B the newest of several unconfirmed states', async () => {
 });
 
 /** Anna reaches only B, which hangs while she moves; then her connection ends. */
-async function moveWhileTheOnlyOneHangs() {
+async function moveWhileTheOnlyOneHangs(hangs: Broker['hangs'] = 'message lost') {
   const anna = device();
   anna.toB.setOnline(true);
   await pass(SILENT_MS);
-  b.hangs = 'message lost';
+  b.hangs = hangs;
   const moved = anna.move();
   await pass(0);
   anna.toB.setOnline(false);
@@ -99,4 +99,29 @@ it('does so too when the game was left meanwhile, on whichever broker is back fi
   anna.toB.setOnline(true); // A has it, so somebody may have answered
   await pass(60_000);
   expect([b.turn, anna.sent]).toEqual([null, [1]]);
+});
+
+it('sends it as well when the game is left before this device is caught up', async () => {
+  const anna = await moveWhileTheOnlyOneHangs();
+  anna.toB.setOnline(true);
+  await pass(1000);
+  expect(b.turn).toBe(null);
+  anna.close();
+  await pass(1000);
+  expect([b.turn, anna.sent]).toEqual([1, [1]]);
+});
+
+it('sends the answer it heard, not the unconfirmed state, when the game is left then', async () => {
+  const anna = await moveWhileTheOnlyOneHangs('answer lost');
+  const ben = device();
+  ben.toB.setOnline(true);
+  await pass(0);
+  await ben.move();
+  ben.close(); // nobody repairs what Anna's device would send
+  expect(b.turn).toBe(2);
+  anna.toB.setOnline(true);
+  await pass(500);
+  anna.close();
+  await pass(60_000);
+  expect([anna.turn(), b.turn]).toEqual([2, 2]);
 });

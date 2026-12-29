@@ -11,8 +11,8 @@
  */
 import type { MqttClient } from 'mqtt';
 
-/** Told the topic instead of the broker getting the old message. */
-export type MissedListener = (topic: string) => void;
+/** Told the topic, and `LastState.isOut`, instead of the broker getting the old message. */
+export type MissedListener = (topic: string, isOut: () => boolean) => void;
 
 /** The part of a published message that all brokers share. */
 export interface LastState {
@@ -75,7 +75,7 @@ export class MissedStates {
     const missed = [...this.missed].filter(([topic]) => !sentAnyway.has(topic));
     this.missed.clear();
     for (const [topic, { send, isOut }] of missed) {
-      if (listener && (isOut() || isHeard(topic))) listener(topic);
+      if (listener && (isOut() || isHeard(topic))) listener(topic, isOut);
       else send();
     }
   }
