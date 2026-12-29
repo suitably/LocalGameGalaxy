@@ -185,14 +185,24 @@ async function checkScheme(browser, urlBase, record, colorScheme) {
   await page.getByRole('button', { name: /^Shuffle & deal/ }).click();
   const card = page.getByTestId('hand-fan-card').locator('> *').first();
   await card.waitFor();
-  const face = await card.evaluate((el) => {
-    const { backgroundColor, boxShadow } = getComputedStyle(el);
-    return { backgroundColor, boxShadow };
-  });
+  const look = () =>
+    card.evaluate((el) => {
+      const { backgroundColor, boxShadow } = getComputedStyle(el);
+      return { backgroundColor, boxShadow };
+    });
+  const face = await look();
   report(
     'a card in the hand is white and has an edge',
     face.backgroundColor === 'rgb(255, 255, 255)' && face.boxShadow !== 'none',
     face,
+  );
+  await card.hover({ position: { x: 8, y: 60 } });
+  await page.waitForTimeout(400);
+  const hovered = await look();
+  report(
+    'a card in the hand keeps its edge under the pointer',
+    hovered.boxShadow === face.boxShadow,
+    hovered,
   );
   await context.close();
 }

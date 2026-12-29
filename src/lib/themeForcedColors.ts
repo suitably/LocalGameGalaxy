@@ -14,7 +14,8 @@ export const FORCED_COLORS = '@media (forced-colors: active)';
 export const KEEP_COLORS = {
   [FORCED_COLORS]: {
     forcedColorAdjust: 'none',
-    borderColor: 'CanvasText',
+    // Under the pointer too: the hover styles of a component would win otherwise.
+    '&, &:hover': { borderColor: 'CanvasText' },
     // The focus ring too: its own yellow is lost on a white page.
     '&, &:focus-visible, &.Mui-focusVisible': { outlineColor: 'CanvasText' },
   },
@@ -27,8 +28,10 @@ export const KEEP_COLORS = {
 export const KEEP_CARD_COLORS = {
   [FORCED_COLORS]: {
     ...KEEP_COLORS[FORCED_COLORS],
-    borderColor: 'transparent',
-    boxShadow: '0 0 0 1px black, 0 0 0 2px CanvasText',
+    '&, &:hover': {
+      borderColor: 'transparent',
+      boxShadow: '0 0 0 1px black, 0 0 0 2px CanvasText',
+    },
   },
 } as const;
 

@@ -12,7 +12,8 @@ import nexumiaBannerInk from '../../assets/nexumia-banner-ink.svg';
 export function NexumiaBanner({ sx }: { sx?: SxProps<Theme> }) {
   const isLight = useTheme().palette.mode === 'light';
   return (
-    <Box component="picture" sx={{ display: 'contents' }}>
+    // Only the image takes part in the layout around it: a `source` counts as an item of a flexbox too.
+    <Box component="picture" sx={{ display: 'contents', '& source': { display: 'none' } }}>
       <source
         media="(forced-colors: active) and (prefers-color-scheme: light)"
         srcSet={nexumiaBannerInk}
