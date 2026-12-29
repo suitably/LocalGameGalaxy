@@ -4080,6 +4080,15 @@
       "body": "This song was imported without permanent folder access. To play it, select the folder you imported it from.",
       "select": "Select song folder"
     },
+    "reorder": {
+      "instructions": "Drag to change the order. With the keyboard: press the space bar to pick up, the arrow keys to move, the space bar again to drop, Escape to cancel.",
+      "handle": "Move {{name}}",
+      "lifted": "{{name}} picked up. Position {{position}} of {{total}}.",
+      "moved": "{{name}} is now at position {{position}} of {{total}}.",
+      "outside": "{{name}} is outside the list.",
+      "dropped": "{{name}} dropped at position {{position}} of {{total}}.",
+      "cancelled": "Cancelled. {{name}} is back at position {{position}} of {{total}}."
+    },
     "queue_drawer": {
       "now_playing": "Now playing",
       "clear": "Clear",

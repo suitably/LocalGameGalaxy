@@ -1,7 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box, ListItem, ListItemAvatar, ListItemText, Switch } from '@mui/material';
-import DragHandleIcon from '@mui/icons-material/DragHandleRounded';
 import MicIcon from '@mui/icons-material/MicRounded';
 import PersonIcon from '@mui/icons-material/PersonRounded';
 import PhoneAndroidIcon from '@mui/icons-material/PhoneAndroidRounded';
@@ -11,9 +10,11 @@ import {
   BOT_PROFILE_ID,
   isLocalHuman,
   localSlotIndexOf,
+  participantRowId,
   type ParticipantEntry,
   type ParticipantProfile,
 } from './queueParticipantTypes';
+import { ReorderHandle } from './ReorderHandle';
 import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
 import { piecePalette } from '../../../lib/themeTokens';
 import { singerColor } from '../logic/singerColor';
@@ -80,7 +81,8 @@ export const ActiveParticipantRow: React.FC<ActiveRowProps> = ({
     );
   }
 
-  const id = p.profileId || p.deviceId || `temp-${index}`;
+  const id = participantRowId(p, index);
+  const name = p.name || t('melodiq.participant_unknown');
   return (
     <Draggable key={id} draggableId={id} index={index}>
       {(provided, snapshot) => (
@@ -92,12 +94,12 @@ export const ActiveParticipantRow: React.FC<ActiveRowProps> = ({
             ...provided.draggableProps.style,
           }}
         >
-          <Box
-            {...provided.dragHandleProps}
-            sx={{ mr: 2, display: 'flex', alignItems: 'center', color: 'action.active' }}
-          >
-            <DragHandleIcon />
-          </Box>
+          <ReorderHandle
+            dragHandleProps={provided.dragHandleProps}
+            name={name}
+            ml={-1.5}
+            mr={0.5}
+          />
           <ListItemAvatar>
             <PlayerAvatar
               name={p.name}
@@ -105,10 +107,7 @@ export const ActiveParticipantRow: React.FC<ActiveRowProps> = ({
               sx={{ fontWeight: 'normal', color: piecePalette.contrastText }}
             />
           </ListItemAvatar>
-          <ListItemText
-            primary={p.name || t('melodiq.participant_unknown')}
-            secondary={secondary}
-          />
+          <ListItemText primary={name} secondary={secondary} />
           <Switch
             edge="end"
             checked
