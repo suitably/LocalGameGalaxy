@@ -12,6 +12,7 @@ export {
 } from './WebRTCHostManager';
 export { useTrackerConfig } from './useTrackerConfig';
 export { useWebRTCClient } from './useWebRTCClient';
+export { HOST_DEVICE_ID, partySecret } from './logic/deviceSecrets';
 export { followMovedHost } from './hostForwarding';
 export { runMessageHandler } from './logic/messageHandlers';
 export { connectLinkedHost, type LinkedHost } from './logic/lineLink';

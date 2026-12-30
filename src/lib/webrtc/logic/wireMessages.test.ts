@@ -23,6 +23,12 @@ describe('wireMessages', () => {
     );
   });
 
+  it('names the secret in identify only, never in the probe any swarm member gets (#2190)', () => {
+    const identity = { name: 'Ann', hue: 120, deviceId: 'd1', secret: 's3' };
+    expect(identifyMessage(identity, 'c1').secret).toBe('s3');
+    expect(JSON.stringify(clientProbe('p', identity))).not.toContain('s3');
+  });
+
   it('wrapSignal pairs the connection id with the signal', () => {
     expect(wrapSignal('c1', { type: 'offer', sdp: 'x' })).toEqual({
       connectionId: 'c1',

@@ -31,7 +31,7 @@ export type RemotePeerBase = {
   name: string;
   /** Hue value (0-360) for avatar color, sent during handshake. */
   hue?: number;
-  /** Persistent device ID sent by the phone for reconnection handling. */
+  /** Persistent device ID the phone claimed and the host accepted (`logic/deviceSecrets.ts`). */
   deviceId?: string;
 };
 
@@ -52,6 +52,11 @@ export interface WebRTCHostManagerCallbacks<T extends RemotePeerBase> {
     connectionId?: string,
     deviceId?: string,
   ) => void;
+  /**
+   * A phone uses `deviceId` that no phone proved before: whatever the game kept for the id (a role)
+   * may have been somebody else's and must be forgotten. Called before the peer gets the id.
+   */
+  onNewDevice?: (deviceId: string) => void;
   onMessage?: HostMessageListener;
   /** A tracker answered the announce: phones can find this host. Repeats with every re-announce. */
   onAnnounced?: () => void;

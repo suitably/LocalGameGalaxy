@@ -1,4 +1,4 @@
-import { normalizeRole, readRoles } from './clientRoles';
+import { normalizeRole, readRoles, writeRoles } from './clientRoles';
 import type { ClientRole } from '../types';
 
 type Listener = () => void;
@@ -8,6 +8,8 @@ export interface ClientRolesStore {
   getRole(deviceIdOrPeerId: string): ClientRole;
   getAll(): Record<string, ClientRole>;
   setRole(id: string, role: unknown): void;
+  /** Drops what is stored for `id`; it is a guest again. */
+  forget(id: string): void;
   /** Replaces all roles. */
   replace(roles: Record<string, unknown>): void;
   subscribe(listener: Listener): () => void;
@@ -21,9 +23,10 @@ const sameRoles = (a: Record<string, ClientRole>, b: Record<string, ClientRole>)
   return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
 };
 
-/** `load` runs once, on first access; listeners are notified only when the roles change. */
+/** `load` runs once, on first access; `save` and the listeners run only when the roles change. */
 export function createClientRolesStore(
   load: () => Record<string, unknown> = () => ({}),
+  save: (roles: Record<string, ClientRole>) => void = () => {},
 ): ClientRolesStore {
   let roles: Record<string, ClientRole> | null = null;
   const listeners = new Set<Listener>();
@@ -32,6 +35,7 @@ export function createClientRolesStore(
   const commit = (next: Record<string, ClientRole>) => {
     if (sameRoles(current(), next)) return;
     roles = next;
+    save(next);
     [...listeners].forEach((listener) => listener());
   };
 
@@ -39,6 +43,8 @@ export function createClientRolesStore(
     getRole: (id) => current()[id] ?? normalizeRole(undefined),
     getAll: () => ({ ...current() }),
     setRole: (id, role) => commit({ ...current(), [id]: normalizeRole(role) }),
+    forget: (id) =>
+      commit(Object.fromEntries(Object.entries(current()).filter(([other]) => other !== id))),
     replace: (next) => commit(normalizeAll(next)),
     subscribe: (listener) => {
       listeners.add(listener);
@@ -50,4 +56,4 @@ export function createClientRolesStore(
 }
 
 /** The host's roles, seeded from storage; implements the roster role source of the WebRTC host. */
-export const clientRolesStore = createClientRolesStore(readRoles);
+export const clientRolesStore = createClientRolesStore(readRoles, writeRoles);

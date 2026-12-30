@@ -11,27 +11,7 @@ import { WebRTCHostManager, type RemotePeerBase } from './WebRTCHostManager';
 import type { WireMessage } from './trackerProtocol';
 import { storage, STORAGE_KEYS } from '../storage';
 import { PEER_TIMEOUT_MS } from './heartbeat';
-import { FakePeer, FakeTracker } from './fakePeers';
-
-/** A phone's tracker channel: connected, with the host's side of it being `trackerPeer`. */
-function openTrackerChannel(id = 'tp-1') {
-  const trackerPeer = new FakePeer() as InstanceType<typeof FakePeer> & { id: string };
-  trackerPeer.id = id;
-  trackerPeer.connected = true;
-  FakeTracker.last!.emit('peer', trackerPeer);
-  return trackerPeer;
-}
-
-const offer = (connectionId: string) => ({ connectionId, signal: { type: 'offer', sdp: 'sdp' } });
-
-/** Negotiates a data peer over the channel and returns it, connected. */
-function connectPhone(trackerPeer: InstanceType<typeof FakePeer>, connectionId = 'c1') {
-  const before = FakePeer.created.length;
-  trackerPeer.receive(offer(connectionId));
-  const dataPeer = FakePeer.created[before];
-  dataPeer.open();
-  return dataPeer;
-}
+import { connectPhone, FakePeer, FakeTracker, offer, openTrackerChannel } from './fakePeers';
 
 describe('WebRTCHostManager', () => {
   let manager: WebRTCHostManager;
@@ -296,6 +276,18 @@ describe('WebRTCHostManager', () => {
 
     expect(manager.sendToPeer('missing', { type: 'lost' })).toBe(false);
     expect(console.warn).toHaveBeenCalled();
+  });
+
+  it.each(['tracker', 'data'])('refuses a foreign device id on the %s channel (#2190)', (way) => {
+    const claim = { type: 'identify', deviceId: `dev-${way}`, connectionId: 'c1' };
+    const owner = connectPhone(openTrackerChannel('tp-a'));
+    owner.receive({ ...claim, secret: '1'.repeat(32) });
+    const channel = openTrackerChannel('tp-b');
+    const other = connectPhone(channel);
+    (way === 'tracker' ? channel : other).receive({ ...claim, secret: '2'.repeat(32) });
+    expect(owner.destroyed).toBe(false);
+    expect(callbacks.onPeerUpdated.mock.lastCall?.[4]).toBeUndefined();
+    expect(callbacks.onPeerUpdated).toHaveBeenCalledTimes(2);
   });
 
   it('says how much waits for a peer and when its connection refuses a message (#2270)', () => {
