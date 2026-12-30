@@ -165,14 +165,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
         <Box sx={{ display: 'flex', alignItems: 'center', ml: 2, mr: 1 }}>
           {hasActiveJob && aiJobKind(activeJobType) ? (
             <Chip
-              icon={
-                <AutoAwesomeIcon
-                  sx={{
-                    fontSize: '1rem',
-                    color: (theme) => `${theme.palette.primary.main} !important`,
-                  }}
-                />
-              }
+              icon={<AutoAwesomeIcon sx={{ fontSize: '1rem' }} />}
               label={`${downloadProgress !== undefined && downloadProgress > 0 ? `${downloadProgress}% ` : ''}${t(
                 jobLabelKey(activeJobType),
               )}`}
@@ -182,6 +175,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
                 fontWeight: 'bold',
                 fontSize: '0.75rem',
                 height: 24,
+                '& .MuiChip-icon': { color: 'secondary.contrastText' },
               }}
             />
           ) : (
