@@ -64,7 +64,7 @@ export const OfferNotices: React.FC<OfferNoticesProps> = ({
     <NoticeShell
       title={t('games.tabletop.handRequests.offerRejected', { name: nameOf(rejected.to) })}
       actions={
-        <Button size="small" variant="contained" onClick={() => onDismiss(rejected.to)}>
+        <Button size="small" onClick={() => onDismiss(rejected.to)}>
           {t('common.close')}
         </Button>
       }
