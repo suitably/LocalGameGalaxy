@@ -69,7 +69,7 @@ interface RoleIconProps {
 
 export const RoleIcon: React.FC<RoleIconProps> = ({ icon, fontSize = 'inherit' }) => {
   const Icon = ROLE_ICONS[icon];
-  if (!Icon) return <span>{icon}</span>;
+  if (!Icon) return <span style={{ fontSize }}>{icon}</span>;
   return <Icon sx={{ fontSize, verticalAlign: 'middle' }} />;
 };
 
