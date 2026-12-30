@@ -75,7 +75,7 @@ export const DrawPotCreate: React.FC = () => {
         >
           {t('drawpot.create.submit')}
         </Button>
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="body2" color="text.secondary">
           {t(
             form.target === 'companion'
               ? 'drawpot.create.privacyCompanion'

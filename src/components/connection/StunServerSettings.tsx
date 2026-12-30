@@ -49,7 +49,7 @@ export const StunServerSettings: React.FC = () => {
         }}
         onRestoreDefaults={restoreDefaults}
       />
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
         {t('stun.hint')}
       </Typography>
       <Box sx={{ mt: 2 }}>

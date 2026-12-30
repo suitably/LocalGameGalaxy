@@ -36,10 +36,7 @@ export const PlayModeSheet: React.FC<{
         <Typography fontWeight={800} sx={{ textTransform: 'none' }}>
           {title}
         </Typography>
-        <Typography
-          variant="caption"
-          sx={{ textTransform: 'none', opacity: 0.85, display: 'block' }}
-        >
+        <Typography variant="body2" sx={{ textTransform: 'none', opacity: 0.85 }}>
           {hint}
         </Typography>
       </Box>

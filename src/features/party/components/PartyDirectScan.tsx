@@ -32,7 +32,7 @@ export const PartyDirectScan: React.FC<Props> = ({ guests, acceptScan, onScanSta
 
   return (
     <Box display="flex" flexDirection="column" alignItems="center" gap={1}>
-      <Typography variant="caption" color="text.secondary" textAlign="center">
+      <Typography variant="body2" color="text.secondary" textAlign="center">
         {hint}
       </Typography>
       <Button

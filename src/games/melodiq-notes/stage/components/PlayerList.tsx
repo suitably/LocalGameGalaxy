@@ -137,12 +137,7 @@ export function PlayerList({ engine, onInvite, onRemoveRemote }: PlayerListProps
           </Box>
         ))}
       </Stack>
-      <Typography
-        variant="caption"
-        color="text.secondary"
-        component="p"
-        sx={{ mt: 1.5, maxWidth: '75ch' }}
-      >
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5, maxWidth: '75ch' }}>
         {k('players_note', { max: MAX_PLAYERS })}
       </Typography>
     </Box>

@@ -28,7 +28,7 @@ export const TableGameCard: React.FC<{
           </Typography>
         </Box>
         {desc && (
-          <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 1 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
             {desc}
           </Typography>
         )}

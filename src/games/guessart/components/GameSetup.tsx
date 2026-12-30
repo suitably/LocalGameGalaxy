@@ -1,15 +1,5 @@
 import React, { useState } from 'react';
-import {
-  alpha,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  FormControlLabel,
-  Switch,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { alpha, Box, Button, Card, CardContent, TextField, Typography } from '@mui/material';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import PhoneIphoneRoundedIcon from '@mui/icons-material/PhoneIphoneRounded';
@@ -19,6 +9,7 @@ import { PlayerManagerCard, SETUP_CARD_PADDING } from '../../../modules/player-m
 import { PlayModeCard } from './PlayModeCard';
 import type { GuessArtGameRecord } from '../logic/types';
 import type { LobbyPlayerItem } from '../hooks/useGuessArtLobby';
+import { SettingSwitch } from '../../../components/settings';
 import { StartGameBar } from '../../../components/games/StartGameBar';
 
 interface GameSetupProps {
@@ -123,7 +114,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
                 <Typography variant="subtitle1" fontWeight={800}>
                   Gartic Phone (Flüsterpost)
                 </Typography>
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="body2" color="text.secondary">
                   {t('guessart.garticShortDesc')}
                 </Typography>
               </Box>
@@ -174,24 +165,12 @@ export const GameSetup: React.FC<GameSetupProps> = ({
             sx={{ mb: 2 }}
           />
 
-          <FormControlLabel
-            control={
-              <Switch
-                checked={manualWordMode}
-                onChange={(e) => setManualWordMode(e.target.checked)}
-                color="primary"
-              />
-            }
-            label={
-              <Box>
-                <Typography variant="body2" fontWeight={600}>
-                  {t('guessart.manualWordMode')}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {t('guessart.manualWordModeDesc')}
-                </Typography>
-              </Box>
-            }
+          <SettingSwitch
+            strong
+            checked={manualWordMode}
+            onChange={setManualWordMode}
+            label={t('guessart.manualWordMode')}
+            description={t('guessart.manualWordModeDesc')}
           />
         </CardContent>
       </Card>

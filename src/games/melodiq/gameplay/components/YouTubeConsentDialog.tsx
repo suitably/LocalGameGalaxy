@@ -45,7 +45,7 @@ export const YouTubeConsentDialog: React.FC<YouTubeConsentDialogProps> = ({
         <Typography variant="body2" sx={{ mb: 1.5 }}>
           {t('melodiq.youtube_consent.body')}
         </Typography>
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="body2" color="text.secondary">
           {t('melodiq.youtube_consent.settings_hint')}{' '}
           <Link
             href={privacyNoticePath(i18n.resolvedLanguage ?? i18n.language)}

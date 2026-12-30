@@ -36,7 +36,7 @@ export const IdentityPicker: React.FC<IdentityPickerProps> = ({ entries, selecte
           />
         ))}
       </Box>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
         {t('drawpot.participant.whoAreYouHint')}
       </Typography>
     </Box>

@@ -49,7 +49,7 @@ export const ScriptSettingsDialog: React.FC<ScriptSettingsDialogProps> = ({
       <DialogTitle>{k('title')}</DialogTitle>
       <DialogContent>
         <ScriptOptionSwitches script={script} value={value} onChange={onChange} />
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="body2" color="text.secondary">
           {note}
         </Typography>
       </DialogContent>

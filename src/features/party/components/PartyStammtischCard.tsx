@@ -4,9 +4,10 @@
  * Saves the room as a Stammtisch (fixed code, everyone can come back) and opens it on app start.
  */
 import React, { useState } from 'react';
-import { Box, Button, Card, FormControlLabel, Switch, Typography } from '@mui/material';
+import { Box, Button, Card, Typography } from '@mui/material';
 import TableBarRoundedIcon from '@mui/icons-material/TableBarRounded';
 import { useTranslation } from 'react-i18next';
+import { SettingSwitch } from '../../../components/settings';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
 import { StammtischNameDialog } from './PartySettingsDialogs';
@@ -51,20 +52,14 @@ export const PartyStammtischCard: React.FC<{ lobby: PartyLobbyController }> = ({
       {s.isStammtisch && (
         <Box display="flex" flexWrap="wrap" alignItems="center" gap={1}>
           {s.saved && (
-            <FormControlLabel
-              sx={{ flex: 1, minWidth: 220 }}
-              control={
-                <Switch checked={s.autoOpen} onChange={(e) => s.setAutoOpen(e.target.checked)} />
-              }
-              label={
-                <Typography variant="body2">
-                  {t('party.stammtisch.autoOpen')}
-                  <Typography variant="caption" color="text.secondary" component="span" ml={1}>
-                    {t('party.stammtisch.autoOpenHint')}
-                  </Typography>
-                </Typography>
-              }
-            />
+            <Box sx={{ flex: 1, minWidth: 220 }}>
+              <SettingSwitch
+                checked={s.autoOpen}
+                onChange={s.setAutoOpen}
+                label={t('party.stammtisch.autoOpen')}
+                description={t('party.stammtisch.autoOpenHint')}
+              />
+            </Box>
           )}
           {s.saved && (
             <Button color="inherit" onClick={() => setForgetting(true)}>

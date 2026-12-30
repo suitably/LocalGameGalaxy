@@ -64,7 +64,7 @@ export const FeedbackForm: React.FC<FeedbackFormProps> = ({ report, canSend }) =
         }
         slotProps={{ htmlInput: { maxLength: REPORT_TEXT_MAX } }}
       />
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="body2" color="text.secondary">
         {t('feedback.public_note')} {!canSend && t('feedback.github_note')}
       </Typography>
 

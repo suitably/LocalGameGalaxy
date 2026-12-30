@@ -103,7 +103,7 @@ export const AudioSettingsSection: React.FC<SettingsSectionProps> = ({
             valueLabelDisplay="auto"
             sx={{ width: '100%' }}
           />
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             {t('melodiq.settings_panel.mic_latency_desc')}
           </Typography>
           <LatencyCalibratorDialog open={calibratorOpen} onClose={() => setCalibratorOpen(false)} />
