@@ -55,7 +55,8 @@ describe('werewolf in a sealed party room', () => {
     expect(host.current?.me).toBeNull();
     const roles = guests.map((g) => g.current?.me?.role).sort();
     expect(roles).toEqual(['SEER', 'VILLAGER', 'VILLAGER', 'WEREWOLF']);
-    expect(wire.join('')).not.toMatch(/SEER|WEREWOLF/);
+    // As JSON strings: the letters alone can turn up by chance in the base64 of a sealed message.
+    expect(wire.join('')).not.toMatch(/"(SEER|WEREWOLF)\\*"/);
 
     // A guest may confirm only its own card.
     guests[0].dispatch({ type: 'SEEN', playerId: 'b' });
