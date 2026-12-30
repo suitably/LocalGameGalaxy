@@ -16,11 +16,12 @@ import {
 import { printStableMatchMedia } from './printStableMedia';
 import { TOUCH_TARGET, coarseDeletableChip, invisibleHitArea } from './touchTarget';
 import { snackbarSafeAreaOverrides } from './snackbarSafeArea';
-import { buttonSizes, chipSizes } from './themeTypeScale';
+import { chipSizes } from './themeTypeScale';
 import { controlOverrides } from './themeControls';
 import { primaryText, schemeTokens } from './themeScheme';
 import { alertOverrides } from './themeAlert';
 import { forcedColorsBaseline } from './themeForcedColors';
+import { toggleButtonOverrides } from './themeToggle';
 import { transitions } from './themeMotion';
 
 declare module '@mui/material/styles' {
@@ -131,15 +132,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
         { props: { color: 'primary' }, style: ({ theme }) => ({ color: primaryText(theme) }) },
       ],
     },
-    MuiToggleButton: {
-      styleOverrides: { root: { minHeight: TOUCH_TARGET, borderRadius: 12 }, ...buttonSizes },
-      variants: [
-        {
-          props: { color: 'primary' },
-          style: ({ theme }) => ({ '&.Mui-selected': { color: primaryText(theme) } }),
-        },
-      ],
-    },
+    MuiToggleButton: toggleButtonOverrides,
     MuiTab: {
       styleOverrides: {
         root: { minHeight: TOUCH_TARGET },
