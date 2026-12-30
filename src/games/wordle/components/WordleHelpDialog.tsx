@@ -22,7 +22,7 @@ export const WordleHelpDialog: React.FC<{ open: boolean; onClose: () => void }> 
   const { t } = useTranslation();
 
   return (
-    <InfoDialog open={open} onClose={onClose} title={t('wordle.help.title')} maxWidth="xs">
+    <InfoDialog open={open} onClose={onClose} title={t('common.how_to_play')} maxWidth="xs">
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Typography variant="body2">{t('wordle.help.p1')}</Typography>
         <Typography variant="body2">{t('wordle.help.p2')}</Typography>

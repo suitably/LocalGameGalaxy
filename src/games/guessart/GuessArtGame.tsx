@@ -1,7 +1,8 @@
 import { NotificationChoiceDialog } from '../../components/push/NotificationChoiceDialog';
 import { useCallback, useEffect } from 'react';
-import InfoOutlinedIcon from '@mui/icons-material/InfoRounded';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
+import { GameHelp } from '../../components/common/GameHelp';
+import { howToPlayItem } from '../../components/common/howToPlayItem';
 import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useScreenFocus } from '../../components/Layout/useScreenFocus';
@@ -45,14 +46,7 @@ const GuessArtLocalGame: React.FC = () => {
     handleCloseInfo,
   } = useGuessArtDialogState();
   useEffect(() => {
-    setMenuItems([
-      {
-        label: t('common.a11y.info'),
-        icon: <InfoOutlinedIcon />,
-        action: () => setInfoOpen(true),
-        showAlways: true,
-      },
-    ]);
+    setMenuItems([howToPlayItem(t, () => setInfoOpen(true), { showAlways: true })]);
     return () => setMenuItems([]);
   }, [t, setMenuItems, setInfoOpen]);
   const language = i18n.language.startsWith('de') ? 'de' : 'en';
@@ -211,6 +205,7 @@ const GuessArtLocalGame: React.FC = () => {
         onExit={handleExitActiveGame}
         onOpenHistory={() => handleOpenHistory(activeGameId)}
         onEditGame={() => handleOpenEdit(game)}
+        onOpenRules={() => setInfoOpen(true)}
         onOpenCatalogue={() => setCatalogueEditorOpen(true)}
         onOpenShareLinks={() => handleOpenShareLinks(game, round)}
       >
@@ -231,5 +226,10 @@ export const GuessArtGame: React.FC = () => {
   const { i18n } = useTranslation();
   const room = parseGameUrlParams().get('room')?.toUpperCase().trim();
   if (!room) return <GuessArtLocalGame />;
-  return <GuessArtRoomGame roomId={room} language={i18n.language.startsWith('de') ? 'de' : 'en'} />;
+  return (
+    <>
+      <GameHelp i18nKey="games.guessart.room.help" />
+      <GuessArtRoomGame roomId={room} language={i18n.language.startsWith('de') ? 'de' : 'en'} />
+    </>
+  );
 };
