@@ -123,7 +123,7 @@ export const WaitingForStoryTurnView: React.FC<WaitingForStoryTurnViewProps> = (
                 size="large"
                 startIcon={<TransferWithinAStationRoundedIcon />}
                 onClick={() => onClaimPlayer(activePlayer.id)}
-                sx={{ fontWeight: 800, py: 1.2, borderRadius: 2 }}
+                sx={{ fontWeight: 800, py: 1.2 }}
               >
                 {t('storyteller.playHereInstead', { name: activePlayer.name })}
               </Button>

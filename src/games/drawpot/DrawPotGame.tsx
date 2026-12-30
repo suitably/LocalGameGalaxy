@@ -63,7 +63,7 @@ export const DrawPotGame: React.FC = () => {
           variant="contained"
           startIcon={<AddRoundedIcon />}
           onClick={() => navigate('/games/drawpot/new')}
-          sx={{ py: 1.5, fontWeight: 800, borderRadius: 3 }}
+          sx={{ py: 1.5, fontWeight: 800 }}
         >
           {t('drawpot.home.create')}
         </Button>

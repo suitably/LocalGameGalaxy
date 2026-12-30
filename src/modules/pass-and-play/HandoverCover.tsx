@@ -96,7 +96,6 @@ export const HandoverCover: React.FC<HandoverCoverProps> = ({
           sx={{
             minHeight: 56,
             minWidth: 240,
-            borderRadius: 3,
             fontSize: '1.1rem',
             fontWeight: 800,
           }}

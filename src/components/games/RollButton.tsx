@@ -26,9 +26,6 @@ export const RollButton: React.FC<RollButtonProps> = ({ inactive, onClick, sx, .
     onClick={() => {
       if (!inactive) onClick();
     }}
-    sx={[
-      { fontWeight: 'bold', minHeight: 48, borderRadius: 2 },
-      ...(Array.isArray(sx) ? sx : [sx]),
-    ]}
+    sx={[{ fontWeight: 'bold', minHeight: 48 }, ...(Array.isArray(sx) ? sx : [sx])]}
   />
 );

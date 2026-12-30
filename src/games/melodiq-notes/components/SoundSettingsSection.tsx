@@ -50,7 +50,6 @@ export const SoundSettingsSection: React.FC<SoundSettingsSectionProps> = ({
             variant="outlined"
             size="small"
             onClick={handleTestSound}
-            sx={{ borderRadius: 2 }}
           >
             {t('games.melodiq_notes.test_sound')}
           </Button>

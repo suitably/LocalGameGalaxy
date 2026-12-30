@@ -194,7 +194,7 @@ export const PublishCatalogueTab: React.FC<PublishCatalogueTabProps> = ({
             startIcon={submitting ? <CircularProgress size={18} color="inherit" /> : <GitHubIcon />}
             onClick={handlePublish}
             disabled={submitting}
-            sx={{ textTransform: 'none', fontWeight: 800, px: 3, py: 1.2, borderRadius: 2 }}
+            sx={{ textTransform: 'none', fontWeight: 800, px: 3, py: 1.2 }}
           >
             {t('guessart.submitPrButton')}
           </Button>

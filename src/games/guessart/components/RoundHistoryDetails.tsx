@@ -41,7 +41,7 @@ export const RoundHistoryDetails: React.FC<RoundHistoryDetailsProps> = ({
               color="primary"
               startIcon={isReplaying ? <VisibilityRoundedIcon /> : <PlayArrowRoundedIcon />}
               onClick={onToggleReplay}
-              sx={{ textTransform: 'none', borderRadius: 2, fontSize: '0.875rem' }}
+              sx={{ textTransform: 'none', fontSize: '0.875rem' }}
             >
               {isReplaying ? t('guessart.showFinalDrawing') : t('guessart.replayDrawing')}
             </Button>
