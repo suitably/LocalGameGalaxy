@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box } from '@mui/material';
+import { GameHelpDialog } from '../../components/common/GameHelp';
 import { can } from './logic/permissions';
 import { WebRTCProvider, WebRTCMockProvider } from './audio/WebRTCContext';
 import { useWebRTC } from './audio/webRTCContextCore';
@@ -90,7 +91,7 @@ const MelodiqGameContent: React.FC = () => {
   const { selectedSong, remoteSong, handleSelectSong } = playback;
   usePlayedTonightSong(isClient, selectedSong);
 
-  useMelodiqHeader({
+  const { helpOpen, closeHelp } = useMelodiqHeader({
     currentView,
     setCurrentView: handleSetCurrentView,
     sessionTitle: selectedSong ? `${selectedSong.title} · ${selectedSong.artist}` : undefined,
@@ -195,6 +196,7 @@ const MelodiqGameContent: React.FC = () => {
         isClient={isClient}
         clientRole={clientRole}
       />
+      <GameHelpDialog i18nKey="melodiq.help" open={helpOpen} onClose={closeHelp} />
     </Box>
   );
 };
