@@ -4,6 +4,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { pressButton } from '../../lib/testing/dialogName';
 import { mountForTests } from '../../lib/testing/mountForTests';
+import { primaryButtons } from '../../lib/testing/primaryButtons';
 import { getNotificationMethod, setNotificationMethod } from '../../lib/push/pushSettings';
 import type { NotificationMethod } from '../../lib/push/pushTypes';
 import { storage } from '../../lib/storage';
@@ -152,6 +153,15 @@ it('has one link to subscribe, on the ntfy server set under Advanced', async () 
 
   await typeServer('https://ntfy.example.org');
   expect(links().some((href) => href?.startsWith('https://ntfy.example.org/lgg-user-'))).toBe(true);
+});
+
+it('has "Subscribe in ntfy" as its one main button, also with the servers open (#2380)', async () => {
+  stubPermission('denied');
+  setNotificationMethod('ntfy');
+  await show(<NotificationSettings />);
+  await act(async () => document.getElementById('settings-push-servers-header')?.click());
+  expect(text()).toContain('settings.relay_1click_deploy');
+  expect(primaryButtons()).toEqual(['settings.ntfy_subscribe_btn']);
 });
 
 it('drops the result of the ntfy test when the server changes', async () => {
