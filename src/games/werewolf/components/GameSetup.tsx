@@ -68,7 +68,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
 
       <Card variant="outlined" sx={{ p: SETUP_CARD_PADDING }}>
         <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-          <Typography variant="h6">{t('games.werewolf.role_reveal')}</Typography>
+          <Typography variant="h6">{t('games.werewolf.ui.roles_title')}</Typography>
           <Button startIcon={<SettingsIcon />} size="small" onClick={() => setIsEditorOpen(true)}>
             {t('games.werewolf.editor.title')}
           </Button>

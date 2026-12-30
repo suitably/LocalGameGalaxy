@@ -26,7 +26,7 @@ export const AboutSettings: React.FC = () => {
         icon={<FeedbackIcon color="primary" />}
       >
         <Button variant="outlined" startIcon={<FeedbackIcon />} onClick={openFeedback}>
-          {t('feedback.title')}
+          {t('feedback.write')}
         </Button>
       </SettingsSection>
     </Box>

@@ -69,10 +69,6 @@ export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabe
       <Paper
         sx={{ p: { xs: 2, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 2.5, flex: 1 }}
       >
-        <Typography variant="h5" sx={{ fontWeight: 'bold' }}>
-          {t('melodiq.client_settings')}
-        </Typography>
-
         <TextField
           label={t('melodiq.name')}
           value={name}
