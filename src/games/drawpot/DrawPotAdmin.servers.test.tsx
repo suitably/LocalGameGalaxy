@@ -68,7 +68,8 @@ const fakeFetch = async (input: string, init: RequestInit = {}) => {
   if (!input.includes('/api/drawpot')) return new Response(null, { status: 404 });
   const server = new URL(input, 'http://x').origin === COMPANION ? COMPANION : 'cloud';
   asked.push([init.method ?? 'GET', server, new Headers(init.headers).get('X-Admin-Key')]);
-  const body = status < 400 ? VIEW : { error: 'not_found' };
+  const done = init.method === 'DELETE' ? { ok: true } : VIEW;
+  const body = status < 400 ? done : { error: 'not_found' };
   return { ok: status < 400, status, json: async () => body } as Response;
 };
 
