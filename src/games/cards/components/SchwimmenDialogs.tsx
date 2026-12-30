@@ -8,13 +8,11 @@ import {
   DialogTitle,
   Typography,
 } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
 import FlashOnRoundedIcon from '@mui/icons-material/FlashOnRounded';
 import { useTranslation } from 'react-i18next';
 import type { SchwimmenHistoryEntry } from '../logic/savedCardGame';
 import type { CardPlayer } from '../logic/types';
 import { CardScoreHistoryDialog } from './common/CardScoreHistoryDialog';
-import { onHover } from '../../../lib/hover';
 
 interface SchwimmenBlitzDialogProps {
   player: CardPlayer | null;
@@ -28,7 +26,6 @@ export const SchwimmenBlitzDialog: React.FC<SchwimmenBlitzDialogProps> = ({
   onConfirm,
 }) => {
   const { t } = useTranslation();
-  const { piece } = useTheme().palette;
 
   return (
     <Dialog open={Boolean(player)} onClose={onCancel} maxWidth="xs" fullWidth>
@@ -45,16 +42,7 @@ export const SchwimmenBlitzDialog: React.FC<SchwimmenBlitzDialogProps> = ({
         <Button onClick={onCancel} sx={{ color: 'text.secondary' }}>
           {t('common.cancel')}
         </Button>
-        <Button
-          variant="contained"
-          onClick={() => player && onConfirm(player)}
-          sx={{
-            bgcolor: piece.yellow,
-            color: piece.contrastText,
-            fontWeight: 800,
-            ...onHover({ bgcolor: piece.yellow, filter: 'brightness(0.92)' }),
-          }}
-        >
+        <Button variant="contained" onClick={() => player && onConfirm(player)}>
           {t('games.cards.schwimmen.confirm_blitz')}
         </Button>
       </DialogActions>

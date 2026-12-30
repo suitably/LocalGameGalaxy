@@ -42,3 +42,37 @@ describe('SchwimmenPlayerCard of a player who is out (#2370)', () => {
     expect(contrastOf(chip)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe('Buttons of a player in the round (#2374)', () => {
+  const filledButtons = (isMarkedLoser: boolean) => {
+    cleanUp = renderInMode(
+      'light',
+      <SchwimmenPlayerCard
+        player={{ ...player, lives: 3, isEliminated: false }}
+        isMarkedLoser={isMarkedLoser}
+        actionsEnabled
+        onToggleLoser={nothing}
+        onBlitz={nothing}
+        onAdjustLife={nothing}
+      />,
+    );
+    return [...document.querySelectorAll('.MuiButton-contained')].map((b) => b.textContent);
+  };
+
+  it('none is filled before somebody is marked: only "Complete round" is the primary button', () => {
+    expect(filledButtons(false)).toEqual([]);
+  });
+
+  it('the filled one is the mark, never "Feuer!"', () => {
+    expect(filledButtons(true)).toEqual(['games.cards.schwimmen.marked_loser']);
+  });
+
+  it('"Feuer!" has the fill and the text weight of "-1 life"', () => {
+    filledButtons(false);
+    const [life, feuer] = [...document.querySelectorAll('.MuiButton-root')].map((b) => {
+      const { backgroundColor, fontWeight } = getComputedStyle(b);
+      return { backgroundColor, fontWeight };
+    });
+    expect(feuer).toEqual(life);
+  });
+});
