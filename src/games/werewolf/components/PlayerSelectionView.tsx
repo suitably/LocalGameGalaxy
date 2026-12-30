@@ -61,7 +61,7 @@ export const PlayerSelectionView: React.FC<PlayerSelectionViewProps> = ({
             flexWrap: 'wrap',
             gap: 1,
             justifyContent: 'center',
-            mt: extraContent ? 3 : 0,
+            mt: 3,
           }}
         >
           {players.map((p) => (
