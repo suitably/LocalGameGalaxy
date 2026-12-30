@@ -890,6 +890,16 @@
       }
     },
     "melodiq_notes": {
+      "help": {
+        "rules": [
+          "The host chooses the song. Up to 4 players each take a part: in a party room you pick yours on your own device.",
+          "Play each note when it reaches the line: on the screen, on a computer keyboard, on a MIDI instrument or into the microphone. You choose the input above the notes.",
+          "The closer to the line, the better: Perfect is worth 100 points, Good 60, and a miss nothing. For a sung note it counts how long you hold the pitch.",
+          "After every 8 hits in a row each note is worth more, up to ×4. A miss takes you back to ×1.",
+          "Learn waits for the right note and is for one player. Practice keeps going at your own tempo, Perform runs at the original tempo.",
+          "The leaderboard of a song keeps each player's best result in Perform, played from start to end without a loop or a jump."
+        ]
+      },
       "title": "Melodiq Notes",
       "description": "Band stage for up to 4 players: keys, guitar, bass, drums and vocals from sheet music, with learn, practice and perform modes. Play via MIDI, touch or microphone, phones join as pults.",
       "score": "Score",
@@ -4125,6 +4135,16 @@
       "use_own_background": "Use my background",
       "setting": "Allow YouTube background videos",
       "setting_desc": "Loads background videos from YouTube (Google receives your IP address). Applies to this device only."
+    },
+    "help": {
+      "rules": [
+        "The host taps a song to start it. While a song is playing, the next one waits in the queue.",
+        "To sing, tap “Sing along” in the running song, or your part in a duet, and sing into your own phone. You can also join a song that is still in the queue.",
+        "Hit the pitch while a note is due. Singing it an octave higher or lower counts too, and in rap parts any pitch does.",
+        "A part sung perfectly is worth 1,000 points, and golden notes earn more than others. After the song, the scoreboard ranks everyone who sang.",
+        "The host gives every phone a role. Guests sing along, queue contributors also ask for songs by tapping them.",
+        "Queue managers also sort the queue and control playback. Admins can change the host's settings and end the song as well."
+      ]
     },
     "welcome": {
       "title": "Welcome to Melodiq",
