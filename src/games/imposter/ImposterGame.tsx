@@ -1,7 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { defaultPlayerNames } from '../../lib/defaultPlayerName';
 import { Box, Button } from '@mui/material';
-import InfoOutlinedIcon from '@mui/icons-material/InfoRounded';
 import ReplayIcon from '@mui/icons-material/ReplayRounded';
 import GroupAddRoundedIcon from '@mui/icons-material/GroupAddRounded';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +8,6 @@ import { GameSetup } from './components/GameSetup';
 import { HandoverView } from './components/HandoverView';
 import { GameTimer } from './components/GameTimer';
 import { VotingView } from './components/VotingView';
-import { GameInfoDialog } from './components/GameInfoDialog';
 import { ImposterResult } from './components/ImposterResult';
 import { useImposterGameState } from './hooks/useImposterGameState';
 import { roundResult } from './logic/roundResult';
@@ -21,6 +19,8 @@ import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useLobbyPlayers } from '../../modules/player-management';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
+import { GameHelpDialog } from '../../components/common/GameHelp';
+import { howToPlayItem } from '../../components/common/howToPlayItem';
 import { SavedRoundCard } from '../../components/games/SavedRoundCard';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { useInvitePlayers } from '../../modules/party';
@@ -61,12 +61,7 @@ export const ImposterGame: React.FC = () => {
         icon: <GroupAddRoundedIcon />,
         action: onInvite,
       },
-      {
-        label: t('common.a11y.info'),
-        icon: <InfoOutlinedIcon />,
-        action: () => setInfoOpen(true),
-        showAlways: true,
-      },
+      howToPlayItem(t, () => setInfoOpen(true), { showAlways: true }),
     ]);
     return () => setMenuItems([]);
   }, [t, setMenuItems, onInvite]);
@@ -156,7 +151,7 @@ export const ImposterGame: React.FC = () => {
   return (
     <GameLayout maxWidth="sm">
       <Box sx={{ py: 2 }}>{renderPhase()}</Box>
-      <GameInfoDialog open={infoOpen} onClose={handleCloseInfo} />
+      <GameHelpDialog i18nKey="games.imposter.info" open={infoOpen} onClose={handleCloseInfo} />
     </GameLayout>
   );
 };

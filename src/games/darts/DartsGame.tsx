@@ -6,12 +6,12 @@ import { DartsInput } from './components/DartsInput';
 import { useDartsGame } from './useDartsGame';
 import { DartsGameSetupDialog } from './components/DartsGameSetupDialog';
 import { GameHelpDialog } from '../../components/common/GameHelp';
+import { howToPlayItem } from '../../components/common/howToPlayItem';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { useEffect } from 'react';
 import { useState } from 'react';
-import InfoIcon from '@mui/icons-material/InfoRounded';
 import TuneIcon from '@mui/icons-material/TuneRounded';
 import RestartAltIcon from '@mui/icons-material/RestartAltRounded';
 import { SAFE_BOTTOM } from '../../lib/safeArea';
@@ -43,11 +43,7 @@ export function DartsGame() {
         icon: <TuneIcon />,
         action: () => setSettingsOpen(true),
       },
-      {
-        label: t('games.darts.help.title'),
-        icon: <InfoIcon />,
-        action: () => setHelpOpen(true),
-      },
+      howToPlayItem(t, () => setHelpOpen(true)),
     ]);
     return () => setMenuItems([]);
   }, [t, setMenuItems]);

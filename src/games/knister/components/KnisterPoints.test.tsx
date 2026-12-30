@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@mui/material/styles';
 import { appTheme } from '../../../lib/theme';
 import { evaluateLine } from '../logic/knisterScoring';
-import { KnisterCombinationsLegend } from './KnisterCombinationsLegend';
+import { KnisterPoints } from './KnisterPoints';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
@@ -15,7 +15,7 @@ it('lists every combination with the points a line really scores and a translate
   act(() =>
     root.render(
       <ThemeProvider theme={appTheme}>
-        <KnisterCombinationsLegend open onClose={() => {}} />
+        <KnisterPoints />
       </ThemeProvider>,
     ),
   );

@@ -94,7 +94,6 @@
       "round": "Runde {{current}}/{{total}}",
       "draw": "Unentschieden",
       "help": {
-        "title": "So funktioniert es",
         "rules": [
           "Wirf pro Zug drei Darts und gib jeden ein: erst Einfach, Doppel oder Dreifach wählen, dann die Zahl.",
           "301 und 501: Jeder Wurf wird von deinem Punktestand abgezogen. Wer zuerst genau 0 erreicht, gewinnt.",
@@ -431,7 +430,6 @@
         "skip_title": "Handy ausgefallen?",
         "pack_time_left": "Noch {{count}} s – dann stirbt, wer die meisten Stimmen hat (bei Gleichstand niemand).",
         "help": {
-          "title": "So funktioniert es",
           "rules": [
             "Jeder spielt auf dem eigenen Handy: Schau dir deine Rollenkarte an, wo niemand mitliest, und tippe dann auf „Verstanden“.",
             "Nacht: Alle schließen die Augen. Das Gerät des Hosts ruft die Rollen nacheinander auf; wer aufgerufen wird, wählt auf dem eigenen Handy. Die Werwölfe wählen gemeinsam ein Opfer, Sonderrollen setzen ihre Fähigkeit ein.",
@@ -441,7 +439,6 @@
         }
       },
       "help": {
-        "title": "So funktioniert es",
         "rules": [
           "Ein Gerät wird herumgereicht: Jeder sieht heimlich seine Rollenkarte an und gibt es weiter.",
           "Nacht: Der Erzähler ruft die Rollen nacheinander auf; die Werwölfe wählen ein Opfer, Sonderrollen setzen ihre Fähigkeit ein.",
@@ -460,7 +457,6 @@
       "description": "Finde den Imposter, bevor er untertaucht.",
       "rules": "Regeln: Normale Spieler erhalten ein Wort. Der Imposter erhält ein Hinweiswort. Diskutiert und findet den Imposter.",
       "info": {
-        "title": "Spielanleitung",
         "rules": [
           "Jeder normale Spieler sieht ein geheimes Wort.",
           "Der Imposter sieht nur einen allgemeinen Hinweis, nicht das Wort selbst.",
@@ -528,7 +524,15 @@
         "votes_one": "{{count}} Stimme",
         "votes_other": "{{count}} Stimmen",
         "new_round": "Neue Runde",
-        "table_hint": "Dieses Gerät zeigt den Tisch"
+        "table_hint": "Dieses Gerät zeigt den Tisch",
+        "help": {
+          "rules": [
+            "Alle bekommen eine geheime Karte auf dem eigenen Gerät: Schau sie dir an, wo niemand mitliest. Sie zeigt allen dasselbe Wort, nur ein Imposter bekommt bloß einen Hinweis.",
+            "Nennt reihum etwas, das zum Wort passt: deutlich genug, um zu zeigen, dass du es kennst, aber so vage, dass du es nicht verrätst.",
+            "Diskutiert, wer der Imposter ist. Ist die Zeit um oder startet der Host die Abstimmung, stimmen alle auf dem eigenen Gerät ab.",
+            "Bekommt ein Imposter die meisten Stimmen, gewinnen die anderen. Trifft es jemand anderen oder gibt es einen Gleichstand, gewinnt der Imposter."
+          ]
+        }
       }
     },
     "whisperword": {
@@ -593,7 +597,6 @@
         "play_again": "Nochmal spielen"
       },
       "info": {
-        "title": "So wird gespielt",
         "rules": [
           "Eine Person ist der Archivar. Sie wählt ein geheimes Wort und beantwortet die Fragen der Runde nur per Tipp auf Ja, Nein oder Vielleicht.",
           "Alle anderen sehen sich ihre Rolle geheim an. Leser kennen das Wort nicht. Der Fälscher kennt es und versucht, die Runde in die Irre zu führen. Der Mitwisser kennt es auch und hilft unauffällig.",
@@ -644,6 +647,19 @@
       "room_waiting": "Warte auf: {{names}}",
       "room_done": "Fertig",
       "room_game_over": "Spiel vorbei",
+      "room": {
+        "help": {
+          "rules": [
+            "Alle haben ein eigenes Blatt. Ihr würfelt reihum mit allen Würfeln, und der Wurf gilt für alle.",
+            "Alle dürfen die Summe der beiden weißen Würfel in einer Reihe ihrer Wahl ankreuzen. Wer gewürfelt hat, darf danach noch einen weißen und einen farbigen Würfel addieren und die Summe in der Reihe dieser Farbe ankreuzen.",
+            "Kreuze jede Reihe von links nach rechts an. Du darfst Zahlen überspringen, aber nie zu ihnen zurück.",
+            "Hast du gewürfelt und nichts angekreuzt, trägst du einen Fehlwurf ein: 5 Punkte weniger. Die anderen dürfen ohne Strafe aussetzen.",
+            "Vor der letzten Zahl einer Reihe müssen 5 Kreuze stehen. Sie schließt die Reihe für alle und bringt dir ein Kreuz extra.",
+            "Tippe auf „Fertig“, wenn du so weit bist; sind es alle, würfelt die nächste Person. Zwei geschlossene Reihen oder ein vierter Fehlwurf beenden das Spiel.",
+            "Je mehr Kreuze in einer Reihe, desto mehr zählt jedes: 1, 3, 6, 10, 15 Punkte und so weiter. Die höchste Summe gewinnt."
+          ]
+        }
+      },
       "reset_confirm": "Möchtest du deinen Zettel wirklich zurücksetzen?",
       "reset_action": "Zettel zurücksetzen",
       "player_name": "Spielername",
@@ -794,24 +810,53 @@
     },
     "guessart": {
       "title": "GuessArt",
-      "description": "Zeichnen und Raten. Wähle Begriffe, zeichne auf der Leinwand und lass deine Freunde die Kunstwerke erraten."
+      "description": "Zeichnen und Raten. Wähle Begriffe, zeichne auf der Leinwand und lass deine Freunde die Kunstwerke erraten.",
+      "room": {
+        "help": {
+          "rules": [
+            "In jeder Runde zeichnet eine Person und die nächste rät, jeweils auf dem eigenen Gerät. Die anderen warten, bis sie dran sind.",
+            "Zeichnen: Such dir ein Wort aus oder gib ein eigenes ein, zeichne es und schick es ab. Nur du siehst das Wort.",
+            "Raten: Die Zeichnung entsteht Strich für Strich auf deinem Gerät. Tippe ein, was du siehst, so oft du willst.",
+            "Du kommst nicht weiter? „Tipp anfordern“ zeigt erst die Länge des Wortes, beim zweiten Mal einen Buchstaben-Pool. Danach zählt nur noch das genaue Wort.",
+            "Wer das Wort gefunden hat, zeichnet als Nächstes. Punkte gibt es keine."
+          ]
+        }
+      }
     },
     "storyteller": {
       "title": "Geschichtenschreiber",
       "description": "Schreibt gemeinsam eine Geschichte – Zug um Zug mit modularen Spielregeln wie Blind Mode, Time Attack und Word Roulette.",
       "help": {
-        "title": "So funktioniert es",
         "rules": [
           "Spieler hinzufügen und eine Geschichte starten; jeder schreibt pro Runde einen Beitrag.",
           "Der nächste Spieler setzt dort fort, wo der letzte aufgehört hat. Fernspieler bekommen einen eigenen Zug-Link.",
           "Optionale Modifikatoren: Blindmodus (nur die letzten Wörter sichtbar), Zeitdruck (Countdown) und Wortroulette (Pflichtwörter).",
           "Ist die Geschichte beendet, kannst du sie ganz lesen und kopieren."
         ]
+      },
+      "room": {
+        "help": {
+          "rules": [
+            "Ihr schreibt gemeinsam eine Geschichte, alle auf dem eigenen Gerät. Wer dran ist, schreibt den nächsten Abschnitt und schickt ihn ab.",
+            "Dann macht die nächste Person weiter, Runde um Runde, so lange ihr wollt.",
+            "„Geschichte lesen“ in der Kopfzeile zeigt die bisherige Geschichte, auch während du wartest.",
+            "Ab dem dritten Abschnitt kann die Person, die gerade schreibt, die Geschichte beenden. Danach können alle sie lesen und kopieren."
+          ]
+        }
       }
     },
     "garticphone": {
       "title": "Zeichen-Stille-Post",
-      "description": "Flüsterpost-Zeichenspiel. Satz schreiben ➔ Zeichnen ➔ Raten ➔ Zeichnen ➔ Album-Show."
+      "description": "Flüsterpost-Zeichenspiel. Satz schreiben ➔ Zeichnen ➔ Raten ➔ Zeichnen ➔ Album-Show.",
+      "help": {
+        "rules": [
+          "Alle spielen gleichzeitig, jeder auf dem eigenen Gerät. Zuerst schreibt ihr alle einen Satz.",
+          "Jeder Satz geht an die nächste Person, die ihn zeichnet.",
+          "Die Zeichnung geht weiter an die nächste, die sie in einem Satz beschreibt, ohne den ersten zu kennen. Dann wird dieser Satz gezeichnet und so fort.",
+          "Waren alle einmal an jedem Album dran, zeigt die Album-Show Schritt für Schritt, was aus jedem Satz geworden ist. Der Host blättert.",
+          "Punkte gibt es keine: Der Spaß sind die Missverständnisse."
+        ]
+      }
     },
     "party": {
       "title": "Party-Raum",
@@ -1392,7 +1437,6 @@
       "rules_international": "International",
       "rules_hint": "International: weitere Fünferpasche zählen 100 und als Joker für Full House und Straßen.",
       "help": {
-        "title": "So funktioniert es",
         "rules": [
           "Wirf alle fünf Würfel und danach bis zu zweimal neu. Tippe einen Würfel an, um ihn für den nächsten Wurf zu behalten.",
           "Fülle dann ein freies Feld in deiner Spalte. Ein getöntes Feld zeigt, was die Würfel dort wert sind. Passt nichts, streichst du ein Feld: Es zählt 0.",
@@ -1406,6 +1450,13 @@
     "knister": {
       "title": "Würfelgitter",
       "description": "5x5-Würfel-Bingo. Bilde Paare, Straßen und Full Houses auf deinem Raster.",
+      "help": {
+        "rules": [
+          "Alle füllen ein eigenes Raster aus 5 × 5 Feldern. Es wird mit zwei Würfeln gewürfelt, und die Summe gilt für alle.",
+          "Trage die Summe in ein beliebiges freies Feld deines Rasters ein. Dort bleibt sie, also plane voraus.",
+          "Nach 25 Würfen bringt jede Reihe, Spalte und Diagonale Punkte für die Zahlen darin. Die höchste Summe gewinnt."
+        ]
+      },
       "rolling": "Würfeln …",
       "round": "Wurf",
       "sum": "Summe",
@@ -1428,12 +1479,10 @@
       "diagonals_tooltip": "Diagonalen (2x): Hauptdiagonale {{main}}P, Nebendiagonale {{anti}}P",
       "undo": "Rückgängig",
       "undo_tooltip": "Letzten Eintrag rückgängig machen",
-      "legend_title": "Würfelgitter Punkteübersicht",
       "diagonal_bonus_hint": "Wichtig: Die beiden Diagonalen zählen jeweils DOPPELT (2x Punkte)!",
       "combination": "Kombination",
       "example": "Beispiel",
       "points": "Punkte",
-      "show_legend": "Punkteübersicht",
       "new_game": "Neues Spiel",
       "new_game_confirm": "Möchtest du wirklich eine neue Runde starten? Der aktuelle Spielstand geht verloren.",
       "new_high_score": "Neuer Highscore!",
@@ -1473,7 +1522,6 @@
       "title": "Kartenspiel-Zähler",
       "description": "Digitale Punkte-, Lebens- (Schwimmen) und Stichverwaltung (Oh Hell) für Kartenspiele am Tisch.",
       "help": {
-        "title": "So funktioniert es",
         "rules": [
           "Wähle ein Kartenspiel und trage die Mitspieler ein.",
           "Schwimmen: Jeder startet mit Leben; wer die Runde verliert, verliert ein Leben und scheidet bei null aus.",
@@ -1721,7 +1769,6 @@
       "handEmpty": "Keine Karten auf der Hand",
       "returnToDeck": "Zurück ins Deck",
       "clickToFlipHint": "Klick = Karte umdrehen",
-      "rulesButton": "Regeln",
       "rulesDialogTitle": "Spielregeln",
       "noRulesAvailable": "Keine Regeln für dieses Spiel verfügbar.",
       "seat": "Sitz",
@@ -2388,7 +2435,6 @@
       "title": "Lostopf",
       "description": "Namen, Teams oder Wichtelpartner per Link auslosen",
       "help": {
-        "title": "So funktioniert es",
         "rules": [
           "Lege einen Lostopf mit Namen, Teams oder beliebigen Einträgen an, einer pro Zeile; \"Name *3\" legt einen Eintrag dreimal hinein.",
           "Schick den Link: Alle öffnen ihn auf dem eigenen Handy und ziehen. Die Ergebnisse bleiben auf dem jeweiligen Gerät.",
@@ -2445,6 +2491,7 @@
     "no": "Nein",
     "skip": "Überspringen",
     "close": "Schließen",
+    "how_to_play": "So wird gespielt",
     "copy": "Kopieren",
     "save": "Speichern",
     "modified": "Geändert",
@@ -2482,7 +2529,6 @@
       "miss_box": "Fehlwurf {{no}}",
       "increase": "Erhöhen",
       "decrease": "Verringern",
-      "info": "Info",
       "pause": "Pause",
       "play": "Abspielen",
       "next": "Weiter",
@@ -3131,7 +3177,6 @@
     "synonymAddedTooltip": "Bereits hinzugefügt",
     "addSynonymTooltip": "Als Synonym zum Wort speichern",
     "guessesHistoryLabel": "Geratene Begriffe:",
-    "rulesTitle": "Spielregeln: GuessArt",
     "shareGameLink": "Spiel-Link teilen (Async Multiplayer)",
     "sharePlayerLinks": "Mitspieler-Links",
     "shareLinksTitle": "Mitspieler-Links",
@@ -3628,7 +3673,6 @@
       "target_was": "Das gesuchte Wort war:"
     },
     "help": {
-      "title": "Spielregeln",
       "p1": "Errate das 5-Buchstaben-Wort in 6 Versuchen.",
       "p2": "Nach jedem Versuch färben sich die Kacheln:",
       "green": "Grün: Buchstabe ist an der richtigen Stelle.",
@@ -3677,7 +3721,14 @@
       "solved_in_one": "{{count}} Versuch · {{seconds}} s",
       "solved_in_other": "{{count}} Versuche · {{seconds}} s",
       "winner": "{{name}} gewinnt die Runde!",
-      "no_winner": "Niemand hat das Wort erraten."
+      "no_winner": "Niemand hat das Wort erraten.",
+      "help": {
+        "rules": [
+          "Alle raten gleichzeitig dasselbe Wort mit 5 Buchstaben, jeder auf dem eigenen Gerät und mit 6 Versuchen.",
+          "Nach jedem Versuch färben sich die Kacheln. Grün: richtiger Buchstabe an der richtigen Stelle. Gelb: Der Buchstabe kommt im Wort vor, aber woanders. Grau: Er kommt nicht vor.",
+          "Die wenigsten Versuche gewinnen die Runde, bei Gleichstand die schnellere Zeit. Die Zahlen bei den Namen zählen gewonnene Runden."
+        ]
+      }
     }
   },
   "sudoku": {
@@ -3715,8 +3766,7 @@
       "text": "🔢 Sudoku ({{difficulty}}) gelöst in {{time}}!\nFehler: {{mistakes}}, Hinweise: {{hints}}"
     },
     "menu": {
-      "stats": "Statistiken",
-      "help": "Regeln"
+      "stats": "Statistiken"
     },
     "confirm_new": {
       "title": "Neues Spiel starten?",
@@ -3733,7 +3783,6 @@
       "best_times": "Bestzeiten"
     },
     "help": {
-      "title": "Sudoku Regeln",
       "p1": "Jede Zeile, Spalte und jeder 3x3-Block muss die Zahlen von 1 bis 9 genau einmal enthalten.",
       "p2": "Nutze den Bleistift-Modus (Notizen), um mögliche Zahlenkandidaten in einer Zelle vorzumerken.",
       "p3": "Bei 3 Fehlern ist die Runde verloren. Du kannst jederzeit Hinweise oder die Rückgängig-Funktion nutzen."

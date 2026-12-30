@@ -94,7 +94,6 @@
       "round": "Round {{current}}/{{total}}",
       "draw": "Draw",
       "help": {
-        "title": "How to play",
         "rules": [
           "Throw three darts per turn and enter each one: pick Single, Double or Triple, then the number.",
           "301 and 501: every throw is subtracted from your score. Whoever reaches exactly 0 first wins.",
@@ -431,7 +430,6 @@
         "skip_title": "Lost a phone?",
         "pack_time_left": "{{count}} s left – then the most picked player dies (a tie: nobody).",
         "help": {
-          "title": "How to play",
           "rules": [
             "Everyone plays on their own phone: look at your role card where nobody can read along, then tap “Got it”.",
             "Night: everyone closes their eyes. The host's device calls the roles one by one; whoever is called makes their choice on their own phone. The werewolves pick a victim together, special roles use their power.",
@@ -441,7 +439,6 @@
         }
       },
       "help": {
-        "title": "How to play",
         "rules": [
           "One device is passed around: each player secretly looks at their role card, then hands it on.",
           "Night: the narrator calls the roles one by one; werewolves pick a victim and special roles use their power.",
@@ -460,7 +457,6 @@
       "description": "Find the imposter before they blend in.",
       "rules": "Rules: Normal players get a word. Imposter gets a hint. Discuss and find the imposter.",
       "info": {
-        "title": "How to play",
         "rules": [
           "Every normal player sees a secret word.",
           "The Imposter only sees a general hint, not the word itself.",
@@ -528,7 +524,15 @@
         "votes_one": "{{count}} vote",
         "votes_other": "{{count}} votes",
         "new_round": "New round",
-        "table_hint": "This device shows the table"
+        "table_hint": "This device shows the table",
+        "help": {
+          "rules": [
+            "Everyone gets a secret card on their own device: look at it where nobody can read along. It shows the same word to all players, but an imposter only gets a hint.",
+            "Take turns naming something that fits the word: clear enough to show that you know it, vague enough not to give it away.",
+            "Discuss who the imposter is. When the time is up, or when the host starts the vote, everyone votes on their own device.",
+            "If an imposter gets the most votes, the others win. If somebody else does, or if there is a tie, the imposter wins."
+          ]
+        }
       }
     },
     "whisperword": {
@@ -593,7 +597,6 @@
         "play_again": "Play again"
       },
       "info": {
-        "title": "How to play",
         "rules": [
           "One player is the Archivist. They choose a secret word and answer the table's questions only by tapping Yes, No or Maybe.",
           "Everyone else looks at their role in secret. Readers do not know the word. The Forger knows it and tries to lead the table astray. The Confidant knows it too and helps quietly.",
@@ -644,6 +647,19 @@
       "room_waiting": "Waiting for: {{names}}",
       "room_done": "Done",
       "room_game_over": "Game over",
+      "room": {
+        "help": {
+          "rules": [
+            "Everyone has their own sheet. You take turns rolling all dice for everybody.",
+            "Everyone may cross the sum of the two white dice in a row of their choice. Whoever rolled may then also add one white and one colored die and cross that sum in the row of that color.",
+            "Cross each row from left to right. You may skip numbers but never go back to them.",
+            "If you rolled and crossed nothing, mark a miss: 5 points less. The others may pass for free.",
+            "The last number of a row needs 5 crosses before it. It closes the row for everyone and brings you one extra cross.",
+            "Tap “Done” when you are finished; once everyone has, the next player rolls. Two closed rows or a fourth miss end the game.",
+            "The more crosses in a row, the more each one is worth: 1, 3, 6, 10, 15 points and so on. The highest total wins."
+          ]
+        }
+      },
       "reset_confirm": "Are you sure you want to reset your score sheet?",
       "reset_action": "Reset sheet",
       "player_name": "Player name",
@@ -794,24 +810,53 @@
     },
     "guessart": {
       "title": "GuessArt",
-      "description": "Drawing and guessing party game. Pick words, draw on canvas, and let your friends guess your artwork."
+      "description": "Drawing and guessing party game. Pick words, draw on canvas, and let your friends guess your artwork.",
+      "room": {
+        "help": {
+          "rules": [
+            "Each round one player draws and the next one guesses, all on their own device. The others wait for their turn.",
+            "Drawing: pick a word or enter your own, draw it and send it. Only you see the word.",
+            "Guessing: the drawing appears stroke by stroke on your device. Type what you see, as often as you like.",
+            "Stuck? “Get hint” first shows the length of the word, the second time a letter bank. After that only the exact word counts.",
+            "Whoever found the word draws next. There are no points."
+          ]
+        }
+      }
     },
     "storyteller": {
       "title": "Storyteller",
       "description": "Collaborative story writing game. Write stories turn by turn with modular modifiers like Blind Mode, Time Attack, and Word Roulette.",
       "help": {
-        "title": "How to play",
         "rules": [
           "Add the players and start a story; everyone writes one contribution per turn.",
           "The next player continues where the last one stopped. Players marked as remote get their own turn link.",
           "Optional modifiers: Blind Mode (only the last words are visible), Time Attack (countdown) and Word Roulette (required words).",
           "When the story is finished you can read it in full and copy it."
         ]
+      },
+      "room": {
+        "help": {
+          "rules": [
+            "You write one story together, each on your own device. Whoever's turn it is writes the next part and sends it.",
+            "Then the next player goes on, round after round, as long as you like.",
+            "“Read story” in the header shows the story so far, also while you wait.",
+            "From the third part on, whoever is writing can finish the story. Then everyone can read and copy it."
+          ]
+        }
       }
     },
     "garticphone": {
       "title": "Drawing Telephone",
-      "description": "Pass-the-message drawing game. Write sentence ➔ Draw ➔ Guess ➔ Draw ➔ Album show."
+      "description": "Pass-the-message drawing game. Write sentence ➔ Draw ➔ Guess ➔ Draw ➔ Album show.",
+      "help": {
+        "rules": [
+          "Everyone plays at the same time, each on their own device. First you all write a sentence.",
+          "Each sentence goes to the next player, who draws it.",
+          "The drawing goes on to the next one, who describes it in a sentence without knowing the first one. Then that sentence is drawn, and so on.",
+          "Once everyone has had a turn at every album, the album show reveals step by step what became of each sentence. The host turns the pages.",
+          "There are no points: the misunderstandings are the fun."
+        ]
+      }
     },
     "party": {
       "title": "Party room",
@@ -1392,7 +1437,6 @@
       "rules_international": "International",
       "rules_hint": "International: further five of a kinds score 100 and are jokers for Full House and straights.",
       "help": {
-        "title": "How to play",
         "rules": [
           "Roll all five dice, then up to two more times. Tap a die to keep it for the next roll.",
           "Then fill one free field in your column. A tinted field shows what the dice are worth there. If nothing fits, strike a field: it counts 0.",
@@ -1406,6 +1450,13 @@
     "knister": {
       "title": "Dice Grid",
       "description": "5x5 dice bingo. Form pairs, straights, and full houses on your grid.",
+      "help": {
+        "rules": [
+          "Everyone fills their own grid of 5 × 5 fields. Two dice are rolled, and their sum counts for all players.",
+          "Write the sum into any free field of your grid. It stays there, so plan ahead.",
+          "After 25 rolls every row, column and diagonal scores for the numbers in it. The highest total wins."
+        ]
+      },
       "rolling": "Rolling…",
       "round": "Round",
       "sum": "Sum",
@@ -1428,12 +1479,10 @@
       "diagonals_tooltip": "Diagonals (2x): main diagonal {{main}}P, anti-diagonal {{anti}}P",
       "undo": "Undo",
       "undo_tooltip": "Undo last entry",
-      "legend_title": "Dice Grid scoring guide",
       "diagonal_bonus_hint": "Important: both diagonals count double (2x points).",
       "combination": "Combination",
       "example": "Example",
       "points": "Points",
-      "show_legend": "Score guide",
       "new_game": "New game",
       "new_game_confirm": "Do you really want to start a new round? Current game progress will be lost.",
       "new_high_score": "New high score!",
@@ -1473,7 +1522,6 @@
       "title": "Card game scores",
       "description": "Digital companion for tabletop card games: Life tracking (Schwimmen) and trick predictor (Oh Hell).",
       "help": {
-        "title": "How to play",
         "rules": [
           "Pick a card game and add the players.",
           "Schwimmen: everyone starts with lives; whoever loses a round loses a life and is out at zero.",
@@ -1733,7 +1781,6 @@
       "handEmpty": "No cards in hand",
       "returnToDeck": "Return to deck",
       "clickToFlipHint": "Click = flip card",
-      "rulesButton": "Rules",
       "rulesDialogTitle": "Game rules",
       "noRulesAvailable": "No rules available for this game.",
       "seat": "Seat",
@@ -2388,7 +2435,6 @@
       "title": "Draw Pot",
       "description": "Draw names, teams or secret santa partners via a shared link",
       "help": {
-        "title": "How to play",
         "rules": [
           "Create a pot with names, teams or any entries, one per line; \"Name *3\" puts an entry in three times.",
           "Send the link: everyone opens it on their own phone and draws. Results stay on each device.",
@@ -2445,6 +2491,7 @@
     "no": "No",
     "skip": "Skip",
     "close": "Close",
+    "how_to_play": "How to play",
     "copy": "Copy",
     "save": "Save",
     "modified": "Modified",
@@ -2482,7 +2529,6 @@
       "miss_box": "Miss {{no}}",
       "increase": "Increase",
       "decrease": "Decrease",
-      "info": "Info",
       "pause": "Pause",
       "play": "Play",
       "next": "Next",
@@ -3131,7 +3177,6 @@
     "synonymAddedTooltip": "Already added",
     "addSynonymTooltip": "Save as synonym for this word",
     "guessesHistoryLabel": "Guessed terms:",
-    "rulesTitle": "Rules: GuessArt",
     "shareGameLink": "Share game link (async multiplayer)",
     "sharePlayerLinks": "Player links",
     "shareLinksTitle": "Player links",
@@ -3628,7 +3673,6 @@
       "target_was": "The word was:"
     },
     "help": {
-      "title": "How to play",
       "p1": "Guess the 5-letter word in 6 tries.",
       "p2": "After each guess, the color of the tiles will change:",
       "green": "Green: Letter is in the word and in the correct spot.",
@@ -3677,7 +3721,14 @@
       "solved_in_one": "{{count}} guess · {{seconds}} s",
       "solved_in_other": "{{count}} guesses · {{seconds}} s",
       "winner": "{{name}} wins the round!",
-      "no_winner": "Nobody guessed the word."
+      "no_winner": "Nobody guessed the word.",
+      "help": {
+        "rules": [
+          "Everyone guesses the same 5-letter word at the same time, each on their own device and with 6 tries.",
+          "After each guess the tiles change color. Green: right letter in the right spot. Yellow: the letter is in the word, but elsewhere. Gray: the letter is not in the word.",
+          "Fewest guesses wins the round, a tie goes to the faster time. The numbers next to the names count the rounds won."
+        ]
+      }
     }
   },
   "sudoku": {
@@ -3715,8 +3766,7 @@
       "text": "🔢 Sudoku ({{difficulty}}) solved in {{time}}!\nMistakes: {{mistakes}}, hints: {{hints}}"
     },
     "menu": {
-      "stats": "Statistics",
-      "help": "Rules"
+      "stats": "Statistics"
     },
     "confirm_new": {
       "title": "Start a new game?",
@@ -3733,7 +3783,6 @@
       "best_times": "Best times"
     },
     "help": {
-      "title": "Sudoku rules",
       "p1": "Every row, column, and 3x3 box must contain the digits 1 through 9 exactly once.",
       "p2": "Use the pencil mode (Notes) to mark candidate numbers in empty cells.",
       "p3": "After 3 mistakes, the game is over. You can use hints and undo at any time."

@@ -11,27 +11,19 @@ import {
   Box,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { InfoDialog } from '../../../components/common/InfoDialog';
 import { KNISTER_POINTS } from '../logic/knisterScoring';
 
 const COMBOS = Object.entries(KNISTER_POINTS);
 
-interface KnisterCombinationsLegendProps {
-  open: boolean;
-  onClose: () => void;
-}
-
-export const KnisterCombinationsLegend: React.FC<KnisterCombinationsLegendProps> = ({
-  open,
-  onClose,
-}) => {
+/** What a row, column or diagonal is worth, with an example each; part of the rules dialog. */
+export const KnisterPoints: React.FC = () => {
   const { t } = useTranslation();
 
   return (
-    <InfoDialog open={open} onClose={onClose} title={t('games.knister.legend_title')}>
+    <>
       <Box
         sx={{
-          mb: 2,
+          my: 2,
           p: 1.5,
           bgcolor: (theme) => alpha(theme.palette.primary.main, 0.12),
           borderRadius: 2,
@@ -44,12 +36,16 @@ export const KnisterCombinationsLegend: React.FC<KnisterCombinationsLegendProps>
         </Typography>
       </Box>
 
-      <Table size="small">
+      {/* Narrow cells: the German names must fit a phone of 360 px without scrolling sideways. */}
+      <Table
+        size="small"
+        sx={{ '& th, & td': { px: 0.75, hyphens: 'auto', overflowWrap: 'anywhere' } }}
+      >
         <TableHead>
           <TableRow>
             <TableCell sx={{ fontWeight: 'bold' }}>{t('games.knister.combination')}</TableCell>
             <TableCell sx={{ fontWeight: 'bold' }}>{t('games.knister.example')}</TableCell>
-            <TableCell align="right" sx={{ fontWeight: 'bold' }}>
+            <TableCell align="right" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
               {t('games.knister.points')}
             </TableCell>
           </TableRow>
@@ -68,6 +64,6 @@ export const KnisterCombinationsLegend: React.FC<KnisterCombinationsLegendProps>
           ))}
         </TableBody>
       </Table>
-    </InfoDialog>
+    </>
   );
 };

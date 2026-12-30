@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import HelpOutlineRoundedIcon from '@mui/icons-material/HelpOutlineRounded';
+import { howToPlayItem } from '../../../components/common/howToPlayItem';
 import BarChartRoundedIcon from '@mui/icons-material/BarChartRounded';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 
@@ -29,11 +29,7 @@ export const useSudokuHeaderActions = ({
         action: () => handlers.current.onOpenStats(),
         showAlways: true,
       },
-      {
-        label: t('sudoku.menu.help'),
-        icon: <HelpOutlineRoundedIcon />,
-        action: () => handlers.current.onOpenHelp(),
-      },
+      howToPlayItem(t, () => handlers.current.onOpenHelp()),
     ]);
     return () => setMenuItems([]);
   }, [t, setMenuItems]);

@@ -36,7 +36,7 @@ export async function checkImportedRules(browser, urlBase, record) {
   });
   await button('Play now').click();
   await button('Menu').click();
-  await page.getByRole('menuitem', { name: 'Rules', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'How to play', exact: true }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Game rules' });
   await dialog.getByText('Sign in again').waitFor();

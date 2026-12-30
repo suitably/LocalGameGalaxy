@@ -3,10 +3,18 @@
  */
 import React from 'react';
 import { parseGameUrlParams } from '../../modules/sharing';
+import { GameHelp } from '../../components/common/GameHelp';
 import { ImposterGame } from './ImposterGame';
 import { ImposterRoomGame } from './ImposterRoomGame';
 
 export const ImposterEntry: React.FC = () => {
   const room = parseGameUrlParams().get('room');
-  return room ? <ImposterRoomGame roomId={room.toUpperCase()} /> : <ImposterGame />;
+  // On one device the game has its own header menu, with the rules in it.
+  if (!room) return <ImposterGame />;
+  return (
+    <>
+      <GameHelp i18nKey="games.imposter.room.help" />
+      <ImposterRoomGame roomId={room.toUpperCase()} />
+    </>
+  );
 };

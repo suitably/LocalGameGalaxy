@@ -12,6 +12,7 @@ import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import TransferWithinAStationRoundedIcon from '@mui/icons-material/TransferWithinAStationRounded';
 import PhonelinkRingRoundedIcon from '@mui/icons-material/PhonelinkRingRounded';
 import { useHeaderLayout, type MenuItem } from '../../../context/headerLayoutContextCore';
+import { howToPlayItem } from '../../../components/common/howToPlayItem';
 import { TemporaryTurnChip } from '../components/TemporaryTurnChip';
 import { gameNameOverride } from '../logic/gameNameOverride';
 import type { GuessArtGameRecord, GuessArtRound } from '../logic/types';
@@ -27,6 +28,7 @@ export interface GuessArtHeaderOptions {
   onExit: () => void;
   onOpenHistory: () => void;
   onEditGame: () => void;
+  onOpenRules: () => void;
   onOpenShareLinks: () => void;
 }
 
@@ -94,6 +96,7 @@ export function useGuessArtHeader(options: GuessArtHeaderOptions): void {
         icon: <HistoryRoundedIcon />,
         action: () => callbacks.current.onOpenHistory(),
       },
+      howToPlayItem(t, () => callbacks.current.onOpenRules()),
     );
     setMenuItems(items);
   }, [t, isHost, hasRound, isCurrentTurnLocal, switchName, setMenuItems]);

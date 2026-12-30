@@ -131,6 +131,16 @@ describe('CardsGame after a reload or the way back to the hub', () => {
   });
 });
 
+it.each(['schwimmen', 'ohell', 'universal'])(
+  'opens the rules while a %s sheet is running (#2361)',
+  (game) => {
+    start(`games.cards.${game}.title`);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    menu('common.how_to_play');
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('common.how_to_play');
+  },
+);
+
 describe('CardsGame Oh Hell corrections', () => {
   it('books only matching tricks and takes a round back', () => {
     start('games.cards.ohell.title');
