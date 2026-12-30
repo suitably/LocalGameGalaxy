@@ -10,6 +10,8 @@ export interface RowTone {
   button: string;
   /** Crossed number button. */
   buttonCrossed: string;
+  /** Outline of an empty box on `fill`, at least 3:1 on every row colour. */
+  outline: string;
   /** Faint ink for disabled controls on `fill`. */
   muted: string;
 }
@@ -21,6 +23,7 @@ export const getRowTone = (theme: Theme, color: RowColor): RowTone => {
     ink: piece.contrastText,
     button: theme.palette.common.white,
     buttonCrossed: piece.contrastText,
+    outline: alpha(piece.contrastText, 0.7),
     muted: alpha(piece.contrastText, 0.2),
   };
 };
