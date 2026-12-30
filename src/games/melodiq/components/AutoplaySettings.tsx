@@ -35,7 +35,7 @@ const AutoplaySelect: React.FC<AutoplaySelectProps> = ({
           </MenuItem>
         ))}
       </Select>
-      <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
         {description}
       </Typography>
     </FormControl>

@@ -85,7 +85,7 @@ export const TurnServerSettings: React.FC = () => {
           </Button>
         </Stack>
       </Stack>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
         {t('turn.hint')}
       </Typography>
     </Box>

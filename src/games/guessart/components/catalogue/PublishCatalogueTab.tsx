@@ -177,7 +177,7 @@ export const PublishCatalogueTab: React.FC<PublishCatalogueTabProps> = ({
               {t('guessart.prFailedTitle')}
             </Typography>
             <Typography variant="body2">{result.error}</Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
               {t('guessart.githubErrorHint')}
             </Typography>
           </Alert>

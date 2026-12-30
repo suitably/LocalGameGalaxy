@@ -47,7 +47,7 @@ export const ScriptViewer: React.FC<ScriptViewerProps> = ({ title, entry }) => {
       <Typography variant="subtitle2" fontWeight={700}>
         {title}
       </Typography>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="body2" color="text.secondary">
         {t('games.tabletop.scripts.read_only')}
       </Typography>
       {entry.lua && <CodeBlock label={t('games.tabletop.scripts.lua')} code={entry.lua} />}

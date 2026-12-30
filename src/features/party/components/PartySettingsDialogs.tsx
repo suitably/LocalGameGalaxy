@@ -66,7 +66,7 @@ const SingleFieldDialog: React.FC<SingleFieldDialogProps> = ({
           }}
         />
         {footnote && (
-          <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1.5 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
             {footnote}
           </Typography>
         )}

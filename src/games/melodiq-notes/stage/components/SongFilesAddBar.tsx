@@ -58,7 +58,7 @@ export function SongFilesAddBar({ m, disabled, onMoved }: SongFilesAddBarProps) 
           {k('files_add')}
         </Button>
       </Stack>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="body2" color="text.secondary">
         {k('files_add_hint')}
       </Typography>
       {m.canMove && (

@@ -76,7 +76,7 @@ npx wrangler deploy --config wrangler.toml`;
             >
               {t('settings.relay_1click_deploy')}
             </Button>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               {t('settings.relay_1click_deploy_note')}
             </Typography>
           </Box>

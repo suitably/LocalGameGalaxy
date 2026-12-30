@@ -107,7 +107,7 @@ export const HandDockStrip: React.FC<HandDockStripProps> = ({ state, dispatch })
 
       {isSpectator ? (
         <Box display="flex" alignItems="center" justifyContent="center" flex={1}>
-          <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
+          <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center' }}>
             {t('games.tabletop.spectatorHint')}
           </Typography>
         </Box>

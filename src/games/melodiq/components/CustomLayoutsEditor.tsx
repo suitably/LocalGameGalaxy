@@ -49,7 +49,7 @@ export const CustomLayoutsEditor: React.FC<CustomLayoutsEditorProps> = ({ layout
 
   return (
     <Box>
-      <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
+      <Typography variant="body2" color="text.secondary" gutterBottom>
         {t('melodiq.settings_panel.custom_layouts_desc')}
       </Typography>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mb: 1 }}>
