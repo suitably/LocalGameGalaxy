@@ -103,7 +103,7 @@ describe('without a paired server (#1379)', () => {
     await tap('Server');
     expect(text()).toContain(NEEDED);
     expect(text()).not.toContain(LIBRARY);
-    await tap('Retry');
+    await tap('Try again');
     expect(text()).toContain(NEEDED);
     expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/'))).toEqual([]);
   });
@@ -152,7 +152,7 @@ describe('with a paired server', () => {
     expect(String(vi.mocked(console.warn).mock.calls[0])).toContain(reason);
 
     fetchMock.mockImplementation(() => answer([]));
-    await tap('Retry');
+    await tap('Try again');
     expect(text()).toContain(LIBRARY);
   });
 

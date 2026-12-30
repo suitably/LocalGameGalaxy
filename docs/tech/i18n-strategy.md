@@ -1,7 +1,7 @@
 ---
 type: Reference
 title: 'i18n strategy (de/en)'
-description: 'How translations are loaded (i18next HTTP backend), the one place where a string must be added (public/locales), the top-level namespaces, interpolation/plural conventions, and the parity gate in the hygiene check.'
+description: 'How translations are loaded (i18next HTTP backend), the one place where a string must be added (public/locales), the top-level namespaces, interpolation/plural conventions, the word list (one thing, one name), and the parity gate in the hygiene check.'
 tags: [i18n, localization, react-i18next, translation]
 status: stable
 generated:
@@ -9,13 +9,14 @@ generated:
   by: claude-code
 verified:
   by: claude-code
-  at: 2026-12-28T00:00:00Z
+  at: 2026-12-30T00:00:00Z
   method: 'read src/lib/i18n.ts, public/locales/*/translation.json top-level keys, scripts/check-repo-hygiene.mjs (parity and addResourceBundle checks); grep for addResourceBundle in src finds nothing'
 sources:
   - 'src/lib/i18n.ts'
   - 'src/components/Layout/TextsGate.tsx'
   - 'public/locales/'
   - 'scripts/check-repo-hygiene.mjs'
+  - 'src/lib/i18nWording.test.ts'
   - 'merged from: previous version of 2026-09-27'
 ---
 
@@ -95,3 +96,23 @@ Plural forms use the `_one` / `_other` suffix convention supported by i18next:
 "player_count_one": "{{count}} Player",
 "player_count_other": "{{count}} Players"
 ```
+
+## 7. Word list: one thing, one name
+
+The same thing has the same name on every screen (#2379). New texts take these words:
+
+| Thing                                     | English      | German                              | Not                                                |
+| ----------------------------------------- | ------------ | ----------------------------------- | -------------------------------------------------- |
+| A piece of music, its words               | song, lyrics | Song (der), Songtext                | Lied, Liedtext                                     |
+| Title of the rules (`common.how_to_play`) | How to play  | So wird gespielt                    | So funktioniert es, Spielanleitung                 |
+| End of a game                             | Game over    | Spiel vorbei                        | Spiel beendet, Game Over                           |
+| What was played before                    | History      | Verlauf, Rundenverlauf, Songverlauf | Historie                                           |
+| Go on after a pause                       | Resume       | Weiter                              | Weiterspielen                                      |
+| Go on with a saved or running game        | Continue     | Fortsetzen                          | Weiterspielen                                      |
+| Go back into a song that was left         | Resume song  | Song fortsetzen                     | Fortsetzen (_Weiter_ next to it leaves the scores) |
+| Turn a question down for this time        | Not now      | Nicht jetzt                         | Jetzt nicht                                        |
+| What is playing                           | Now playing  | Läuft gerade                        | Wird abgespielt                                    |
+| Start again                               | Restart      | neu starten (two words)             | neustarten                                         |
+| Button for another attempt                | Try again    | Erneut versuchen                    | Retry                                              |
+
+`src/lib/i18nWording.test.ts` fails on most of the words of the last column, and when a short English text (up to 25 characters) gets a German text that differs from the one it already has. Where the difference is right (_Draw_ is "Ziehen", "Zeichnen" or "Unentschieden"), add the German text to the list in that test.
