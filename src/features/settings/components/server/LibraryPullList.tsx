@@ -15,6 +15,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { EmptyState } from '../../../../components/common/EmptyState';
 import type { PullItemState } from '../../../../lib/companion/libraryShareApi';
 import {
   filterItems,
@@ -95,6 +96,9 @@ export const LibraryPullList: React.FC<LibraryPullListProps> = ({ pull, onStart 
             onChange={(e) => setQuery(e.target.value)}
             sx={{ mb: 1 }}
           />
+          {listed.length === 0 && (
+            <EmptyState dense message={t('common.nothingFoundFor', { query: query.trim() })} />
+          )}
           <List dense sx={{ maxHeight: '22rem', overflowY: 'auto', mb: 2 }}>
             {listed.map((item) => {
               const key = itemKey(item);

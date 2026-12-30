@@ -33,7 +33,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
     }}
   >
     {icon && <Box sx={{ display: 'flex', color: 'text.disabled' }}>{icon}</Box>}
-    <Typography variant="body2" color="text.secondary">
+    <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
       {message}
     </Typography>
     {actionLabel && onAction && (
