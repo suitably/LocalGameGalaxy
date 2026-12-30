@@ -4,8 +4,8 @@
  */
 import type { NotificationMethod } from './pushTypes';
 
-/** The two ways a user can pick: the system's own push (Web Push via Apple/Google) or the ntfy app. */
-export type NotificationChoice = 'device' | 'ntfy';
+/** What a user can pick: the system's own push (Web Push via Apple/Google), the ntfy app, or both. */
+export type NotificationChoice = 'device' | 'ntfy' | 'both';
 
 /**
  * State of the system channel on this device:
@@ -30,20 +30,32 @@ export function getDeviceChannelStatus(
 }
 
 /** The system channel is recommended whenever one tap can turn it on; otherwise ntfy. */
-export function recommendedChoice(status: DeviceChannelStatus): NotificationChoice {
+export function recommendedChoice(status: DeviceChannelStatus): 'device' | 'ntfy' {
   return status === 'available' || status === 'active' ? 'device' : 'ntfy';
 }
 
 /**
- * The stored method after a choice. Picking ntfy makes it the only channel; picking the device
- * only undoes an earlier ntfy-only choice and otherwise keeps what was set (e.g. `both`).
+ * The stored method after a choice. Picking the device keeps a stored `webpush`, which is the same
+ * choice, and otherwise goes back to `auto`.
  */
 export function methodForChoice(
   choice: NotificationChoice,
   current: NotificationMethod,
 ): NotificationMethod {
-  if (choice === 'ntfy') return 'ntfy';
-  return current === 'ntfy' ? 'auto' : current;
+  if (choice !== 'device') return choice;
+  return current === 'webpush' ? 'webpush' : 'auto';
+}
+
+/**
+ * The choice a stored method stands for. `auto` is also the value before anything was chosen, so
+ * it only counts as "this device" once notifications are allowed here.
+ */
+export function choiceForMethod(
+  method: NotificationMethod,
+  status: DeviceChannelStatus,
+): NotificationChoice | null {
+  if (method === 'ntfy' || method === 'both') return method;
+  return method === 'webpush' || status === 'active' ? 'device' : null;
 }
 
 /**
