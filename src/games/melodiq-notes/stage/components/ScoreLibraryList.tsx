@@ -109,25 +109,32 @@ function ScoreLibrary({ catalog, reload, search, onPlay, onPlayKaraoke }: ScoreL
     />
   );
 
+  const noMatch = (
+    <EmptyState
+      dense
+      message={k('no_results')}
+      actionLabel={activeFilterCount(search.filters) > 0 ? k('filters_reset') : undefined}
+      onAction={search.reset}
+    />
+  );
   const hidden = matches.length - search.limit;
   return (
     <Stack spacing={1.5}>
       <ErrorAlert error={error} onClose={() => setError(null)} />
       <CatalogSearchBar search={search} facets={facets} resultCount={matches.length} />
       {catalog.length === 0 && <EmptyState dense message={k('notes_empty')} />}
-      {catalog.length > 0 && matches.length === 0 && (
-        <EmptyState
-          dense
-          message={k('no_results')}
-          actionLabel={activeFilterCount(search.filters) > 0 ? k('filters_reset') : undefined}
-          onAction={search.reset}
-        />
-      )}
       <CatalogLibraryTabs value={tab} onChange={setTab} />
-      {tab === 'all' ? (
-        matches.slice(0, search.limit).map(card)
-      ) : (
-        <CatalogLibraryView tab={tab} matches={matches} library={library} renderCard={card} />
+      {tab === 'all' && catalog.length > 0 && matches.length === 0 && noMatch}
+      {tab === 'all' && matches.slice(0, search.limit).map(card)}
+      {tab !== 'all' && catalog.length > 0 && (
+        <CatalogLibraryView
+          tab={tab}
+          matches={matches}
+          catalog={catalog}
+          noMatch={noMatch}
+          library={library}
+          renderCard={card}
+        />
       )}
       {tab === 'all' && hidden > 0 && (
         <Button onClick={search.showMore}>{k('show_more', { count: hidden })}</Button>

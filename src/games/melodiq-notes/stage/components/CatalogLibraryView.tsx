@@ -13,6 +13,7 @@ import {
   type LibraryTab,
 } from '../../../../modules/song-library';
 import type { CatalogMatch } from '../logic/catalogSearch';
+import type { CatalogEntry } from '../logic/scoreCatalog';
 import type { NotesLibrary } from '../useNotesLibrary';
 
 interface LibrarySongMatch {
@@ -50,12 +51,23 @@ export function CatalogLibraryTabs(props: {
 interface CatalogLibraryViewProps {
   tab: Exclude<LibraryTab, 'all'>;
   matches: CatalogMatch[];
+  /** All songs, to tell a favourite or playlist that does not match from none at all. */
+  catalog: CatalogEntry[];
+  /** Shown when the library has songs for the tab, but none matches. */
+  noMatch: ReactNode;
   library: NotesLibrary;
   renderCard: (match: CatalogMatch) => ReactNode;
 }
 
 /** The search results grouped by artist, album or playlist, or only the favourites. */
-export function CatalogLibraryView({ tab, matches, library, renderCard }: CatalogLibraryViewProps) {
+export function CatalogLibraryView({
+  tab,
+  matches,
+  catalog,
+  noMatch,
+  library,
+  renderCard,
+}: CatalogLibraryViewProps) {
   const { t } = useTranslation();
   const songs = useMemo<LibrarySongMatch[]>(
     () =>
@@ -90,9 +102,14 @@ export function CatalogLibraryView({ tab, matches, library, renderCard }: Catalo
     return tab === 'artists' ? toArtistGroups(songs, labels) : toAlbumGroups(songs, labels);
   }, [tab, songs, library.playlists, t]);
 
+  const inCatalog = (ids: readonly string[]) => catalog.some((entry) => ids.includes(entry.key));
+
   if (tab === 'favorites') {
     const favorites = songsByIds(songs, library.favorites);
-    if (favorites.length === 0) return <EmptyState dense message={t(k('no_favorites'))} />;
+    if (favorites.length === 0) {
+      if (inCatalog(library.favorites)) return noMatch;
+      return <EmptyState dense message={t(k('no_favorites'))} />;
+    }
     return (
       <Stack spacing={1.5}>
         {favorites.map((s) => (
@@ -102,14 +119,8 @@ export function CatalogLibraryView({ tab, matches, library, renderCard }: Catalo
     );
   }
   if (groups.length === 0) {
-    return (
-      <EmptyState
-        dense
-        message={t(
-          tab === 'playlists' ? k('no_playlists') : 'games.melodiq_notes.stage.no_results',
-        )}
-      />
-    );
+    if (tab !== 'playlists' || library.playlists.some((p) => inCatalog(p.songs))) return noMatch;
+    return <EmptyState dense message={t(k('no_playlists'))} />;
   }
   return (
     <LibraryGroupList

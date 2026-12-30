@@ -18,6 +18,10 @@ interface SongLibraryViewProps {
   tab: Exclude<LibraryTab, 'all'>;
   /** Songs after search and filters. */
   songs: SongMeta[];
+  /** All songs, to tell a favourite that does not match from none at all. */
+  librarySongs: SongMeta[];
+  /** Shown when the library has songs for the tab, but none matches. */
+  noMatch: React.ReactNode;
   onSelectSong: (song: SongMeta) => void;
   onSongActions: (song: SongMeta) => void;
   onOpenPlaylist: (playlistId: string) => void;
@@ -29,6 +33,8 @@ interface SongLibraryViewProps {
 export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
   tab,
   songs,
+  librarySongs,
+  noMatch,
   onSelectSong,
   onSongActions,
   onOpenPlaylist,
@@ -67,11 +73,12 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
 
   const empty = tab === 'favorites' ? favoriteSongs.length === 0 : groups.length === 0;
   if (empty) {
+    if (tab !== 'favorites' || songsByIds(librarySongs, library.favorites).length > 0) {
+      return noMatch;
+    }
     return (
       <Box sx={{ textAlign: 'center', mt: 8, px: 3, opacity: 0.7 }}>
-        <Typography>
-          {t(tab === 'favorites' ? 'melodiq.library.no_favorites' : 'melodiq.library.no_results')}
-        </Typography>
+        <Typography>{t('melodiq.library.no_favorites')}</Typography>
       </Box>
     );
   }
