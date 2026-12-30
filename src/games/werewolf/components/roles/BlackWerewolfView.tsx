@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box, Typography, Button, Paper } from '@mui/material';
-import { RoleHeroIcon } from '../RoleIcon';
+import { RoleHeading } from '../RoleHeading';
 import type { Player, NightAction, PlayerPowerState } from '../../logic/types';
 
 interface RoleViewProps {
@@ -22,11 +22,8 @@ export const BlackWerewolfView: React.FC<RoleViewProps> = ({
   const { t } = useTranslation();
 
   return (
-    <Box maxWidth="sm" mx="auto" textAlign="center">
-      <RoleHeroIcon role="BLACK_WEREWOLF" color="secondary.main" spaceBelow />
-      <Typography variant="h4" gutterBottom>
-        {t('games.werewolf.roles.BLACK_WEREWOLF')}
-      </Typography>
+    <Box maxWidth="sm" mx="auto" textAlign="center" mt={4}>
+      <RoleHeading role="BLACK_WEREWOLF" />
 
       <Paper sx={{ p: 3, mb: 3, bgcolor: 'rgba(0,0,0,0.1)' }}>
         <Typography variant="body1" sx={{ mb: 3 }}>

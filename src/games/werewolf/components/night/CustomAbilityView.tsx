@@ -90,7 +90,7 @@ export const CustomAbilityView: React.FC<CustomAbilityViewProps> = ({
   if (isComplete && type === 'COMPARE_CAMPS') {
     const same = inSameCamp(targets[0], targets[1], customRoles);
     return (
-      <AbilityResult title={title} onNext={() => send(targets)}>
+      <AbilityResult role={role} title={title} onNext={() => send(targets)}>
         <Typography variant="h6">{targets.map((p) => p.name).join(' & ')}</Typography>
         <Typography variant="h4" color={same ? 'success.main' : 'error.main'}>
           {t(`games.werewolf.ui.detective.${same ? 'same_camp' : 'different_camps'}`)}
@@ -100,7 +100,7 @@ export const CustomAbilityView: React.FC<CustomAbilityViewProps> = ({
   }
   if (isComplete) {
     return (
-      <AbilityResult title={title} onNext={() => send(targets)}>
+      <AbilityResult role={role} title={title} onNext={() => send(targets)}>
         {targets.map((target) => {
           const label = roleLabel(target.role, customRoles, t);
           return (
@@ -145,14 +145,18 @@ export const CustomAbilityView: React.FC<CustomAbilityViewProps> = ({
 
 /** What an ability found out, before the device goes back to the table. */
 const AbilityResult: React.FC<{
+  role: RoleDefinition;
   title: string;
   onNext: () => void;
   children: React.ReactNode;
-}> = ({ title, onNext, children }) => {
+}> = ({ role, title, onNext, children }) => {
   const { t } = useTranslation();
   return (
     <Box maxWidth="sm" mx="auto" textAlign="center" mt={4}>
-      <Typography variant="h5" gutterBottom>
+      <Box sx={{ mb: 2 }}>
+        <RoleIcon icon={role.icon} fontSize="4rem" />
+      </Box>
+      <Typography variant="h4" gutterBottom>
         {title}
       </Typography>
       <Paper sx={{ p: 3, my: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>

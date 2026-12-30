@@ -170,7 +170,8 @@ All interactive parts show **focus-visible** as a 3px `accent` ring with 2px off
 
 - **Icons:** `@mui/icons-material`, **Rounded** variant only (matches the rounded shapes), 24px (20px in dense rows, 32px in TV mode). Icon colour follows the text colour of its context.
 - **No emoji as UI icons.** Emoji in user content (names, chat) is fine.
-- **Werewolf roles:** built-in role and winner icons come from `src/games/werewolf/components/RoleIcon.tsx` (Rounded MUI icons keyed by role id). Free text in a custom role's icon field is user content and is shown as typed.
+- **Werewolf roles:** built-in role and winner icons come from `src/games/werewolf/components/RoleIcon.tsx` (Rounded MUI icons keyed by role id). Free text in a custom role's icon field is user content and is shown as typed. The heading of a night turn is the 60px icon in `text.primary` (`RoleHeroIcon`, no colour of its own) above the role's name in `h4`, the same in every role and every step of the turn (`RoleHeading` or `PlayerSelectionView`): the phone goes round, and a changed icon looks like a changed role.
+- **How to play:** the filled `InfoRounded` in every game, through `howToPlayItem` (`src/components/common/howToPlayItem.tsx`); the book stays for the rule book of an imported table.
 - **Illustrations:** flat shapes from the piece palette with the ink colour as outline, no gradients or 3D renders. Only for empty states, onboarding and game covers.
 - **Photos:** none in the UI. Album art (Melodiq) is shown in `radius.sm` frames.
 

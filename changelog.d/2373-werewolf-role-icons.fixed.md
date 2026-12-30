@@ -1,0 +1,4 @@
+en: **Werewolf:** a role's icon and name stay the same through its whole turn, and the game shows a paw in the hub.
+de: **Werwolf:** Symbol und Name einer Rolle bleiben im ganzen Zug gleich, und das Spiel zeigt im Hub eine Pfote.
+
+- **Werewolf: one look for the icon and name of a role** (#2373): every built-in role has its icon in the text colour and its name in `h4` in every step of its night turn (`RoleHeading`, `RoleHeroIcon` without a colour); Witch and Pyromaniac keep them while a potion or the oil is chosen, custom roles next to a result. The hub tile shows the paw instead of a game controller. The heading stands at the same height in every role, so the buttons for the narrator's voice and the role's description no longer slip under the header (Cupid, Detective, Easter Bunny, Wolfdog, Survivor, Pyromaniac, Black Werewolf, Witch).

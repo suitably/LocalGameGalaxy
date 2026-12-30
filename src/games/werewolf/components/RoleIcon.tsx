@@ -76,14 +76,20 @@ export const RoleIcon: React.FC<RoleIconProps> = ({ icon, fontSize = 'inherit' }
 interface RoleHeroIconProps {
   /** Built-in role id. */
   role: string;
-  color?: string;
   /** Space below, for views that put the icon straight above their heading. */
   spaceBelow?: boolean;
 }
 
-/** The large icon of a role above its night view: same icon and size in every view (DESIGN.md §7). */
-export const RoleHeroIcon: React.FC<RoleHeroIconProps> = ({ role, color, spaceBelow }) => (
-  <Box component="span" sx={{ display: 'inline-flex', color, mb: spaceBelow ? 2 : 0 }}>
+/** The large icon of a role above its night view: same icon, size and colour in every view (DESIGN.md §7). */
+export const RoleHeroIcon: React.FC<RoleHeroIconProps> = ({ role, spaceBelow }) => (
+  <Box
+    sx={{
+      display: 'flex',
+      justifyContent: 'center',
+      color: 'text.primary',
+      mb: spaceBelow ? 2 : 0,
+    }}
+  >
     <RoleIcon icon={role} fontSize={60} />
   </Box>
 );
