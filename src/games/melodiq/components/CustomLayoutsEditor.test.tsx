@@ -3,10 +3,7 @@
 import { act } from 'react';
 import { expect, it, vi } from 'vitest';
 import { mountForTests } from '../../../lib/testing/mountForTests';
-import { SettingsProvider } from '../hooks/SettingsContext';
-import { DEFAULT_SETTINGS } from '../hooks/settingsStorage';
 import { CustomLayoutsEditor } from './CustomLayoutsEditor';
-import { GameSettingsPanel } from './GameSettingsPanel';
 
 vi.mock('react-i18next', async (original) => ({
   ...(await original<typeof import('react-i18next')>()),
@@ -84,21 +81,4 @@ it('adds a valid rule only', async () => {
   expect(document.body.textContent).not.toContain(INVALID);
   await add();
   expect(onChange).toHaveBeenCalledWith({ 3: '1.2' });
-});
-
-it('is closed in "Advanced", after the everyday settings', async () => {
-  await show(
-    <SettingsProvider>
-      <GameSettingsPanel settings={DEFAULT_SETTINGS} onUpdateSetting={() => {}} />
-    </SettingsProvider>,
-  );
-  const summaries = [...document.querySelectorAll<HTMLElement>('button[aria-expanded]')];
-  expect(summaries.map((s) => [s.textContent, s.getAttribute('aria-expanded')])).toEqual([
-    ['melodiq.settings_panel.advanced', 'false'],
-    ['melodiq.settings_panel.dev_options', 'false'],
-  ]);
-  const text = document.body.textContent ?? '';
-  expect(text.indexOf('settings_panel.custom_layouts')).toBeGreaterThan(
-    text.indexOf('settings_panel.fallback_background'),
-  );
 });

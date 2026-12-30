@@ -4318,7 +4318,13 @@
     "history_points": "{{score}} pts",
     "no_history": "No history found.",
     "settings_panel": {
-      "title": "Game settings",
+      "sections": {
+        "sound": "Sound",
+        "lyrics": "Lyrics",
+        "screen": "Screen",
+        "scoring": "Scoring and autoplay",
+        "songlist": "Song list"
+      },
       "custom_layouts": "Singer lanes on the stage",
       "custom_layouts_desc": "Singers per row for each number of players, separated by dots. 1.2 = one above, two below. 0 hides the lanes, auto arranges them.",
       "players": "Players",
@@ -4384,6 +4390,7 @@
       "show_scoreboard_qr": "Show QR code in score & wait screens",
       "show_scoreboard_qr_desc": "Displays a QR code on score overviews and waiting screens so players can easily join or connect.",
       "advanced": "Advanced",
+      "advanced_desc": "Singer lanes on the stage, developer options and the reset of all game settings.",
       "dev_options": "Developer options",
       "show_debug": "Show debug overlay",
       "show_dev_slider": "Show dev audio slider",
