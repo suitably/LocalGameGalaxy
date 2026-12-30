@@ -13,8 +13,9 @@
  * looks for the scores of four darts players on a phone (`dartsScores.mjs`), measures the boards of
  * Sudoku and Word Guess in windows of many sizes (`boardSize.mjs`), looks for what is chosen in a
  * contrast theme of the system (`forcedColors.mjs`), asks for the colour scheme of the parts the
- * browser draws (`colorScheme.mjs`), prints the score sheet of Five Dice (`printSheet.mjs`) and reads
- * the fonts of what one taps in the games (`gameFonts.mjs`).
+ * browser draws (`colorScheme.mjs`), prints the score sheet of Five Dice (`printSheet.mjs`), reads
+ * the fonts of what one taps in the games (`gameFonts.mjs`) and measures the start screens of the
+ * games and the settings (`setupScreens.mjs`).
  */
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
@@ -30,6 +31,7 @@ import { checkGameFonts } from './gameFonts.mjs';
 import { checkImportedRules } from './importedRules.mjs';
 import { checkKeyboardFocus } from './keyboardFocus.mjs';
 import { checkPrintSheet } from './printSheet.mjs';
+import { checkSetupScreens } from './setupScreens.mjs';
 import { checkSliderTouch } from './sliderTouch.mjs';
 
 const require = createRequire(import.meta.url);
@@ -139,6 +141,7 @@ async function main() {
     await checkColorScheme(browser, URL_BASE, record);
     await checkPrintSheet(browser, URL_BASE, record);
     await checkGameFonts(browser, URL_BASE, record);
+    await checkSetupScreens(browser, URL_BASE, record);
   } catch (error) {
     record('harness', false, error.message);
   } finally {

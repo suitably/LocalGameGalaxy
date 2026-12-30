@@ -19,10 +19,7 @@ export const TableGameCard: React.FC<{
   const { t } = useTranslation();
   const theme = useTheme();
   return (
-    <Card
-      variant="outlined"
-      sx={{ height: '100%', borderRadius: 3, borderTop: '4px solid', borderTopColor: color }}
-    >
+    <Card variant="outlined" sx={{ height: '100%', borderTop: '4px solid', borderTopColor: color }}>
       <CardActionArea onClick={onPlay} sx={{ height: '100%', p: 2, display: 'block' }}>
         <Box display="flex" alignItems="center" gap={1} mb={0.5}>
           <AreaSymbol area={icon} color={color} cut={theme.palette.background.paper} size={28} />

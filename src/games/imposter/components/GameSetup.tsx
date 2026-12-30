@@ -39,7 +39,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
   const currentLang = i18n.language.startsWith('de') ? 'de' : 'en';
 
   return (
-    <Box maxWidth="sm" mx="auto">
+    <>
       {onAddPlayer && onRemovePlayer && onRenamePlayer && (
         <PlayerManagerCard
           players={players}
@@ -48,11 +48,10 @@ export const GameSetup: React.FC<GameSetupProps> = ({
           onRenamePlayer={onRenamePlayer}
           minPlayers={3}
           maxPlayers={20}
-          sx={{ mb: 4 }}
         />
       )}
 
-      <Card variant="outlined" sx={{ p: SETUP_CARD_PADDING, mb: 4 }}>
+      <Card variant="outlined" sx={{ p: SETUP_CARD_PADDING }}>
         <Typography variant="h6" gutterBottom>
           {t('games.imposter.setup.title')}
         </Typography>
@@ -139,6 +138,6 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         disabled={players.length < 3 || settings.selectedCategoryIds.length === 0}
         onClick={setup.start}
       />
-    </Box>
+    </>
   );
 };

@@ -3,7 +3,6 @@ import { useCallback, useEffect } from 'react';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { GameHelp } from '../../components/common/GameHelp';
 import { howToPlayItem } from '../../components/common/howToPlayItem';
-import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { usePageTitle } from '../../context/titleContextCore';
@@ -12,6 +11,7 @@ import { useGuessArtLobby } from './hooks/useGuessArtLobby';
 import { useGuessArtUrlParam } from './hooks/useGuessArtUrlParam';
 import { useGuessArtGame } from './hooks/useGuessArtGame';
 import { useGuessArtJoinLink } from './hooks/useGuessArtJoinLink';
+import { SetupLayout } from '../../components/Layout/SetupLayout';
 import { JoinLinkNotice } from './components/JoinLinkNotice';
 import { useGuessArtTurnSeat } from './hooks/useGuessArtTurnSeat';
 import { GameSetup } from './components/GameSetup';
@@ -161,7 +161,7 @@ const GuessArtLocalGame: React.FC = () => {
   // Lobby Setup View
   if (!activeGameId || !game) {
     return (
-      <Box sx={{ width: '100%', height: '100%', overflowY: 'auto' }}>
+      <SetupLayout>
         <JoinLinkNotice status={joinStatus} />
         <GameSetup
           players={lobbyPlayers}
@@ -189,7 +189,7 @@ const GuessArtLocalGame: React.FC = () => {
           localPlayerIds={editGameRecord ? playerAssignment.localPlayerIds(editGameRecord) : []}
           historyGameId={historyGameId}
         />
-      </Box>
+      </SetupLayout>
     );
   }
 

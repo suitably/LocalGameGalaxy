@@ -18,6 +18,7 @@ import {
 } from '../../../../lib/catalog/tableCatalog';
 import { TableGameCard } from './TableGameCard';
 import { PlayModeSheet } from '../../../../components/common/PlayModeSheet';
+import { SETUP_CARD_PADDING } from '../../../../modules/player-management';
 import { piecePalette } from '../../../../lib/themeTokens';
 
 interface TabletopLobbyViewProps {
@@ -90,8 +91,7 @@ export const TabletopLobbyView: React.FC<TabletopLobbyViewProps> = ({ onOpen, wo
         <Paper
           elevation={0}
           sx={{
-            p: { xs: 2, sm: 4 },
-            borderRadius: 3,
+            p: SETUP_CARD_PADDING,
             border: '1px solid',
             borderColor: 'divider',
           }}
@@ -102,7 +102,7 @@ export const TabletopLobbyView: React.FC<TabletopLobbyViewProps> = ({ onOpen, wo
             alignItems="center"
             flexWrap="wrap"
             gap={1.5}
-            mb={2.5}
+            mb={3}
           >
             <Box>
               <Typography variant="body2" color="text.secondary">

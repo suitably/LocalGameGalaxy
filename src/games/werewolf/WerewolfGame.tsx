@@ -15,6 +15,7 @@ import { howToPlayItem } from '../../components/common/howToPlayItem';
 import { useTranslation } from 'react-i18next';
 import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { usePageTitle } from '../../context/titleContextCore';
+import { SetupLayout } from '../../components/Layout/SetupLayout';
 import { WerewolfGameProvider } from './context/WerewolfGameContext';
 import { useWerewolfGame } from './context/werewolfGameContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
@@ -61,14 +62,7 @@ const WerewolfGameContent: React.FC = () => {
   useScreenFocus(gameState.phase);
 
   return (
-    <Box
-      sx={{
-        p: 2,
-        pb: safeBottomPlus(16),
-        height: '100%',
-        overflow: 'auto',
-      }}
-    >
+    <>
       <ContinueGameDialog
         open={showContinueDialog}
         savedGameInfo={savedGameInfo}
@@ -82,80 +76,93 @@ const WerewolfGameContent: React.FC = () => {
         onClose={() => setHelpOpen(false)}
       />
 
-      {gameState.phase === 'SETUP' && (
-        <GameSetup
-          players={gameState.players}
-          customRoles={gameState.customRoles}
-          onAddPlayer={addPlayer}
-          onRemovePlayer={removePlayer}
-          onRenamePlayer={renamePlayer}
-          onClearAllPlayers={clearAllPlayers}
-          onStartGame={startGame}
-          onSaveCustomRoles={saveCustomRoles}
-        />
-      )}
+      {gameState.phase === 'SETUP' ? (
+        <SetupLayout>
+          <GameSetup
+            players={gameState.players}
+            customRoles={gameState.customRoles}
+            onAddPlayer={addPlayer}
+            onRemovePlayer={removePlayer}
+            onRenamePlayer={renamePlayer}
+            onClearAllPlayers={clearAllPlayers}
+            onStartGame={startGame}
+            onSaveCustomRoles={saveCustomRoles}
+          />
+        </SetupLayout>
+      ) : (
+        <Box
+          sx={{
+            p: 2,
+            pb: safeBottomPlus(16),
+            height: '100%',
+            overflow: 'auto',
+          }}
+        >
+          {gameState.phase === 'ROLE_REVEAL' && (
+            <RoleReveal
+              players={gameState.players}
+              customRoles={gameState.customRoles}
+              onComplete={nextPhase}
+            />
+          )}
 
-      {gameState.phase === 'ROLE_REVEAL' && (
-        <RoleReveal
-          players={gameState.players}
-          customRoles={gameState.customRoles}
-          onComplete={nextPhase}
-        />
-      )}
+          {gameState.phase === 'NIGHT' && (
+            <NightPhase
+              players={gameState.players}
+              customRoles={gameState.customRoles}
+              round={gameState.round}
+              nightActionLog={gameState.nightActionLog}
+              turn={gameState.nightTurn}
+              onNextPhase={nextPhase}
+              onNightAction={executeNightAction}
+              onTurn={setNightTurn}
+            />
+          )}
 
-      {gameState.phase === 'NIGHT' && (
-        <NightPhase
-          players={gameState.players}
-          customRoles={gameState.customRoles}
-          round={gameState.round}
-          nightActionLog={gameState.nightActionLog}
-          turn={gameState.nightTurn}
-          onNextPhase={nextPhase}
-          onNightAction={executeNightAction}
-          onTurn={setNightTurn}
-        />
-      )}
+          {gameState.phase === 'DAY' && (
+            <DayPhase
+              players={gameState.players}
+              round={gameState.round}
+              customRoles={gameState.customRoles}
+              onNextPhase={nextPhase}
+              removedPlayerIds={gameState.players
+                .filter((p: Player) => !p.isAlive && gameState.nightActionLog.includes(p.id))
+                .map((p: Player) => p.id)}
+              nightDecisions={gameState.nightDecisions}
+            />
+          )}
 
-      {gameState.phase === 'DAY' && (
-        <DayPhase
-          players={gameState.players}
-          round={gameState.round}
-          customRoles={gameState.customRoles}
-          onNextPhase={nextPhase}
-          removedPlayerIds={gameState.players
-            .filter((p: Player) => !p.isAlive && gameState.nightActionLog.includes(p.id))
-            .map((p: Player) => p.id)}
-          nightDecisions={gameState.nightDecisions}
-        />
-      )}
+          {gameState.phase === 'VOTING' && (
+            <VotingPhase
+              players={gameState.players}
+              round={gameState.round}
+              onVote={killPlayer}
+              onSkipVote={nextPhase}
+            />
+          )}
 
-      {gameState.phase === 'VOTING' && (
-        <VotingPhase
-          players={gameState.players}
-          round={gameState.round}
-          onVote={killPlayer}
-          onSkipVote={nextPhase}
-        />
-      )}
+          {gameState.phase === 'HUNTER_SHOT' && (
+            <HunterShotView
+              hunter={gameState.players.find(
+                (p: Player) => p.id === gameState.pendingHunterIds[0],
+              )!}
+              players={gameState.players}
+              customRoles={gameState.customRoles}
+              onShot={executeHunterShot}
+              onSkip={() => executeHunterShot('')}
+            />
+          )}
 
-      {gameState.phase === 'HUNTER_SHOT' && (
-        <HunterShotView
-          hunter={gameState.players.find((p: Player) => p.id === gameState.pendingHunterIds[0])!}
-          players={gameState.players}
-          customRoles={gameState.customRoles}
-          onShot={executeHunterShot}
-          onSkip={() => executeHunterShot('')}
-        />
+          {gameState.phase === 'GAME_OVER' && gameState.winner && (
+            <GameOver
+              winner={gameState.winner}
+              customRoles={gameState.customRoles}
+              onPlayAgain={resetGame}
+            />
+          )}
+        </Box>
       )}
-
-      {gameState.phase === 'GAME_OVER' && gameState.winner && (
-        <GameOver
-          winner={gameState.winner}
-          customRoles={gameState.customRoles}
-          onPlayAgain={resetGame}
-        />
-      )}
-    </Box>
+    </>
   );
 };
 

@@ -15,6 +15,7 @@ import SyncRoundedIcon from '@mui/icons-material/SyncRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import ErrorRoundedIcon from '@mui/icons-material/ErrorRounded';
 import { useTranslation } from 'react-i18next';
+import { SETUP_CARD_PADDING } from '../../../../lib/setupCard';
 import { settingsChipWrapSx } from '../../../../components/settings/settingsStyles';
 import { useSignalingTrackerState } from './useSignalingTrackerState';
 import { DeviceTrackerSettings } from '../../../../components/connection/DeviceTrackerSettings';
@@ -155,7 +156,7 @@ export const SignalingSettingsCard: React.FC<SignalingSettingsCardProps> = ({
         expandIcon={<ExpandMoreIcon />}
         aria-controls="settings-network-content"
         id="settings-network-header"
-        sx={{ px: { xs: 2.5, sm: 3 } }}
+        sx={{ px: SETUP_CARD_PADDING }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
           <HubIcon color="action" />
@@ -169,7 +170,7 @@ export const SignalingSettingsCard: React.FC<SignalingSettingsCardProps> = ({
           </Box>
         </Box>
       </AccordionSummary>
-      <AccordionDetails sx={{ px: { xs: 2.5, sm: 3 }, pb: 3 }}>
+      <AccordionDetails sx={{ px: SETUP_CARD_PADDING, pb: 3 }}>
         <SignalingSettings />
       </AccordionDetails>
     </Accordion>
