@@ -23,7 +23,6 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
     tabIndex={-1}
     sx={{
       p: { xs: 2.5, sm: 3, md: 3.5 },
-      borderRadius: 5,
       bgcolor: 'background.paper',
       border: 1,
       borderColor: 'divider',

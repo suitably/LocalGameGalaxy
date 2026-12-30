@@ -131,6 +131,8 @@ Implementation: `createTvTheme()` in `src/lib/themeTv.ts` (explicit ×1.5 sizes,
 
 `theme.shape.borderRadius` = 4, so `sx={{ borderRadius: 2 }}` = 8px (`sm`), `3` = 12px (`md`), `5` = 20px (`lg`). Use only these steps.
 
+The theme gives a part its radius: buttons and toggles 12px, every `<Paper>` and `<Card>` 20px, alerts, menus and popovers 12px (`square` and accordions keep MUI's own corners). Set a `borderRadius` only for a smaller step, such as a row or tile inside a card. A button is never a pill, wherever it stands; `check:architecture` fails on one. Pills are search fields, filter chips, score chips and level meters.
+
 **Depth.** Surfaces are separated by colour (`canvas` → `surface` → `raised`), not by shadow. Two effects only:
 
 | Token            | Value                                                                      | Use                                                                                                                   |

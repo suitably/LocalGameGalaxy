@@ -19,7 +19,6 @@ import { serverStatusText } from './serverStatusText';
 import { ServerSetupDialog } from './setup/ServerSetupDialog';
 
 const FORM_ID = 'server-connect-form';
-const pillSx = { borderRadius: 999, px: 2.5, minHeight: 48 } as const;
 
 const connectionLink = () =>
   buildSetupLink(window.location.origin, {
@@ -90,7 +89,6 @@ export const ServerConnection: React.FC<ServerConnectionProps> = ({
           aria-expanded={formOpen}
           aria-controls={formOpen ? FORM_ID : undefined}
           onClick={() => setFormToggled(!formOpen)}
-          sx={pillSx}
         >
           {t(connected || failed ? 'server.connect.change' : 'server.connect.open')}
         </Button>
@@ -99,7 +97,6 @@ export const ServerConnection: React.FC<ServerConnectionProps> = ({
             variant="outlined"
             startIcon={<ContentCopyIcon />}
             onClick={() => void copyConnectionLink(connectionLink())}
-            sx={pillSx}
           >
             {t('server.copy_link')}
           </Button>
@@ -108,7 +105,6 @@ export const ServerConnection: React.FC<ServerConnectionProps> = ({
           variant={connected ? 'text' : setupFirst ? 'contained' : 'outlined'}
           startIcon={<AutoFixHighIcon />}
           onClick={() => setSetupOpen(true)}
-          sx={pillSx}
         >
           {t(connected ? 'server.setup_button' : 'server.setup_new')}
         </Button>

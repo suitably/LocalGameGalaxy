@@ -84,13 +84,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         />
       ))}
       {activeFilterCount(activeFilters) > 0 && (
-        <Button
-          size="small"
-          onClick={clearFilters}
-          color="inherit"
-          variant="outlined"
-          sx={{ borderRadius: 999 }}
-        >
+        <Button size="small" onClick={clearFilters} color="inherit" variant="outlined">
           {t('melodiq.clear_filters')}
         </Button>
       )}

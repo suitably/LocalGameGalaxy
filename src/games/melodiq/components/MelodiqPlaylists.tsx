@@ -72,7 +72,6 @@ export const MelodiqPlaylists: React.FC<MelodiqPlaylistsProps> = ({ onSelectPlay
           variant="contained"
           startIcon={<AddIcon />}
           onClick={() => setCreateDialogOpen(true)}
-          sx={{ borderRadius: 999, px: 3 }}
         >
           {t('melodiq.create_playlist')}
         </Button>
