@@ -116,7 +116,7 @@ export const QwixxSheetCard: React.FC<QwixxSheetCardProps> = ({
               alignItems: 'center',
               gap: { xs: 0.5, sm: 1 },
               minWidth: 0,
-              color: isCurrent ? 'primary.main' : 'text.primary',
+              color: isCurrent ? 'primary.text' : 'text.primary',
               '& > .MuiSvgIcon-root': { display: { xs: 'none', sm: 'block' } },
             }}
           >

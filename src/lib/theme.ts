@@ -150,9 +150,14 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
           '& .MuiChip-deleteIcon': { position: 'relative', zIndex: 1 },
           ...coarseDeletableChip,
         },
-        outlinedPrimary: ({ theme }) => ({ color: primaryText(theme) }),
+        outlinedPrimary: ({ theme }) => ({
+          color: primaryText(theme),
+          '& .MuiChip-deleteIcon': { '&, &:hover, &:active': { color: primaryText(theme) } },
+        }),
       },
     },
+    // MUI takes the page colour, which is paper in light mode; every fill of an avatar takes ink (§2.3).
+    MuiAvatar: { styleOverrides: { colorDefault: { color: piecePalette.contrastText } } },
     MuiAlert: alertOverrides,
     MuiCard: {
       styleOverrides: {
