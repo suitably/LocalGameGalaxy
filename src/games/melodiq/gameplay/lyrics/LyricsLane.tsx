@@ -3,7 +3,7 @@ import { Box, Typography } from '@mui/material';
 import type { Note } from '../../logic/songVocals';
 import { LyricsLine, LeadInIndicator, type LineGroup } from '../LyricsLineView';
 import { LineWords } from './LineWords';
-import { lineDirection } from '../logic/lyricsDirection';
+import { lineDirection } from '../../../../modules/music-score';
 import { ACTIVE_LINE_REM, type LyricsRows } from '../logic/lyricsFit';
 import { selectActiveLineIndex } from '../logic/lyricsLineSelection';
 import {
