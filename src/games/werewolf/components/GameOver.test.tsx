@@ -5,6 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { ThemeProvider, createTheme, getContrastRatio } from '@mui/material/styles';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { appTheme } from '../../../lib/theme';
+import { DEFAULT_ROLES } from '../logic/defaultRoles';
 import type { GameState } from '../logic/types';
 import { GameOver } from './GameOver';
 
@@ -56,4 +57,19 @@ describe.each(['light', 'dark'] as const)('%s', (scheme) => {
     const title = getComputedStyle(document.querySelector('.MuiTypography-h3')!);
     expect(getContrastRatio(title.color, palette.background.default)).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+/** Every built-in role was renamed; the two camps are no single role and keep their label. */
+it.each(WINNERS)('%s is named as in the role editor (#2356)', (winner) => {
+  const customRoles = DEFAULT_ROLES.map((r) => ({ ...r, name: `My ${r.id}` }));
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  act(() => root!.render(<GameOver winner={winner} customRoles={customRoles} />));
+  const kept: Partial<Record<typeof winner, string>> = {
+    WEREWOLVES: 'games.werewolf.roles.WEREWOLF',
+    VILLAGERS: 'games.werewolf.roles.VILLAGER',
+    LOVERS: 'games.werewolf.ui.lovers.label',
+    NOBODY: 'games.werewolf.winner_nobody',
+  };
+  const card = document.querySelector('.MuiPaper-root')!;
+  expect(card.textContent).toBe(`games.werewolf.winner_label ${kept[winner] ?? `My ${winner}`}`);
 });

@@ -147,13 +147,18 @@ const WerewolfGameContent: React.FC = () => {
         <HunterShotView
           hunter={gameState.players.find((p: Player) => p.id === gameState.pendingHunterIds[0])!}
           players={gameState.players}
+          customRoles={gameState.customRoles}
           onShot={executeHunterShot}
           onSkip={() => executeHunterShot('')}
         />
       )}
 
       {gameState.phase === 'GAME_OVER' && gameState.winner && (
-        <GameOver winner={gameState.winner} onPlayAgain={resetGame} />
+        <GameOver
+          winner={gameState.winner}
+          customRoles={gameState.customRoles}
+          onPlayAgain={resetGame}
+        />
       )}
     </Box>
   );
