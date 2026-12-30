@@ -12,6 +12,7 @@ import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import PhonelinkRingRoundedIcon from '@mui/icons-material/PhonelinkRingRounded';
 import TransferWithinAStationRoundedIcon from '@mui/icons-material/TransferWithinAStationRounded';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
+import { howToPlayItem } from '../../../components/common/howToPlayItem';
 import { StoryHeaderTitle } from '../components/StoryHeaderTitle';
 import { isStorySoFarHidden } from '../logic/modifiers';
 import type { StoryGameRecord } from '../types';
@@ -22,6 +23,7 @@ export interface StoryHeaderOptions {
   onExit: () => void;
   onOpenReader: () => void;
   onOpenEdit: () => void;
+  onOpenHelp: () => void;
   onOpenShare: () => void;
   onToggleLocalRemote: () => void;
 }
@@ -84,6 +86,7 @@ export function useStoryHeader(options: StoryHeaderOptions): void {
         icon: <EditRoundedIcon />,
         action: () => callbacks.current.onOpenEdit(),
       },
+      howToPlayItem(t, () => callbacks.current.onOpenHelp()),
     ]);
   }, [t, readable, isCurrentTurnLocal, setMenuItems]);
 }

@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 import ReplayIcon from '@mui/icons-material/ReplayRounded';
 import CasinoIcon from '@mui/icons-material/CasinoRounded';
 import CasinoOutlinedIcon from '@mui/icons-material/CasinoOutlined';
-import InfoOutlinedIcon from '@mui/icons-material/InfoRounded';
 import GroupAddRoundedIcon from '@mui/icons-material/GroupAddRounded';
 import GroupRoundedIcon from '@mui/icons-material/GroupRounded';
+import { howToPlayItem } from '../../components/common/howToPlayItem';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 
 interface QwixxHeaderActionsOptions {
@@ -38,12 +38,7 @@ export const useQwixxHeaderActions = ({
         action: onToggleDice,
         showAlways: true,
       },
-      {
-        label: t('common.a11y.info'),
-        icon: <InfoOutlinedIcon />,
-        action: onRules,
-        showAlways: true,
-      },
+      howToPlayItem(t, onRules, { showAlways: true }),
       {
         label: t('common.passAndPlay.players'),
         icon: <GroupRoundedIcon />,

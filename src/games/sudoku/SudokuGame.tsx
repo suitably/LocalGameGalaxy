@@ -221,7 +221,7 @@ export const SudokuGame: React.FC = () => {
 
         {/* Help Dialog */}
         <Dialog open={helpOpen} onClose={() => setHelpOpen(false)} maxWidth="xs">
-          <DialogTitle sx={{ fontWeight: 800 }}>{t('sudoku.help.title')}</DialogTitle>
+          <DialogTitle sx={{ fontWeight: 800 }}>{t('common.how_to_play')}</DialogTitle>
           <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Typography variant="body2">{t('sudoku.help.p1')}</Typography>
             <Typography variant="body2">{t('sudoku.help.p2')}</Typography>

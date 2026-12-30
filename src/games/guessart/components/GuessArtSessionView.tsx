@@ -21,6 +21,7 @@ interface GuessArtSessionViewProps {
   onExit: () => void;
   onOpenHistory: () => void;
   onEditGame: () => void;
+  onOpenRules: () => void;
   onOpenCatalogue: () => void;
   onOpenShareLinks: () => void;
   /** Dialogs rendered inside the session container. */
@@ -39,6 +40,7 @@ export const GuessArtSessionView: React.FC<GuessArtSessionViewProps> = ({
   onExit,
   onOpenHistory,
   onEditGame,
+  onOpenRules,
   onOpenCatalogue,
   onOpenShareLinks,
   children,
@@ -55,6 +57,7 @@ export const GuessArtSessionView: React.FC<GuessArtSessionViewProps> = ({
     onExit,
     onOpenHistory,
     onEditGame,
+    onOpenRules,
     onOpenShareLinks,
   });
   return (

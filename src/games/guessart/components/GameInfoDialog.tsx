@@ -15,7 +15,7 @@ export const GameInfoDialog: React.FC<GameInfoDialogProps> = ({ open, onClose })
   const { t } = useTranslation();
 
   return (
-    <InfoDialog open={open} onClose={onClose} title={t('guessart.rulesTitle')}>
+    <InfoDialog open={open} onClose={onClose} title={t('common.how_to_play')}>
       <Typography variant="body2" color="text.secondary" paragraph>
         {t('guessart.rulesIntro')}
       </Typography>

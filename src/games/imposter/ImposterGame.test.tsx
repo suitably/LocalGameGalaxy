@@ -192,12 +192,12 @@ describe('Imposter rules', () => {
   it('open on the first visit and not again after closing', async () => {
     localStorage.clear();
     await reload();
-    expect(text()).toContain('games.imposter.info.title');
+    expect(text()).toContain('common.how_to_play');
     const close = document.querySelector<HTMLButtonElement>('[role="dialog"] button')!;
     await act(async () => close.click());
     expect(localStorage.getItem(STORAGE_KEYS.IMPOSTER_SEEN_INFO)).toBe('true');
     await reload();
-    expect(text()).not.toContain('games.imposter.info.title');
+    expect(text()).not.toContain('common.how_to_play');
   });
 });
 

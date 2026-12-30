@@ -3,10 +3,21 @@
  */
 import React from 'react';
 import { parseGameUrlParams } from '../../modules/sharing';
+import { GameHelp } from '../../components/common/GameHelp';
+import { KnisterPoints } from './components/KnisterPoints';
 import { KnisterGame } from './KnisterGame';
 import { KnisterRoomGame } from './KnisterRoomGame';
 
 export const KnisterEntry: React.FC = () => {
   const room = parseGameUrlParams().get('room');
-  return room ? <KnisterRoomGame roomId={room.toUpperCase()} /> : <KnisterGame />;
+  // On one device the game has its own header menu, with the rules in it.
+  if (!room) return <KnisterGame />;
+  return (
+    <>
+      <GameHelp i18nKey="games.knister.help">
+        <KnisterPoints />
+      </GameHelp>
+      <KnisterRoomGame roomId={room.toUpperCase()} />
+    </>
+  );
 };

@@ -3,7 +3,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Box } from '@mui/material';
-import InfoIcon from '@mui/icons-material/InfoRounded';
+import { howToPlayItem } from '../../components/common/howToPlayItem';
 import { useTranslation } from 'react-i18next';
 import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { usePageTitle } from '../../context/titleContextCore';
@@ -15,7 +15,7 @@ import { STORAGE_KEYS } from '../../lib/storage';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { SavedRoundCard } from '../../components/games/SavedRoundCard';
 import { AccuseView } from './components/AccuseView';
-import { InfoDialog } from './components/InfoDialog';
+import { GameHelpDialog } from '../../components/common/GameHelp';
 import { QuestionView } from './components/QuestionView';
 import { ResultView } from './components/ResultView';
 import { RevealView } from './components/RevealView';
@@ -44,14 +44,7 @@ export const WhisperwordGame: React.FC = () => {
   const [infoOpen, setInfoOpen] = useState(false);
   const { setMenuItems } = useHeaderLayout();
   useEffect(() => {
-    setMenuItems([
-      {
-        label: t('common.a11y.info'),
-        icon: <InfoIcon />,
-        action: () => setInfoOpen(true),
-        showAlways: true,
-      },
-    ]);
+    setMenuItems([howToPlayItem(t, () => setInfoOpen(true), { showAlways: true })]);
     return () => setMenuItems([]);
   }, [t, setMenuItems]);
 
@@ -121,7 +114,11 @@ export const WhisperwordGame: React.FC = () => {
   return (
     <GameLayout maxWidth="sm">
       <Box sx={{ py: 2 }}>{renderPhase()}</Box>
-      <InfoDialog open={infoOpen} onClose={() => setInfoOpen(false)} />
+      <GameHelpDialog
+        i18nKey="games.whisperword.info"
+        open={infoOpen}
+        onClose={() => setInfoOpen(false)}
+      />
     </GameLayout>
   );
 };
