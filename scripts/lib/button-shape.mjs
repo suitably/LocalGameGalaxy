@@ -1,29 +1,26 @@
 /**
- * Pill button rule (DESIGN.md §5): the theme gives every button 12px corners, so no `Button`,
- * `ToggleButton` or `ToggleButtonGroup` draws itself fully round. Round icon buttons, chips and
- * search fields are other components and stay out of it.
+ * Button shape rule (DESIGN.md §5): the theme gives every button 12px corners, so no `Button`,
+ * `ToggleButton` or `ToggleButtonGroup` sets a radius of its own, not even the same 12px. Round
+ * icon buttons, `ButtonBase` tiles, chips and search fields are other components and stay out of it.
  * Pure string functions so they can be unit-tested; the wiring lives in check-architecture.mjs.
  */
 import { readOpeningTagAttributes } from './header-rules.mjs';
 import { blankComments } from './import-specifiers.mjs';
 
-/** Theme units (4px each) from which a button of 48px or less is a pill. */
-const PILL_UNITS = 6;
-const PILL_PX = PILL_UNITS * 4;
+/**
+ * Buttons that may keep a radius of their own, as a count per file: the 1-9 keys of the Sudoku
+ * keypad are small tiles (`radius.sm`), like the cells above them.
+ */
+export const BUTTON_RADIUS_EXCEPTIONS = {
+  'src/games/sudoku/components/SudokuNumpad.tsx': 1,
+};
 
-/** @returns {boolean} true when the text sets a radius that makes a button fully round */
-function hasPillRadius(text) {
-  for (const m of text.matchAll(
-    /\bborderRadius\s*:\s*(?:(\d+(?:\.\d+)?)|(['"`])(\d+(?:\.\d+)?)(px|%|r?em)\2)/g,
-  )) {
-    if (m[1] !== undefined) {
-      if (Number(m[1]) >= PILL_UNITS) return true;
-      continue;
-    }
-    const size = Number(m[3]);
-    if (m[4] === '%' ? size >= 50 : size * (m[4] === 'px' ? 1 : 16) >= PILL_PX) return true;
-  }
-  return false;
+/**
+ * @returns {boolean} true when the text sets a radius, also of one corner or as a shorthand
+ * property. Reading `theme.shape.borderRadius` is not setting one.
+ */
+function setsRadius(text) {
+  return /(?<![.\w$])border(?:[A-Z][a-z]+)*Radius['"]?\s*[:,}]/.test(text);
 }
 
 /** The text from an opening brace to the one that closes it. */
@@ -55,11 +52,11 @@ function ownStyles(attrs) {
   return styles;
 }
 
-/** Style constants of the file (`const pillSx = { … }`) with a pill radius. */
-function pillConstants(code) {
+/** Style constants of the file (`const buttonSx = { … }`) that set a radius. */
+function radiusConstants(code) {
   const names = [];
   for (const m of code.matchAll(/\bconst\s+([\w$]+)\s*(?::[^=\n]+)?=\s*(?=\{)/g)) {
-    if (hasPillRadius(readBraces(code, m.index + m[0].length))) names.push(m[1]);
+    if (setsRadius(readBraces(code, m.index + m[0].length))) names.push(m[1]);
   }
   return names;
 }
@@ -71,23 +68,23 @@ export function isButtonShapeCheckedFile(relPath) {
 }
 
 /**
- * Finds buttons whose own `sx` or `style` makes them a pill, directly or through a constant of the
- * same file. An imported constant is not followed.
+ * Finds buttons whose own `sx` or `style` sets a radius, directly or through a constant of the same
+ * file. An imported constant is not followed.
  * @param {string} source
  * @returns {number[]} 1-based line numbers
  */
-export function findPillButtons(source) {
+export function findReshapedButtons(source) {
   const code = blankComments(source);
-  const constants = pillConstants(code);
+  const constants = radiusConstants(code);
   const hits = [];
   for (const m of code.matchAll(/<(?:Button|ToggleButton|ToggleButtonGroup)(?=[\s/>])/g)) {
     const attrs = readOpeningTagAttributes(code, m.index + m[0].length) ?? '';
-    const isPill = ownStyles(attrs).some(
+    const isReshaped = ownStyles(attrs).some(
       (style) =>
-        hasPillRadius(style) ||
+        setsRadius(style) ||
         [...style.matchAll(/[\w$]+/g)].some(([word]) => constants.includes(word)),
     );
-    if (isPill) hits.push(code.slice(0, m.index).split('\n').length);
+    if (isReshaped) hits.push(code.slice(0, m.index).split('\n').length);
   }
   return hits;
 }

@@ -20,7 +20,7 @@ export const InstallAppSection: React.FC = () => {
       icon={<InstallMobileIcon color="primary" />}
     >
       <Button variant="outlined" startIcon={<InstallMobileIcon />} onClick={installApp}>
-        {t('app.install_pwa')}
+        {t('app.install_pwa_short')}
       </Button>
       <PWAInstallDialog open={showIOSGuide} onClose={() => setShowIOSGuide(false)} />
     </SettingsSection>

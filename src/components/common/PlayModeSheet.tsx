@@ -28,7 +28,6 @@ export const PlayModeSheet: React.FC<{
         textAlign: 'left',
         py: 1.5,
         px: 2,
-        borderRadius: 3,
         minHeight: 64,
       }}
     >

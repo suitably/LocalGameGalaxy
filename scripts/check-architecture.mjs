@@ -41,7 +41,7 @@
  *   node scripts/check-architecture.mjs --update-ratchets # Lower back-icon / IconButton baselines (never raises them)
  *   node scripts/check-architecture.mjs --init-ratchets   # Write those baselines from the current tree
  * 16. [CRITICAL] a `vh` size in src .ts/.tsx: any occurrence fails (use dvh)
- * 17. [CRITICAL] a fully round Button / ToggleButton in src .tsx: any occurrence fails (scripts/lib/button-shape.mjs)
+ * 17. [CRITICAL] a Button / ToggleButton with a borderRadius of its own in src .tsx: any occurrence fails, except the keypad keys named (scripts/lib/button-shape.mjs)
  */
 
 import fs from 'node:fs';
@@ -49,7 +49,11 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { getChangedFiles as getRepoChangedFiles } from './lib/changed-files.mjs';
-import { findPillButtons, isButtonShapeCheckedFile } from './lib/button-shape.mjs';
+import {
+  BUTTON_RADIUS_EXCEPTIONS,
+  findReshapedButtons,
+  isButtonShapeCheckedFile,
+} from './lib/button-shape.mjs';
 import { countHardcodedColors, isColorCheckedFile } from './lib/hardcoded-colors.mjs';
 import {
   countAppBarImports,
@@ -186,9 +190,9 @@ const backIconCounts = {};
 const iconButtonCounts = {};
 const viewportCounts = {};
 const viewportScanned = new Set();
-/** Fully round buttons per file (only files with at least one) and the files scanned. */
-const pillButtonCounts = {};
-const pillButtonScanned = new Set();
+/** Buttons with a radius of their own per file (only files with at least one) and the files scanned. */
+const reshapedButtonCounts = {};
+const reshapedButtonScanned = new Set();
 /** Files each ratchet looked at, so diff mode compares only those. */
 const backIconScanned = new Set();
 const iconButtonScanned = new Set();
@@ -278,11 +282,11 @@ for (const filePath of allFiles) {
     if (n > 0) viewportCounts[posixPath] = n;
   }
 
-  // Check 17: fully round buttons (the theme decides the shape)
+  // Check 17: buttons with a radius of their own (the theme decides the shape)
   if (isButtonShapeCheckedFile(posixPath)) {
-    pillButtonScanned.add(posixPath);
-    const n = findPillButtons(content).length;
-    if (n > 0) pillButtonCounts[posixPath] = n;
+    reshapedButtonScanned.add(posixPath);
+    const n = findReshapedButtons(content).length;
+    if (n > 0) reshapedButtonCounts[posixPath] = n;
   }
 
   // Checks 7-10: header rules (second top bar, setHeaderHidden, back icons, unlabeled IconButtons)
@@ -682,13 +686,14 @@ const RATCHETS = [
     rule: 'Use dvh (or %) instead of vh: phone browser bars otherwise cover content. No exceptions.',
   },
   {
-    title: 'Pill Buttons Increased',
-    unit: 'fully round button(s)',
+    title: 'Buttons With Their Own Corners Increased',
+    unit: 'button(s) with a borderRadius',
     file: null,
-    label: 'pill buttons',
-    counts: pillButtonCounts,
-    scanned: pillButtonScanned,
-    rule: 'Buttons take their 12px corners from the theme (DESIGN.md §5): remove the borderRadius. No exceptions.',
+    allowed: BUTTON_RADIUS_EXCEPTIONS,
+    label: 'BUTTON_RADIUS_EXCEPTIONS (scripts/lib/button-shape.mjs)',
+    counts: reshapedButtonCounts,
+    scanned: reshapedButtonScanned,
+    rule: 'Buttons take their 12px corners from the theme (DESIGN.md §5): remove the borderRadius. Only keypad keys are exempt (BUTTON_RADIUS_EXCEPTIONS in scripts/lib/button-shape.mjs).',
   },
 ];
 const readRatchetBaseline = (file) =>
@@ -721,7 +726,7 @@ if (ratchetMode === 'init' || ratchetMode === 'update') {
 
 let ratchetFailed = false;
 for (const r of RATCHETS) {
-  const full = readRatchetBaseline(r.file);
+  const full = r.allowed ?? readRatchetBaseline(r.file);
   const scoped = isDiff
     ? Object.fromEntries(Object.entries(full).filter(([f]) => r.scanned.has(f)))
     : full;
@@ -737,7 +742,7 @@ for (const r of RATCHETS) {
     console.log('');
   } else {
     console.log(
-      r.file
+      r.file || r.allowed
         ? `${GREEN}✔ ${r.unit} not above baseline (${total} in ${Object.keys(r.counts).length} file(s))${RESET}`
         : `${GREEN}✔ no ${r.unit} found (${total})${RESET}`,
     );

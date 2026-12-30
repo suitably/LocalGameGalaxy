@@ -27,7 +27,6 @@ export const ScoreQuickAmounts: React.FC<ScoreQuickAmountsProps> = ({ amounts, t
           color: `${tone}.main`,
           borderColor: (theme) => alpha(theme.palette[tone].main, 0.3),
           bgcolor: (theme) => alpha(theme.palette[tone].main, 0.04),
-          borderRadius: 2,
           textTransform: 'none',
           transition: transitionOf(['background-color', 'border-color']),
           ...onHover({

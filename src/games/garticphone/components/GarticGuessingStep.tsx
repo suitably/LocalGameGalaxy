@@ -112,7 +112,6 @@ export const GarticGuessingStep: React.FC<GarticGuessingStepProps> = ({
             minHeight: 44,
             px: { xs: 1, sm: 2.5 },
             fontWeight: 700,
-            borderRadius: 2,
             whiteSpace: 'nowrap',
           }}
         >
