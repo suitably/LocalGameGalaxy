@@ -10,6 +10,7 @@ import { getSongCache } from '../../plugins/melodiq/services/scanner';
 import { isLibraryRoot, songArchiveEntries } from '../../plugins/melodiq/services/songArchive';
 import { hashFile } from './hash';
 import { getGameCache } from '../../plugins/tabletop/services/scanner';
+import { withoutMediaKeys } from '../../plugins/tabletop/services/mediaAddresses';
 
 export type ShareItemKind = 'song' | 'tabletop';
 
@@ -49,6 +50,8 @@ export interface ShareItemDetail extends Omit<ShareItem, 'files'> {
 
 interface LocalFile extends ShareFile {
   path: string;
+  /** What is shared instead of the file on disk; `size` is that of this text. */
+  content?: Buffer;
 }
 
 interface LocalItem {
@@ -101,13 +104,32 @@ async function songFiles(song: Song): Promise<LocalFile[]> {
   return files.filter((f): f is LocalFile => f !== null);
 }
 
+const versionKey = (file: LocalFile): string => `${file.path}\0${file.size}\0${file.mtimeMs}`;
+
+/** Definition files known to hold no key, so that not every request reads them again. */
+const withoutKeys = new Set<string>();
+
+/** A definition saved by an older app may hold somebody's API key: it is shared without it (#2291). */
+async function shareableDefinition(file: LocalFile): Promise<LocalFile> {
+  const key = versionKey(file);
+  if (withoutKeys.has(key)) return file;
+  const text = await fs.promises.readFile(file.path, 'utf-8');
+  const clean = withoutMediaKeys(text);
+  if (clean === text) {
+    withoutKeys.add(key);
+    return file;
+  }
+  const content = Buffer.from(clean);
+  return { ...file, content, size: content.length };
+}
+
 /** A game's definition file plus its `assets/` folder. */
 async function gameFiles(game: TabletopGameEntry): Promise<LocalFile[]> {
   if (!resolveSecurePath(game.jsonPath, serverConfig.tabletopDirectories)) return [];
   const definition = await statFile(game.jsonPath, path.basename(game.jsonPath));
   if (!definition) return [];
   const assets = game.assetsDir ? await folderFiles(game.assetsDir, 'assets/') : [];
-  return [definition, ...assets];
+  return [await shareableDefinition(definition), ...assets];
 }
 
 /**
@@ -168,7 +190,8 @@ const hashCache = new Map<string, string>();
 const MAX_CACHED_HASHES = 50_000;
 
 async function sha256Of(file: LocalFile): Promise<string> {
-  const key = `${file.path}\0${file.size}\0${file.mtimeMs}`;
+  if (file.content) return crypto.createHash('sha256').update(file.content).digest('hex');
+  const key = versionKey(file);
   const cached = hashCache.get(key);
   if (cached) return cached;
   const digest = await hashFile(file.path);
@@ -204,12 +227,12 @@ export async function describeItem(
   });
 }
 
-/** Absolute path of a file the manifest lists for this item; null for any other name. */
+/** A file the manifest lists for this item; null for any other name. */
 export async function resolveItemFile(
   kind: ShareItemKind,
   id: string,
   name: string,
-): Promise<string | null> {
+): Promise<Pick<LocalFile, 'path' | 'content'> | null> {
   const local = await localItem(kind, id);
-  return local?.files.find((f) => f.name === name)?.path ?? null;
+  return local?.files.find((f) => f.name === name) ?? null;
 }

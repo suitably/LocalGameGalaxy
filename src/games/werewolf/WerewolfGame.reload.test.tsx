@@ -9,6 +9,7 @@ import { TitleProvider } from '../../context/TitleContext';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import de from '../../../public/locales/de/translation.json';
 import en from '../../../public/locales/en/translation.json';
+import { DEFAULT_ROLES } from './logic/defaultRoles';
 import { isSavedGameData } from './logic/persistedGame';
 import {
   INITIAL_STATE,
@@ -23,7 +24,8 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const spoken = vi.hoisted(() => [] as string[]);
 vi.mock('react-i18next', async (original) => {
-  const t = (key: string, options?: { type?: string }) => options?.type ?? key.split('.').pop()!;
+  const t = (key: string, options?: { type?: string; winner?: string }) =>
+    options?.type ?? options?.winner ?? key.split('.').pop()!;
   return {
     ...(await original<typeof import('react-i18next')>()),
     useTranslation: () => ({ t }),
@@ -208,4 +210,16 @@ it('drops the saved game once it is over (#1646)', () => {
   tap('Wolf');
   expect(document.body.textContent).toContain('game_over');
   expect(storage.get(STORAGE_KEYS.WEREWOLF_STATE)).toBeFalsy();
+});
+
+it.each([
+  ['the hunter who shoots', 'HUNTER', 'Sharpshooter'],
+  ['the angel who wins', 'ANGEL', 'Seraph'],
+])('%s has the name from the role editor (#2356)', (_, id, name) => {
+  const changed = { ...DEFAULT_ROLES.find((r) => r.id === id)!, name };
+  saveGame({ players: [...table, player('Mia', id)], customRoles: [changed], phase: 'VOTING' });
+  reload();
+  tap('Mia');
+  expect(document.body.textContent).toContain(name);
+  expect(document.body.textContent).not.toContain(id);
 });

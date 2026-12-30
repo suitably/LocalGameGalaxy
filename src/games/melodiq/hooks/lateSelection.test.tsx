@@ -88,6 +88,8 @@ function Host() {
     restoredSong: null,
     getSongById: (id) => lookups[id],
     addToQueue,
+    takeFromQueue: () => null,
+    returnToQueue: () => {},
     setNowPlaying,
     playSongOnTV,
     sendRemoteCommand,

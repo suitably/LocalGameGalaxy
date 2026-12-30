@@ -36,7 +36,7 @@ interface Props {
   /** Offers the "only my saves" filter (server lists hold every user's saves). */
   filterByOwner?: boolean;
   onLoad: (id: string) => void;
-  onDelete: (id: string) => void;
+  onDelete: (save: SaveListEntry) => void;
 }
 
 export const SaveStateList: React.FC<Props> = ({
@@ -100,7 +100,7 @@ export const SaveStateList: React.FC<Props> = ({
                         <IconButton
                           edge="end"
                           disabled={busy}
-                          onClick={() => onDelete(s.id)}
+                          onClick={() => onDelete(s)}
                           aria-label={t('games.tabletop.saves.delete')}
                         >
                           <DeleteIcon />

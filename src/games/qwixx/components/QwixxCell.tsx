@@ -189,9 +189,8 @@ export const QwixxCell: React.FC<QwixxCellProps> = ({
           sx={{
             p: 0,
             mt: 0.2,
-            opacity: isCrossed ? 1 : 0.25,
-            transition: transitionOf(['opacity', 'color']),
-            color: tone.ink,
+            transition: transitionOf(['color']),
+            color: isCrossed ? tone.ink : tone.outline,
           }}
         >
           {isSubCrossed ? (

@@ -1,32 +1,13 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Alert, Button } from '@mui/material';
 import NotificationsOffRoundedIcon from '@mui/icons-material/NotificationsOffRounded';
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import { useTranslation } from 'react-i18next';
 import { pushClient } from '../../lib/push/pushClient';
-import { localNotificationPresenter } from '../../lib/notifications';
-import { ensureSiteWebPush, needsHomeScreenInstall } from '../../lib/push/siteWebPush';
-import {
-  getDeviceChannelStatus,
-  methodForChoice,
-  recommendedChoice,
-  type NotificationPermissionState as PushPermissionState,
-} from '../../lib/push/notificationChannels';
+import { recommendedChoice } from '../../lib/push/notificationChannels';
+import { DeviceChannelActiveAlert } from './DeviceChannelActiveAlert';
 import { NotificationChannelChooser } from './NotificationChannelChooser';
-import { getNotificationMethod, setNotificationMethod } from '../../lib/push/pushSettings';
-
-/** On a narrow screen the action button wraps below the text instead of squeezing it. */
-const alertSx = {
-  borderRadius: 2,
-  width: '100%',
-  flexWrap: 'wrap',
-  '& .MuiAlert-message': { flex: '1 1 10rem', minWidth: 0 },
-  '& .MuiAlert-action': { ml: 'auto', pl: 1, pt: 0, alignItems: 'center' },
-} as const;
-
-function getPermissionState(): PushPermissionState {
-  return localNotificationPresenter.getPermission() as PushPermissionState;
-}
+import { pushAlertSx } from './pushAlertSx';
+import { useNotificationChannel } from './useNotificationChannel';
 
 interface PushNotificationBannerProps {
   gameId?: string;
@@ -44,65 +25,23 @@ export const PushNotificationBanner: React.FC<PushNotificationBannerProps> = ({
   onChosen,
 }) => {
   const { t } = useTranslation();
-  const [state, setState] = useState<PushPermissionState>(getPermissionState);
-  const [installFirst] = useState(needsHomeScreenInstall);
-  const [method, setMethod] = useState(() => getNotificationMethod());
+  const { status, chosen, choose, enableDevice } = useNotificationChannel();
   const [dismissed, setDismissed] = useState(false);
-  const status = getDeviceChannelStatus(state, installFirst);
 
-  const choose = useCallback(
-    (choice: 'device' | 'ntfy') => {
-      const next = methodForChoice(choice, getNotificationMethod());
-      setNotificationMethod(next);
-      setMethod(next);
-      onChosen?.();
+  const handleEnable = useCallback(
+    async (choice: 'device' | 'both') => {
+      if (await enableDevice(choice)) onChosen?.();
     },
-    [onChosen],
+    [enableDevice, onChosen],
   );
 
-  // Allowed earlier: make sure this device is also subscribed with the site's push sender.
-  useEffect(() => {
-    if (state === 'granted') ensureSiteWebPush().catch(() => {});
-  }, [state]);
+  const handleChooseNtfy = useCallback(() => {
+    choose('ntfy');
+    onChosen?.();
+  }, [choose, onChosen]);
 
-  const handleEnable = useCallback(async () => {
-    // Called straight from the tap: the system prompt needs the user gesture.
-    const result = await localNotificationPresenter.requestPermission();
-    setState(result as PushPermissionState);
-    if (result === 'granted') choose('device');
-  }, [choose]);
-
-  const handleTestNotification = useCallback(async () => {
-    await localNotificationPresenter.showNotification({
-      title: t('guessart.notificationTitle'),
-      body: t('guessart.pushTestBody'),
-      icon: '/pwa/icon_full.png',
-    });
-  }, [t]);
-
-  if (status === 'active') {
-    return (
-      <Alert
-        icon={<CheckCircleRoundedIcon />}
-        severity="success"
-        variant="outlined"
-        sx={alertSx}
-        action={
-          <Button
-            size="small"
-            variant="outlined"
-            color="success"
-            onClick={handleTestNotification}
-            sx={{ textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}
-          >
-            {t('guessart.pushTestButton')}
-          </Button>
-        }
-      >
-        {t('guessart.pushEnabled')}
-      </Alert>
-    );
-  }
+  // Allowed here, but the messages go to the ntfy app: then this device gets none.
+  if (status === 'active' && chosen !== 'ntfy') return <DeviceChannelActiveAlert />;
 
   if (dismissed) {
     return (
@@ -110,7 +49,7 @@ export const PushNotificationBanner: React.FC<PushNotificationBannerProps> = ({
         icon={<NotificationsOffRoundedIcon />}
         severity="info"
         variant="outlined"
-        sx={alertSx}
+        sx={pushAlertSx}
         action={
           <Button
             size="small"
@@ -131,10 +70,10 @@ export const PushNotificationBanner: React.FC<PushNotificationBannerProps> = ({
       status={status}
       recommended={recommendedChoice(status)}
       showNtfy={showNtfyOption}
-      ntfySelected={method === 'ntfy'}
+      chosen={chosen}
       ntfyUrl={pushClient.getUserNtfyUrl()}
       onEnableDevice={handleEnable}
-      onChooseNtfy={() => choose('ntfy')}
+      onChooseNtfy={handleChooseNtfy}
       onDismiss={onDismiss ?? (() => setDismissed(true))}
     />
   );

@@ -19,6 +19,10 @@ export interface QueueContextValue {
   addNext: (song: SongMeta, requester?: string, requesterId?: string) => void;
   removeFromQueue: (itemId: string) => void;
   popNext: () => QueueItem | null;
+  /** Host only: takes this entry off the queue, wherever it is; null when it is not there. */
+  takeFromQueue: (itemId: string) => QueueItem | null;
+  /** Host only: a taken entry whose song could not start is the head again (#2257). */
+  returnToQueue: (item: QueueItem) => void;
   clearQueue: () => void;
   moveItem: (fromIndex: number, toIndex: number) => void;
   replaceItem: (itemId: string, newSong: SongMeta) => void;
@@ -45,6 +49,8 @@ const defaultQueueContext: QueueContextValue = {
   clearQueue: () => {},
   moveItem: () => {},
   popNext: () => null,
+  takeFromQueue: () => null,
+  returnToQueue: () => {},
   setNowPlaying: () => {},
   playPlaylistNow: () => {},
   appendCarriedItems: () => {},

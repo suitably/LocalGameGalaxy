@@ -65,6 +65,35 @@ test('Tabletop library: save, overwrite, delete games', async (t) => {
     assert.strictEqual(fs.existsSync(path.join(dir, 'saved', 'Nope')), false);
   });
 
+  await t.test('games saved with the same name at the same moment are all kept', async () => {
+    const post = (body) =>
+      app.request('/api/tabletop/games', {
+        method: 'POST',
+        headers: json,
+        body: JSON.stringify({ game: body }),
+      });
+    const counts = [2, 5, 7];
+    const [notAGame, ...answers] = await Promise.all([
+      post({ name: 'Skat', hello: 'world' }),
+      ...counts.map((cards) => post(game('Skat', cards))),
+    ]);
+    assert.strictEqual(notAGame.status, 400);
+    assert.deepStrictEqual(
+      answers.map((res) => res.status),
+      [201, 201, 201],
+    );
+    const entries = await Promise.all(answers.map((res) => res.json()));
+    assert.strictEqual(new Set(entries.map((entry) => entry.id)).size, counts.length);
+    for (const [i, entry] of entries.entries()) {
+      const { jsonPath } = getGameCache().find((g) => g.id === entry.id);
+      const stored = JSON.parse(fs.readFileSync(jsonPath, 'utf-8'));
+      assert.strictEqual(Object.keys(stored.widgets).length, counts[i]);
+    }
+    // the folder claimed for the request that was no game is gone again
+    const folders = fs.readdirSync(path.join(dir, 'saved')).filter((f) => f.startsWith('Skat'));
+    assert.strictEqual(folders.length, counts.length);
+  });
+
   await t.test('overwrites a saved game and keeps it when the update is not a game', async () => {
     const res = await app.request(`/api/tabletop/games/${saved.id}`, {
       method: 'PUT',

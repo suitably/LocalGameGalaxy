@@ -375,17 +375,18 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     return this.heartbeat.getRttMs(peerId);
   }
 
-  sendToPeer(peerId: string, data: unknown): void {
-    const remotePeer = this.peers.get(peerId);
-    if (remotePeer && remotePeer.peer && remotePeer.peer.connected) {
-      try {
-        remotePeer.peer.send(JSON.stringify(data));
-      } catch (e) {
-        console.error(`[WebRTCHostManager] Failed to send data to ${peerId}:`, e);
-      }
-    } else {
-      console.warn(`[WebRTCHostManager] Cannot send to ${peerId} - not connected`);
-    }
+  /** Bytes still waiting to be sent to a peer (`DataPeer.bufferSize`); null if not connected. */
+  bufferedAmount(peerId: string): number | null {
+    const peer = this.peers.get(peerId)?.peer;
+    return peer?.connected ? peer.bufferSize : null;
+  }
+
+  /** False if the message was not sent: the peer is not connected or its connection refused it. */
+  sendToPeer(peerId: string, data: unknown): boolean {
+    const peer = this.peers.get(peerId)?.peer;
+    if (peer?.connected) return this.trySend(peerId, peer, JSON.stringify(data));
+    console.warn(`[WebRTCHostManager] Cannot send to ${peerId} - not connected`);
+    return false;
   }
 
   /** Sends `data` to every connected peer, or only to those `include` accepts. */
@@ -393,15 +394,21 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     // Serialized once, not per peer: with many phones this runs 20 times a second
     let json: string | null = null;
     this.peers.forEach((p) => {
-      if (p.peer && p.peer.connected && (!include || include(p))) {
-        try {
-          json ??= JSON.stringify(data);
-          p.peer.send(json);
-        } catch (e) {
-          console.error(`[WebRTCHostManager] Failed to broadcast to ${p.peerId}:`, e);
-        }
+      if (p.peer?.connected && (!include || include(p))) {
+        json ??= JSON.stringify(data);
+        this.trySend(p.peerId, p.peer, json);
       }
     });
+  }
+
+  private trySend(peerId: string, peer: DataPeer, json: string): boolean {
+    try {
+      peer.send(json);
+      return true;
+    } catch (e) {
+      console.error(`[WebRTCHostManager] Failed to send data to ${peerId}:`, e);
+      return false;
+    }
   }
 
   private applyIdentity(remotePeer: T, message: WireMessage, source: 'tracker' | 'WebRTC'): void {

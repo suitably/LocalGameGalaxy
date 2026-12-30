@@ -9,10 +9,11 @@ generated:
   by: claude-code
 verified:
   by: claude-code
-  at: 2026-12-22T00:00:00Z
+  at: 2026-12-28T00:00:00Z
   method: 'read src/lib/i18n.ts, public/locales/*/translation.json top-level keys, scripts/check-repo-hygiene.mjs (parity and addResourceBundle checks); grep for addResourceBundle in src finds nothing'
 sources:
   - 'src/lib/i18n.ts'
+  - 'src/components/Layout/TextsGate.tsx'
   - 'public/locales/'
   - 'scripts/check-repo-hygiene.mjs'
   - 'merged from: previous version of 2026-09-27'
@@ -38,12 +39,15 @@ sources:
 
 ## 2. Initialization (`src/lib/i18n.ts`)
 
-- Initial language: `storage.get(STORAGE_KEYS.LANGUAGE)` (`lgg_language`), then the legacy key `language`, then `navigator.language` (`de*` → `de`, else `en`). Changes are written back to both keys.
-- `i18next-http-backend` loads `/locales/{{lng}}/{{ns}}.json`; `fallbackLng: 'en'`, `preload: ['en', 'de']`, default namespace `translation`, `useSuspense: false`.
+- Initial language: `storage.get(STORAGE_KEYS.LANGUAGE)` (`lgg_language`), then the legacy key `language`, then `navigator.language`; whatever it is, `de*` → `de`, else `en`. Changes are written back to both keys.
+- `i18next-http-backend` loads `/locales/{{lng}}/{{ns}}.json`; default namespace `translation`, `useSuspense: false`.
+- **The app is drawn only once the texts of the current language are here** (#2206): `TextsGate` (`src/components/Layout/TextsGate.tsx`, around everything in `main.tsx` that calls `t()`) waits for `loadTexts()` and shows the lock-up with a spinner until then (nothing in the first 0.4 s). Nothing that wraps the gate may use `t()`.
+- **They cannot be loaded:** three automatic retries (0.35, 0.7 and 1.4 s apart), then a message in both languages with "Try again"; the browser's `online` event tries again too. A request that gets no answer at all stays on the spinner until the browser gives up.
+- **The other language** is requested 10 s after the first, or at once when somebody switches to it, so it does not compete with the first screen for bandwidth. From then on each language is the fallback of the other: a switch to one that cannot be loaded leaves the old texts, not keys.
 
 ## 3. One place where strings live
 
-Every string, of the app shell and of every game, is in `public/locales/{en,de}/translation.json`, loaded by the HTTP backend at start-up. One exception: the What's New texts per release come in both languages from `src/lib/whatsNew/releases.json`, which the release script writes ([ci-cd-pipelines §2.6](../workflows/ci-cd-pipelines.md#26-changelog-release-pr--tag-changelog-releaseyml)). There are no per-game bundles (`addResourceBundle`); `npm run check:hygiene` fails when one is added. Decision and reasons: [ADR-0011 item 8](../adr/0011-one-game-catalogue.md#decision).
+Every string, of the app shell and of every game, is in `public/locales/{en,de}/translation.json`, loaded by the HTTP backend at start-up. Two exceptions: the start message of `TextsGate`, needed exactly when that file is missing, and the What's New texts per release, which come in both languages from `src/lib/whatsNew/releases.json`, which the release script writes ([ci-cd-pipelines §2.6](../workflows/ci-cd-pipelines.md#26-changelog-release-pr--tag-changelog-releaseyml)). There are no per-game bundles (`addResourceBundle`); `npm run check:hygiene` fails when one is added. Decision and reasons: [ADR-0011 item 8](../adr/0011-one-game-catalogue.md#decision).
 
 ## 4. Namespaces in `translation.json`
 
@@ -72,7 +76,7 @@ function MyComponent() {
 
 Ellipsis: write the single character `…`, never three dots. German sets a space before it when a whole word is left out (`Verbinde …`), English does not (`Connecting…`). A fragment that is cut off keeps what belongs to it (`Gerät …{{id}}`).
 
-Errors of the companion server: the server writes English only, so a screen never shows `Error.message` of a failed request. `companionErrorText(t, error, fallback?)` (`src/lib/companion/companionErrorText.ts`) gives the sentence in the app language, with the server's reason in brackets; errors that are not requests keep their message unless a fallback is given. A song's file is read with `fetchCompanionFile` (server path) or `fetchFileAt` (full address, also an object URL; both `src/lib/companion/songScoresApi.ts`), which check the status; a bare `fetch` would hand the refusal's text to the decoder. The free table goes through `tabletopErrorText`, which also knows its own error codes.
+Errors of the companion server: the server writes English only, so a screen never shows `Error.message` of a failed request. `companionErrorText(t, error, fallback?)` (`src/lib/companion/companionErrorText.ts`) gives the sentence in the app language, with the server's reason in brackets; errors that are not requests keep their message unless a fallback is given. A song's file is read with `fetchCompanionFile` (server path) or `fetchFileAt` (full address, also an object URL; both `src/lib/companion/songScoresApi.ts`), which check the status; a bare `fetch` would hand the refusal's text to the decoder. The free table goes through `tabletopErrorText`, which also knows its own error codes. A server that takes the connection but stays silent ends in the same "not reachable" sentence ([architecture §3.6](architecture.md#36-companion-server)).
 
 New game: `scripts/scaffold-game.mjs` adds `games.<id>.title` / `.description` and the first UI strings to both files.
 

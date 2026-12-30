@@ -9,6 +9,7 @@ import { addPlayerScore, getPlayerScores } from '../../logic/melodiqRepository';
 import { callTvSongEnded } from '../../logic/playbackActions';
 import { sessionFlags, type SessionRole } from '../logic/sessionRole';
 import { createLogger } from '../../../../lib/logger';
+import { reportStorageWriteFailure } from '../../../../lib/storageWriteFailure';
 
 const log = createLogger('MelodiqSession');
 
@@ -65,6 +66,7 @@ export function useSessionEnd({
           isRemote: !!p.config.isRemote,
         });
       } else {
+        let stored = false;
         try {
           const earlierScores = await getPlayerScores(song.id, p.config.id);
           await addPlayerScore({
@@ -73,6 +75,7 @@ export function useSessionEnd({
             score: totalScore,
             date: isoDate,
           });
+          stored = true;
 
           const allScores = await getPlayerScores(song.id, p.config.id);
 
@@ -89,6 +92,7 @@ export function useSessionEnd({
           });
         } catch (e) {
           console.error('Failed to save score', e);
+          if (!stored) reportStorageWriteFailure('melodiq score', e);
           currentResults.push({
             config: p.config,
             score: totalScore,

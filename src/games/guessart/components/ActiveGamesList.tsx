@@ -1,9 +1,10 @@
 import { defaultPlayerName } from '../../../lib/defaultPlayerName';
-import React from 'react';
+import React, { useState } from 'react';
 import { Box, Card, CardActionArea, Chip, Stack, Typography } from '@mui/material';
 import BrushRoundedIcon from '@mui/icons-material/BrushRounded';
 import PsychologyRoundedIcon from '@mui/icons-material/PsychologyRounded';
 import { useTranslation } from 'react-i18next';
+import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { formatDate } from '../../../lib/utils/formatDate';
 import { playerAssignment } from '../logic/playerAssignment';
 import { gameNameOverride } from '../logic/gameNameOverride';
@@ -28,6 +29,7 @@ export const ActiveGamesList: React.FC<ActiveGamesListProps> = ({
   onOpenShareLinks,
 }) => {
   const { t, i18n } = useTranslation();
+  const [pendingDelete, setPendingDelete] = useState<GuessArtGameRecord | null>(null);
 
   if (!games || games.length === 0) {
     return null;
@@ -149,12 +151,32 @@ export const ActiveGamesList: React.FC<ActiveGamesListProps> = ({
                 onEdit={onEditGame && (() => onEditGame(game))}
                 onHistory={onOpenHistory && (() => onOpenHistory(game.id))}
                 onResume={() => onResumeGame(game.id)}
-                onDelete={() => onDeleteGame(game.id)}
+                onDelete={() => setPendingDelete(game)}
               />
             </Box>
           </Card>
         );
       })}
+
+      {pendingDelete && (
+        <ConfirmDialog
+          open
+          title={t('guessart.deleteGameTitle')}
+          message={t('guessart.deleteGameMessage', {
+            name:
+              gameNameOverride.getEffectiveGameName(pendingDelete.id, pendingDelete.name) ||
+              pendingDelete.players.map((p) => p.name).join(', '),
+            count: pendingDelete.roundNumber,
+          })}
+          confirmText={t('common.delete')}
+          confirmColor="error"
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={() => {
+            onDeleteGame(pendingDelete.id);
+            setPendingDelete(null);
+          }}
+        />
+      )}
     </Stack>
   );
 };

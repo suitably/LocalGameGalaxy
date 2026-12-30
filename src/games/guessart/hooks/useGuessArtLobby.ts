@@ -4,6 +4,7 @@ import { LocalGameEngine } from '../logic/engine';
 import { guessArtMailbox, guessArtPublisher } from '../logic/guessArtMailbox';
 import { guessArtNotificationService } from '../logic/notificationService';
 import { guessArtTurnPushes } from '../logic/turnPushes';
+import { removeDrawingDraftsOfGame } from '../../../modules/drawing';
 import { useLobbyPlayers } from '../../../modules/player-management';
 import type { LobbyPlayerItem } from '../../../modules/player-management';
 import type { GuessArtGameRecord } from '../logic/types';
@@ -133,6 +134,7 @@ export const useGuessArtLobby = () => {
     async (gameId: string) => {
       await LocalGameEngine.deleteGame(gameId);
       guessArtTurnPushes.forget(gameId);
+      void removeDrawingDraftsOfGame(gameId);
       await loadActiveGames();
     },
     [loadActiveGames],

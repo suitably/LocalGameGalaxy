@@ -99,6 +99,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         <WerewolfCountStepper
           value={numWerewolves}
           playerCount={players.length}
+          customRoles={customRoles}
           onChange={setNumWerewolves}
           onShowInfo={setSelectedRoleForDesc}
         />
@@ -120,10 +121,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         <RoleEditor
           customRoles={customRoles}
           defaultRoles={DEFAULT_ROLES}
-          onSaveRoles={(roles) => {
-            onSaveCustomRoles(roles);
-            setIsEditorOpen(false);
-          }}
+          onSaveRoles={onSaveCustomRoles}
           onClose={() => setIsEditorOpen(false)}
         />
       </Dialog>

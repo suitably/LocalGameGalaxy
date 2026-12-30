@@ -48,6 +48,26 @@ html:where([data-color-mode='dark']),
   color: #f7f3ee;
 }
 
+/* What the browser draws itself (scroll bars, the arrows of number fields) in the same scheme. Only
+   on `html`: `body` inherits it, also the `dark` that `TvThemeProvider` sets on `html`. */
+html {
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  html {
+    color-scheme: light;
+  }
+}
+
+html:where([data-color-mode='light']) {
+  color-scheme: light;
+}
+
+html:where([data-color-mode='dark']) {
+  color-scheme: dark;
+}
+
 input,
 textarea,
 select {
@@ -88,6 +108,10 @@ a,
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
+  }
+
+  html {
+    color-scheme: light;
   }
 
   html,

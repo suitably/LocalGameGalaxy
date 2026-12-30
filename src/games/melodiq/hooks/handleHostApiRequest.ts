@@ -1,16 +1,13 @@
 import { melodiqFetchDirect } from '../api/melodiqFetch';
 import { type Song, type SongMeta } from '../db';
 import type { ClientRole } from '../types';
-import { makePhoneCover, readyPhoneCover } from '../logic/phoneCover';
+import { sendApiResponse, type ApiResponseSink } from '../logic/apiResponseSender';
+import { listedPhoneCover, makePhoneCover } from '../logic/phoneCover';
 import { withoutCompanionKeys } from '../logic/phoneSafeData';
 import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 import { PHONE_REQUEST_REFUSED, phoneApiRequest } from '../logic/phoneApiPolicy';
 import { isHelperActive } from '../../../lib/companion/companionSettings';
-
-/** The part of the host manager this handler uses. */
-interface ApiResponseSink {
-  sendToPeer(peerId: string, data: unknown): void;
-}
+import { isDeviceSongHost } from '../../../lib/deviceSongs';
 
 /** An `api_request` message from a phone; nothing in it is checked yet. */
 interface HostApiRequestData {
@@ -29,6 +26,9 @@ interface HostApiRequestOptions {
   songs: SongMeta[];
   getSongById: (id: string) => Promise<Song | undefined>;
 }
+
+/** A server, or the Android app in its place, can answer what the page itself does not know. */
+const hasSongBackend = () => isHelperActive() || isDeviceSongHost();
 
 export async function handleHostApiRequest({
   manager,
@@ -49,30 +49,25 @@ export async function handleHostApiRequest({
       resData = { cover: (song && (await makePhoneCover(song))) ?? null };
     } else if (isSongList) {
       if (songs && songs.length > 0) {
-        resData = songs.map((s) => {
-          const coverToSend = readyPhoneCover(s);
-
-          return {
-            id: s.id,
-            source: s.source,
-            title: s.title,
-            artist: s.artist,
-            bpm: s.bpm,
-            duration: s.duration,
-            year: s.year,
-            genre: s.genre,
-            language: s.language,
-            edition: s.edition,
-            album: s.album,
-            hasCover: s.hasCover ?? Boolean(coverToSend || s.cover || s.coverThumbnail),
-            hasVideo: s.hasVideo ?? Boolean(s.video),
-            hasSeparation: s.hasSeparation,
-            cover: coverToSend,
-            coverThumbnail: typeof s.coverThumbnail === 'string' ? s.coverThumbnail : undefined,
-            video: typeof s.video === 'string' ? s.video : undefined,
-          };
-        });
-      } else if (isHelperActive()) {
+        resData = songs.map((s) => ({
+          id: s.id,
+          source: s.source,
+          title: s.title,
+          artist: s.artist,
+          bpm: s.bpm,
+          duration: s.duration,
+          year: s.year,
+          genre: s.genre,
+          language: s.language,
+          edition: s.edition,
+          album: s.album,
+          hasCover: s.hasCover ?? Boolean(s.cover || s.coverThumbnail),
+          hasVideo: s.hasVideo ?? Boolean(s.video),
+          hasSeparation: s.hasSeparation,
+          cover: listedPhoneCover(s),
+          video: typeof s.video === 'string' ? s.video : undefined,
+        }));
+      } else if (hasSongBackend()) {
         try {
           resData = await melodiqFetchDirect(request.path, request.options);
         } catch {
@@ -112,7 +107,7 @@ export async function handleHostApiRequest({
       }
     }
 
-    if (!resData && isHelperActive()) {
+    if (!resData && hasSongBackend()) {
       try {
         resData = await melodiqFetchDirect(request.path, request.options);
       } catch (e) {
@@ -135,25 +130,9 @@ export async function handleHostApiRequest({
       });
     }
 
-    const jsonStr = JSON.stringify({
-      type: 'api_response',
-      reqId: data.reqId,
-      status: 200,
-      // Whatever the answer is made of: the host's key stays here (#1735)
-      data: withoutCompanionKeys(resData),
-    });
-
-    const chunkSize = 16000;
-    const totalChunks = Math.ceil(jsonStr.length / chunkSize);
-    for (let i = 0; i < totalChunks; i++) {
-      manager.sendToPeer(peerId, {
-        type: 'api_response_chunk',
-        reqId: data.reqId,
-        chunk: jsonStr.substring(i * chunkSize, (i + 1) * chunkSize),
-        index: i,
-        total: totalChunks,
-      });
-    }
+    // Whatever the answer is made of: the host's key stays here (#1735)
+    const answer = { status: 200, data: withoutCompanionKeys(resData) };
+    await sendApiResponse(manager, peerId, data.reqId, answer);
   } catch (error: unknown) {
     console.error('[Host] API Request Error:', error);
     // The server's answer as it was: without a reason there is no `error` (phoneHostLink.ts)
@@ -161,14 +140,6 @@ export async function handleHostApiRequest({
       error instanceof CompanionRequestError
         ? { status: error.status, error: error.reason }
         : { status: 500, error: (error as Error).message || 'Host API Request Failed' };
-    const errorPayload = { type: 'api_response', reqId: data.reqId, ...failure };
-    const errorStr = JSON.stringify(errorPayload);
-    manager.sendToPeer(peerId, {
-      type: 'api_response_chunk',
-      reqId: data.reqId,
-      chunk: errorStr,
-      index: 0,
-      total: 1,
-    });
+    await sendApiResponse(manager, peerId, data.reqId, failure);
   }
 }

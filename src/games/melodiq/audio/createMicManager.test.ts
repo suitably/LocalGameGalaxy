@@ -18,7 +18,8 @@ function openLink(manager: WebRTCMicManager) {
       return () => {};
     },
     onGone: () => () => {},
-    sendLine: () => {},
+    sendLine: () => true,
+    bufferedAmount: () => 0,
     broadcastLine: () => {},
     deviceIdOf: () => undefined,
   });

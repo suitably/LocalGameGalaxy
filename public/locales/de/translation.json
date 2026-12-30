@@ -21,6 +21,7 @@
     "install_pwa_short": "Installieren",
     "install_pwa_desc": "Installiere LocalGameGalaxy auf deinem Smartphone oder PC für ein Vollbild-Erlebnis ohne Browser-Suchleiste.",
     "install_pwa_hub_banner": "Installiere die App auf deinem Smartphone für ein natives Vollbild-Erlebnis ohne störende Browser-Leiste.",
+    "install_pwa_settings": "Die App öffnet sich dann in einem eigenen Fenster, ohne die Adressleiste des Browsers.",
     "ios_install_title": "Auf iOS (iPhone / iPad) installieren",
     "ios_install_step1": "1. Tippe in Safari unten oder oben auf das 'Teilen'-Symbol.",
     "ios_install_step2": "2. Scrolle im Menü nach unten und wähle 'Zum Home-Bildschirm'.",
@@ -87,11 +88,12 @@
       "restart_desc": "Bist du sicher? Der aktuelle Spielstand geht verloren.",
       "score_label": "Punktestand",
       "last_turn_label": "Letzter Zug",
+      "last_turn_points": "Letzter Zug: {{points}}",
+      "other_players": "Andere Spieler",
       "new_game": "Neues Spiel",
       "round": "Runde {{current}}/{{total}}",
       "draw": "Unentschieden",
       "help": {
-        "title": "So funktioniert es",
         "rules": [
           "Wirf pro Zug drei Darts und gib jeden ein: erst Einfach, Doppel oder Dreifach wählen, dann die Zahl.",
           "301 und 501: Jeder Wurf wird von deinem Punktestand abgezogen. Wer zuerst genau 0 erreicht, gewinnt.",
@@ -285,6 +287,13 @@
           "custom_roles": "Eigene Rollen",
           "edit_role": "Rolle bearbeiten",
           "new_role": "Neue Rolle",
+          "delete_role": "Rolle löschen?",
+          "delete_role_confirm": "„{{name}}“ wird endgültig gelöscht.",
+          "reset_role": "Rolle zurücksetzen?",
+          "reset_role_confirm": "Deine Änderungen an „{{name}}“ gehen verloren.",
+          "discard_role": "Änderungen verwerfen?",
+          "discard_role_confirm": "Deine Änderungen an dieser Rolle sind noch nicht gespeichert.",
+          "discard_role_action": "Verwerfen",
           "role_name": "Rollenname",
           "alignment": "Gesinnung",
           "inherits_from": "Erbt von",
@@ -421,7 +430,6 @@
         "skip_title": "Handy ausgefallen?",
         "pack_time_left": "Noch {{count}} s – dann stirbt, wer die meisten Stimmen hat (bei Gleichstand niemand).",
         "help": {
-          "title": "So funktioniert es",
           "rules": [
             "Jeder spielt auf dem eigenen Handy: Schau dir deine Rollenkarte an, wo niemand mitliest, und tippe dann auf „Verstanden“.",
             "Nacht: Alle schließen die Augen. Das Gerät des Hosts ruft die Rollen nacheinander auf; wer aufgerufen wird, wählt auf dem eigenen Handy. Die Werwölfe wählen gemeinsam ein Opfer, Sonderrollen setzen ihre Fähigkeit ein.",
@@ -431,7 +439,6 @@
         }
       },
       "help": {
-        "title": "So funktioniert es",
         "rules": [
           "Ein Gerät wird herumgereicht: Jeder sieht heimlich seine Rollenkarte an und gibt es weiter.",
           "Nacht: Der Erzähler ruft die Rollen nacheinander auf; die Werwölfe wählen ein Opfer, Sonderrollen setzen ihre Fähigkeit ein.",
@@ -450,7 +457,6 @@
       "description": "Finde den Imposter, bevor er untertaucht.",
       "rules": "Regeln: Normale Spieler erhalten ein Wort. Der Imposter erhält ein Hinweiswort. Diskutiert und findet den Imposter.",
       "info": {
-        "title": "Spielanleitung",
         "rules": [
           "Jeder normale Spieler sieht ein geheimes Wort.",
           "Der Imposter sieht nur einen allgemeinen Hinweis, nicht das Wort selbst.",
@@ -518,7 +524,15 @@
         "votes_one": "{{count}} Stimme",
         "votes_other": "{{count}} Stimmen",
         "new_round": "Neue Runde",
-        "table_hint": "Dieses Gerät zeigt den Tisch"
+        "table_hint": "Dieses Gerät zeigt den Tisch",
+        "help": {
+          "rules": [
+            "Alle bekommen eine geheime Karte auf dem eigenen Gerät: Schau sie dir an, wo niemand mitliest. Sie zeigt allen dasselbe Wort, nur ein Imposter bekommt bloß einen Hinweis.",
+            "Nennt reihum etwas, das zum Wort passt: deutlich genug, um zu zeigen, dass du es kennst, aber so vage, dass du es nicht verrätst.",
+            "Diskutiert, wer der Imposter ist. Ist die Zeit um oder startet der Host die Abstimmung, stimmen alle auf dem eigenen Gerät ab.",
+            "Bekommt ein Imposter die meisten Stimmen, gewinnen die anderen. Trifft es jemand anderen oder gibt es einen Gleichstand, gewinnt der Imposter."
+          ]
+        }
       }
     },
     "whisperword": {
@@ -583,7 +597,6 @@
         "play_again": "Nochmal spielen"
       },
       "info": {
-        "title": "So wird gespielt",
         "rules": [
           "Eine Person ist der Archivar. Sie wählt ein geheimes Wort und beantwortet die Fragen der Runde nur per Tipp auf Ja, Nein oder Vielleicht.",
           "Alle anderen sehen sich ihre Rolle geheim an. Leser kennen das Wort nicht. Der Fälscher kennt es und versucht, die Runde in die Irre zu führen. Der Mitwisser kennt es auch und hilft unauffällig.",
@@ -634,6 +647,19 @@
       "room_waiting": "Warte auf: {{names}}",
       "room_done": "Fertig",
       "room_game_over": "Spiel vorbei",
+      "room": {
+        "help": {
+          "rules": [
+            "Alle haben ein eigenes Blatt. Ihr würfelt reihum mit allen Würfeln, und der Wurf gilt für alle.",
+            "Alle dürfen die Summe der beiden weißen Würfel in einer Reihe ihrer Wahl ankreuzen. Wer gewürfelt hat, darf danach noch einen weißen und einen farbigen Würfel addieren und die Summe in der Reihe dieser Farbe ankreuzen.",
+            "Kreuze jede Reihe von links nach rechts an. Du darfst Zahlen überspringen, aber nie zu ihnen zurück.",
+            "Hast du gewürfelt und nichts angekreuzt, trägst du einen Fehlwurf ein: 5 Punkte weniger. Die anderen dürfen ohne Strafe aussetzen.",
+            "Vor der letzten Zahl einer Reihe müssen 5 Kreuze stehen. Sie schließt die Reihe für alle und bringt dir ein Kreuz extra.",
+            "Tippe auf „Fertig“, wenn du so weit bist; sind es alle, würfelt die nächste Person. Zwei geschlossene Reihen oder ein vierter Fehlwurf beenden das Spiel.",
+            "Je mehr Kreuze in einer Reihe, desto mehr zählt jedes: 1, 3, 6, 10, 15 Punkte und so weiter. Die höchste Summe gewinnt."
+          ]
+        }
+      },
       "reset_confirm": "Möchtest du deinen Zettel wirklich zurücksetzen?",
       "reset_action": "Zettel zurücksetzen",
       "player_name": "Spielername",
@@ -642,7 +668,12 @@
       "close_row_by_other": "Reihe schließen (von anderem Spieler geschlossen, kein Punkt)",
       "die_white": "Weißer Würfel {{no}}: {{value}}",
       "die_colored": "Würfel {{color}}: {{value}}",
-      "die_mark": { "red": "R", "yellow": "Ge", "green": "Gr", "blue": "B" },
+      "die_mark": {
+        "red": "R",
+        "yellow": "Ge",
+        "green": "Gr",
+        "blue": "B"
+      },
       "tap_die_hint": "Tippe auf einen Würfel, um ankreuzbare Zahlen hervorzuheben",
       "bonus_legend_title": "Bonus-Symbole & Effekte",
       "active_shields": "Aktive Schutzschilde",
@@ -779,24 +810,53 @@
     },
     "guessart": {
       "title": "GuessArt",
-      "description": "Zeichnen und Raten. Wähle Begriffe, zeichne auf der Leinwand und lass deine Freunde die Kunstwerke erraten."
+      "description": "Zeichnen und Raten. Wähle Begriffe, zeichne auf der Leinwand und lass deine Freunde die Kunstwerke erraten.",
+      "room": {
+        "help": {
+          "rules": [
+            "In jeder Runde zeichnet eine Person und die nächste rät, jeweils auf dem eigenen Gerät. Die anderen warten, bis sie dran sind.",
+            "Zeichnen: Such dir ein Wort aus oder gib ein eigenes ein, zeichne es und schick es ab. Nur du siehst das Wort.",
+            "Raten: Die Zeichnung entsteht Strich für Strich auf deinem Gerät. Tippe ein, was du siehst, so oft du willst.",
+            "Du kommst nicht weiter? „Tipp anfordern“ zeigt erst die Länge des Wortes, beim zweiten Mal einen Buchstaben-Pool. Danach zählt nur noch das genaue Wort.",
+            "Wer das Wort gefunden hat, zeichnet als Nächstes. Punkte gibt es keine."
+          ]
+        }
+      }
     },
     "storyteller": {
       "title": "Geschichtenschreiber",
       "description": "Schreibt gemeinsam eine Geschichte – Zug um Zug mit modularen Spielregeln wie Blind Mode, Time Attack und Word Roulette.",
       "help": {
-        "title": "So funktioniert es",
         "rules": [
           "Spieler hinzufügen und eine Geschichte starten; jeder schreibt pro Runde einen Beitrag.",
           "Der nächste Spieler setzt dort fort, wo der letzte aufgehört hat. Fernspieler bekommen einen eigenen Zug-Link.",
           "Optionale Modifikatoren: Blindmodus (nur die letzten Wörter sichtbar), Zeitdruck (Countdown) und Wortroulette (Pflichtwörter).",
           "Ist die Geschichte beendet, kannst du sie ganz lesen und kopieren."
         ]
+      },
+      "room": {
+        "help": {
+          "rules": [
+            "Ihr schreibt gemeinsam eine Geschichte, alle auf dem eigenen Gerät. Wer dran ist, schreibt den nächsten Abschnitt und schickt ihn ab.",
+            "Dann macht die nächste Person weiter, Runde um Runde, so lange ihr wollt.",
+            "„Geschichte lesen“ in der Kopfzeile zeigt die bisherige Geschichte, auch während du wartest.",
+            "Ab dem dritten Abschnitt kann die Person, die gerade schreibt, die Geschichte beenden. Danach können alle sie lesen und kopieren."
+          ]
+        }
       }
     },
     "garticphone": {
       "title": "Zeichen-Stille-Post",
-      "description": "Flüsterpost-Zeichenspiel. Satz schreiben ➔ Zeichnen ➔ Raten ➔ Zeichnen ➔ Album-Show."
+      "description": "Flüsterpost-Zeichenspiel. Satz schreiben ➔ Zeichnen ➔ Raten ➔ Zeichnen ➔ Album-Show.",
+      "help": {
+        "rules": [
+          "Alle spielen gleichzeitig, jeder auf dem eigenen Gerät. Zuerst schreibt ihr alle einen Satz.",
+          "Jeder Satz geht an die nächste Person, die ihn zeichnet.",
+          "Die Zeichnung geht weiter an die nächste, die sie in einem Satz beschreibt, ohne den ersten zu kennen. Dann wird dieser Satz gezeichnet und so fort.",
+          "Waren alle einmal an jedem Album dran, zeigt die Album-Show Schritt für Schritt, was aus jedem Satz geworden ist. Der Host blättert.",
+          "Punkte gibt es keine: Der Spaß sind die Missverständnisse."
+        ]
+      }
     },
     "party": {
       "title": "Party-Raum",
@@ -995,8 +1055,8 @@
         "midi_lost": "„{{name}}“ wurde getrennt. Wieder eingesteckt, aber es kommen keine Noten an? Starte den Browser neu (Firefox unter Linux erkennt ein neu eingestecktes MIDI-Gerät nicht).",
         "song_pick": "Song wählen",
         "song_loading": "„{{title}}“ wird geladen …",
-        "server_needed": "Deine eigene Songbibliothek braucht den Nexumia-Server.",
-        "server_setup": "Server einrichten",
+        "server_needed": "Deine eigene Songbibliothek braucht ein Gerät, auf dem der Nexumia-Server läuft: ein Linux-Phone, einen Computer oder einen Dauer-Server.",
+        "server_setup": "Einrichten",
         "builtin_songs": "Eingebaute Songs",
         "search": "Interpret, Titel oder Noten suchen",
         "no_scores": "Noch keine Noten",
@@ -1068,6 +1128,7 @@
         "backing_none": "Stumm",
         "recording_on": "Aufnahme an",
         "recording_off": "Aufnahme aus",
+        "recording_failed": "Die Aufnahme konnte nicht geladen oder abgespielt werden. Mit „Weiter“ versuchst du es erneut, oder du schaltest die Aufnahme aus und spielst ohne sie.",
         "notes_empty": "Noch nichts gespeichert. Öffne Noten und tippe auf „In Notes-Bibliothek speichern\".",
         "notes_recordings_one": "{{count}} Aufnahme",
         "notes_recordings_other": "{{count}} Aufnahmen",
@@ -1079,6 +1140,7 @@
         "files_song_artist": "Interpret",
         "files_title_required": "Gib einen Titel ein.",
         "files_meta_locked": "Titel und Interpret stammen aus der Karaoke-.txt des Songs; ändere sie in Melodiq.",
+        "files_meta_denied": "Dein Schlüssel darf Titel und Interpret nicht ändern.",
         "files_scores": "Noten",
         "files_label": "Name in der Bibliothek",
         "files_marks": "Taktmarken",
@@ -1175,6 +1237,7 @@
         "replace_start": "Herunterladen und ausrichten",
         "replace_done": "Aufnahme ersetzt; {{count}} Noten neu ausgerichtet.",
         "replace_locked": "Die Karaoke-.txt dieses Songs ist auf den aktuellen Mix getimt, deshalb lässt sich der Mix hier nicht ersetzen.",
+        "replace_denied": "Dein Schlüssel darf die Aufnahme dieses Songs nicht ersetzen.",
         "player_remote": "Eigenes Gerät",
         "keys_remote": "Alle spielen auf ihrem eigenen Gerät – ihre Noten werden dort bewertet.",
         "learn_solo": "Der Lernmodus wartet auf seinen Spieler – er ist zum Üben allein.",
@@ -1374,7 +1437,6 @@
       "rules_international": "International",
       "rules_hint": "International: weitere Fünferpasche zählen 100 und als Joker für Full House und Straßen.",
       "help": {
-        "title": "So funktioniert es",
         "rules": [
           "Wirf alle fünf Würfel und danach bis zu zweimal neu. Tippe einen Würfel an, um ihn für den nächsten Wurf zu behalten.",
           "Fülle dann ein freies Feld in deiner Spalte. Ein getöntes Feld zeigt, was die Würfel dort wert sind. Passt nichts, streichst du ein Feld: Es zählt 0.",
@@ -1388,6 +1450,13 @@
     "knister": {
       "title": "Würfelgitter",
       "description": "5x5-Würfel-Bingo. Bilde Paare, Straßen und Full Houses auf deinem Raster.",
+      "help": {
+        "rules": [
+          "Alle füllen ein eigenes Raster aus 5 × 5 Feldern. Es wird mit zwei Würfeln gewürfelt, und die Summe gilt für alle.",
+          "Trage die Summe in ein beliebiges freies Feld deines Rasters ein. Dort bleibt sie, also plane voraus.",
+          "Nach 25 Würfen bringt jede Reihe, Spalte und Diagonale Punkte für die Zahlen darin. Die höchste Summe gewinnt."
+        ]
+      },
       "rolling": "Würfeln …",
       "round": "Wurf",
       "sum": "Summe",
@@ -1410,12 +1479,10 @@
       "diagonals_tooltip": "Diagonalen (2x): Hauptdiagonale {{main}}P, Nebendiagonale {{anti}}P",
       "undo": "Rückgängig",
       "undo_tooltip": "Letzten Eintrag rückgängig machen",
-      "legend_title": "Würfelgitter Punkteübersicht",
       "diagonal_bonus_hint": "Wichtig: Die beiden Diagonalen zählen jeweils DOPPELT (2x Punkte)!",
       "combination": "Kombination",
       "example": "Beispiel",
       "points": "Punkte",
-      "show_legend": "Punkteübersicht",
       "new_game": "Neues Spiel",
       "new_game_confirm": "Möchtest du wirklich eine neue Runde starten? Der aktuelle Spielstand geht verloren.",
       "new_high_score": "Neuer Highscore!",
@@ -1455,7 +1522,6 @@
       "title": "Kartenspiel-Zähler",
       "description": "Digitale Punkte-, Lebens- (Schwimmen) und Stichverwaltung (Oh Hell) für Kartenspiele am Tisch.",
       "help": {
-        "title": "So funktioniert es",
         "rules": [
           "Wähle ein Kartenspiel und trage die Mitspieler ein.",
           "Schwimmen: Jeder startet mit Leben; wer die Runde verliert, verliert ein Leben und scheidet bei null aus.",
@@ -1703,7 +1769,6 @@
       "handEmpty": "Keine Karten auf der Hand",
       "returnToDeck": "Zurück ins Deck",
       "clickToFlipHint": "Klick = Karte umdrehen",
-      "rulesButton": "Regeln",
       "rulesDialogTitle": "Spielregeln",
       "noRulesAvailable": "Keine Regeln für dieses Spiel verfügbar.",
       "seat": "Sitz",
@@ -1755,8 +1820,8 @@
         "saveTemplate": "Als Standard-Vorlage speichern",
         "confirm_load_title": "Spielstand laden",
         "confirm_load": "Den aktuellen Tisch durch diesen Spielstand ersetzen?",
-        "confirm_delete_title": "Spielstand löschen",
-        "confirm_delete": "Diesen Spielstand endgültig löschen?",
+        "confirm_delete_title": "Spielstand löschen?",
+        "confirm_delete": "„{{name}}“ wird endgültig gelöscht.",
         "confirm_template_title": "Als Standard-Vorlage speichern",
         "confirm_template": "Jedes neue Spiel dieses Server-Spiels beginnt dann mit dem aktuellen Tisch – für alle Nutzer.",
         "saveLocalTemplate": "Als Standard speichern (dieses Gerät)",
@@ -1926,16 +1991,22 @@
       "local_games_hint_offline": "Diese Spiele liegen nur in diesem Browser. Mit einem Companion-Server kannst du sie dort speichern.",
       "server_saved": "„{{name}}\" ist auf dem Server gespeichert.",
       "server_saved_copy": "Das Original ist schreibgeschützt – „{{name}}\" wurde als Kopie auf dem Server gespeichert.",
+      "images_missing_one": "Auf dem Server gespeichert, aber {{count}} Bild wurde nicht gefunden.",
+      "images_missing_other": "Auf dem Server gespeichert, aber {{count}} Bilder wurden nicht gefunden.",
+      "export_images_missing_one": "Die Datei wurde exportiert, aber {{count}} Bild konnte nicht geladen werden und fehlt darin.",
+      "export_images_missing_other": "Die Datei wurde exportiert, aber {{count}} Bilder konnten nicht geladen werden und fehlen darin.",
+      "export_failed": "Exportieren fehlgeschlagen: {{error}}",
       "server_save_failed": "Speichern auf dem Server fehlgeschlagen: {{error}}",
       "folder_import_failed": "Der Spielordner konnte nicht geöffnet werden: {{error}}",
       "delete_failed": "Löschen fehlgeschlagen: {{error}}",
+      "device_save_failed": "Speichern auf diesem Gerät fehlgeschlagen: {{error}}",
       "errors": {
         "folder_unsupported": "Dieser Browser kann keine lokalen Ordner öffnen.",
         "folder_no_json": "Im Ordner ist keine JSON-Datei.",
         "archive_no_game": "Das Archiv enthält keine Spieldatei (template.json oder state.json).",
         "archive_broken": "Das Archiv lässt sich nicht entpacken ({{detail}}).",
         "invalid_game_file": "Die Spieldatei ist ungültig ({{detail}}).",
-        "image_http": "Ein Bild konnte nicht geladen werden (HTTP {{detail}}).",
+        "image_http": "Das Bild „{{file}}“ konnte nicht geladen werden (HTTP {{detail}}).",
         "save_not_found": "Diesen Spielstand gibt es nicht mehr.",
         "game_not_found": "Dieses Spiel gibt es auf diesem Gerät nicht mehr."
       },
@@ -1956,6 +2027,7 @@
       "view_board": "Tisch",
       "view_my_area": "Mein Bereich",
       "flick_hint": "Wische eine Karte nach oben, um sie auf den TV zu werfen.",
+      "swipe_hint": "Auf den Tisch wischen",
       "current_table_card": "Aktuelle Karte auf dem Tisch",
       "table_card": "Tisch: {{card}}",
       "error_invalid_token": "Ungültiger oder fehlender Server-Token",
@@ -2363,7 +2435,6 @@
       "title": "Lostopf",
       "description": "Namen, Teams oder Wichtelpartner per Link auslosen",
       "help": {
-        "title": "So funktioniert es",
         "rules": [
           "Lege einen Lostopf mit Namen, Teams oder beliebigen Einträgen an, einer pro Zeile; \"Name *3\" legt einen Eintrag dreimal hinein.",
           "Schick den Link: Alle öffnen ihn auf dem eigenen Handy und ziehen. Die Ergebnisse bleiben auf dem jeweiligen Gerät.",
@@ -2420,9 +2491,9 @@
     "no": "Nein",
     "skip": "Überspringen",
     "close": "Schließen",
+    "how_to_play": "So wird gespielt",
     "copy": "Kopieren",
     "save": "Speichern",
-    "save_all": "Alles speichern",
     "modified": "Geändert",
     "reset": "Zurücksetzen",
     "delete": "Löschen",
@@ -2458,7 +2529,6 @@
       "miss_box": "Fehlwurf {{no}}",
       "increase": "Erhöhen",
       "decrease": "Verringern",
-      "info": "Info",
       "pause": "Pause",
       "play": "Abspielen",
       "next": "Weiter",
@@ -2502,7 +2572,8 @@
     "localPlayer": "Dieses Gerät",
     "remotePlayer": "Remote Gerät",
     "none": "Niemand",
-    "used": "Verbraucht"
+    "used": "Verbraucht",
+    "nothingFoundFor": "Nichts gefunden für „{{query}}“."
   },
   "settings": {
     "game_sheet_title": "{{game}} · Einstellungen",
@@ -2522,9 +2593,7 @@
     "companion_melodiq_desc": "Audio-Separation (UVR MDX-Net), Whisper-KI Textextraktion, Song-Streaming und USDB-Integration.",
     "companion_tabletop_name": "Tabletop-Spiele",
     "companion_tabletop_desc": "Asset-Caching, TTS/PCIO Deck-Konvertierung und Physics-Sync für Tabletop-Simulationen.",
-    "compose_generator_desc": "Wähle Dienste, Ports und Ordner – die docker-compose.yml darunter passt sich sofort an. Der Token oben wird übernommen.",
-    "compose_copy": "In die Zwischenablage kopieren",
-    "compose_copied": "Kopiert",
+    "compose_generator_desc": "Wähle Dienste, Ports und Ordner und speichere dann die Datei.",
     "compose_services_title": "Dienste",
     "companion_tabletop_status_games": "{{count}} Spiele verfügbar",
     "companion_tabletop_status_scanning": "Wird gescannt …",
@@ -2570,13 +2639,8 @@
     "relay_manual_title": "Alternative: Manuelles CLI-Deployment im Terminal:",
     "relay_worker_copy": "Befehle kopieren",
     "relay_worker_copied": "Befehle kopiert",
-    "method_label": "Bevorzugter Benachrichtigungs-Kanal",
-    "method_auto": "Automatisch (Web-Push mit ntfy Fallback)",
-    "method_ntfy": "Google-frei via ntfy",
-    "method_webpush": "Nur Browser-Push (Chrome / Firefox / Safari)",
-    "method_both": "Beide Kanäle parallel (Maximale Zuverlässigkeit)",
-    "ntfy_title": "Google-freie Benachrichtigungen (ntfy)",
-    "ntfy_desc": "Speziell ohne Google Play Services oder FCM.",
+    "ntfy_title": "ntfy-App einrichten",
+    "ntfy_desc": "Installiere die kostenlose ntfy-App und abonniere dort dein Topic. Erst dann kommen Nachrichten an.",
     "ntfy_server_label": "ntfy Server URL",
     "ntfy_test_btn": "Test an ntfy senden",
     "ntfy_testing": "Sende Test-Push via ntfy …",
@@ -2603,6 +2667,13 @@
     "notify_not_now": "Nicht jetzt",
     "notify_off": "Benachrichtigungen sind aus.",
     "notify_set_up": "Einrichten",
+    "notify_device_allowed": "Nutzt die Benachrichtigungen deines Geräts (Apple, Google oder dein Browser).",
+    "notify_both_title": "Beides",
+    "notify_both_desc": "Auf diesem Gerät und in der ntfy-App. Jede Nachricht kommt doppelt an.",
+    "notify_permission_missing": "Dein Browser darf noch keine Benachrichtigungen anzeigen.",
+    "notify_allow": "Erlauben",
+    "notify_servers_title": "Erweitert: Server",
+    "notify_servers_desc": "Eigener ntfy- oder Push-Server. Funktioniert ohne Änderungen.",
     "hostDeviceBadge": "Dein Gerät",
     "compose_service_melodiq": "MelodiQ (Karaoke-Songs)",
     "compose_service_notes": "Melodiq Notes (Noten & Aufnahmen)",
@@ -2646,6 +2717,8 @@
       "title": "Audio-Eingang",
       "desc": "Mikrofone, die Spiele nutzen dürfen, zum Beispiel zum Singen.",
       "refresh": "Geräte aktualisieren",
+      "ask": "Über das Mikrofon wird dein Gesang bewertet. Der Ton wird nur auf diesem Gerät ausgewertet; die Aufnahme wird weder übertragen noch gespeichert.",
+      "allow": "Mikrofon erlauben",
       "hint_enable": "Aktiviere hier die echten Mikrofone, die beim Singen verwendet werden dürfen. Webcams oder ungenutzte Anschlüsse solltest du deaktiviert lassen.",
       "hint_order": "Das erste aktivierte Mikrofon bekommt Spieler 1, das zweite Spieler 2 usw.",
       "mic_denied": "Der Browser erlaubt das Mikrofon nicht. Erlaube es in den Website-Einstellungen des Browsers und aktualisiere dann die Geräte.",
@@ -2682,56 +2755,100 @@
       "rejected": "Der Server hat die Anfrage abgelehnt."
     },
     "title": "Nexumia-Server",
-    "desc": "Ein Computer zu Hause, der in Melodiq deine eigenen Songs und Noten abspielt und Tabletop-Spiele speichert.",
+    "desc": "Spielt in Melodiq deine eigenen Songs und Noten ab und speichert Tabletop-Spiele. Er läuft in einer App, auf einem Computer oder auf einem Dauer-Server.",
     "enable": "Server-Verbindung aktivieren",
     "token": "Sicherheitstoken",
     "token_placeholder": "Aus dem Fenster des Servers kopieren",
     "copy_failed": "Kopieren nicht möglich: Der Browser blockiert die Zwischenablage.",
     "copy_link": "Verbindungslink kopieren",
     "setup": {
-      "title": "Server automatisch aufsetzen",
-      "subtitle": "Wähle, wie du deinen Companion-Server (Melodiq, Notes, Tabletop) startest – der Token unten gilt für alle Wege.",
-      "collapse_show": "Server Setup-Assistent anzeigen",
-      "collapse_hide": "Setup-Assistent ausblenden",
+      "dialog_title": "Wo sollen deine Spiele laufen?",
+      "subtitle": "Partyspiele brauchen keine Einrichtung. Deine eigene Bibliothek aus Songs, Noten und Tabletop-Spielen braucht ein Gerät, auf dem der Nexumia-Server läuft.",
+      "recommended": "Empfohlen",
+      "options": {
+        "device": {
+          "title": "Auf Handy oder Tablet",
+          "desc": "App öffnen und spielen. Ein Linux-Phone kann alles, Android und iPhone öffnen Partyräume."
+        },
+        "computer": {
+          "title": "Auf einem Computer",
+          "desc": "Zum Spielen starten, danach wieder schließen."
+        },
+        "always_on": {
+          "title": "Auf einem Dauer-Server",
+          "desc": "Für NAS oder Mini-PC, die Tag und Nacht laufen. Etwas Vorwissen nötig."
+        }
+      },
+      "pick_platform": "Betriebssystem",
+      "or": "oder",
+      "pick_tool": "Art der Installation",
+      "names": {
+        "linux_phone": "Linux-Phone",
+        "terminal": "Terminal"
+      },
+      "steps": {
+        "get": "Holen",
+        "start": "Starten",
+        "pair": "Koppeln"
+      },
+      "guides": {
+        "party_games": {
+          "get": "Füge auf dem Handy die App-Quelle flatpak.nexumia.de hinzu und installiere daraus „Party Games“.",
+          "start": "Öffne Party Games. Die App startet den Server und beendet ihn, wenn du sie schließt.",
+          "pair": "Tippe in der App auf „Open Game“. Nexumia öffnet sich im Browser und ist gekoppelt."
+        },
+        "rooms_only": {
+          "get": "Hast du schon: Partyräume laufen direkt hier in Nexumia.",
+          "start": "Öffne ein Spiel und erstelle einen Raum.",
+          "pair": "Die anderen scannen den QR-Code des Raums. Mehr ist nicht nötig."
+        },
+        "package": {
+          "get": "Lade das Paket herunter und entpacke es.",
+          "start": "Doppelklicke im entpackten Ordner auf diese Datei:",
+          "pair": "Beim ersten Start öffnet sich Nexumia im Browser und koppelt sich von selbst. Bei späteren Starts steht der Kopplungslink im Fenster des Servers."
+        }
+      },
+      "downloads": {
+        "app_source": "flatpak.nexumia.de öffnen",
+        "package": "Für {{os}} herunterladen",
+        "package_intel": "Für Intel-Macs herunterladen",
+        "package_apple_silicon": "Für Apple Silicon (ab M1) herunterladen",
+        "package_arm64": "ARM64 (z. B. Raspberry Pi)"
+      },
+      "rooms_only": {
+        "text": "Deine eigene Bibliothek aus Songs, Noten und Tabletop-Spielen läuft auf diesen Geräten noch nicht. Ein Computer kann das übernehmen.",
+        "use_computer": "Computer nutzen"
+      },
+      "docker": {
+        "pair": "Laufen die Container auf diesem Gerät, verbinde es hier."
+      },
+      "terminal": {
+        "get": "Öffne ein Terminal auf dem Gerät, auf dem der Server laufen soll.",
+        "start": "Füge diesen Befehl ein. Er lädt den Server herunter, richtet ihn ein und startet ihn.",
+        "pair": "Läuft der Server auf diesem Gerät, wird er unten gefunden. Tippe dann auf „Verbinden“."
+      },
+      "other_device": "Läuft der Server auf einem anderen Gerät? Dann wähle unter Einstellungen → Verbindungen „Verbinden“ und gib Adresse und Token ein, die er beim Start anzeigt.",
+      "advanced": {
+        "title": "Erweitert",
+        "token": "Dieses Master-Token steckt schon in der Compose-Datei und im Befehl oben. Zum Koppeln musst du es nicht eintippen.",
+        "config": "Um das heruntergeladene Paket mit diesem Token einzurichten, lege diese config.json vor dem ersten Start in seinen Ordner."
+      },
+      "download_config": "config.json herunterladen",
+      "token_regenerate": "Neues Token erzeugen",
       "copy": "Kopieren",
       "copied": "Kopiert",
-      "tabs": {
-        "binary": "Desktop App / Binary",
-        "docker": "Docker Compose",
-        "terminal": "1-Zeilen Terminal"
+      "autodetect": {
+        "status_checking": "Suche einen Server auf diesem Gerät…",
+        "status_found": "Auf diesem Gerät läuft ein Server",
+        "status_not_found": "Auf diesem Gerät läuft noch kein Server.",
+        "status_unpaired": "Auf diesem Gerät läuft ein Server, aber dieser Browser ist nicht mit ihm gekoppelt. Öffne den Kopplungslink, den der Server beim Start anzeigt (in Party Games: „Open Game“).",
+        "connect_btn": "Verbinden",
+        "connected_btn": "Verbunden",
+        "rescan": "Erneut suchen"
       },
-      "token_notice": "Dein Master-Sicherheitstoken:",
       "replace_title": "Neuen Server auf diesem Gerät verwenden?",
       "replace_message": "Dieses Gerät ist mit {{url}} verbunden, und die Verbindung funktioniert. Sie wird ersetzt.",
-      "replace_confirm": "Auf diesem Gerät verwenden",
-      "token_regenerate": "Neues Token erzeugen",
-      "detected_os": "Erkanntes Betriebssystem: {{os}}",
-      "download_binary": "Server-Paket herunterladen ({{os}})",
-      "download_config": "Vorkonfigurierte config.json herunterladen",
-      "step_1_title": "1. Paket & Config herunterladen",
-      "step_1_desc": "Lade das Server-Archiv für dein Betriebssystem herunter und entpacke es. Die config.json ist optional: Ohne sie erzeugt der Server einen eigenen Token und koppelt die App über einen Einmal-Link.",
-      "step_2_title": "2. Startskript ausführen",
-      "step_2_desc": "Doppelklicke auf das Startskript:",
-      "script_or": "{{script}} (oder {{other}})",
-      "step_3_title": "3. Automatisch koppeln",
-      "step_3_desc": "Beim ersten Start öffnet der Server diese App mit einem Einmal-Kopplungslink; bestätige ihn und URL und Schlüssel sind gespeichert. Bei späteren Starts steht der Link in der Konsole. Mit der heruntergeladenen config.json verbindet sich die App direkt mit localhost:3000.",
-      "terminal": {
-        "desc": "Führe diesen 1-Zeilen-Befehl in deinem Terminal aus, um den Server komplett automatisiert herunterzuladen, zu konfigurieren und zu starten:",
-        "bash_tab": "Linux / macOS (Bash)",
-        "ps_tab": "Windows (PowerShell)"
-      },
-      "autodetect": {
-        "status_checking": "Suche nach lokalem Server (localhost:3000) …",
-        "status_found": "Lokaler Server online und bereit",
-        "status_not_found": "Kein lokaler Server gefunden. Starte den Server und verbinde dich.",
-        "status_unpaired": "Ein lokaler Server läuft, aber dieser Browser ist nicht mit ihm gekoppelt. Öffne den Kopplungslink, den der Server beim Start anzeigt (in Party Games: „Open Game“).",
-        "connect_btn": "Jetzt mit lokalem Server verbinden",
-        "connected_btn": "Erfolgreich verbunden",
-        "rescan": "Erneut prüfen"
-      },
-      "download_binary_apple_silicon": "Apple Silicon (M1–M4)",
-      "download_binary_arm64": "ARM64 (z. B. Raspberry Pi)",
-      "dialog_title": "Server einrichten & anpassen"
+      "replace_confirm": "Auf diesem Gerät verwenden"
     },
     "admin": {
       "title": "Zugang für Freunde",
@@ -2748,8 +2865,8 @@
       "key_created": "Erstellt",
       "key_actions": "Aktionen",
       "perm_manage": "Admin",
-      "perm_delete": "Songs löschen",
-      "perm_edit_songs": "Songdateien ändern (Liedtext, Video)",
+      "perm_delete": "Songs löschen und verschieben",
+      "perm_edit_songs": "Songdateien ändern (Titel, Interpret, Liedtext, Aufnahme, Video)",
       "perm_tabletop_saves": "Spielstände auf dem Server speichern (Tabletop)",
       "perm_tabletop_templates": "Standard-Vorlagen von Spielen ändern (Tabletop)",
       "perm_tabletop_delete": "Gespeicherte Spiele auf dem Server löschen (Tabletop)",
@@ -2843,7 +2960,7 @@
       "error_load": "Die Einstellungen konnten nicht geladen werden.",
       "error_save": "Fehler beim Aktualisieren der Einstellungen."
     },
-    "setup_button": "Server einrichten oder anpassen",
+    "setup_button": "Anders einrichten",
     "pairing": {
       "title": "Mit Nexumia-Server koppeln",
       "desc": "Dieser Link verbindet die App mit dem Server unter {{url}}. Fahre nur fort, wenn du diesen Server gerade selbst gestartet hast.",
@@ -2909,7 +3026,7 @@
         "cancelled": "Abgebrochen"
       }
     },
-    "setup_new": "Server einrichten",
+    "setup_new": "Einrichten",
     "connect": {
       "open": "Verbinden",
       "change": "Verbindung ändern",
@@ -3021,6 +3138,9 @@
     "startGame": "Spiel starten",
     "resumeGame": "Weiterspielen",
     "activeGamesTitle": "Laufende Spiele",
+    "deleteGameTitle": "Spiel löschen?",
+    "deleteGameMessage_one": "„{{name}}“ mit {{count}} Runde und allen Zeichnungen wird von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.",
+    "deleteGameMessage_other": "„{{name}}“ mit {{count}} Runden und allen Zeichnungen wird von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.",
     "headerDraws": "{{name}} zeichnet",
     "headerGuesses": "{{name}} rät",
     "roundHeader": "Runde {{round}}",
@@ -3060,7 +3180,6 @@
     "synonymAddedTooltip": "Bereits hinzugefügt",
     "addSynonymTooltip": "Als Synonym zum Wort speichern",
     "guessesHistoryLabel": "Geratene Begriffe:",
-    "rulesTitle": "Spielregeln: GuessArt",
     "shareGameLink": "Spiel-Link teilen (Async Multiplayer)",
     "sharePlayerLinks": "Mitspieler-Links",
     "shareLinksTitle": "Mitspieler-Links",
@@ -3151,8 +3270,10 @@
     "catIdRequired": "Kategorie-ID ist erforderlich.",
     "catNamesRequired": "Namen in Deutsch und Englisch sind erforderlich.",
     "catIdExists": "Diese Kategorie-ID existiert bereits",
-    "confirmDeleteCategory": "Kategorie wirklich löschen?",
-    "confirmDeleteCategoryWithWords": "Kategorie löschen? {{count}} enthaltene Wörter werden ebenfalls gelöscht.",
+    "deleteCategoryTitle": "Kategorie löschen?",
+    "confirmDeleteCategory": "„{{name}}“ wird gelöscht.",
+    "confirmDeleteCategoryWithWords_one": "„{{name}}“ und {{count}} Wort darin werden gelöscht.",
+    "confirmDeleteCategoryWithWords_other": "„{{name}}“ und {{count}} Wörter darin werden gelöscht.",
     "wordsLabel": "Wörter",
     "addWord": "Wort hinzufügen",
     "addWordTitle": "Neues Wort hinzufügen",
@@ -3177,7 +3298,8 @@
     "synonymsDe": "Synonyme (Deutsch, kommagetrennt)",
     "synonymsEn": "Synonyme (Englisch, kommagetrennt)",
     "canonicalNamesRequired": "Hauptbegriff in Deutsch und Englisch erforderlich",
-    "confirmDeleteWord": "Wort wirklich löschen?",
+    "deleteWordTitle": "Wort löschen?",
+    "confirmDeleteWord": "„{{name}}“ wird gelöscht.",
     "synonymsLabel": "Synonyme",
     "publishTitle": "Änderungen in das Git-Repository übertragen",
     "publishDesc": "Erstelle automatisiert einen GitHub Pull Request mit deinen lokalen Kategorien und Wörtern. Der Repository-Admin kann diese anschließend prüfen und freigeben.",
@@ -3210,7 +3332,8 @@
     "playedTonight": {
       "title": "Heute Abend gespielt",
       "add": "Zu meiner Bibliothek",
-      "started": "Download gestartet",
+      "running": "Wird heruntergeladen …",
+      "retry": "Erneut versuchen",
       "owned": "In deiner Bibliothek",
       "failed": "Dein Server konnte es nicht laden."
     },
@@ -3428,6 +3551,7 @@
     }
   },
   "gartic": {
+    "roomConnecting": "Verbinde mit dem Party-Raum …",
     "drawingUnavailable": "Diese Zeichnung ist nicht verfügbar",
     "drawingLoading": "Zeichnung wird geladen …",
     "waitingNextGame": "Du bist einem laufenden Spiel beigetreten. Ab dem nächsten Spiel bist du dabei.",
@@ -3552,7 +3676,6 @@
       "target_was": "Das gesuchte Wort war:"
     },
     "help": {
-      "title": "Spielregeln",
       "p1": "Errate das 5-Buchstaben-Wort in 6 Versuchen.",
       "p2": "Nach jedem Versuch färben sich die Kacheln:",
       "green": "Grün: Buchstabe ist an der richtigen Stelle.",
@@ -3601,7 +3724,14 @@
       "solved_in_one": "{{count}} Versuch · {{seconds}} s",
       "solved_in_other": "{{count}} Versuche · {{seconds}} s",
       "winner": "{{name}} gewinnt die Runde!",
-      "no_winner": "Niemand hat das Wort erraten."
+      "no_winner": "Niemand hat das Wort erraten.",
+      "help": {
+        "rules": [
+          "Alle raten gleichzeitig dasselbe Wort mit 5 Buchstaben, jeder auf dem eigenen Gerät und mit 6 Versuchen.",
+          "Nach jedem Versuch färben sich die Kacheln. Grün: richtiger Buchstabe an der richtigen Stelle. Gelb: Der Buchstabe kommt im Wort vor, aber woanders. Grau: Er kommt nicht vor.",
+          "Die wenigsten Versuche gewinnen die Runde, bei Gleichstand die schnellere Zeit. Die Zahlen bei den Namen zählen gewonnene Runden."
+        ]
+      }
     }
   },
   "sudoku": {
@@ -3639,8 +3769,7 @@
       "text": "🔢 Sudoku ({{difficulty}}) gelöst in {{time}}!\nFehler: {{mistakes}}, Hinweise: {{hints}}"
     },
     "menu": {
-      "stats": "Statistiken",
-      "help": "Regeln"
+      "stats": "Statistiken"
     },
     "confirm_new": {
       "title": "Neues Spiel starten?",
@@ -3657,7 +3786,6 @@
       "best_times": "Bestzeiten"
     },
     "help": {
-      "title": "Sudoku Regeln",
       "p1": "Jede Zeile, Spalte und jeder 3x3-Block muss die Zahlen von 1 bis 9 genau einmal enthalten.",
       "p2": "Nutze den Bleistift-Modus (Notizen), um mögliche Zahlenkandidaten in einer Zelle vorzumerken.",
       "p3": "Bei 3 Fehlern ist die Runde verloren. Du kannst jederzeit Hinweise oder die Rückgängig-Funktion nutzen."
@@ -3666,7 +3794,7 @@
   "storyteller": {
     "title": "Geschichtenschreiber",
     "deleteSavedTitle": "Geschichte löschen?",
-    "deleteSavedMessage": "Die gespeicherte Geschichte wird endgültig gelöscht.",
+    "deleteSavedMessage": "„{{name}}“ ({{details}}) wird endgültig gelöscht.",
     "deleteSavedAria": "Geschichte löschen",
     "turnLabel": "Zug",
     "currentTurnOf": "Am Zug: ",
@@ -3704,6 +3832,9 @@
     "liveDesc": "Alle schreiben nacheinander am selben Abend: Mitspieler in die Lobby einladen, der Host startet.",
     "overDaysDesc": "Über Tage spielen: Mitspieler unten eintragen und jedem einen eigenen Link schicken.",
     "timeoutFallback": "…und plötzlich geschah eine unerwartete Wendung!",
+    "startFailed": "Die Geschichte konnte nicht gespeichert werden und startet deshalb nicht. Der Speicher dieses Geräts ist vielleicht voll oder gesperrt.",
+    "turnFailed": "Dein Text konnte nicht gespeichert werden und wurde deshalb nicht gesendet. Der Speicher dieses Geräts ist vielleicht voll oder gesperrt. Dein Text ist noch da.",
+    "finishFailed": "Die Geschichte konnte nicht beendet werden: Der Speicher dieses Geräts ist vielleicht voll oder gesperrt.",
     "waitingTitle": "Warten auf",
     "waitingSubtitle": "Dieser Spieler ist als Remote markiert. Sobald der Zug eingegangen ist, geht es hier automatisch weiter.",
     "shareTurnLink": "Zug-Link an Spieler senden",
@@ -3778,7 +3909,10 @@
       "expired": "Abgelaufen",
       "forgetHosted": "Aus Liste entfernen",
       "forgetHistory": "Aus Verlauf entfernen",
-      "forgetMessage": "Das entfernt den Eintrag nur auf diesem Gerät. Der Lostopf selbst bleibt online."
+      "forgetMessage": "Das entfernt den Eintrag nur auf diesem Gerät. Der Lostopf selbst bleibt online.",
+      "forgetHostedMessage": "Ohne den Host-Link kannst du „{{title}}“ nicht mehr verwalten. Der Lostopf bleibt bis {{date}} online.",
+      "copyHostLink": "Host-Link kopieren",
+      "deleted": "„{{title}}“ wurde gelöscht."
     },
     "create": {
       "title": "Neuer Lostopf",
@@ -3845,7 +3979,7 @@
       "expires": "Gelöscht nach {{date}}",
       "resultsHidden": "Die Ergebnisse sind geheim. Du siehst nur, dass gezogen wurde.",
       "hiddenDraw": "Gezogen (geheim)",
-      "device": "Gerät …{{id}}",
+      "device": "Gerät {{id}}",
       "entries_one": "{{count}} Eintrag",
       "entries_other": "{{count}} Einträge",
       "close": "Ziehen beenden",
@@ -3888,6 +4022,7 @@
     },
     "errors": {
       "network": "Keine Verbindung zum Los-Server. Prüfe deine Internetverbindung und versuch es erneut.",
+      "network_create": "Der Los-Server hat nicht geantwortet. Prüfe deine Internetverbindung und versuch es erneut. Vielleicht gibt es den Lostopf dort trotzdem schon; niemand hat einen Link dazu, und er läuft von selbst ab.",
       "invalid": "Die Anfrage war ungültig.",
       "not_found": "Diesen Lostopf gibt es nicht oder er ist abgelaufen.",
       "closed": "Der Host hat das Ziehen beendet.",
@@ -4002,6 +4137,15 @@
       "body": "Dieser Song wurde ohne dauerhaften Ordnerzugriff importiert. Wähle zum Abspielen denselben Ordner aus, aus dem du ihn importiert hast.",
       "select": "Song-Ordner auswählen"
     },
+    "reorder": {
+      "instructions": "Zum Umsortieren ziehen. Mit der Tastatur: Leertaste zum Aufnehmen, Pfeiltasten zum Verschieben, noch einmal Leertaste zum Ablegen, Escape zum Abbrechen.",
+      "handle": "{{name}} verschieben",
+      "lifted": "{{name}} aufgenommen. Position {{position}} von {{total}}.",
+      "moved": "{{name}} ist jetzt auf Position {{position}} von {{total}}.",
+      "outside": "{{name}} ist außerhalb der Liste.",
+      "dropped": "{{name}} auf Position {{position}} von {{total}} abgelegt.",
+      "cancelled": "Abgebrochen. {{name}} ist wieder auf Position {{position}} von {{total}}."
+    },
     "queue_drawer": {
       "now_playing": "Läuft gerade",
       "clear": "Leeren",
@@ -4045,11 +4189,12 @@
     "download_failed": "Download fehlgeschlagen.",
     "search_placeholder": "Suche nach Titel, Künstler …",
     "cannot_connect": "Keine Verbindung zum Nexumia-Server",
-    "helper_required": "Um lokale Lieder abzuspielen, muss der Nexumia-Server laufen.",
-    "setup_server": "Server einrichten",
+    "helper_required": "Songs aus deiner Bibliothek spielt der Nexumia-Server ab. Er läuft in einer App, auf einem Computer oder auf einem Dauer-Server.",
+    "setup_server": "Einrichten",
     "retry_connection": "Verbindung erneut versuchen",
     "songs_count": "{{filtered}} / {{total}} Lieder",
     "genre": "Genre",
+    "language": "Sprache",
     "edition": "Edition",
     "clear_filters": "Filter zurücksetzen",
     "sort_by": "Sortieren nach",
@@ -4060,12 +4205,6 @@
     "sort_year_desc": "Jahr (Neueste)",
     "sort_year_asc": "Jahr (Älteste)",
     "queue_added_by": "Hinzugefügt von {{name}}",
-    "song_queue": "Warteschlange",
-    "now_playing": "Läuft jetzt",
-    "up_next": "Als Nächstes ({{count}})",
-    "clear_all": "Alle löschen",
-    "queue_empty": "Die Warteschlange ist leer. Füge Lieder hinzu.",
-    "add_songs": "Lieder hinzufügen",
     "manage_participants": "Mitsingende verwalten",
     "participants_active": "Wer singt mit? (zum Umsortieren ziehen: Spieler 1 / Spieler 2)",
     "participants_available": "Verfügbare Profile",
@@ -4098,6 +4237,9 @@
     "guest_cannot_queue": "Als Gast kannst du keine Lieder zur Warteschlange hinzufügen.",
     "guest_cannot_select": "Als Gast kannst du keine Lieder auswählen.",
     "song_not_found": "Der Song „{{title}}“ ist auf diesem Gerät nicht verfügbar.",
+    "song_starting": "Wird gestartet …",
+    "song_load_failed": "„{{title}}“ konnte nicht vom Server geladen werden.",
+    "song_load_retry": "Erneut versuchen",
     "request_sent": "Anfrage gesendet: {{title}}",
     "request_song_not_found": "Der Host hat „{{title}}“ nicht gefunden.",
     "added_to_playlist": "Zur Playlist hinzugefügt",
@@ -4124,7 +4266,6 @@
     "next": "Weiter",
     "name": "Dein Name",
     "color": "Deine Farbe",
-    "mic_permission_denied": "Berechtigung verweigert. Mikrofonnamen konnten nicht geladen werden.",
     "client_settings": "Spielerprofil",
     "display_mode": "Anzeigemodus",
     "display_lyrics_only": "Nur Songtext",
@@ -4136,7 +4277,7 @@
     "playlist_name": "Playlist-Name",
     "no_playlists": "Keine Playlists gefunden.",
     "edit_playlist": "Playlist bearbeiten",
-    "confirm_delete_playlist": "Bist du sicher, dass du diese Playlist löschen möchtest?",
+    "confirm_delete_playlist": "Möchtest du die Playlist „{{name}}“ wirklich löschen?",
     "playlist_empty": "Diese Playlist ist leer.",
     "add_to_playlist": "Zur Playlist hinzufügen",
     "add_to_playlist_desc": "Füge dieses Lied zu einer Playlist hinzu",
@@ -4162,6 +4303,7 @@
       "favorite_not_saved": "Der Favorit wurde nicht gespeichert: Der Companion-Server ist nicht erreichbar oder hat abgelehnt.",
       "playlist_not_saved": "Die Playlist-Änderung wurde nicht gespeichert: Der Companion-Server ist nicht erreichbar oder hat abgelehnt.",
       "no_results": "Keine Lieder passen zur Suche.",
+      "clear_search_and_filters": "Suche und Filter zurücksetzen",
       "shared": "geteilt",
       "shared_by": "geteilt von {{name}}",
       "share_playlist": "Teilen"
@@ -4176,11 +4318,19 @@
     "history_points": "{{score}} Pkt.",
     "no_history": "Kein Verlauf gefunden.",
     "settings_panel": {
-      "title": "Spieleinstellungen",
-      "custom_layouts": "Benutzerdefinierte Layouts",
-      "custom_layouts_desc": "Definiere CSS-Grid-Vorlagen für bestimmte Spieleranzahlen (z.B. '1fr 1fr' oder '1fr \\n 1fr').",
+      "sections": {
+        "sound": "Ton",
+        "lyrics": "Songtext",
+        "screen": "Bildschirm",
+        "scoring": "Punkte und Autoplay",
+        "songlist": "Liederliste"
+      },
+      "custom_layouts": "Sänger-Bahnen auf der Bühne",
+      "custom_layouts_desc": "Sänger pro Reihe für jede Spielerzahl, getrennt durch Punkte. 1.2 = einer oben, zwei unten. 0 blendet die Bahnen aus, auto ordnet sie automatisch an.",
       "players": "Spieler",
-      "layout_example": "Layout (z.B. '1fr 1fr')",
+      "layout_example": "Reihen (z. B. 1.2)",
+      "layout_invalid": "Bitte Zahlen mit Punkten eingeben, z. B. 1.2, oder 0 oder auto.",
+      "layout_too_few": "Das reicht nur für {{places}} von {{singers}} Sängern.",
       "add": "Hinzufügen",
       "default_view": "Standardansicht",
       "list_view": "Liste",
@@ -4239,6 +4389,8 @@
       "show_pitch": "Tonhöhenlinien anzeigen",
       "show_scoreboard_qr": "QR-Code in Punkte- & Wartescreens anzeigen",
       "show_scoreboard_qr_desc": "Zeigt einen QR-Code auf Punkteübersichten und Wartescreens an, damit Mitspieler direkt beitreten können.",
+      "advanced": "Erweitert",
+      "advanced_desc": "Sänger-Bahnen auf der Bühne, Entwickleroptionen und das Zurücksetzen aller Spieleinstellungen.",
       "dev_options": "Entwickleroptionen",
       "show_debug": "Debug-Overlay anzeigen",
       "show_dev_slider": "Entwickler-Audio-Regler anzeigen",
@@ -4326,6 +4478,7 @@
       "placeholder": "Suchen oder URL einfügen …",
       "search": "Suchen",
       "valid_url": "Gültige URL erkannt",
+      "no_results": "Nichts gefunden für „{{query}}“. Du kannst auch einen YouTube-Link einfügen.",
       "skip_audio": "Nur Video ersetzen (Audio behalten)",
       "confirm": "Herunterladen & ersetzen"
     },
@@ -4377,6 +4530,9 @@
       "edit": "Bearbeiten",
       "online_search": "Online-Suche",
       "filters": "Filter",
+      "filters_on_one": "Filter, {{count}} aktiv",
+      "filters_on_other": "Filter, {{count}} aktiv",
+      "remove_filter": "Filter {{value}} entfernen",
       "sort": "Sortieren",
       "more_actions": "Weitere Aktionen",
       "stop_singing": "Nicht mehr mitsingen",
@@ -4409,6 +4565,21 @@
       "direct_title": "Kein Internet oder ein Handy kommt nicht weiter?",
       "direct_desc": "Dieser Code führt direkt zu Melodiq. Er funktioniert ohne Internet, wenn dein Server im selben WLAN einen Verbindungsdienst anbietet. Handys, die so beitreten, wechseln nicht mit ins nächste Spiel.",
       "settings": "Verbindungseinstellungen"
+    },
+    "device_songs": {
+      "empty_title": "Noch keine Songs auf diesem Gerät",
+      "empty_desc": "Suche online nach Songs. Die App speichert sie auf diesem Gerät, ohne Server.",
+      "usdb_account": "USDB-Konto",
+      "sign_in_desc": "Die Liedtexte kommen von usdb.animux.de. Melde dich mit deinem kostenlosen Konto an; die App speichert die Anmeldung verschlüsselt auf diesem Gerät.",
+      "signed_in_as": "Angemeldet als {{name}}",
+      "sign_in": "Anmelden",
+      "sign_out": "Abmelden",
+      "login_refused": "USDB akzeptiert diese Anmeldung nicht.",
+      "unreachable": "USDB ist nicht erreichbar. Versuche es später noch einmal.",
+      "title": "Songs auf diesem Gerät",
+      "delete_desc": "Song von diesem Gerät entfernen",
+      "count_one": "{{count}} Song",
+      "count_other": "{{count}} Songs"
     }
   },
   "localNetwork": {

@@ -152,6 +152,8 @@ describe('QR-signaled link', () => {
     host.on('message', fromAnna);
     const annaId = await join(host, anna);
 
+    expect(host.bufferedAmount(annaId)).toBe(0);
+    expect(host.bufferedAmount('nobody')).toBeNull();
     const big = { drawing: 'x'.repeat(CHUNK_CHARS * 3) };
     host.sendToPeer(annaId, big);
     anna.send(big);

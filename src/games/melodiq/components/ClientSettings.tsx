@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   Box,
   Button,
@@ -13,10 +13,12 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useClientEngine } from '../phoneClientContext';
 import { MicrophoneManager } from '../audio/MicrophoneManager';
+import { MicrophoneAccessRequest, useMicrophoneAccess } from '../../../modules/audio';
 import { RemoteLatencyCalibrator } from './RemoteLatencyCalibrator';
 import { LiveMicTest } from './LiveMicTest';
 import { MIC_GAIN_DEFAULT } from '../logic/clientProfile';
 import { singerColor } from '../logic/singerColor';
+import { KEEP_COLORS } from '../../../lib/themeForcedColors';
 
 type DisplayMode = 'lyrics' | 'self' | 'all';
 
@@ -41,34 +43,11 @@ export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabe
   const [micGain, setMicGain] = useState(clientProfile.micGain ?? MIC_GAIN_DEFAULT);
 
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
-  const [permissionError, setPermissionError] = useState(false);
-
-  useEffect(() => {
-    let mounted = true;
-    const loadDevices = async () => {
-      try {
-        // Request temporary stream to trigger permission prompt so labels are available
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const devs = await MicrophoneManager.getDevices();
-        if (mounted) {
-          setDevices(devs);
-          setPermissionError(false);
-        }
-        stream.getTracks().forEach((track) => track.stop());
-      } catch (err) {
-        console.error('Microphone permission denied:', err);
-        if (mounted) {
-          setPermissionError(true);
-          // Fallback to whatever devices we can see without permission
-          const devs = await MicrophoneManager.getDevices();
-          setDevices(devs);
-        }
-      }
-    };
-    loadDevices();
-    return () => {
-      mounted = false;
-    };
+  const { access, allow } = useMicrophoneAccess();
+  // The level meter opens the microphone; the names are readable once it has (#2201)
+  const loadDevices = useCallback(async () => {
+    // Without HTTPS the browser has no device list at all; the level meter says what is wrong
+    setDevices(await MicrophoneManager.getDevices().catch(() => []));
   }, []);
 
   const handleSave = () => {
@@ -123,32 +102,31 @@ export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabe
               borderRadius: 2,
               // The piece colour the host and the TV show for this hue
               bgcolor: singerColor(hue),
+              ...KEEP_COLORS,
             }}
           />
         </Box>
 
-        <FormControl fullWidth sx={{ mt: 2 }}>
-          <InputLabel>{t('melodiq.microphone')}</InputLabel>
-          <Select
-            value={deviceId}
-            onChange={(e) => setDeviceId(e.target.value)}
-            label={t('melodiq.microphone')}
-          >
-            <MenuItem value="">
-              <em>{t('melodiq.default_mic')}</em>
-            </MenuItem>
-            {devices.map((d) => (
-              <MenuItem key={d.deviceId} value={d.deviceId}>
-                {d.label || `Microphone (ID: ${d.deviceId.substring(0, 5)})`}
+        {access === 'ask' && <MicrophoneAccessRequest onAllow={allow} />}
+        {access === 'open' && (
+          <FormControl fullWidth sx={{ mt: 2 }}>
+            <InputLabel>{t('melodiq.microphone')}</InputLabel>
+            <Select
+              value={deviceId}
+              onChange={(e) => setDeviceId(e.target.value)}
+              label={t('melodiq.microphone')}
+            >
+              <MenuItem value="">
+                <em>{t('melodiq.default_mic')}</em>
               </MenuItem>
-            ))}
-          </Select>
-          {permissionError && (
-            <Typography variant="caption" color="error" sx={{ mt: 1 }}>
-              {t('melodiq.mic_permission_denied')}
-            </Typography>
-          )}
-        </FormControl>
+              {devices.map((d) => (
+                <MenuItem key={d.deviceId} value={d.deviceId}>
+                  {d.label || `Microphone (ID: ${d.deviceId.substring(0, 5)})`}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        )}
 
         <FormControl fullWidth sx={{ mt: 2 }}>
           <InputLabel>{t('melodiq.display_mode')}</InputLabel>
@@ -189,7 +167,14 @@ export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabe
           )}
         </Box>
 
-        <LiveMicTest deviceId={deviceId} gain={micGain} onGainChange={setMicGain} />
+        {access === 'open' && (
+          <LiveMicTest
+            deviceId={deviceId}
+            gain={micGain}
+            onGainChange={setMicGain}
+            onSettled={loadDevices}
+          />
+        )}
 
         <Box sx={{ flex: 1 }} />
 

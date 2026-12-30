@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Avatar,
+  Box,
   IconButton,
   ListItem,
   ListItemAvatar,
@@ -15,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { type SongMeta } from '../../db';
 import { type SongRowActions } from './types';
 import { SeparationFailedIcon } from '../SeparationFailedIcon';
+import { StartingRing } from '../StartingRing';
 import { useSongCover } from '../../hooks/useSongCover';
 
 interface LibrarySongRowProps extends SongRowActions {
@@ -65,9 +67,12 @@ export const LibrarySongRow: React.FC<LibrarySongRowProps> = ({
     >
       <ListItemButton onClick={() => onSelect(song)}>
         <ListItemAvatar>
-          <Avatar variant="rounded" src={cover}>
-            <MusicNoteIcon />
-          </Avatar>
+          <Box sx={{ position: 'relative', width: 40, borderRadius: 1 }}>
+            <Avatar variant="rounded" src={cover}>
+              <MusicNoteIcon />
+            </Avatar>
+            <StartingRing songId={song.id} size={24} />
+          </Box>
         </ListItemAvatar>
         <ListItemText
           primary={song.title}

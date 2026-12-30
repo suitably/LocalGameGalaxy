@@ -4,11 +4,14 @@ import { type SongMeta } from '../db';
 import { type useSearchFilters } from '../hooks/useSearchFilters';
 import { MelodiqSearchBar } from './MelodiqSearchBar';
 import { LibraryEmptyState } from './LibraryEmptyState';
+import { DeviceUsdbDialog } from './DeviceUsdbDialog';
 import { OnlineSongsView } from './OnlineSongsView';
 import { LocalSongsView } from './LocalSongsView';
 import { MINI_PLAYER_OFFSET } from './miniPlayerLayout';
+import { LibraryNoMatch } from './library/LibraryNoMatch';
 import { LibraryTabs } from './library/LibraryTabs';
 import { SongLibraryView } from './library/SongLibraryView';
+import { isDeviceSongHost } from '../../../lib/deviceSongs';
 import { type LibraryTab } from '../../../modules/song-library';
 import { DataFolderWarning } from '../../../components/connection/DataFolderWarning';
 
@@ -58,8 +61,20 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
   onOpenPlaylist,
 }) => {
   const [tab, setTab] = useState<LibraryTab>('all');
-  const { isOnlineSearch, isSearchingOnline, filteredSongs, filteredOnlineSongs } =
-    searchFilterState;
+  const { isOnlineSearch, onlineSearch, filteredSongs } = searchFilterState;
+  /** `LibraryEmptyState` says so for the whole page and offers to connect again. */
+  const libraryUnreachable = hasConnectionError && songs.length === 0;
+  /** Songs still downloading are listed before the library has them. */
+  const libraryEmpty = songs.length === 0 && filteredSongs.length === 0;
+  const { searchQuery, setIsOnlineSearch } = searchFilterState;
+  const noMatch = (
+    <LibraryNoMatch
+      onClear={searchFilterState.showAllSongs}
+      onSearchOnline={
+        searchQuery.trim() && !hasConnectionError ? () => setIsOnlineSearch(true) : undefined
+      }
+    />
+  );
   return (
     <Box
       sx={{
@@ -70,7 +85,7 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
         pb: MINI_PLAYER_OFFSET,
       }}
     >
-      {(!hasConnectionError || songs.length > 0) && (
+      {(isOnlineSearch || tab !== 'playlists') && (!hasConnectionError || songs.length > 0) && (
         <MelodiqSearchBar
           {...searchFilterState}
           filteredSongsLength={filteredSongs.length}
@@ -83,10 +98,12 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
         <LibraryTabs value={tab} onChange={setTab} hidden={isClient ? ['playlists'] : []} />
       )}
 
-      {!isOnlineSearch && tab !== 'all' && (
+      {!isOnlineSearch && tab !== 'all' && (tab === 'playlists' || !libraryEmpty) && (
         <SongLibraryView
           tab={tab}
           songs={filteredSongs}
+          librarySongs={songs}
+          noMatch={noMatch}
           onSelectSong={handleSelectSong}
           onSongActions={handleSongLongPress}
           onOpenPlaylist={onOpenPlaylist}
@@ -94,28 +111,35 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
         />
       )}
 
-      {(isOnlineSearch || tab === 'all') && (
+      {(isOnlineSearch || tab !== 'playlists') && (
         <LibraryEmptyState
-          hasConnectionError={hasConnectionError && songs.length === 0}
+          hasConnectionError={libraryUnreachable}
           isLoading={isLoading}
-          songsLength={isOnlineSearch ? songs?.length || 0 : filteredSongs?.length || 0}
+          songsLength={songs.length || filteredSongs.length}
           isOnlineSearch={isOnlineSearch}
           refreshSongs={refreshSongs}
           isClient={isClient}
+          onSearchOnline={() => setIsOnlineSearch(true)}
         />
       )}
 
-      {isOnlineSearch && canDownload && !isClient && (
+      <DeviceUsdbDialog
+        open={searchFilterState.needsUsdbSignIn}
+        onClose={searchFilterState.closeUsdbSignIn}
+      />
+
+      {isOnlineSearch && canDownload && !isClient && !isDeviceSongHost() && (
         <Box sx={{ px: { xs: 1, sm: 2 }, flexShrink: 0 }}>
           <DataFolderWarning kinds={['download']} />
         </Box>
       )}
 
-      {isOnlineSearch && (
+      {isOnlineSearch && !(libraryUnreachable && onlineSearch.kind === 'failed') && (
         <OnlineSongsView
-          isSearchingOnline={isSearchingOnline}
+          onlineSearch={onlineSearch}
+          onRetry={searchFilterState.retryOnlineSearch}
           viewMode={viewMode}
-          filteredOnlineSongs={filteredOnlineSongs}
+          onlineSongs={searchFilterState.sortedOnlineSongs}
           songs={songs}
           jobs={jobs}
           handleSelectSong={handleSelectSong}
@@ -126,6 +150,12 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
           canDownload={canDownload}
         />
       )}
+
+      {!isOnlineSearch &&
+        tab === 'all' &&
+        songs.length > 0 &&
+        filteredSongs.length === 0 &&
+        noMatch}
 
       {!isOnlineSearch && tab === 'all' && (
         <LocalSongsView

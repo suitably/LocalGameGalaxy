@@ -22,6 +22,12 @@ export interface ConfirmDialogProps {
   onDismiss?: () => void;
 }
 
+/** The Enter that opened the question may still be held: its repeats must not answer it (#2203). */
+const ignoreHeldEnter = (event: React.KeyboardEvent) => {
+  if (event.key === 'Enter' && event.repeat) event.preventDefault();
+};
+
+/** A question before an action. With `confirmColor="error"` (deleting, ending) Cancel has the focus. */
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   open,
   title,
@@ -34,22 +40,27 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onDismiss,
 }) => {
   const { t } = useTranslation();
+  const destructive = confirmColor === 'error';
 
   return (
     <Dialog open={open} onClose={onDismiss ?? onCancel} maxWidth="xs" fullWidth>
       {title && <DialogTitle sx={{ fontWeight: 700 }}>{title}</DialogTitle>}
       <DialogContent>
-        {typeof message === 'string' ? <DialogContentText>{message}</DialogContentText> : message}
+        {typeof message === 'string' ? (
+          <DialogContentText sx={{ overflowWrap: 'anywhere' }}>{message}</DialogContentText>
+        ) : (
+          message
+        )}
       </DialogContent>
-      <DialogActions sx={{ p: 2 }}>
-        <Button onClick={onCancel} color="inherit">
+      <DialogActions sx={{ p: 2 }} onKeyDown={ignoreHeldEnter}>
+        <Button onClick={onCancel} color="inherit" autoFocus={destructive}>
           {cancelText || t('common.cancel')}
         </Button>
         <Button
           onClick={onConfirm}
           variant="contained"
           color={confirmColor}
-          autoFocus
+          autoFocus={!destructive}
           sx={{ fontWeight: 700 }}
         >
           {confirmText || t('common.confirm')}

@@ -66,6 +66,7 @@ export const RoomSetup: React.FC<Props> = ({ roster, hostId, onStart }) => {
         <WerewolfCountStepper
           value={setup.numWerewolves}
           playerCount={seats.length}
+          customRoles={[]}
           onChange={setup.setNumWerewolves}
           onShowInfo={setInfo}
         />

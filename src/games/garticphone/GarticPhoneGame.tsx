@@ -2,8 +2,14 @@ import React from 'react';
 import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { useWakeLock } from '../../hooks/useWakeLock';
-import { useFollowPartyLobby, PartyRoomNotices, SkipAwayPlayers } from '../../modules/party';
+import {
+  useFollowPartyLobby,
+  PartyRoomConnecting,
+  PartyRoomNotices,
+  SkipAwayPlayers,
+} from '../../modules/party';
 import { getGarticRoundTask, getGarticWaitingFor, isPlayingGartic } from './garticEngine';
 import { GarticPromptStep } from './components/GarticPromptStep';
 import { GarticDrawingStep } from './components/GarticDrawingStep';
@@ -48,10 +54,13 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
   useFollowPartyLobby(roomId);
   const handleBack = onBackToMenu || (() => navigate(roomId ? `/party?room=${roomId}` : '/party'));
 
+  // A guest before the host's first state: nothing of the game is known yet (#2210).
+  const connecting = gameState.players.length === 0;
   // Not in the game (watching, or joined after the deal): follow a player's round (#659).
   const playing = gameState.phase !== 'reveal' && gameState.phase !== 'finished';
   useWakeLock(playing && gameState.phase !== 'lobby');
-  const spectating = !myPlayer && playing && gameState.players.length > 0;
+  useScreenFocus(`${gameState.phase}-${gameState.roundIndex}-${hasSubmitted}`);
+  const spectating = !myPlayer && playing && !connecting;
   // Joined after the start: no book, so wait for the next game (the album is shown to them too).
   const waitingForNextGame = !!myPlayer && playing && !isPlayingGartic(gameState, myPlayer.id);
 
@@ -79,7 +88,8 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
         minHeight: 0,
       }}
     >
-      <PartyRoomNotices roomId={roomId} hostId={gameState.hostId} />
+      {/* The connecting screen has its own notices and the way back to the room. */}
+      {!connecting && <PartyRoomNotices roomId={roomId} hostId={gameState.hostId} />}
 
       {isPartyHost && (
         <SkipAwayPlayers
@@ -92,7 +102,7 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
       )}
 
       {/* The album show names its album itself; the screen belongs to the album (#880). */}
-      {playing && (
+      {playing && !connecting && (
         <GarticStatusChips
           playerName={myPlayer?.name || myPlayerName}
           task={getGarticRoundTask(gameState, myPlayerId)?.task ?? null}
@@ -119,7 +129,9 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
               : 'auto',
         }}
       >
-        {spectating ? (
+        {connecting ? (
+          <PartyRoomConnecting label={t('gartic.roomConnecting')} roomId={roomId} />
+        ) : spectating ? (
           <GarticSpectatorView state={gameState} />
         ) : waitingForNextGame ? (
           <Typography color="text.secondary" textAlign="center" sx={{ px: 2, py: 3 }}>
@@ -141,7 +153,16 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
             )}
 
             {taskType === 'drawing' && previousStep && (
-              <GarticDrawingStep promptText={previousStep.content} onSubmitDrawing={submitStep} />
+              <GarticDrawingStep
+                promptText={previousStep.content}
+                draft={{
+                  gameId: `${roomId}:${gameState.id}`,
+                  // "Play again" keeps the game's id and starts at the first round
+                  turn: `${gameState.roundIndex}:${previousStep.timestamp}`,
+                  playerId: myPlayerId,
+                }}
+                onSubmitDrawing={submitStep}
+              />
             )}
 
             {taskType === 'guessing' && previousStep && (

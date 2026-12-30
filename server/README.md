@@ -117,7 +117,7 @@ Pairing in the frontend:
 
 1. Open MelodiQ in your browser or PWA.
 2. Go to **Settings ➔ Server**.
-3. Input your server URL (`http://<SERVER_IP>:3000`) and security token (found in `config/config.json` or docker logs).
+3. Input your server URL (`http://<SERVER_IP>:3000`) and security token (found in `config/config.json`; the docker logs show it only for the very first start).
 
 ### Direct party rooms in Docker (room listener)
 

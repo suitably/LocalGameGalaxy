@@ -143,6 +143,9 @@ export function DeviceTab({ onOpenFile, onPlay, onPlayBuiltIn }: DeviceTabProps)
           onChange={(e) => setQuery(e.target.value)}
         />
       )}
+      {lib.librarySongs.length > 0 && shown.length === 0 && (
+        <EmptyState dense message={t('common.nothingFoundFor', { query: query.trim() })} />
+      )}
       {shown.map((s) => (
         <Stack key={s.id} direction="row" spacing={0.5}>
           <DeviceSongButton

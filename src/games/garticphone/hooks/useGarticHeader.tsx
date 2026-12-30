@@ -1,8 +1,8 @@
 /**
  * Puts Gartic Phone into the global header [ID: HOOK-GARTIC-HEADER]
  *
- * Back arrow = party lobby (homeAction), "share lobby" as a header action and, for the host only,
- * "end game for everyone" behind a ConfirmDialog. Returns the dialogs to render.
+ * Back arrow = party lobby (homeAction), "share lobby" and the rules as header actions and, for the host
+ * only, "end game for everyone" behind a ConfirmDialog. Returns the dialogs to render.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,8 @@ import StopCircleRoundedIcon from '@mui/icons-material/StopCircleRounded';
 import { useHeaderLayout, type MenuItem } from '../../../context/headerLayoutContextCore';
 import { usePageTitle } from '../../../context/titleContextCore';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
+import { GameHelpDialog } from '../../../components/common/GameHelp';
+import { howToPlayItem } from '../../../components/common/howToPlayItem';
 import { GarticShareDialog } from '../components/GarticShareDialog';
 
 interface GarticHeaderOptions {
@@ -26,6 +28,7 @@ export function useGarticHeader(options: GarticHeaderOptions): React.ReactNode {
   usePageTitle(t('games.garticphone.title'));
   const { setHomeAction, setMenuItems } = useHeaderLayout();
   const [shareOpen, setShareOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
 
   // Menu items are compared by label only, so their actions read the latest callbacks.
@@ -50,6 +53,7 @@ export function useGarticHeader(options: GarticHeaderOptions): React.ReactNode {
         action: () => setShareOpen(true),
         showAlways: true,
       },
+      howToPlayItem(t, () => setHelpOpen(true), { showAlways: true }),
     ];
     if (isHost) {
       items.push({
@@ -64,6 +68,11 @@ export function useGarticHeader(options: GarticHeaderOptions): React.ReactNode {
   return (
     <>
       <GarticShareDialog open={shareOpen} roomId={roomId} onClose={() => setShareOpen(false)} />
+      <GameHelpDialog
+        i18nKey="games.garticphone.help"
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+      />
       <ConfirmDialog
         open={confirmEndOpen && isHost}
         title={t('party.confirmEndTitle')}

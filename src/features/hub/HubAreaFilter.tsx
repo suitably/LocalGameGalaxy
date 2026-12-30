@@ -16,6 +16,8 @@ interface HubAreaFilterProps {
   /** Show only games everyone plays on their own phone (party room). */
   ownDevices: boolean;
   onToggleOwnDevices: () => void;
+  /** The row scrolls sideways when the pills do not fit. */
+  rowRef: React.Ref<HTMLDivElement>;
 }
 
 /** Area labels as filter pills (DESIGN.md §8.2): coloured symbol, filled in the area colour when selected. */
@@ -25,6 +27,7 @@ export const HubAreaFilter: React.FC<HubAreaFilterProps> = ({
   onSelect,
   ownDevices,
   onToggleOwnDevices,
+  rowRef,
 }) => {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -72,6 +75,7 @@ export const HubAreaFilter: React.FC<HubAreaFilterProps> = ({
 
   return (
     <Stack
+      ref={rowRef}
       direction="row"
       spacing={1}
       sx={{

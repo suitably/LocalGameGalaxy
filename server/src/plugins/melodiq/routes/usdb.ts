@@ -1,13 +1,17 @@
 import { Hono } from 'hono';
 import { searchUsdb, UsdbLoginRequired, UsdbUnavailable } from '../services/usdb';
+import { mergeUsdbResults, songQueryFilters } from '../services/usdbHtml';
 import {
   addDownloadJobs,
   getDownloadJobsList,
   getDownloadJob,
   clearDownloadJobs,
-  type DownloadJobRequest,
 } from '../services/queueManager';
+import type { DownloadJobRequest } from '../services/downloadRequest';
+import { SONG_EXISTS } from '../services/existingSong';
+import { JOB_CANCEL_DENIED, mayRemoveJob } from '../services/jobOwner';
 import { ensureYtDlp, isYtDlpInstalled, spawnYtDlp, YtDlpMissingError } from '../services/ytdlp';
+import { getRequester, hasPermission } from '../../../core/auth';
 import { readJsonObjectList } from '../../../utils/body';
 import { clampInt } from '../../../utils/helpers';
 import type { HonoEnv } from '../../../core/types';
@@ -35,25 +39,8 @@ usdbRouter.get('/api/usdb/search', async (c) => {
 
   try {
     if (q) {
-      const queryStr = q.trim();
-      // "Artist - Title"; a hyphen inside a name ("a-ha", "AC-DC") separates nothing
-      const [, pArtist, pTitle] = /^(.+?)\s+-\s+(.+)$/.exec(queryStr) ?? [];
-      if (pArtist) {
-        const results = await searchUsdb({ artist: pArtist, title: pTitle, limit, offset });
-        return c.json(results);
-      } else {
-        const [artistResults, titleResults] = await Promise.all([
-          searchUsdb({ artist: queryStr, limit, offset }),
-          searchUsdb({ title: queryStr, limit, offset }),
-        ]);
-        const merged = [...artistResults.songs, ...titleResults.songs];
-        const uniqueSongs = Array.from(new Map(merged.map((s) => [s.usdbId, s])).values());
-        return c.json({
-          songs: uniqueSongs,
-          totalResults: uniqueSongs.length,
-          totalPages: 1,
-        });
-      }
+      const lists = songQueryFilters(q).map((filters) => searchUsdb({ ...filters, limit, offset }));
+      return c.json(mergeUsdbResults(await Promise.all(lists)));
     }
 
     if (
@@ -96,7 +83,8 @@ usdbRouter.get('/api/usdb/search', async (c) => {
   }
 });
 
-// POST /api/usdb/download — Start download job
+// POST /api/usdb/download — Start download jobs; any key, but a download that would change a song
+// that is there already takes the right to edit songs (#2227)
 usdbRouter.post('/api/usdb/download', async (c) => {
   try {
     const mayInstallTools = c.get('isMasterToken') === true;
@@ -104,11 +92,17 @@ usdbRouter.post('/api/usdb/download', async (c) => {
       return c.json({ error: new YtDlpMissingError().message }, 503);
     }
     const requests = await readJsonObjectList<DownloadJobRequest>(c);
-    const jobIds = addDownloadJobs(requests, mayInstallTools);
+    const mayEditSongs = hasPermission(c, 'allowSongEditing');
+    const { jobIds, refused } = addDownloadJobs(requests, {
+      mayInstallTools,
+      mayEditSongs,
+      requestedBy: getRequester(c).id,
+    });
     if (jobIds.length === 0) {
-      return c.json({ error: 'No valid jobs provided' }, 400);
+      const error = refused[0]?.error ?? 'No valid jobs provided';
+      return c.json({ error }, error === SONG_EXISTS ? 403 : 400);
     }
-    return c.json({ jobIds });
+    return c.json({ jobIds, ...(refused.length > 0 ? { refused } : {}) });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
     return c.json({ error: msg }, 500);
@@ -135,10 +129,14 @@ usdbRouter.get('/api/usdb/status/:jobId', (c) => {
   });
 });
 
-// DELETE /api/usdb/jobs/:jobId? — Clear/cancel jobs
+// DELETE /api/usdb/jobs/:jobId? — Clear finished jobs or cancel one, which only its key
+// and management rights may (#2236)
 usdbRouter.delete('/api/usdb/jobs/:jobId?', (c) => {
   try {
     const jobId = c.req.param('jobId');
+    if (jobId && !mayRemoveJob(c, getDownloadJob(jobId))) {
+      return c.json({ error: JOB_CANCEL_DENIED }, 403);
+    }
     clearDownloadJobs(jobId);
     return c.json({ success: true });
   } catch (e: unknown) {

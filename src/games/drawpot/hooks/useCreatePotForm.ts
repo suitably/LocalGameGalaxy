@@ -1,7 +1,7 @@
 /**
  * Create form state for a new draw pot [ID: DRAWPOT-CREATE-FORM]
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   CLOUD_BACKEND,
@@ -10,7 +10,6 @@ import {
   potPath,
   serverOf,
   type DrawPotBackend,
-  type DrawPotMode,
   type DrawPotSettings,
 } from '../logic/api';
 import {
@@ -18,31 +17,36 @@ import {
   getHelperUrl,
   isHelperActive,
 } from '../../../lib/companion/companionSettings';
+import {
+  clearPotDraft,
+  loadPotDraft,
+  savePotDraft,
+  type CreatePotFields,
+} from '../logic/createDraft';
+import { replacePage } from '../../../lib/webBack';
 import { duplicateLabels, MAX_ENTRIES, parseEntries } from '../logic/entries';
 import { saveHosted } from '../logic/localStore';
 
 type CreateFormProblem = 'title' | 'entries' | 'tooMany' | 'santaMin' | 'santaDuplicates' | null;
 
-/** Where the pot is stored: Nexumia cloud (Cloudflare) or the user's own Nexumia server. */
-export type PotTarget = 'cloud' | 'companion';
-
 export function useCreatePotForm() {
   const navigate = useNavigate();
   // offered only when a server is connected (it has a token): creating a pot there needs it
   const companionUrl = isHelperActive() && getHelperToken() ? getHelperUrl() : '';
-  const [target, setTarget] = useState<PotTarget>('cloud');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [entriesText, setEntriesText] = useState('');
-  const [mode, setMode] = useState<DrawPotMode>('pot');
-  const [removeDrawn, setRemoveDrawn] = useState(true);
-  const [multiDraw, setMultiDraw] = useState(false);
-  const [maxDraws, setMaxDraws] = useState<number | null>(3);
-  const [hostSeesResults, setHostSeesResults] = useState(false);
-  const [showEntries, setShowEntries] = useState(false);
+  const [fields, setFields] = useState(loadPotDraft);
+  const { title, description, entriesText, mode, removeDrawn, multiDraw, maxDraws } = fields;
+  const { hostSeesResults, showEntries } = fields;
+  // a kept form may name a server that is no longer connected
+  const target = companionUrl ? fields.target : 'cloud';
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<DrawPotApiError['code'] | null>(null);
   const [touched, setTouched] = useState(false);
+
+  useEffect(() => savePotDraft(fields), [fields]);
+  const setField =
+    <K extends keyof CreatePotFields>(key: K) =>
+    (value: CreatePotFields[K]) =>
+      setFields((prev) => ({ ...prev, [key]: value }));
 
   const entries = useMemo(() => parseEntries(entriesText), [entriesText]);
   const duplicates = useMemo(() => duplicateLabels(entries), [entries]);
@@ -68,7 +72,10 @@ export function useCreatePotForm() {
   };
 
   const appendEntries = (text: string) =>
-    setEntriesText((prev) => (prev.trim() ? `${prev.replace(/\s+$/, '')}\n${text}` : text));
+    setFields((prev) => {
+      const before = prev.entriesText.replace(/\s+$/, '');
+      return { ...prev, entriesText: before ? `${before}\n${text}` : text };
+    });
 
   async function submit() {
     setTouched(true);
@@ -77,7 +84,7 @@ export function useCreatePotForm() {
     setSubmitError(null);
     try {
       const backend: DrawPotBackend =
-        target === 'companion' && companionUrl
+        target === 'companion'
           ? { kind: 'companion', url: companionUrl.replace(/\/+$/, '') }
           : CLOUD_BACKEND;
       const res = await drawPotApi.create(backend, {
@@ -95,7 +102,9 @@ export function useCreatePotForm() {
         createdAt: Date.now(),
         expiresAt: res.expiresAt,
       });
-      navigate(potPath('admin', res.id, serverOf(backend)), { replace: true });
+      clearPotDraft();
+      const adminPage = potPath('admin', res.id, serverOf(backend));
+      replacePage(() => navigate(adminPage, { replace: true }));
     } catch (e) {
       setSubmitError(e instanceof DrawPotApiError ? e.code : 'network');
       setSubmitting(false);
@@ -105,26 +114,26 @@ export function useCreatePotForm() {
   return {
     companionUrl,
     target,
-    setTarget,
+    setTarget: setField('target'),
     title,
-    setTitle,
+    setTitle: setField('title'),
     description,
-    setDescription,
+    setDescription: setField('description'),
     entriesText,
-    setEntriesText,
+    setEntriesText: setField('entriesText'),
     appendEntries,
     mode,
-    setMode,
+    setMode: setField('mode'),
     removeDrawn,
-    setRemoveDrawn,
+    setRemoveDrawn: setField('removeDrawn'),
     multiDraw,
-    setMultiDraw,
+    setMultiDraw: setField('multiDraw'),
     maxDraws,
-    setMaxDraws,
+    setMaxDraws: setField('maxDraws'),
     hostSeesResults,
-    setHostSeesResults,
+    setHostSeesResults: setField('hostSeesResults'),
     showEntries,
-    setShowEntries,
+    setShowEntries: setField('showEntries'),
     entries,
     duplicates,
     problem,

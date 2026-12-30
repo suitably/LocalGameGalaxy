@@ -2,22 +2,12 @@ import React from 'react';
 import {
   Box,
   Typography,
-  Slider,
   Switch,
   FormControlLabel,
   ToggleButton,
   ToggleButtonGroup,
-  type SliderProps,
 } from '@mui/material';
-
-const selectedToggleSx = {
-  '& .MuiToggleButton-root': {
-    '&.Mui-selected, &.Mui-selected:hover': {
-      bgcolor: 'primary.main',
-      color: 'primary.contrastText',
-    },
-  },
-} as const;
+import { ScrollSafeSlider } from '../common/ScrollSafeSlider';
 
 interface SettingToggleGroupProps<T extends string | number> {
   title?: string;
@@ -56,10 +46,7 @@ export function SettingToggleGroup<T extends string | number>({
         aria-label={ariaLabel ?? title}
         size="small"
         fullWidth
-        sx={{
-          ...selectedToggleSx,
-          ...(pill && { borderRadius: 999 }),
-        }}
+        sx={pill ? { borderRadius: 999 } : undefined}
       >
         {options.map((option) => (
           <ToggleButton
@@ -80,7 +67,7 @@ export function SettingToggleGroup<T extends string | number>({
   );
 }
 
-interface SettingSliderProps extends Omit<SliderProps, 'sx'> {
+interface SettingSliderProps extends Omit<React.ComponentProps<typeof ScrollSafeSlider>, 'sx'> {
   label: string;
   description?: string;
 }
@@ -91,7 +78,7 @@ export const SettingSlider: React.FC<SettingSliderProps> = ({ label, description
     <Typography gutterBottom sx={{ fontVariantNumeric: 'tabular-nums' }}>
       {label}
     </Typography>
-    <Slider {...slider} sx={{ width: '100%' }} />
+    <ScrollSafeSlider {...slider} sx={{ width: '100%' }} />
     {description && (
       <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
         {description}

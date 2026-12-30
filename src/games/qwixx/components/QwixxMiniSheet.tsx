@@ -1,5 +1,6 @@
 import React from 'react';
 import { pieceNeutrals, piecePalette } from '../../../lib/themeTokens';
+import { KEEP_COLORS } from '../../../lib/themeForcedColors';
 import { alpha, Box, Paper } from '@mui/material';
 import type { QwixxSheetType, RowColor, SheetRowDefinition } from '../logic/types';
 import { getSheetDefinition, getSheetRows } from '../logic/sheetDefinitions';
@@ -51,6 +52,7 @@ export const QwixxMiniSheet: React.FC<QwixxMiniSheetProps> = ({
               borderRadius: 2,
               bgcolor: ROW_COLORS[rowDef.defaultColor]?.bg || piecePalette.green,
               alignItems: 'center',
+              ...KEEP_COLORS,
             }}
           >
             {rowDef.cells.map((cell, idx) => (
@@ -95,6 +97,7 @@ export const QwixxMiniSheet: React.FC<QwixxMiniSheetProps> = ({
                     ),
                   border: '1px dashed',
                   borderColor: index === 1 ? 'primary.main' : 'success.main',
+                  ...KEEP_COLORS,
                 }}
               >
                 {sheetDef.bonusRows[index === 1 ? 0 : 1].cells.map((_, idx) => (

@@ -228,3 +228,46 @@ export const getOrderedElements = (scene?: ExcalidrawScenePayload | null): Eleme
 
   return ordered;
 };
+
+const drawnElements = (scene: ExcalidrawScenePayload): ElementLike[] =>
+  sanitizeElementsList(scene.elements);
+
+/** The drawing as it is sent, or `null` for an empty canvas. */
+export const submissionOfScene = (scene: ExcalidrawScenePayload): string | null => {
+  const elements = drawnElements(scene);
+  if (elements.length === 0) return null;
+  return JSON.stringify({
+    elements,
+    appState: {
+      ...cloneAppState(scene.appState),
+      collaborators: [],
+      viewModeEnabled: false,
+    },
+    files: scene.files || {},
+  });
+};
+
+/**
+ * What a draft keeps of Excalidraw's state: the drawing order for the replay, the pen and the
+ * view. Not the rest: the size of the old screen or an open dialog must not come back.
+ */
+const DRAFT_APP_STATE = [
+  DRAW_ORDER_KEY,
+  DRAW_SEQUENCE_KEY,
+  'viewBackgroundColor',
+  'currentItemStrokeColor',
+  'currentItemStrokeWidth',
+  'scrollX',
+  'scrollY',
+  'zoom',
+];
+
+/** The drawing as a draft to go on with, or `null` for an empty canvas. */
+export const draftOfScene = (scene: ExcalidrawScenePayload): string | null => {
+  const elements = drawnElements(scene);
+  if (elements.length === 0) return null;
+  const appState = Object.fromEntries(
+    DRAFT_APP_STATE.filter((key) => key in scene.appState).map((key) => [key, scene.appState[key]]),
+  );
+  return JSON.stringify({ elements, appState, files: scene.files });
+};

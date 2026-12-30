@@ -5,8 +5,11 @@ import { isInstrumentalName } from '../gameplay/logic/mediaTargets';
 import { getYouTubeVideoId } from '../gameplay/youtubeApi';
 import { createCoverThumbnail } from './coverThumbnail';
 
+/** Sources whose songs are read as files on this device. */
+type LocalSongSource = 'local' | 'device';
+
 export interface LocalSong extends Song {
-  source: 'local';
+  source: LocalSongSource;
   directoryHandle: FileSystemDirectoryHandle;
   txtHandle: FileSystemFileHandle;
   audioHandle: FileSystemFileHandle | null;
@@ -126,14 +129,41 @@ function estimateDuration(parsed: UltraStarSong): number {
   return 0;
 }
 
+export interface LocalCover {
+  url?: string;
+  thumbnail?: string;
+}
+
+interface ScanOptions {
+  /** The songs' `source` and the prefix of their ids. */
+  source?: LocalSongSource;
+  /** Gives the cover's address and thumbnail; without it a Blob URL, revoked by the next scan. */
+  readCover?: (handle: FileSystemFileHandle) => Promise<LocalCover>;
+  /** Ends the scan before its next folder or song; it then rejects with the signal's reason. */
+  signal?: AbortSignal;
+}
+
+async function coverAsBlobUrl(
+  handle: FileSystemFileHandle,
+  signal?: AbortSignal,
+): Promise<LocalCover> {
+  const file = await handle.getFile();
+  // The next scan has already revoked the addresses: one added now would stay in memory
+  if (signal?.aborted) return {};
+  const url = URL.createObjectURL(file);
+  activeCoverBlobUrls.add(url);
+  return { url, thumbnail: await createCoverThumbnail(file) };
+}
+
 /**
  * Recursively scans a FileSystemDirectoryHandle for UltraStar songs.
  */
 export async function scanLocalDirectory(
   dirHandle: FileSystemDirectoryHandle,
   onProgress?: ScanProgressCallback,
+  { source = 'local', readCover, signal }: ScanOptions = {},
 ): Promise<LocalSong[]> {
-  revokeLocalCoverUrls();
+  if (!readCover) revokeLocalCoverUrls();
 
   const results: LocalSong[] = [];
   const progress: ScanProgress = {
@@ -146,6 +176,7 @@ export async function scanLocalDirectory(
     currentDir: FileSystemDirectoryHandle,
     currentPath: string,
   ): Promise<void> {
+    signal?.throwIfAborted();
     progress.scannedFolders++;
     progress.currentFolder = currentPath || currentDir.name;
     onProgress?.({ ...progress });
@@ -169,6 +200,7 @@ export async function scanLocalDirectory(
     // Look for .txt files in the current folder
     for (const [fileName, fileHandle] of files) {
       if (!fileName.toLowerCase().endsWith('.txt')) continue;
+      signal?.throwIfAborted();
 
       try {
         const file = await fileHandle.getFile();
@@ -224,15 +256,12 @@ export async function scanLocalDirectory(
           if (videoHandle) videoTarget = videoHandle;
         }
 
-        // Create cover Blob URL if cover file exists
-        let coverUrl: string | undefined;
-        let coverThumbnail: string | undefined;
+        let cover: LocalCover = {};
         if (coverHandle) {
           try {
-            const coverFile = await coverHandle.getFile();
-            coverUrl = URL.createObjectURL(coverFile);
-            activeCoverBlobUrls.add(coverUrl);
-            coverThumbnail = await createCoverThumbnail(coverFile);
+            cover = await (readCover
+              ? readCover(coverHandle)
+              : coverAsBlobUrl(coverHandle, signal));
           } catch (e) {
             console.warn('[LocalLibrary] Failed to create cover URL:', e);
           }
@@ -240,12 +269,12 @@ export async function scanLocalDirectory(
 
         const duration = estimateDuration(parsed);
         const relativeSongPath = currentPath ? `${currentPath}/${fileName}` : fileName;
-        const songId = `local:${relativeSongPath}`;
+        const songId = `${source}:${relativeSongPath}`;
         const year = parsed.headers['YEAR'] || parsed.headers['DATE'];
 
         const song: LocalSong = {
           id: songId,
-          source: 'local',
+          source,
           title,
           artist,
           year,
@@ -260,9 +289,9 @@ export async function scanLocalDirectory(
           vocalsAudio: vocalsHandle || undefined,
           hasSeparation: Boolean(vocalsHandle || instrumentalHandle),
           video: videoTarget,
-          cover: coverUrl,
-          coverThumbnail,
-          hasCover: Boolean(coverUrl || coverThumbnail),
+          cover: cover.url,
+          coverThumbnail: cover.thumbnail,
+          hasCover: Boolean(cover.url || cover.thumbnail),
           hasVideo: Boolean(videoTarget),
           dirPath: currentPath || currentDir.name,
           txtContent: text,
@@ -275,7 +304,7 @@ export async function scanLocalDirectory(
 
         results.push(song);
         progress.foundSongs = results.length;
-        onProgress?.({ ...progress });
+        if (!signal?.aborted) onProgress?.({ ...progress });
       } catch (e) {
         console.warn(`[LocalLibrary] Failed to parse UltraStar file ${fileName}:`, e);
       }
@@ -289,5 +318,6 @@ export async function scanLocalDirectory(
   }
 
   await traverse(dirHandle, '');
+  signal?.throwIfAborted();
   return results;
 }

@@ -5,6 +5,7 @@ import type { Player, RoleDefinition } from '../logic/types';
 import { roleLabel } from '../logic/roleLabel';
 import { useTranslation } from 'react-i18next';
 import { RoleIcon } from './RoleIcon';
+import { useScreenFocus } from '../../../components/Layout/useScreenFocus';
 import { SecretRevealCard } from '../../../components/games/SecretRevealCard';
 
 interface RoleRevealProps {
@@ -16,6 +17,7 @@ interface RoleRevealProps {
 export const RoleReveal: React.FC<RoleRevealProps> = ({ players, customRoles, onComplete }) => {
   const { t } = useTranslation();
   const [currentIndex, setCurrentIndex] = useState(0);
+  useScreenFocus(currentIndex);
   const currentPlayer = players[currentIndex];
   const label = roleLabel(currentPlayer.role, customRoles, t);
   const isLast = currentIndex >= players.length - 1;

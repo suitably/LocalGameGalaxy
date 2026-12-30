@@ -5,6 +5,8 @@ export type GameSettingsAudience = 'host' | 'client' | 'all'; // default 'all'
 export interface GameSettingsSectionDefinition {
   id: string;
   titleKey: string;
+  /** One line below the title that says what is in the section. */
+  descriptionKey?: string;
   icon: React.ReactNode;
   component: React.LazyExoticComponent<React.ComponentType>;
   audience?: GameSettingsAudience;

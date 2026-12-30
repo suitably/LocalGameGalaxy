@@ -16,7 +16,7 @@ import * as db from '../../logic/tabletopStorage';
 import { useGameManager } from '../useGameManager';
 
 vi.mock('../useTabletopGames', () => {
-  const server = { games: [], serverConnected: true, refresh: () => Promise.resolve() };
+  const server = { games: [], serverConnected: true, reload: () => Promise.resolve() };
   return { useTabletopGames: () => server };
 });
 vi.mock('../../logic/tabletopServerApi', async (original) => ({
@@ -35,7 +35,7 @@ const SERVER_ID = '0123456789abcdef';
 const table = (name: string, id = DEVICE_ID) => validateAndSanitizeGame({ id, name });
 const upload = vi.mocked(saveGameOnServer);
 const answerWith = (id: string) =>
-  upload.mockResolvedValue({ id, name: 'My Game' } as ServerGameEntry);
+  upload.mockResolvedValue({ ...({ id, name: 'My Game' } as ServerGameEntry), missingImages: [] });
 
 const readAll = async () => {
   const open = await db.openTabletopDb();

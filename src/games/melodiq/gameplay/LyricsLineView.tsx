@@ -3,6 +3,7 @@ import { alpha, Box, lighten, Typography } from '@mui/material';
 import type { Note } from '../logic/songVocals';
 import { transitionOf } from '../../../lib/motion';
 import { LineWords } from './lyrics/LineWords';
+import { lineDirection } from '../../../modules/music-score';
 import { ACTIVE_LINE_REM } from './logic/lyricsFit';
 
 export interface LineGroup {
@@ -128,6 +129,7 @@ export const LyricsLine: React.FC<LyricsLineProps> = React.memo(
     return (
       <Typography
         component="div"
+        dir={lineDirection(line.notes)}
         sx={{
           textAlign: align,
           lineHeight: 1.3,
@@ -145,7 +147,7 @@ export const LyricsLine: React.FC<LyricsLineProps> = React.memo(
       >
         <LineWords
           notes={line.notes}
-          renderNote={(note, key) => {
+          renderNote={(note, key, display) => {
             const noteEnd = note.start + note.duration;
             const isPast = currentBeat >= noteEnd;
             const isActive = currentBeat >= note.start && currentBeat < noteEnd;
@@ -159,7 +161,7 @@ export const LyricsLine: React.FC<LyricsLineProps> = React.memo(
                 key={key}
                 component="span"
                 sx={{
-                  display: 'inline-block',
+                  display,
                   color: noteColor,
                   textShadow,
                   filter: enableZoom && isActive ? 'brightness(1.25)' : 'none',

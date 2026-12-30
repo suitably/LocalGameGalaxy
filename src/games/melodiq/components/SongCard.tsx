@@ -5,8 +5,10 @@ import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 import { formatDuration } from '../utils';
 import { useTranslation } from 'react-i18next';
 import { SongCardCorner, SongCardProgress } from './SongCardStatus';
+import { isOnThisDevice } from '../logic/localSongMeta';
 import type { SeparationFailure } from '../logic/separationFailure';
 import { SeparationFailedIcon } from './SeparationFailedIcon';
+import { StartingRing } from './StartingRing';
 import { useSongCover } from '../hooks/useSongCover';
 import { onHover } from '../../../lib/hover';
 import { transitionOf } from '../../../lib/motion';
@@ -98,6 +100,7 @@ export const SongCard: React.FC<SongCardProps> = ({
         sx={{
           width: '100%',
           aspectRatio: '1 / 1',
+          position: 'relative',
           bgcolor: 'action.hover',
           display: 'flex',
           alignItems: 'center',
@@ -114,6 +117,7 @@ export const SongCard: React.FC<SongCardProps> = ({
         ) : (
           <MusicNoteIcon sx={{ fontSize: 40, opacity: 0.2 }} />
         )}
+        <StartingRing songId={song.id} size={48} />
       </Box>
       {onMenuClick && (
         <IconButton
@@ -168,7 +172,7 @@ export const SongCard: React.FC<SongCardProps> = ({
             {song.duration ? formatDuration(song.duration) : '0:00'}
           </Typography>
           <Box sx={{ display: 'flex', gap: 0.5 }}>
-            {song.source === 'local' && (
+            {isOnThisDevice(song) && (
               <Typography
                 variant="caption"
                 sx={{ ...tagSx, bgcolor: 'primary.main', color: 'primary.contrastText' }}

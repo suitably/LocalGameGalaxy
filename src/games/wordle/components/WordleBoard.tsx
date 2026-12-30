@@ -10,18 +10,18 @@ import type { EvaluatedLetter, LetterStatus } from '../logic/types';
 import { statusLabelKey, tileStyle } from './tileStyles';
 import { transitionOf } from '../../../lib/motion';
 
-/** Six rows + five 4px gaps + header and padding come out of the viewport height. */
 /** Regular layout: never taller than what is left of the viewport after header, toggle and keyboard. */
 const fit = (px: number) => `min(${px}px, max(28px, calc((100dvh - 440px) / 6)))`;
 const TILE = { xs: fit(52), sm: fit(60), md: fit(64) };
-const COMPACT_TILE = 'max(28px, calc((100dvh - 108px) / 6))';
+/** Side by side: as high as the window allows; 390px of its width stay for the keyboard and gaps. */
+const COMPACT_TILE = 'max(28px, min(80px, calc((100dvh - 108px) / 6), calc((100vw - 390px) / 5)))';
 
 interface WordleBoardProps {
   guesses: string[];
   evaluations: EvaluatedLetter[][];
   currentInput: string;
   isShaking?: boolean;
-  /** Short landscape: tiles sized from the viewport height so all 6 rows fit. */
+  /** Controls beside the board: tiles sized from the viewport height so all 6 rows fit. */
   compact?: boolean;
 }
 
@@ -101,7 +101,9 @@ export const WordleBoard: React.FC<WordleBoardProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: compact ? '1.4rem' : { xs: '1.6rem', sm: '1.85rem', md: '2rem' },
+                    fontSize: compact
+                      ? `max(1.4rem, calc(${COMPACT_TILE} * 0.4))`
+                      : { xs: '1.6rem', sm: '1.85rem', md: '2rem' },
                     fontWeight: 800,
                     textTransform: 'uppercase',
                     userSelect: 'none',

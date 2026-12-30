@@ -5,6 +5,7 @@ import {
   installWebBack,
   leaveOwnEntry,
   replaceOwnEntry,
+  replacePage,
   MARKER_REMOVE_MS,
   OWN_ENTRY,
   type WebBack,
@@ -30,8 +31,8 @@ class FakeHistory {
     this.entries.splice(this.at + 1, Infinity, { state, href: new URL(url, BASE).href });
     this.at++;
   }
-  replaceState(state: Entry['state']) {
-    this.entries[this.at] = { ...this.entries[this.at], state };
+  replaceState(state: Entry['state'], _ = '', url = this.entries[this.at].href) {
+    this.entries[this.at] = { state, href: new URL(url, BASE).href };
   }
   go(delta: number) {
     setTimeout(() => {
@@ -236,4 +237,29 @@ it('a replacing navigation keeps the notes of an own entry, and only of an own e
   history.replaceState({ key: 'old', note: 1, [OWN_ENTRY]: true });
   replace();
   expect(history.state).toMatchObject({ key: 'new', note: 1, [OWN_ENTRY]: true });
+});
+
+it('a page that replaces another leaves nothing of it below, also from the marker (#2364)', async () => {
+  const replaceWith = (path: string) =>
+    replacePage(() => {
+      history.replaceState({ idx: history.at, key: path }, '', path);
+      webBack.sync();
+    });
+  const paths = () => history.entries.slice(0, history.at + 1).map((e) => new URL(e.href).pathname);
+  open('/pots');
+  open('/pots/new');
+  setHomeAction(() => open('/pots'));
+  expect(onMarker()).toBe(true);
+  replaceWith('/pots/admin');
+  await settle();
+  expect(paths()).toEqual(['/', '/pots', '/pots/admin', '/pots/admin']);
+  expect(onMarker()).toBe(true);
+  expect(shown).toEqual([]);
+
+  homeAction = null; // the next page has no action, so no marker either
+  replaceWith('/pots');
+  await settle();
+  expect(paths()).toEqual(['/', '/pots', '/pots']);
+  replaceWith('/other'); // not on a marker: at once
+  expect(paths()).toEqual(['/', '/pots', '/other']);
 });

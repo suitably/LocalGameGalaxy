@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildWordFromForm,
+  categoryLabel,
   emptyFormFor,
   filterWords,
   formFromWord,
+  wordLabel,
   EMPTY_WORD_FORM,
 } from './wordEditing';
 import type { CategoryItem, WordItem } from './types';
@@ -51,5 +53,20 @@ describe('form helpers', () => {
       'x',
     );
     expect(built?.translations?.de?.synonyms).toEqual(['Welpe']);
+  });
+});
+
+describe('labels', () => {
+  it('names a word and a category in both languages, once when they are the same', () => {
+    expect(wordLabel(dog)).toBe('Hund / Dog');
+    expect(wordLabel(house)).toBe('House');
+    expect(categoryLabel(categories[0])).toBe('Animals');
+    const translations = [{ languageCode: 'de', name: 'Tiere' }];
+    expect(categoryLabel({ ...categories[0], translations })).toBe('Tiere / Animals');
+  });
+
+  it('falls back to the id of an entry without a name', () => {
+    expect(wordLabel({ ...house, word: '' })).toBe('w2');
+    expect(categoryLabel({ id: 7, name: '' })).toBe('7');
   });
 });

@@ -7,7 +7,7 @@ export const HEADER_MENU_ENTRIES = [
   { key: 'onShowOnTv', labelKey: 'games.tabletop.showOnTv' },
   { key: 'onPlayAlong', labelKey: 'games.tabletop.playAlong' },
   { key: 'onShowTableOnly', labelKey: 'games.tabletop.showTableOnly' },
-  { key: 'onOpenRules', labelKey: 'games.tabletop.rulesButton' },
+  { key: 'onOpenRules', labelKey: 'common.how_to_play' },
   { key: 'onOpenHelp', labelKey: 'games.tabletop.scripted.help.menu' },
   { key: 'onOpenSettings', labelKey: 'games.tabletop.scripted.settings.title' },
   { key: 'onOpenSaves', labelKey: 'games.tabletop.saves.title' },

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Alert,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -19,11 +20,20 @@ import type { TabletopPlayMode } from '../../../../lib/catalog/tableCatalog';
 interface EditGameDialogProps {
   open: boolean;
   game: TabletopGameDefinition | null;
+  /** Why the last save failed; the dialog stays open with what was entered. */
+  error?: string | null;
   onClose: () => void;
+  /** Closes the dialog (`open`) itself once the game is stored. */
   onSave: (updated: TabletopGameDefinition) => Promise<void>;
 }
 
-export const EditGameDialog: React.FC<EditGameDialogProps> = ({ open, game, onClose, onSave }) => {
+export const EditGameDialog: React.FC<EditGameDialogProps> = ({
+  open,
+  game,
+  error,
+  onClose,
+  onSave,
+}) => {
   const { t } = useTranslation();
   const [name, setName] = useState(game?.name || '');
   const [description, setDescription] = useState(game?.description || '');
@@ -71,7 +81,6 @@ export const EditGameDialog: React.FC<EditGameDialogProps> = ({ open, game, onCl
         maxPlayers: Math.max(minPlayers, maxPlayers),
         supportedModes: modes,
       });
-      onClose();
     } finally {
       setSaving(false);
     }
@@ -147,6 +156,12 @@ export const EditGameDialog: React.FC<EditGameDialogProps> = ({ open, game, onCl
           </FormGroup>
         </Stack>
       </DialogContent>
+      {/* outside the scrolling part, so it is seen from the lower fields too */}
+      {error && (
+        <Alert severity="error" square>
+          {error}
+        </Alert>
+      )}
       <DialogActions>
         <Button onClick={onClose} color="inherit">
           {t('common.cancel')}

@@ -15,6 +15,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { listLibrarySongs, type CompanionSong } from '../../../../lib/companion/songScoresApi';
+import { EmptyState } from '../../../../components/common/EmptyState';
 import { NotesDialogFrame } from '../../components/NotesDialogFrame';
 import { defaultSongChoice, rankSongChoices, type SaveTarget } from '../logic/songLink';
 
@@ -103,6 +104,9 @@ export function SongChoiceDialog({
               </ListItemButton>
             ))}
           </List>
+          {songs && query.trim() && choices.length === 0 && (
+            <EmptyState dense message={t('common.nothingFoundFor', { query: query.trim() })} />
+          )}
           {mode === 'save' && (
             <TextField
               size="small"

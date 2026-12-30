@@ -10,6 +10,7 @@ import {
   updateSongMeta,
 } from '../../../lib/companion/notesLibraryApi';
 import { listLibrarySongs, type CompanionSong } from '../../../lib/companion/songScoresApi';
+import { ALL_SERVER_RIGHTS } from '../../../lib/companion/useServerRights';
 import { DEMO_SONGS } from '../demoSongs';
 import { LibraryRescanButton } from './components/LibraryRescanButton';
 import { alignRecordingInBrowser } from './engine/browserRecording';
@@ -122,14 +123,14 @@ it('a file that cannot be read keeps its own message', async () => {
 
 it('song files that are not saved', async () => {
   vi.mocked(updateSongMeta).mockRejectedValue(DENIED);
-  const { current } = await show(() => useSongFilesManager(song));
+  const { current } = await show(() => useSongFilesManager(song, ALL_SERVER_RIGHTS));
   await act(async () => current().setLabel('score.musicxml', 'Bass'));
   await act(async () => void (await current().save()));
   expect(current().error).toBe(DENIED_TEXT);
 });
 
 it('marks that are not saved with the song files', async () => {
-  const { current } = await show(() => useSongFilesManager(song));
+  const { current } = await show(() => useSongFilesManager(song, ALL_SERVER_RIGHTS));
   await act(async () => void (await current().storeAll(() => Promise.reject(OFFLINE))));
   expect(current().error).toBe(OFFLINE_TEXT);
 });
@@ -220,7 +221,7 @@ describe('a recording the server no longer has is not decoded (#2178)', () => {
     vi.stubGlobal('fetch', fetched);
     const { current } = await showStage();
     await act(async () => current().setRecordingFile(new File(['abc'], 'mine.mp3')));
-    expect(fetched.mock.calls).toEqual([[expect.stringMatching(/^blob:/)]]);
+    expect(fetched.mock.calls.map(([url]) => url)).toEqual([expect.stringMatching(/^blob:/)]);
     expect(vi.mocked(alignRecordingInBrowser).mock.calls[0][0].byteLength).toBe(3);
     // a file the browser cannot decode still says so
     expect(current().align).toEqual({ kind: 'failed', error: 'Unable to decode audio data' });

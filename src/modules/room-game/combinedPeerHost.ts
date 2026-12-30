@@ -88,6 +88,10 @@ export function createCombinedPeerHost(): CombinedPeerHost {
       const [manager, inner] = split(peerId);
       return manager?.sendToPeer(inner, data);
     },
+    bufferedAmount(peerId) {
+      const [manager, inner] = split(peerId);
+      return manager?.bufferedAmount?.(inner) ?? null;
+    },
     broadcast(data) {
       const sent = [...members.values()].map(({ manager }) => manager.broadcast(data));
       return !sent.includes(false);

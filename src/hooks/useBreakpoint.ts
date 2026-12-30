@@ -28,5 +28,22 @@ export const useIsDesktop = (): boolean =>
 export const useIsShortLandscape = (): boolean =>
   useMediaQuery('(orientation: landscape) and (max-height: 500px)');
 
+/** Where a game with one square board puts its controls, see `useBoardLayout`. */
+export type BoardLayout = 'stacked' | 'beside' | 'sideways';
+
+/**
+ * Layout of a game with one square board and its controls. `sideways`: a phone held sideways
+ * (`useIsShortLandscape`), side by side in little room. `beside`: side by side in a window that is
+ * wide enough for both but too low to stack them, such as on a laptop. `stacked`: everything else.
+ */
+export const useBoardLayout = (): BoardLayout => {
+  const sideways = useIsShortLandscape();
+  const lowWindow = useMediaQuery(
+    '(orientation: landscape) and (min-width: 720px) and (max-height: 900px)',
+  );
+  if (sideways) return 'sideways';
+  return lowWindow ? 'beside' : 'stacked';
+};
+
 /** The main pointer is a finger (phone, tablet): there is usually no keyboard to name keys of. */
 export const useIsTouchDevice = (): boolean => useMediaQuery('(hover: none) and (pointer: coarse)');

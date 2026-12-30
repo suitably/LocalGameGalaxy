@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../../hooks/notifyContextCore';
-import { shortDownloadError, type FailedDownload } from '../logic/downloadPlaceholders';
+import { shortDownloadError } from '../../../lib/companion/songDownloadApi';
+import type { FailedDownload } from '../logic/downloadPlaceholders';
 import type { UsdbSongItem } from '../types';
 import { useQueue } from './queueContext';
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Box,
   Button,
   Dialog,
   DialogActions,
@@ -57,6 +58,7 @@ const HostSettingsForm: React.FC<{
   settings: HostSettings;
   set: (patch: Partial<HostSettings>) => void;
 }> = ({ settings, set }) => {
+  const { t } = useTranslation();
   const onUpdateSetting = <K extends keyof SettingsState>(key: K, value: SettingsState[K]) =>
     set({ [key]: value } as Partial<HostSettings>);
   const sectionProps = {
@@ -66,11 +68,23 @@ const HostSettingsForm: React.FC<{
     commitMode: 'release',
   } as const;
 
+  // The same groups and order as in the host's own settings (definition.tsx)
+  const groups = [
+    ['sound', AudioSettingsSection],
+    ['lyrics', LyricsSettingsSection],
+    ['screen', DisplaySettingsSection],
+  ] as const;
+
   return (
-    <>
-      <LyricsSettingsSection {...sectionProps} />
-      <AudioSettingsSection {...sectionProps} />
-      <DisplaySettingsSection {...sectionProps} />
-    </>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {groups.map(([id, Section]) => (
+        <Box key={id}>
+          <Typography variant="h6" component="h3">
+            {t(`melodiq.settings_panel.sections.${id}`)}
+          </Typography>
+          <Section {...sectionProps} />
+        </Box>
+      ))}
+    </Box>
   );
 };

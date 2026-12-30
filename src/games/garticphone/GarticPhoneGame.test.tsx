@@ -7,9 +7,11 @@ import {
   addPlayerToGarticGame,
   createInitialGarticState,
   getPlayerTaskForRound,
+  startGarticGame,
   submitPlayerGarticStep,
 } from './garticEngine';
 import { GarticPhoneGame } from './GarticPhoneGame';
+import { emptyGarticState } from './logic/garticRoom';
 import type { GarticGameState } from './types';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -26,13 +28,18 @@ vi.mock('react-i18next', async (importOriginal) => ({
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }));
 vi.mock('../../hooks/useWakeLock', () => ({ useWakeLock: () => {} }));
 vi.mock('../../modules/party', () => ({
+  PartyRoomConnecting: ({ label, roomId }: { label: string; roomId: string }) => (
+    <div data-connecting={roomId}>{label}</div>
+  ),
   PartyRoomNotices: () => null,
   SkipAwayPlayers: () => null,
   useFollowPartyLobby: () => {},
 }));
 vi.mock('../../modules/drawing', () => ({
   SHORT_LANDSCAPE_MEDIA: '@media (orientation: landscape) and (max-height: 500px)',
-  DrawingCanvas: ({ header }: { header?: React.ReactNode }) => <div>{header}</div>,
+  DraftedDrawingCanvas: ({ header, draft }: { header?: React.ReactNode; draft: object }) => (
+    <div data-draft={JSON.stringify(draft)}>{header}</div>
+  ),
   ExcalidrawViewer: () => null,
 }));
 vi.mock('./hooks/useGarticHeader', () => ({ useGarticHeader: () => null }));
@@ -76,6 +83,18 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+it('says that it connects until the first state arrives (#2210)', () => {
+  const page = show(emptyGarticState('ROOM'), 'a');
+  expect(page.querySelector('[data-connecting="ROOM"]')?.textContent).toBe('gartic.roomConnecting');
+  expect(page.textContent).not.toContain('guessart.roundHeader');
+
+  receive(start(), 'a');
+  act(() => root?.render(<GarticPhoneGame />));
+  expect(page.querySelector('[data-connecting]')).toBeNull();
+  expect(page.textContent).toContain('guessart.roundHeader');
+  expect(page.textContent).toContain('gartic.phasePrompt');
+});
+
 it('asks for a sentence in the first round', () => {
   const text = show(start()).textContent;
   expect(text).toContain('gartic.phasePrompt');
@@ -89,6 +108,25 @@ it('asks for a drawing without naming whose sentence it is', () => {
   // Anna draws Bear's sentence.
   expect(text).toContain('by c');
   expect(text).not.toContain('Bear');
+});
+
+it('keeps an unsent drawing for this player and this game only (#2199)', () => {
+  const now = vi.spyOn(Date, 'now');
+  const draftOf = (playedAt: number, game: GarticGameState, me: string) => {
+    now.mockReturnValue(playedAt);
+    const draft = show(submit(game, ids), me)
+      .querySelector('[data-draft]')
+      ?.getAttribute('data-draft');
+    act(() => root?.unmount());
+    return draft;
+  };
+  const first = start();
+  const annas = draftOf(1000, first, 'a');
+  expect(annas).toBeTruthy();
+  expect(draftOf(1000, first, 'a')).toBe(annas); // back from the lobby
+  expect(draftOf(1000, first, 'b')).not.toBe(annas);
+  expect(draftOf(2000, startGarticGame(first), 'a')).not.toBe(annas); // "Play again": same id
+  now.mockRestore();
 });
 
 it('asks for a description in the third round, in the chip and above the field', () => {

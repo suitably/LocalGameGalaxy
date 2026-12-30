@@ -61,21 +61,21 @@ afterEach(() => {
 
 it('offers the invitation and the rules on one device', () => {
   open('/games/werewolf');
-  expect(items().map((i) => i.label)).toEqual(['party.invite_players', 'common.a11y.info']);
+  expect(items().map((i) => i.label)).toEqual(['party.invite_players', 'common.how_to_play']);
   menu('party.invite_players');
   expect(invite).toHaveBeenCalledOnce();
   expect(dialog()).toBeUndefined();
-  menu('common.a11y.info');
-  expect(dialog()).toContain('games.werewolf.help.title');
+  menu('common.how_to_play');
+  expect(dialog()).toContain('common.how_to_play');
   expect(dialog()).toContain('games.werewolf.help.rules 2');
 });
 
 it('offers the rules in a party room', () => {
   open('/games/werewolf?room=abcd');
   expect(document.body.textContent).toContain('room ABCD');
-  expect(items().map((i) => i.label)).toEqual(['common.a11y.info']);
-  menu('common.a11y.info');
-  expect(dialog()).toContain('games.werewolf.room.help.title');
+  expect(items().map((i) => i.label)).toEqual(['common.how_to_play']);
+  menu('common.how_to_play');
+  expect(dialog()).toContain('common.how_to_play');
   expect(dialog()).toContain('games.werewolf.room.help.rules 2');
   // Those say that one device is passed around
   expect(dialog()).not.toContain('games.werewolf.help.rules');

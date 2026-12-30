@@ -6,6 +6,8 @@
  * avatar shows its icon when it does not load). A `blob:` URL and a companion URL, which carries
  * the host's key (#1735), never leave the host.
  */
+import { fetchWhole } from '../../../lib/companion/companionRequest';
+import { fileTurns } from '../../../lib/companion/fileTurns';
 import { createCoverThumbnail } from './coverThumbnail';
 import { carriesCompanionKey, withoutCompanionKeys } from './phoneSafeData';
 import type { CoverSource } from './songStatus';
@@ -45,9 +47,19 @@ export function withPhoneCover<S extends CoverSource>(song: S, thumbnail?: strin
 }
 
 /** The host's cached thumbnail of the song's cover URL, else a cover a phone can load. */
-export function readyPhoneCover(song: CoverSource): string | undefined {
+function readyPhoneCover(song: CoverSource): string | undefined {
   const source = thumbnailSourceOf(song);
   return (source && cachedPhoneThumbnail(source)) ?? phoneCoverOf(song);
+}
+
+/**
+ * The cover in the host's song list for phones: a public URL only. A `data:` thumbnail has about
+ * 5 KB, for a large library megabytes that hardly anyone looks at, so a phone asks for the covers
+ * of the rows on its screen (`useSongCover`, #2270).
+ */
+export function listedPhoneCover(song: CoverSource): string | undefined {
+  const cover = readyPhoneCover(song);
+  return isDataUrl(cover) ? undefined : cover;
 }
 
 /** `readyPhoneCover`, after making the thumbnail when there is none yet. */
@@ -64,8 +76,10 @@ export function songForPhone<S extends CoverSource>(song: S): S {
 type ThumbnailMaker = (blob: Blob) => Promise<string | undefined>;
 type BlobLoader = (url: string) => Promise<Blob>;
 
+const inTurn = fileTurns();
+
 const loadBlob: BlobLoader = async (url) => {
-  const res = await fetch(url);
+  const res = await inTurn(() => fetchWhole(url));
   if (!res.ok) throw new Error(`cover ${res.status}`);
   return res.blob();
 };

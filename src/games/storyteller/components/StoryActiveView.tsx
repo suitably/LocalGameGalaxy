@@ -9,6 +9,7 @@ import { LocalStoryEngine } from '../logic/engine';
 import { isStorySoFarHidden } from '../logic/modifiers';
 import { useStoryHeader } from '../hooks/useStoryHeader';
 import type { StoryEntry, StoryGameRecord, StoryTurnOptions } from '../types';
+import { GameHelpDialog } from '../../../components/common/GameHelp';
 import { LoadingState } from '../../../components/common/LoadingState';
 
 interface StoryActiveViewProps {
@@ -44,6 +45,7 @@ export const StoryActiveView: React.FC<StoryActiveViewProps> = ({
 }) => {
   const hidden = isStorySoFarHidden(game);
   const [editOpen, setEditOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   useStoryHeader({
     game,
@@ -51,6 +53,7 @@ export const StoryActiveView: React.FC<StoryActiveViewProps> = ({
     onExit,
     onOpenReader: () => setReaderOpen(true),
     onOpenEdit: () => setEditOpen(true),
+    onOpenHelp: () => setHelpOpen(true),
     onOpenShare: () => setShareDialogOpen(true),
     onToggleLocalRemote: toggleCurrentTurn,
   });
@@ -93,6 +96,12 @@ export const StoryActiveView: React.FC<StoryActiveViewProps> = ({
         onClose={() => setReaderOpen(false)}
         game={game}
         entries={entries}
+      />
+
+      <GameHelpDialog
+        i18nKey="games.storyteller.help"
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
       />
 
       <EditStoryDialog

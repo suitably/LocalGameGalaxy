@@ -1,12 +1,12 @@
 import React, { useCallback, useMemo, useReducer, useEffect, useState } from 'react';
 import { Box, Typography, Button } from '@mui/material';
-import InfoIcon from '@mui/icons-material/InfoRounded';
 import { useTranslation } from 'react-i18next';
 import { useInvitePlayers } from '../../modules/party';
 import { usePageTitle } from '../../context/titleContextCore';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { GameHelpDialog } from '../../components/common/GameHelp';
+import { howToPlayItem } from '../../components/common/howToPlayItem';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { useIsDesktop, useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { usePassAndPlayTurns } from '../../modules/pass-and-play';
@@ -84,19 +84,13 @@ export const KniffelGame: React.FC = () => {
     onUndo: useCallback(() => dispatch({ type: 'UNDO_MOVE' }), []),
     onNewGame: useCallback(() => setResetDialogOpen(true), []),
     onPlayers: turns.openPlayers,
-    extra: useMemo(
-      () => ({
-        label: t('games.kniffel.help.title'),
-        icon: <InfoIcon />,
-        action: () => setHelpOpen(true),
-      }),
-      [t],
-    ),
+    extra: useMemo(() => howToPlayItem(t, () => setHelpOpen(true)), [t]),
   });
 
   return (
     <GameLayout dense maxWidth={isDesktop ? false : 'md'}>
       <Box
+        data-print-flow
         sx={{
           ...(isDesktop && { width: '100%', maxWidth: 1000, mx: 'auto' }),
           ...(sideBySide && {
@@ -109,9 +103,16 @@ export const KniffelGame: React.FC = () => {
           }),
         }}
       >
-        {/* Dice Roller (sticky left column on desktop) */}
+        {/* Dice Roller (sticky left column on desktop). Not on paper: the sheet needs the room. */}
         {showDice && (
-          <Box sx={{ position: sideBySide ? 'sticky' : 'static', top: 8, zIndex: 3 }}>
+          <Box
+            sx={{
+              position: sideBySide ? 'sticky' : 'static',
+              top: 8,
+              zIndex: 3,
+              displayPrint: 'none',
+            }}
+          >
             <KniffelDiceRoller
               dice={state.dice}
               heldDice={state.heldDice}
@@ -125,6 +126,7 @@ export const KniffelGame: React.FC = () => {
 
         {/* Score Board */}
         <Box
+          data-print-flow
           sx={{
             minWidth: 0,
             ...(shortLandscape && {

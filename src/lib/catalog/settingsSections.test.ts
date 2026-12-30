@@ -23,8 +23,13 @@ describe('game settings sections', { timeout: 30000 }, () => {
         { id: 'sounds', titleKey: 'settings.sections.sounds', audience: undefined },
       ],
       melodiq: [
+        { id: 'sound', titleKey: 'melodiq.settings_panel.sections.sound', audience: 'host' },
         { id: 'profiles', titleKey: 'settings.sections.profiles', audience: 'host' },
-        { id: 'gameplay', titleKey: 'settings.sections.gameplay', audience: 'host' },
+        { id: 'lyrics', titleKey: 'melodiq.settings_panel.sections.lyrics', audience: 'host' },
+        { id: 'screen', titleKey: 'melodiq.settings_panel.sections.screen', audience: 'host' },
+        { id: 'scoring', titleKey: 'melodiq.settings_panel.sections.scoring', audience: 'host' },
+        { id: 'songlist', titleKey: 'melodiq.settings_panel.sections.songlist', audience: 'host' },
+        { id: 'advanced', titleKey: 'melodiq.settings_panel.advanced', audience: 'host' },
         { id: 'client', titleKey: 'settings.sections.client', audience: 'client' },
       ],
     });

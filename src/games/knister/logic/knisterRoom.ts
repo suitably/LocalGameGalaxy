@@ -20,7 +20,8 @@ export interface KnisterRoomState extends KnisterState {
 export type KnisterRoomAction =
   | { type: 'START'; hostId: string; players: { id: string; name: string }[] }
   | { type: 'ROLL'; die1: number; die2: number }
-  | { type: 'PLACE'; row: number; col: number; playerId: string }
+  /** `rollCount` drops a sum chosen for an earlier roll (older apps send none). */
+  | { type: 'PLACE'; row: number; col: number; playerId: string; rollCount?: number }
   | { type: 'NEW_GAME' }
   /** The host: an away player misses the current roll. */
   | { type: 'SKIP'; playerId: string };
@@ -66,6 +67,7 @@ export function knisterRoomReducer(
       return { ...state, ...knisterReducer(state, { ...action, type: 'ROLL_DICE' }) };
     }
     case 'PLACE': {
+      if (action.rollCount !== undefined && action.rollCount !== state.rollCount) return state;
       const roll = state.currentRoll;
       if (!roll || state.isGameOver || state.placed.includes(action.playerId)) return state;
       // Only the roll sum is written; a message cannot bring its own value.

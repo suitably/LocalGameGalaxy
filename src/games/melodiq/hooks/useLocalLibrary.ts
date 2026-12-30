@@ -26,6 +26,12 @@ export interface UseLocalLibraryResult {
   disconnectFolder: () => Promise<void>;
 }
 
+interface RunningScan {
+  folder: FileSystemDirectoryHandle;
+  controller: AbortController;
+  done: Promise<void>;
+}
+
 const STORAGE_FOLDER_ID = 'melodiq_local_library';
 
 export function useLocalLibrary(): UseLocalLibraryResult {
@@ -40,28 +46,48 @@ export function useLocalLibrary(): UseLocalLibraryResult {
   const [scanProgress, setScanProgress] = useState<ScanProgress | null>(null);
   const [localSongs, setLocalSongs] = useState<LocalSong[]>([]);
 
-  const scanInProgressRef = useRef(false);
+  /** The folder in use: null for none, undefined until the stored one was read. */
+  const folderRef = useRef<FileSystemDirectoryHandle | null | undefined>(undefined);
+  /** The scan whose songs count. A replaced one is aborted and sets nothing any more. */
+  const scanRef = useRef<RunningScan | null>(null);
 
-  const performScan = useCallback(async (dirHandle: FileSystemDirectoryHandle) => {
-    if (scanInProgressRef.current) return;
-    scanInProgressRef.current = true;
-    setIsScanning(true);
-    setScanProgress({ scannedFolders: 0, scannedFiles: 0, foundSongs: 0 });
-
-    try {
-      log.debug(`Scanning directory: ${dirHandle.name}...`);
-      const songs = await scanLocalDirectory(dirHandle, (p) => {
-        setScanProgress(p);
-      });
-      log.debug(`Scan complete: ${songs.length} songs found.`);
-      setLocalSongs(songs);
-    } catch (err) {
-      console.error('[useLocalLibrary] Error during directory scan:', err);
-    } finally {
-      setIsScanning(false);
-      scanInProgressRef.current = false;
-    }
+  const cancelScan = useCallback(() => {
+    scanRef.current?.controller.abort();
+    scanRef.current = null;
   }, []);
+
+  /** Reads the folder; joins a running scan of the same handle and replaces that of another. */
+  const performScan = useCallback(
+    (folder: FileSystemDirectoryHandle): Promise<void> => {
+      if (scanRef.current?.folder === folder) return scanRef.current.done;
+      cancelScan();
+
+      const controller = new AbortController();
+      const { signal } = controller;
+      const scan = async () => {
+        setIsScanning(true);
+        setScanProgress({ scannedFolders: 0, scannedFiles: 0, foundSongs: 0 });
+        try {
+          log.debug(`Scanning directory: ${folder.name}...`);
+          const songs = await scanLocalDirectory(folder, setScanProgress, { signal });
+          if (signal.aborted) return;
+          log.debug(`Scan complete: ${songs.length} songs found.`);
+          setLocalSongs(songs);
+        } catch (err) {
+          if (signal.aborted) return;
+          console.error('[useLocalLibrary] Error during directory scan:', err);
+        }
+        scanRef.current = null;
+        setIsScanning(false);
+      };
+      const done = scan();
+      scanRef.current = { folder, controller, done };
+      return done;
+    },
+    [cancelScan],
+  );
+
+  useEffect(() => cancelScan, [cancelScan]);
 
   // Load persisted handle on initial mount
   useEffect(() => {
@@ -73,12 +99,15 @@ export function useLocalLibrary(): UseLocalLibraryResult {
       try {
         const stored = await db.folderHandles.get(STORAGE_FOLDER_ID);
         if (!stored || !stored.handle || !mounted) return;
+        // Another folder was picked in the meantime
+        if (folderRef.current !== undefined) return;
 
+        folderRef.current = stored.handle;
         setFolderHandle(stored.handle);
         setFolderName(stored.name);
 
         const perm: PermissionState = await stored.handle.queryPermission({ mode: 'read' });
-        if (!mounted) return;
+        if (!mounted || folderRef.current !== stored.handle) return;
         setPermissionStatus(perm as FolderPermissionStatus);
 
         if (perm === 'granted') {
@@ -118,9 +147,11 @@ export function useLocalLibrary(): UseLocalLibraryResult {
         updatedAt: Date.now(),
       });
 
+      folderRef.current = handle;
       setFolderHandle(handle);
       setFolderName(handle.name);
       setPermissionStatus('granted');
+      setLocalSongs([]);
 
       await performScan(handle);
       return true;
@@ -137,6 +168,7 @@ export function useLocalLibrary(): UseLocalLibraryResult {
 
     try {
       const perm: PermissionState = await folderHandle.requestPermission({ mode: 'read' });
+      if (folderRef.current !== folderHandle) return false;
       setPermissionStatus(perm as FolderPermissionStatus);
 
       if (perm === 'granted') {
@@ -157,6 +189,8 @@ export function useLocalLibrary(): UseLocalLibraryResult {
   }, [folderHandle, permissionStatus, performScan]);
 
   const disconnectFolder = useCallback(async (): Promise<void> => {
+    folderRef.current = null;
+    cancelScan();
     revokeLocalCoverUrls();
     try {
       await db.folderHandles.delete(STORAGE_FOLDER_ID);
@@ -167,7 +201,9 @@ export function useLocalLibrary(): UseLocalLibraryResult {
     setFolderName(null);
     setPermissionStatus('none');
     setLocalSongs([]);
-  }, []);
+    setIsScanning(false);
+    setScanProgress(null);
+  }, [cancelScan]);
 
   return {
     isSupported,

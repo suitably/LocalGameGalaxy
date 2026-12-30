@@ -11,6 +11,8 @@ import { useStoryRoom } from '../hooks/useStoryRoom';
 import { StoryWriterView } from './StoryWriterView';
 import { StoryReaderModal } from './StoryReaderModal';
 import { StorySpectatorView } from './StorySpectatorView';
+import { GameHelpDialog } from '../../../components/common/GameHelp';
+import { howToPlayItem } from '../../../components/common/howToPlayItem';
 import { LoadingState } from '../../../components/common/LoadingState';
 
 /** Storyteller played live in a party room: the room's players write in turn. */
@@ -26,6 +28,7 @@ export const StoryRoomGame: React.FC<{ roomId: string; language: string }> = ({
   useWakeLock(true);
   const live = useStoryRoom(roomId, language);
   const [readerOpen, setReaderOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const { game, entries } = live.state;
   const done = game?.status === 'completed';
 
@@ -42,18 +45,16 @@ export const StoryRoomGame: React.FC<{ roomId: string; language: string }> = ({
 
   const hasGame = Boolean(game);
   useEffect(() => {
-    setMenuItems(
-      hasGame
-        ? [
-            {
-              label: t('storyteller.readStory'),
-              icon: <MenuBookRoundedIcon />,
-              action: () => setReaderOpen(true),
-              showAlways: true,
-            },
-          ]
-        : [],
-    );
+    const reader = {
+      label: t('storyteller.readStory'),
+      icon: <MenuBookRoundedIcon />,
+      action: () => setReaderOpen(true),
+      showAlways: true,
+    };
+    setMenuItems([
+      ...(hasGame ? [reader] : []),
+      howToPlayItem(t, () => setHelpOpen(true), { showAlways: true }),
+    ]);
   }, [hasGame, t, setMenuItems]);
 
   const writer = game?.players[game.currentPlayerIndex];
@@ -89,6 +90,8 @@ export const StoryRoomGame: React.FC<{ roomId: string; language: string }> = ({
           <StorySpectatorView game={game} entries={entries} />
         ) : live.isMyTurn ? (
           <StoryWriterView
+            key={`${game.turnNumber}:${writer?.id}`}
+            roomId={roomId}
             game={game}
             entries={entries}
             onSubmitTurn={(text) => live.submitTurn(text)}
@@ -104,6 +107,11 @@ export const StoryRoomGame: React.FC<{ roomId: string; language: string }> = ({
         )}
       </Box>
 
+      <GameHelpDialog
+        i18nKey="games.storyteller.room.help"
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+      />
       <StoryReaderModal
         open={readerOpen}
         onClose={() => setReaderOpen(false)}

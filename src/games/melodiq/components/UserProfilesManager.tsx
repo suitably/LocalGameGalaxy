@@ -22,6 +22,7 @@ import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
 import { onHover } from '../../../lib/hover';
 import { transitionOf } from '../../../lib/motion';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
+import { FORCED_COLORS, KEEP_COLORS } from '../../../lib/themeForcedColors';
 
 interface UserProfilesManagerProps {
   profiles: UserProfile[];
@@ -114,6 +115,7 @@ export const UserProfilesManager: React.FC<UserProfilesManagerProps> = ({
                   bgcolor: singerColor(profile.hue),
                   cursor: 'pointer',
                   border: '2px solid white',
+                  ...KEEP_COLORS,
                   transition: transitionOf(['transform']),
                   ...onHover({ transform: 'scale(1.1)' }),
                 }}
@@ -203,6 +205,7 @@ export const UserProfilesManager: React.FC<UserProfilesManagerProps> = ({
                     color: piecePalette.contrastText,
                     border: (theme) =>
                       `2px solid ${selected ? theme.palette.text.primary : 'transparent'}`,
+                    [FORCED_COLORS]: { forcedColorAdjust: 'none' },
                     ...onHover(
                       { bgcolor: piecePalette[color], opacity: 0.85 },
                       { bgcolor: piecePalette[color] },

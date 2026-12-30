@@ -244,10 +244,16 @@ export interface DownloadJob {
   audioFile: string | null;
   /** Existing song folder to download into; once done, the indexed song (also for new folders). */
   songId: string | null;
+  /** The request named the song (`songId`), e.g. a new video: goes on without USDB's notes (#2261). */
+  lyricsOptional?: boolean;
   /** False skips auto vocal separation for this download (Melodiq Notes needs no stems, #941). */
   autoSeparate: boolean;
   /** Queued with management rights: a missing yt-dlp is installed for this job (#1736). */
   mayInstallTools?: boolean;
+  /** Queued with `allowSongEditing` and not `newSongsOnly`: may replace a song's files (#2227). */
+  mayEditSongs?: boolean;
+  /** Id of the key that queued the job and may cancel it (#2236). */
+  requestedBy?: string;
   status: 'pending' | 'running' | 'done' | 'error';
   progress: number;
   log: string[];
@@ -275,6 +281,10 @@ export interface SeparatorJob {
   vocalsFile?: string | null;
   txtFile?: string;
   safeName?: string;
+  /** Queued by a key without `allowSongEditing`: ends when the song has stems by then (#2232). */
+  onlyFirstSeparation?: boolean;
+  /** Id of the key that queued the job, or the download before it, and may cancel it (#2236). */
+  requestedBy?: string;
   status: 'pending' | 'running' | 'done' | 'error';
   progress: number;
   log: string[];

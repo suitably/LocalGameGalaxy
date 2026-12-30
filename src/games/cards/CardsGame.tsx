@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { GameHelp } from '../../components/common/GameHelp';
+import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
@@ -32,6 +33,7 @@ export const CardsGame: React.FC = () => {
   useWakeLock(true);
 
   const [session, setSession] = useState(loadSession);
+  useScreenFocus(session?.gameId);
   const [lastGameId, setLastGameId] = useState<string>();
   const [confirmNewGame, setConfirmNewGame] = useState(false);
 

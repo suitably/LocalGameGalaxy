@@ -13,15 +13,16 @@ import {
   List,
   Typography,
 } from '@mui/material';
-import { DragDropContext, Droppable, type DropResult } from '@hello-pangea/dnd';
 import type { SongParticipantsApi } from '../hooks/useSongParticipants';
 import type { SongTarget } from '../logic/songParticipants';
 import { ActiveParticipantRow, AvailableProfileRow, type MicNames } from './QueueParticipantRows';
+import { ReorderList } from './ReorderList';
 import { singersWithoutMic } from '../gameplay/logic/sessionRoster';
 import { BOT_HUE } from '../logic/botProfile';
 import {
   BOT_PROFILE_ID,
   isParticipating,
+  participantRowId,
   type ParticipantEntry,
   type ParticipantProfile,
 } from './queueParticipantTypes';
@@ -70,12 +71,6 @@ export const QueueParticipantDialog: React.FC<QueueParticipantDialogProps> = ({
   if (!target || !participants) return null;
   const nonParticipatingProfiles = allProfiles.filter((p) => !isParticipating(participants, p));
 
-  const handleDragEnd = (result: DropResult) => {
-    if (!result.destination) return;
-    if (result.destination.index === result.source.index) return;
-    reorderSongParticipant(target, result.source.index, result.destination.index);
-  };
-
   const handleToggle = (deviceId: string, profile: ParticipantEntry | ParticipantProfile) => {
     toggleSongParticipant(target, deviceId, profile);
   };
@@ -86,7 +81,8 @@ export const QueueParticipantDialog: React.FC<QueueParticipantDialogProps> = ({
     originalNames: readStringMap(STORAGE_KEYS.MELODIQ_MIC_ORIGINAL_NAMES),
   });
 
-  const micMissing = singersWithoutMic(participants, readMics().slots).length > 0;
+  const mics = readMics();
+  const micMissing = singersWithoutMic(participants, mics.slots).length > 0;
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
@@ -106,28 +102,26 @@ export const QueueParticipantDialog: React.FC<QueueParticipantDialogProps> = ({
           </Alert>
         )}
         <SectionLabel>{t('melodiq.participants_active')}</SectionLabel>
-        <DragDropContext onDragEnd={handleDragEnd}>
-          <Droppable droppableId="participants-list">
-            {(provided) => {
-              const mics = readMics();
-              return (
-                <List {...provided.droppableProps} ref={provided.innerRef} sx={{ pt: 0 }}>
-                  {participants.map((p, index) => (
-                    <ActiveParticipantRow
-                      key={p.profileId || p.deviceId || `temp-${index}`}
-                      participant={p}
-                      participants={participants}
-                      index={index}
-                      mics={mics}
-                      onToggle={handleToggle}
-                    />
-                  ))}
-                  {provided.placeholder}
-                </List>
-              );
-            }}
-          </Droppable>
-        </DragDropContext>
+        <ReorderList
+          droppableId="participants-list"
+          items={participants.map((p, index) => ({
+            id: participantRowId(p, index),
+            name: p.name || t('melodiq.participant_unknown'),
+          }))}
+          onMove={(from, to) => reorderSongParticipant(target, from, to)}
+          sx={{ pb: 1 }}
+        >
+          {participants.map((p, index) => (
+            <ActiveParticipantRow
+              key={participantRowId(p, index)}
+              participant={p}
+              participants={participants}
+              index={index}
+              mics={mics}
+              onToggle={handleToggle}
+            />
+          ))}
+        </ReorderList>
 
         {nonParticipatingProfiles.length > 0 && (
           <>

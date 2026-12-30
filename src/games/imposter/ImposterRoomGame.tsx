@@ -8,6 +8,7 @@ import React, { useCallback } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import ReplayIcon from '@mui/icons-material/ReplayRounded';
 import { useTranslation } from 'react-i18next';
+import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { usePageTitle } from '../../context/titleContextCore';
 import { PartyRoomConnecting, PartyRoomNotices, SkipAwayPlayers } from '../../modules/party';
 import { GameSetup } from './components/GameSetup';
@@ -23,6 +24,7 @@ export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const { t } = useTranslation();
   usePageTitle(t('games.imposter.title'));
   const { view, dispatch, synced, retry, isHost, db, start, room } = useImposterRoom(roomId);
+  useScreenFocus(view?.phase);
   const startVote = useCallback(() => dispatch({ type: 'START_VOTE' }), [dispatch]);
 
   if (!synced || !view)

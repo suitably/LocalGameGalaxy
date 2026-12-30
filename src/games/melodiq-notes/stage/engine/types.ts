@@ -99,6 +99,8 @@ export interface StageRecording {
   pause(): void;
   setRate(rate: number): void;
   setVolume(volume: number): void;
+  /** Set by the engine; called when the recording should sound but cannot be loaded or played. */
+  onFailed?: () => void;
 }
 
 export interface BandEvent {

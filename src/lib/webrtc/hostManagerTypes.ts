@@ -9,6 +9,9 @@ export type HostMessageListener = (peerId: string, message: WireMessage) => void
  */
 export interface DataPeer {
   readonly connected: boolean;
+  /** Bytes given to `send` that are still waiting on this device. */
+  readonly bufferSize: number;
+  /** Throws if the connection does not take the line (send buffer full). */
   send(line: string): void;
   destroy(): void;
 }

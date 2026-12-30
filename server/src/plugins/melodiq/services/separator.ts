@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { exec } from 'node:child_process';
-import { scanSongs, addOrUpdateSongInCache, refreshSongFolder } from './scanner';
+import { scanSongs, addOrUpdateSongInCache, parseSongFile, refreshSongFolder } from './scanner';
+import { AI_JOB_DENIED, needsEditRight } from './aiJobRights';
 import {
   clearSeparationFailure,
   removePartialSeparationOutputs,
@@ -288,6 +289,12 @@ export async function recordSeparationFailure(
   }
 }
 
+/** Reads the song again: it may have got stems while the job waited in the queue. */
+async function hasStemsByNow({ type, songDir, txtFile }: SeparatorJob): Promise<boolean> {
+  if (!songDir || !txtFile) return false;
+  return needsEditRight(type, await parseSongFile(path.join(songDir, txtFile)));
+}
+
 export async function runSeparatorJob(job: SeparatorJob, abort?: AbortSignal): Promise<void> {
   // folder content before audio-separator runs, to remove its partial output on failure
   let filesBefore: ReadonlySet<string> | null = null;
@@ -301,6 +308,14 @@ export async function runSeparatorJob(job: SeparatorJob, abort?: AbortSignal): P
 
     if (job.type === 'full-sync') {
       await runFullSyncJob(job, abort);
+      return;
+    }
+
+    if (job.onlyFirstSeparation && (await hasStemsByNow(job))) {
+      // no failed separation: the song keeps its stems and gets no mark
+      job.error = AI_JOB_DENIED;
+      job.log.push(`❌ ${AI_JOB_DENIED}`);
+      job.status = 'error';
       return;
     }
 

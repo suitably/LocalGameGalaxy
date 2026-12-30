@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SILENCE_LIMIT_MS } from '../../../lib/companion/companionRequest';
+import { silentServer, slowServer } from '../../../lib/companion/testing/silentServer';
 import type { SongMeta } from '../db';
 import type { QueueItem } from '../hooks/queueContext';
 import { hostQueueActionForPhones } from './queueRoom';
@@ -81,6 +83,38 @@ describe('phoneThumbnailFromUrl', () => {
     });
     await expect(phoneThumbnailFromUrl(url, vi.fn(), load)).resolves.toBeUndefined();
     expect(cachedPhoneThumbnail(url)).toBeUndefined();
+  });
+});
+
+describe('covers from a server that stays silent (#2307)', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('asks again for a cover that got no answer', async () => {
+    const url = `${COMPANION}&n=3`;
+    vi.stubGlobal('fetch', silentServer());
+    const first = phoneThumbnailFromUrl(url, async () => DATA);
+    await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS);
+    await expect(first).resolves.toBeUndefined();
+
+    vi.stubGlobal('fetch', slowServer(10));
+    const second = phoneThumbnailFromUrl(url, async () => DATA);
+    await vi.advanceTimersByTimeAsync(10);
+    await expect(second).resolves.toBe(DATA);
+  });
+
+  it('loads the covers of a whole screen over a slow connection', async () => {
+    vi.stubGlobal('fetch', slowServer(SILENCE_LIMIT_MS * 0.6));
+    const covers = Promise.all(
+      Array.from({ length: 12 }, (_, i) =>
+        phoneThumbnailFromUrl(`${COMPANION}&slow=${i}`, async () => DATA),
+      ),
+    );
+    await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS * 3);
+    expect(await covers).toEqual(Array(12).fill(DATA));
   });
 });
 

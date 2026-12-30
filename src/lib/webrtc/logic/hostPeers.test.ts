@@ -14,7 +14,7 @@ import {
 type State = HostPeers<RemotePeerBase>;
 
 const peer = (peerId: string): RemotePeerBase => ({
-  peer: { connected: true, send: () => {}, destroy: () => {} },
+  peer: { connected: true, bufferSize: 0, send: () => {}, destroy: () => {} },
   peerId,
   name: peerId,
 });

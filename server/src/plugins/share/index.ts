@@ -98,8 +98,15 @@ export function registerShareRoutes(app: Hono<HonoEnv>, store: ShareStore): void
     // the name must be one the manifest lists; it is never used as a path
     const file = await resolveItemFile(kind, c.req.param('id'), name);
     if (!file) return c.json({ error: 'File not found' }, 404);
+    if (file.content) {
+      // the whole text, also for a range: the other server then replaces its partial file
+      return c.body(new Uint8Array(file.content), 200, {
+        'Content-Type': 'application/octet-stream',
+        'Cache-Control': 'no-store',
+      });
+    }
     try {
-      return await streamFile(c, file, 'application/octet-stream', 'no-store');
+      return await streamFile(c, file.path, 'application/octet-stream', 'no-store');
     } catch {
       return c.json({ error: 'File not found' }, 404);
     }

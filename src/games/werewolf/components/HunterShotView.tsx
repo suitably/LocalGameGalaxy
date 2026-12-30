@@ -1,12 +1,15 @@
 import React from 'react';
 import { PlayerSelectionView } from './PlayerSelectionView';
-import type { Player } from '../logic/types';
+import { roleLabel } from '../logic/roleLabel';
+import type { Player, RoleDefinition } from '../logic/types';
 import ActionIcon from '@mui/icons-material/GpsFixedRounded';
 import { useTranslation } from 'react-i18next';
 
 interface HunterShotViewProps {
   hunter: Player;
   players: Player[];
+  /** What was changed in the role editor; the room game has none. */
+  customRoles?: RoleDefinition[];
   onShot: (targetId: string) => void;
   /** Without it the hunter has to shoot. */
   onSkip?: () => void;
@@ -15,6 +18,7 @@ interface HunterShotViewProps {
 export const HunterShotView: React.FC<HunterShotViewProps> = ({
   hunter,
   players,
+  customRoles = [],
   onShot,
   onSkip,
 }) => {
@@ -25,7 +29,7 @@ export const HunterShotView: React.FC<HunterShotViewProps> = ({
   return (
     <PlayerSelectionView
       icon={<ActionIcon sx={{ fontSize: 60, color: 'error.main' }} />}
-      title={t('games.werewolf.roles.HUNTER')}
+      title={roleLabel('HUNTER', customRoles, t).name}
       subtitle={t('games.werewolf.ui.hunter.shot_subtitle', { name: hunter.name })}
       instruction={t('games.werewolf.ui.hunter.instruction')}
       players={alivePlayers}

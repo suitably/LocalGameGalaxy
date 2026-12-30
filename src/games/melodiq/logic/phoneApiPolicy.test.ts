@@ -83,6 +83,20 @@ describe('phoneApiRequest', () => {
     expect(allowed('/api/usdb/download', post([{ ...song, songId: 'a' }]))).toEqual(['admin']);
   });
 
+  it('marks the downloads of a phone that may not manage songs as new songs only (#2233)', () => {
+    const song = { usdbId: '1', artist: 'A', title: 'B', videoMode: 'stream' };
+    const bodyFor = (role: ClientRole, body: unknown): unknown => {
+      const request = phoneApiRequest(role, '/api/usdb/download', post(body));
+      return request && JSON.parse(String(request.options.body));
+    };
+    const marked = { ...song, newSongsOnly: true };
+    expect(bodyFor('queue_manager', song)).toEqual([marked]);
+    expect(bodyFor('queue_manager', [song, song])).toEqual([marked, marked]);
+    expect(bodyFor('admin', song)).toEqual(song);
+    // the mark is the host's: a phone cannot send its own
+    expect(bodyFor('queue_manager', { ...song, newSongsOnly: false })).toBeNull();
+  });
+
   it('takes only method, text body and time limit from the options', () => {
     const options = {
       method: 'put',

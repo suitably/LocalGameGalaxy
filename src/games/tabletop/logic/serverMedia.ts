@@ -14,7 +14,7 @@ const MEDIA_URL = /https?:\/\/[^/"\\\s]+\/tabletop\/media\?path=([^&"\\\s]+)&tok
 const TIMEOUT_MS = 5000;
 
 /** Replaces the media URLs whose file the server still offers; all others stay as they are. */
-function replaceMediaUrls(
+export function replaceMediaUrls(
   game: TabletopGameDefinition,
   assetMap: Record<string, string>,
 ): TabletopGameDefinition {

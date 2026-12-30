@@ -1,9 +1,11 @@
 import { NotificationChoiceDialog } from '../../components/push/NotificationChoiceDialog';
 import { useCallback, useEffect } from 'react';
-import InfoOutlinedIcon from '@mui/icons-material/InfoRounded';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
+import { GameHelp } from '../../components/common/GameHelp';
+import { howToPlayItem } from '../../components/common/howToPlayItem';
 import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useGuessArtLobby } from './hooks/useGuessArtLobby';
@@ -43,17 +45,6 @@ const GuessArtLocalGame: React.FC = () => {
     handleOpenEdit,
     handleCloseInfo,
   } = useGuessArtDialogState();
-  useEffect(() => {
-    setMenuItems([
-      {
-        label: t('common.a11y.info'),
-        icon: <InfoOutlinedIcon />,
-        action: () => setInfoOpen(true),
-        showAlways: true,
-      },
-    ]);
-    return () => setMenuItems([]);
-  }, [t, setMenuItems, setInfoOpen]);
   const language = i18n.language.startsWith('de') ? 'de' : 'en';
 
   const {
@@ -80,6 +71,13 @@ const GuessArtLocalGame: React.FC = () => {
     updateGameDetails: updateGameDetailsActive,
     refresh,
   } = useGuessArtGame(activeGameId, language);
+  // A running game has its own header menu and clears it when it ends: then the setup's comes back.
+  const inGame = Boolean(activeGameId && game);
+  useEffect(() => {
+    if (inGame) return;
+    setMenuItems([howToPlayItem(t, () => setInfoOpen(true), { showAlways: true })]);
+    return () => setMenuItems([]);
+  }, [inGame, t, setMenuItems, setInfoOpen]);
   const seat = useGuessArtTurnSeat(game, round, refresh);
   const { triggerLocalUpdate } = seat;
 
@@ -108,6 +106,7 @@ const GuessArtLocalGame: React.FC = () => {
   });
 
   useWakeLock(Boolean(activeGameId));
+  useScreenFocus(activeGameId && game && `${game.id}-${round?.roundNumber}-${round?.status}`);
 
   const handleStartGame = async (options: {
     name?: string;
@@ -209,6 +208,7 @@ const GuessArtLocalGame: React.FC = () => {
         onExit={handleExitActiveGame}
         onOpenHistory={() => handleOpenHistory(activeGameId)}
         onEditGame={() => handleOpenEdit(game)}
+        onOpenRules={() => setInfoOpen(true)}
         onOpenCatalogue={() => setCatalogueEditorOpen(true)}
         onOpenShareLinks={() => handleOpenShareLinks(game, round)}
       >
@@ -229,5 +229,10 @@ export const GuessArtGame: React.FC = () => {
   const { i18n } = useTranslation();
   const room = parseGameUrlParams().get('room')?.toUpperCase().trim();
   if (!room) return <GuessArtLocalGame />;
-  return <GuessArtRoomGame roomId={room} language={i18n.language.startsWith('de') ? 'de' : 'en'} />;
+  return (
+    <>
+      <GameHelp i18nKey="games.guessart.room.help" />
+      <GuessArtRoomGame roomId={room} language={i18n.language.startsWith('de') ? 'de' : 'en'} />
+    </>
+  );
 };

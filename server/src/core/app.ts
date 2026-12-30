@@ -5,6 +5,7 @@ import { logger } from 'hono/logger';
 import type { ServerConfig, HonoEnv } from './types';
 import { registerAdminRoutes } from './adminRoutes';
 import { registerBodyLimits } from './bodyLimits';
+import { redactQuery } from './logSecrets';
 import { loadPlugins } from './pluginLoader';
 import { pairingStore, registerPairingRoutes } from './pairing';
 import { registerRoomListenerRoutes } from './roomListener';
@@ -20,8 +21,11 @@ import { getScanState } from '../plugins/melodiq/services/scanner';
 export async function createGalaxyServer(config: ServerConfig): Promise<Hono<HonoEnv>> {
   const app = new Hono<HonoEnv>();
 
-  // Middleware: Logger & CORS
-  app.use('*', logger());
+  // Middleware: Logger & CORS. Media addresses carry the caller's key, so the log hides it (#2195).
+  app.use(
+    '*',
+    logger((line) => console.log(redactQuery(line))),
+  );
 
   // Private Network Access (PNA) header
   app.use('*', async (c, next) => {

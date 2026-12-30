@@ -28,6 +28,7 @@ export class FakePeer extends FakeEmitter {
   static created: FakePeer[] = [];
   connected = false;
   destroyed = false;
+  bufferSize = 0;
   sent: string[] = [];
   signalled: unknown[] = [];
   opts?: unknown;

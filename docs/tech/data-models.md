@@ -86,12 +86,14 @@ export interface GameDefinition extends CatalogEntry {
 ### Sync envelope
 
 ```typescript
-// src/modules/sync/MqttMailboxService.ts
+// src/modules/sync/mailboxEnvelope.ts
 export interface MqttEnvelope<T> {
   version: number;
   channelId: string;
   senderClientId: string;
   timestamp: number;
+  /** Counts the sender's messages on this channel; missing on retained states (#2194). */
+  number?: number;
   payload: T;
 }
 ```

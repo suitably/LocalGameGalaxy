@@ -3,7 +3,7 @@ import UploadIcon from '@mui/icons-material/UploadFileRounded';
 import MoveIcon from '@mui/icons-material/DriveFileMoveRounded';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SONG_FILE_ACCEPT, canEditSongMeta } from '../logic/songFileEdits';
+import { SONG_FILE_ACCEPT } from '../logic/songFileEdits';
 import type { SongFilesManager } from '../useSongFilesManager';
 import { SongChoiceDialog } from './SongChoiceDialog';
 
@@ -61,7 +61,7 @@ export function SongFilesAddBar({ m, disabled, onMoved }: SongFilesAddBarProps) 
       <Typography variant="caption" color="text.secondary">
         {k('files_add_hint')}
       </Typography>
-      {canEditSongMeta(m.song) && (
+      {m.canMove && (
         <Button
           variant="text"
           startIcon={<MoveIcon />}

@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MINI_PLAYER_OFFSET } from './miniPlayerLayout';
-import { Box, Typography, IconButton, List } from '@mui/material';
-import { DragDropContext, Droppable, type DropResult } from '@hello-pangea/dnd';
+import { Box, Typography, IconButton } from '@mui/material';
 import PlaylistPlayIcon from '@mui/icons-material/PlaylistPlayRounded';
 import HistoryIcon from '@mui/icons-material/HistoryRounded';
 import { useQueue } from '../hooks/queueContext';
@@ -13,6 +12,7 @@ import { CURRENT_SONG, queuedSong, type SongTarget } from '../logic/songParticip
 import { QueueParticipantDialog } from './QueueParticipantDialog';
 import { QueueNowPlaying } from './QueueNowPlaying';
 import { QueueDrawerItem } from './QueueDrawerItem';
+import { ReorderList } from './ReorderList';
 import { QueueClearButton } from './QueueClearButton';
 import { HistoryDrawer } from './HistoryDrawer';
 import { SheetFrame } from '../../../components/common/SheetFrame';
@@ -36,11 +36,6 @@ export const HostQueueDrawer: React.FC<HostQueueDrawerProps> = ({
   // The host always may; a phone only when the host would accept its move / clear request
   const canManageQueue = !isClient || canManageQueueRole(clientRole);
 
-  const handleDragEnd = (result: DropResult) => {
-    if (result.destination && result.destination.index !== result.source.index) {
-      moveItem(result.source.index, result.destination.index);
-    }
-  };
   const [participantsTarget, setParticipantsTarget] = useState<SongTarget | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
 
@@ -90,29 +85,26 @@ export const HostQueueDrawer: React.FC<HostQueueDrawerProps> = ({
               </Typography>
             </Box>
           ) : (
-            <DragDropContext onDragEnd={handleDragEnd}>
-              <Droppable droppableId="host-queue">
-                {(provided) => (
-                  <List disablePadding {...provided.droppableProps} ref={provided.innerRef}>
-                    {queue.map((item, index) => (
-                      <QueueDrawerItem
-                        key={item.id}
-                        item={item}
-                        index={index}
-                        draggable={canManageQueue}
-                        songParticipants={songParticipants}
-                        onManageSingers={() => setParticipantsTarget(queuedSong(item.id))}
-                        canRemove={
-                          !isClient || canEditQueueItem(clientRole, item, clientProfile.deviceId)
-                        }
-                        onRemove={() => removeFromQueue(item.id)}
-                      />
-                    ))}
-                    {provided.placeholder}
-                  </List>
-                )}
-              </Droppable>
-            </DragDropContext>
+            <ReorderList
+              droppableId="host-queue"
+              items={queue.map((item) => ({ id: item.id, name: item.song.title }))}
+              onMove={moveItem}
+            >
+              {queue.map((item, index) => (
+                <QueueDrawerItem
+                  key={item.id}
+                  item={item}
+                  index={index}
+                  draggable={canManageQueue}
+                  songParticipants={songParticipants}
+                  onManageSingers={() => setParticipantsTarget(queuedSong(item.id))}
+                  canRemove={
+                    !isClient || canEditQueueItem(clientRole, item, clientProfile.deviceId)
+                  }
+                  onRemove={() => removeFromQueue(item.id)}
+                />
+              ))}
+            </ReorderList>
           )}
         </Box>
 

@@ -6,6 +6,7 @@ import {
   deletePlaylist,
   getFavorites,
   getPlaylist,
+  LibraryNotSavedError,
   listVisiblePlaylists,
   movePlaylistSong,
   parsePlaylistName,
@@ -23,6 +24,12 @@ import type { HonoEnv } from '../../../core/types';
  * owner only; others see it read-only while it is `shared`, and not at all otherwise.
  */
 export const songLibraryRouter = new Hono<HonoEnv>();
+
+/** 507 for a full disk, so that the app says "not saved" (#2263); the rest is for the app's handler. */
+songLibraryRouter.onError((err, c) => {
+  if (!(err instanceof LibraryNotSavedError)) throw err;
+  return c.json({ error: err.message }, err.diskFull ? 507 : 500);
+});
 
 const BASE = '/api/melodiq/library';
 

@@ -13,7 +13,7 @@ import {
   inSongFolder,
   libraryFor,
   readScoreOnlySong,
-  readSongMeta,
+  readSongMetaForList,
 } from './songFolder';
 import { readFolderAudio, withoutAudioOfOthers, type FolderAudio } from './folderAudio';
 import { clearMetaId, dedupeSongIds, replaceLegacyMetaId, storedSongId } from './songMetaId';
@@ -198,7 +198,7 @@ export async function parseSongFile(
     vocalsPath,
     videoPath,
   ]);
-  const meta = await readSongMeta(dir);
+  const { meta } = await readSongMetaForList(dir);
   const separationFailure = hasSeparation ? undefined : await readSeparationFailure(dir, dirFiles);
 
   // DURATION CALCULATION

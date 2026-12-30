@@ -9,6 +9,7 @@ import { Box, CircularProgress, Stack } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ShowOnTvDialog } from '../../../../components/common/ShowOnTvDialog';
+import { useScreenFocus } from '../../../../components/Layout/useScreenFocus';
 import { useWakeLock } from '../../../../hooks/useWakeLock';
 import { TvThemeProvider } from '../../../../components/common/TvThemeProvider';
 import {
@@ -48,6 +49,7 @@ export const RoomScriptedGame: React.FC<{ scriptId: string; roomId: string }> = 
   const help = useCardHelp(roomId, session);
   const view = packet?.view ?? null;
   const running = view !== null;
+  useScreenFocus(running);
   const [tvOpen, setTvOpen] = React.useState(false);
   const [preset, setPreset] = useTablePreset(script);
   // The host's settings rule the table; a guest sees them read-only once a match runs.

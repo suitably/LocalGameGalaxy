@@ -13,12 +13,15 @@ import {
   piecePalette,
   type PiecePalette,
 } from './themeTokens';
+import { printStableMatchMedia } from './printStableMedia';
 import { TOUCH_TARGET, coarseDeletableChip, invisibleHitArea } from './touchTarget';
 import { snackbarSafeAreaOverrides } from './snackbarSafeArea';
-import { buttonSizes, chipSizes } from './themeTypeScale';
+import { chipSizes } from './themeTypeScale';
 import { controlOverrides } from './themeControls';
 import { primaryText, schemeTokens } from './themeScheme';
 import { alertOverrides } from './themeAlert';
+import { forcedColorsBaseline } from './themeForcedColors';
+import { toggleButtonOverrides } from './themeToggle';
 import { transitions } from './themeMotion';
 
 declare module '@mui/material/styles' {
@@ -106,12 +109,14 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
   },
   components: {
     ...controlOverrides,
+    MuiUseMediaQuery: { defaultProps: { matchMedia: printStableMatchMedia } },
     MuiCssBaseline: {
-      styleOverrides: (theme) => ({ ':focus-visible': focusRing(theme) }),
+      styleOverrides: (theme) => ({ ':focus-visible': focusRing(theme), ...forcedColorsBaseline }),
     },
     MuiButtonBase: {
       styleOverrides: {
-        root: ({ theme }) => ({ '&.Mui-focusVisible': focusRing(theme) }),
+        // Browsers give a `<button>` a font of their own; `Button`, `Tab` and the like set theirs after this.
+        root: ({ theme }) => ({ fontFamily: 'inherit', '&.Mui-focusVisible': focusRing(theme) }),
       },
     },
     MuiLink: {
@@ -127,15 +132,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
         { props: { color: 'primary' }, style: ({ theme }) => ({ color: primaryText(theme) }) },
       ],
     },
-    MuiToggleButton: {
-      styleOverrides: { root: { minHeight: TOUCH_TARGET, borderRadius: 12 }, ...buttonSizes },
-      variants: [
-        {
-          props: { color: 'primary' },
-          style: ({ theme }) => ({ '&.Mui-selected': { color: primaryText(theme) } }),
-        },
-      ],
-    },
+    MuiToggleButton: toggleButtonOverrides,
     MuiTab: {
       styleOverrides: {
         root: { minHeight: TOUCH_TARGET },
@@ -153,9 +150,14 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
           '& .MuiChip-deleteIcon': { position: 'relative', zIndex: 1 },
           ...coarseDeletableChip,
         },
-        outlinedPrimary: ({ theme }) => ({ color: primaryText(theme) }),
+        outlinedPrimary: ({ theme }) => ({
+          color: primaryText(theme),
+          '& .MuiChip-deleteIcon': { '&, &:hover, &:active': { color: primaryText(theme) } },
+        }),
       },
     },
+    // MUI takes the page colour, which is paper in light mode; every fill of an avatar takes ink (§2.3).
+    MuiAvatar: { styleOverrides: { colorDefault: { color: piecePalette.contrastText } } },
     MuiAlert: alertOverrides,
     MuiCard: {
       styleOverrides: {

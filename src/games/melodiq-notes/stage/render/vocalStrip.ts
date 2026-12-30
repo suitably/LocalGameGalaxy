@@ -6,12 +6,11 @@ import {
   laneFromTxt,
   linesAt,
   scoreVocalPart,
-  syllableText,
-  type LyricLine,
   type VocalLane,
 } from '../logic/vocalLane';
 import { getVocalLaneMode } from '../logic/vocalLaneMode';
-import { clamp, FONT_BODY, playLineX, roundRect, STAGE, withAlpha, type Ctx } from './common';
+import { clamp, playLineX, roundRect, STAGE, withAlpha, type Ctx } from './common';
+import { drawLyricLine } from './lyricLine';
 
 const LYRICS_H = 72;
 const PITCH_MIN_H = 170;
@@ -48,46 +47,6 @@ export function vocalStripHeight(engine: StageEngine, height: number): number {
   if (mode === 'off' || !vocalLaneOf(engine)) return 0;
   if (mode === 'lyrics') return Math.min(LYRICS_H, height * 0.3);
   return Math.min(Math.max(PITCH_MIN_H, Math.round(height * 0.3)), height * 0.45);
-}
-
-function drawLine(
-  g: Ctx,
-  line: LyricLine,
-  beat: number,
-  cx: number,
-  y: number,
-  size: number,
-  dim: boolean,
-) {
-  g.font = `700 ${size}px ${FONT_BODY}`;
-  const parts = line.notes.map((n) => ({ n, text: syllableText(n.syl) }));
-  const total = parts.reduce((s, p) => s + g.measureText(p.text).width, 0);
-  let x = cx - total / 2;
-  for (const { n, text } of parts) {
-    const width = g.measureText(text).width;
-    const done = n.t + n.dur <= beat;
-    const active = beat >= n.t && !done;
-    g.fillStyle = dim
-      ? withAlpha(STAGE.ink, 0.45)
-      : done
-        ? COLOR
-        : active
-          ? STAGE.ink
-          : withAlpha(STAGE.ink, 0.7);
-    g.fillText(text, x, y);
-    if (active && !dim) {
-      // the sung share of the active syllable, karaoke style
-      const share = clamp((beat - n.t) / n.dur, 0, 1);
-      g.save();
-      g.beginPath();
-      g.rect(x, y - size, width * share, size * 1.4);
-      g.clip();
-      g.fillStyle = COLOR;
-      g.fillText(text, x, y);
-      g.restore();
-    }
-    x += width;
-  }
 }
 
 function drawBars(g: Ctx, lane: VocalLane, beat: number, w: number, h: number) {
@@ -137,8 +96,18 @@ export function drawVocalStrip(g: Ctx, lane: VocalLane, beat: number, w: number,
   }
   const { current, next } = linesAt(lane.lines, beat);
   const top = h - lyricsH;
-  g.textAlign = 'left';
-  g.textBaseline = 'alphabetic';
-  if (current) drawLine(g, current, beat, w / 2, top + lyricsH * 0.48, 22, false);
-  if (next) drawLine(g, next, beat, w / 2, top + lyricsH * 0.85, 15, true);
+  if (current) {
+    drawLyricLine(g, current, beat, w / 2, top + lyricsH * 0.48, {
+      size: 22,
+      color: COLOR,
+      dim: false,
+    });
+  }
+  if (next) {
+    drawLyricLine(g, next, beat, w / 2, top + lyricsH * 0.85, {
+      size: 15,
+      color: COLOR,
+      dim: true,
+    });
+  }
 }

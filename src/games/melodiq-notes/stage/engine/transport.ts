@@ -3,7 +3,7 @@ import { firstNoteBeat, leadInBeat, noNotesAhead } from '../logic/seek';
 import { judgingOpen } from './advance';
 import { buildBandEvents } from './players';
 import type { StageEngine } from './StageEngine';
-import type { BandMode } from './types';
+import type { BandMode, StageRecording } from './types';
 
 /** How far the recording may drift from the song clock before it is moved (scaled by speed). */
 const RESEEK_SEC = 0.25;
@@ -27,6 +27,25 @@ export function introBeat(e: StageEngine): number | null {
 export function stageBandEvents(e: StageEngine, song: ScoreSong, mode: BandMode) {
   const clicks = introBeat(e) === null ? e.countIn : 0;
   return buildBandEvents(song, e.seats, mode, clicks, e.startBeat, e.drumOptions);
+}
+
+/** The stage waits for a recording that failed; one that is turned off is not missed (#2307). */
+function loseRecording(e: StageEngine) {
+  if (e.state !== 'playing' || !e.recordingAudible) return;
+  e.recordingFailed = true;
+  e.pause();
+}
+
+/** Puts `recording` in place of the band, or ends that; the song starts over when its start moves. */
+export function attachRecording(e: StageEngine, recording: StageRecording | null) {
+  const from = e.startBeat;
+  e.recording?.pause();
+  e.recording = recording;
+  e.recordingFailed = false;
+  if (recording) recording.onFailed = () => loseRecording(e);
+  recording?.setVolume(e.recordingAudible ? 1 : 0);
+  if (e.startBeat !== from || e.state === 'idle') e.reset();
+  else e.emit();
 }
 
 /** Keeps the recording on the song clock: plays wherever it has sound (its intro too), waits with learn mode, seeks after loops. */

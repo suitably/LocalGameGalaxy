@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { hasStorageWriteFailed } from '../../../../lib/storageWriteFailure';
 import { validateAndSanitizeGame } from '../../logic/gameValidator';
 import { saveTabletopSession } from '../../logic/tabletopStorage';
 import type { TabletopGameDefinition } from '../../logic/types';
@@ -106,4 +107,17 @@ describe('a change that still waits for the delay (#1772)', () => {
     act(() => root.unmount());
     expect(saved()).toHaveLength(1);
   });
+});
+
+it('brings up the storage warning when the table cannot be stored (#2264)', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const full = new DOMException('full', 'QuotaExceededError');
+  vi.mocked(saveTabletopSession).mockRejectedValueOnce(full);
+  const root = createRoot(document.createElement('div'));
+  act(() => root.render(<Table game={validateAndSanitizeGame({ id: 'B', name: 'B' })} />));
+  expect(hasStorageWriteFailed()).toBe(false);
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(hasStorageWriteFailed()).toBe(true);
+  act(() => root.unmount());
+  warn.mockRestore();
 });

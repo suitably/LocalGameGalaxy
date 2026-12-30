@@ -117,7 +117,7 @@ function AppRoutes() {
           />
         ))}
 
-        {/* Dynamic Game Nested Routes (e.g. Melodiq Queue) */}
+        {/* Dynamic Game Nested Routes (e.g. the pages of a draw pot) */}
         {gameRegistry
           .getGames()
           .flatMap((game) =>

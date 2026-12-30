@@ -15,7 +15,7 @@ import {
 } from '@mui/material';
 import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import { useTranslation } from 'react-i18next';
-import { useIsShortLandscape } from '../../hooks/useBreakpoint';
+import { useBoardLayout } from '../../hooks/useBreakpoint';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { usePageTitle } from '../../context/titleContextCore';
 import { GameLayout } from '../../components/Layout/GameLayout';
@@ -33,7 +33,8 @@ export const SudokuGame: React.FC = () => {
   const { t } = useTranslation();
   usePageTitle(t('games.sudoku.title'));
 
-  const landscape = useIsShortLandscape();
+  const layout = useBoardLayout();
+  const landscape = layout !== 'stacked';
   const [helpOpen, setHelpOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const [pendingDifficulty, setPendingDifficulty] = useState<SudokuDifficulty | null>(null);
@@ -81,7 +82,7 @@ export const SudokuGame: React.FC = () => {
   );
   const gridEl = (
     <SudokuGrid
-      fitHeight={landscape}
+      layout={layout}
       grid={state.grid}
       selectedCell={state.selectedCell}
       onSelectCell={selectCell}
@@ -107,12 +108,13 @@ export const SudokuGame: React.FC = () => {
       isPencilMode={state.isPencilMode}
       onTogglePencil={togglePencilMode}
       remainingCounts={remainingCounts}
+      narrow={layout === 'beside'}
       disabled={state.isPaused || state.isCompleted || state.isGameOver}
     />
   );
 
   return (
-    <GameLayout maxWidth="sm" disablePadding>
+    <GameLayout maxWidth={layout === 'beside' ? 'lg' : 'md'} disablePadding>
       <Box
         sx={{
           width: '100%',
@@ -122,12 +124,21 @@ export const SudokuGame: React.FC = () => {
           justifyContent: landscape ? 'center' : undefined,
           gap: landscape ? 2 : 0,
           py: { xs: 1.5, sm: 2.5 },
+          // Paper is too narrow for both: the controls go below a large board.
+          '@media print': { flexDirection: 'column', alignItems: 'center' },
         }}
       >
         {landscape ? (
           <>
             {gridEl}
-            <Box sx={{ flex: '1 1 0', minWidth: 0, maxWidth: 360 }}>
+            <Box
+              sx={{
+                flex: '1 1 0',
+                minWidth: 0,
+                maxWidth: 360,
+                '@media print': { flex: 'none', width: '100%' },
+              }}
+            >
               {headerEl}
               {numpadEl}
             </Box>
@@ -210,7 +221,7 @@ export const SudokuGame: React.FC = () => {
 
         {/* Help Dialog */}
         <Dialog open={helpOpen} onClose={() => setHelpOpen(false)} maxWidth="xs">
-          <DialogTitle sx={{ fontWeight: 800 }}>{t('sudoku.help.title')}</DialogTitle>
+          <DialogTitle sx={{ fontWeight: 800 }}>{t('common.how_to_play')}</DialogTitle>
           <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Typography variant="body2">{t('sudoku.help.p1')}</Typography>
             <Typography variant="body2">{t('sudoku.help.p2')}</Typography>

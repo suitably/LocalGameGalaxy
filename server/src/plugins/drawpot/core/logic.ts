@@ -173,16 +173,33 @@ export function publicView(state: DrawPotState, participantId?: string): DrawPot
   };
 }
 
+/** Participant id → "1", "2", "3" … in the order of the first draw. */
+function participantNumbers(state: DrawPotState): Map<string, string> {
+  const numbers = new Map<string, string>();
+  for (const { participantId } of state.draws)
+    if (!numbers.has(participantId)) numbers.set(participantId, String(numbers.size + 1));
+  return numbers;
+}
+
+/**
+ * What the host may see. Whoever names a participant id gets that participant's draws, so the id
+ * never appears here, whatever the settings say (#2191).
+ */
 export function adminView(state: DrawPotState): DrawPotAdminView {
-  const open = state.settings.hostSeesResults;
+  const { settings } = state;
+  const open = settings.hostSeesResults;
+  // pot mode: "gone from the pot" is the result of a draw; participants may see it with showEntries
+  const showTaken = open || settings.showEntries || settings.mode === 'secret-santa';
+  const numbers = participantNumbers(state);
   return {
     ...publicView(state),
     createdAt: state.createdAt,
-    entries: entriesWithTaken(state),
+    entries: entriesWithTaken(state).map((e) => ({ ...e, taken: showTaken && e.taken })),
     drawCount: state.draws.length,
-    participantCount: new Set(state.draws.map((d) => d.participantId)).size,
-    draws: state.draws.map(({ requestId: _requestId, ...d }) => ({
+    participantCount: numbers.size,
+    draws: state.draws.map(({ requestId: _requestId, participantId, ...d }) => ({
       ...d,
+      participantId: numbers.get(participantId) ?? '',
       label: open ? d.label : null,
       entryId: open ? d.entryId : null,
     })),

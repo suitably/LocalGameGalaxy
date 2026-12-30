@@ -16,7 +16,7 @@ import {
 } from '../services/scanner';
 import { deleteSongFromDisk } from '../services/songDelete';
 import { newMediaFileName } from '../services/mediaFileName';
-import { inSongFolder } from '../services/songFolder';
+import { VIDEO_EXTENSIONS, inSongFolder } from '../services/songFolder';
 import { storeUpload, uploadLimit } from '../services/uploadedFile';
 import { findSongById } from '../services/songIds';
 import { updateSongTxt, writeSongTxt } from '../services/songTxtFile';
@@ -26,12 +26,11 @@ import { describeCaller, getRequestToken, hasPermission } from '../../../core/au
 
 export const songsRouter = new Hono<HonoEnv>();
 
-const EDIT_DENIED = { error: 'Permission denied: song editing not allowed' };
+export const EDIT_DENIED = { error: 'Permission denied: song editing not allowed' };
 
 /** Largest music video the server takes; the parsed upload is still held in memory once. */
 const MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024;
 const limitVideo = bodyLimit(uploadLimit(MAX_VIDEO_BYTES));
-const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mkv', '.avi', '.mov', '.m4v'];
 
 // `token` is the caller's own token; media URLs must never carry the master token.
 export const toClientSong = (s: Song, token: string): ClientSong => {

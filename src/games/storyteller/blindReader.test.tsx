@@ -42,10 +42,12 @@ const story = (blind: boolean, status: StoryGameRecord['status'] = 'writing'): S
 
 let root: Root;
 let menu: string[];
+let press: (label: string) => void;
 const Menu = () => {
   const { menuItems } = useHeaderLayout();
   useEffect(() => {
     menu = menuItems.map((item) => item.label);
+    press = (label) => menuItems.find((item) => item.label === label)!.action();
   });
   return null;
 };
@@ -103,4 +105,11 @@ it('still offers the story so far without blind mode', () => {
   expect(show(story(false), false)).toContain('storyteller.readStorySoFar');
   expect(menu).toContain('storyteller.readStory');
   expect(show(story(false), false, true)).toContain(FIRST_TURN);
+});
+
+it('opens the rules while a story is running (#2361)', () => {
+  show(story(false), true);
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  act(() => press('common.how_to_play'));
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain('common.how_to_play');
 });

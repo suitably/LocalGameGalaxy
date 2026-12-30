@@ -4,8 +4,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
+import { useUnmountSignal } from '../../../hooks/useUnmountSignal';
 import { companionRequest } from '../../../lib/companion/companionHttp';
 import { CompanionRequestError } from '../../../lib/companion/companionRequest';
+import { rescanTabletopGames } from '../../../lib/companion/tabletopRescan';
 import { loadServerGame, type ServerGameEntry } from '../logic/tabletopServerApi';
 import { pickAndLoadGameFolder, supportsLocalFolderImport } from '../logic/localFolderImport';
 import type { TabletopGameDefinition, TabletopGameSummary } from '../logic/types';
@@ -83,25 +85,36 @@ export function useTabletopGames() {
     return pickAndLoadGameFolder();
   }, []);
 
+  const [scansAwaited, setScansAwaited] = useState(0);
+  const unmountSignal = useUnmountSignal();
+
+  /** Lets the server read its folders again and shows the list of that scan (#2272). */
   const refresh = useCallback(async () => {
     if (isHelperActive()) {
+      const signal = unmountSignal();
+      setScansAwaited((n) => n + 1);
       try {
-        await companionRequest('/api/tabletop/games/refresh', { method: 'POST' });
+        await rescanTabletopGames(signal);
       } catch (err) {
-        console.warn('[useTabletopGames] Rescan trigger failed:', err);
+        if (!signal?.aborted) console.warn('[useTabletopGames] Rescan failed:', err);
       }
+      setScansAwaited((n) => n - 1);
     }
     await fetchGames();
-  }, [fetchGames]);
+  }, [fetchGames, unmountSignal]);
 
   return {
     games,
     loading,
+    /** `refresh` waits for the server's scan; the list of before stays usable. */
+    refreshing: scansAwaited > 0,
     error,
     serverConnected,
     supportsLocalFolder,
     loadGameFromServer,
     pickLocalFolder,
     refresh,
+    /** Loads the list only: enough after a change through the server, which knows of it. */
+    reload: fetchGames,
   };
 }

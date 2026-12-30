@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  choiceForMethod,
   getDeviceChannelStatus,
   methodForChoice,
   recommendedChoice,
@@ -50,14 +51,33 @@ describe('methodForChoice', () => {
     expect(methodForChoice('ntfy', 'both')).toBe('ntfy');
   });
 
-  it('undoes an ntfy-only choice when the device is chosen', () => {
+  it('makes the device the only channel when chosen', () => {
     expect(methodForChoice('device', 'ntfy')).toBe('auto');
+    expect(methodForChoice('device', 'both')).toBe('auto');
   });
 
-  it('keeps any other stored method when the device is chosen', () => {
+  it('keeps a stored method that already means the device', () => {
     expect(methodForChoice('device', 'auto')).toBe('auto');
     expect(methodForChoice('device', 'webpush')).toBe('webpush');
-    expect(methodForChoice('device', 'both')).toBe('both');
+  });
+
+  it('stores both channels when both are chosen', () => {
+    expect(methodForChoice('both', 'auto')).toBe('both');
+    expect(methodForChoice('both', 'ntfy')).toBe('both');
+  });
+});
+
+describe('choiceForMethod', () => {
+  it('shows what was chosen, whatever the device allows', () => {
+    expect(choiceForMethod('ntfy', 'active')).toBe('ntfy');
+    expect(choiceForMethod('both', 'blocked')).toBe('both');
+    expect(choiceForMethod('webpush', 'blocked')).toBe('device');
+  });
+
+  it('shows the device for the default only once notifications are allowed', () => {
+    expect(choiceForMethod('auto', 'active')).toBe('device');
+    expect(choiceForMethod('auto', 'available')).toBeNull();
+    expect(choiceForMethod('auto', 'blocked')).toBeNull();
   });
 });
 

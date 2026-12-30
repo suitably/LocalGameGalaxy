@@ -3,10 +3,18 @@
  */
 import React from 'react';
 import { parseGameUrlParams } from '../../modules/sharing';
+import { GameHelp } from '../../components/common/GameHelp';
 import { QwixxGame } from './QwixxGame';
 import { QwixxRoomGame } from './QwixxRoomGame';
 
 export const QwixxEntry: React.FC = () => {
   const room = parseGameUrlParams().get('room');
-  return room ? <QwixxRoomGame roomId={room.toUpperCase()} /> : <QwixxGame />;
+  // On one device the game has its own header menu, with the rules in it.
+  if (!room) return <QwixxGame />;
+  return (
+    <>
+      <GameHelp i18nKey="games.qwixx.room.help" />
+      <QwixxRoomGame roomId={room.toUpperCase()} />
+    </>
+  );
 };

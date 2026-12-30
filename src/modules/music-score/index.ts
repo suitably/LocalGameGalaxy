@@ -22,4 +22,5 @@ export * from './ultrastarScore';
 export * from './scoreToUltraStar';
 export * from './markQuality';
 export * from './sungSong';
+export * from './lyricsDirection';
 export * from './readScore';
