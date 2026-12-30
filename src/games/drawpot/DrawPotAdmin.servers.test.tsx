@@ -57,13 +57,15 @@ const VIEW: DrawPotAdminView = {
   draws: [],
 };
 
-/** Every request: method, server and the host key it named. */
+/** Every request to a pot server: method, server and the host key it named. */
 let asked: [string, string, string | null][];
 /** The status every server answers with. */
 let status: number;
 let root: Root;
 
 const fakeFetch = async (input: string, init: RequestInit = {}) => {
+  // the app also loads its texts with fetch, at a moment of its own
+  if (!input.includes('/api/drawpot')) return new Response(null, { status: 404 });
   const server = new URL(input, 'http://x').origin === COMPANION ? COMPANION : 'cloud';
   asked.push([init.method ?? 'GET', server, new Headers(init.headers).get('X-Admin-Key')]);
   const body = status < 400 ? VIEW : { error: 'not_found' };
