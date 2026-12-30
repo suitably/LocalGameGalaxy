@@ -189,7 +189,7 @@ it('a view answered from before the draw does not count as a reset', async () =>
   await act(async () => heldViews?.forEach((release) => release()));
 
   expect(page()).not.toContain(RESET_NOTICE);
-  expect(findHistory('abc123')?.draws).toEqual(serverDraws());
+  expect(findHistory('abc123', undefined)?.draws).toEqual(serverDraws());
 });
 
 it('a view that arrives after the page was left does not count as a reset', async () => {
@@ -203,7 +203,7 @@ it('a view that arrives after the page was left does not count as a reset', asyn
   await click(drawButton());
   await act(async () => late.forEach((release) => release()));
 
-  expect(findHistory('abc123')?.draws).toEqual(serverDraws());
+  expect(findHistory('abc123', undefined)?.draws).toEqual(serverDraws());
 });
 
 it('shows the pot from the first answer while a second load is still running', async () => {

@@ -85,21 +85,21 @@ describe('local store', () => {
     saveHistory({ ...entry, draws: [rec(1)] });
     saveHistory({ ...entry, potId: 'y', draws: [rec(9)] });
     saveHistory({ ...entry, draws: [rec(1), rec(2, '1', 'B')] });
-    expect(findHistory('x')?.draws.map((d) => d.label)).toEqual(['A', 'B']);
+    expect(findHistory('x', undefined)?.draws.map((d) => d.label)).toEqual(['A', 'B']);
     saveHistory({ ...entry, draws: [rec(3)] });
-    expect(findHistory('x')?.draws.map((d) => d.at)).toEqual([3]);
-    expect(findHistory('y')?.draws.map((d) => d.at)).toEqual([9]);
+    expect(findHistory('x', undefined)?.draws.map((d) => d.at)).toEqual([3]);
+    expect(findHistory('y', undefined)?.draws.map((d) => d.at)).toEqual([9]);
   });
 
   it('remembers a reset and forgets the old name, but stores no pot without a draw', () => {
     const entry = { potId: 'x', title: 'T', mode: 'secret-santa' as const };
     expect(saveHistory({ ...entry, draws: [] })).toBeUndefined();
-    expect(findHistory('x')).toBeUndefined();
+    expect(findHistory('x', undefined)).toBeUndefined();
 
     const drawn = saveHistory({ ...entry, identityLabel: 'Anna', draws: [rec(1)] });
     expect(drawn && isResetByHost(drawn)).toBe(false);
     saveHistory({ ...entry, draws: [] });
-    const reset = findHistory('x');
+    const reset = findHistory('x', undefined);
     expect(reset && isResetByHost(reset)).toBe(true);
     expect(reset?.identityLabel).toBeUndefined();
   });

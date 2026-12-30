@@ -132,7 +132,7 @@ it('removing the pot from the own list does not allow a second draw', async () =
   await openPage('potOne');
   await tapDraw();
   closePage();
-  removeHistory('potOne');
+  removeHistory('potOne', undefined);
   await openPage('potOne');
 
   expect(listed()).toEqual([draws('potOne')[0].label]);

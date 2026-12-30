@@ -61,8 +61,7 @@ export function ownParticipantId(potId: string, server: string | undefined): str
 export function participantIdFor(potId: string, server: string | undefined): string | undefined {
   const known = loadIds().find((p) => p.potId === potId && p.server === server);
   if (known) return known.id;
-  const history = findHistory(potId);
-  return history?.server === server ? history?.draws[0]?.participantId : undefined;
+  return findHistory(potId, server)?.draws[0]?.participantId;
 }
 
 /**
