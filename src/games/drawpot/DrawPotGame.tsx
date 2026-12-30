@@ -27,7 +27,8 @@ import { RemoveHostedDialog } from './components/RemoveHostedDialog';
 import { backendFromServer, DrawPotApiError, potPath } from './logic/api';
 import { deletePot } from './logic/deletePot';
 
-/** Names an entry too: the same pot id on two servers is two pots. */
+/** The paths name an entry too: the same pot id on two servers is two pots. */
+const hostedPath = (p: HostedPot) => potPath('admin', p.id, p.server);
 const historyPath = (h: PotHistory) => potPath('p', h.potId, h.server);
 
 export const DrawPotGame: React.FC = () => {
@@ -72,7 +73,7 @@ export const DrawPotGame: React.FC = () => {
           title={t('drawpot.home.hosted')}
           empty={t('drawpot.home.hostedEmpty')}
           items={hosted.map((p) => ({
-            id: p.id,
+            id: hostedPath(p),
             primary: p.title,
             secondary: t('drawpot.home.hostedMeta', {
               date: fmt.format(p.createdAt),
@@ -80,8 +81,8 @@ export const DrawPotGame: React.FC = () => {
             }),
             expired: p.expiresAt < now,
           }))}
-          onOpen={(id) => navigate(potPath('admin', id, hosted.find((p) => p.id === id)?.server))}
-          onRemove={(id) => setRemovingPot(hosted.find((p) => p.id === id) ?? null)}
+          onOpen={(path) => navigate(path)}
+          onRemove={(path) => setRemovingPot(hosted.find((p) => hostedPath(p) === path) ?? null)}
           removeLabel={t('drawpot.home.forgetHosted')}
         />
         <PotList
@@ -109,7 +110,7 @@ export const DrawPotGame: React.FC = () => {
           expires={fmt.format(removingPot.expiresAt)}
           onCancel={() => setRemovingPot(null)}
           onRemove={() => {
-            setHosted(removeHosted(removingPot.id));
+            setHosted(removeHosted(removingPot.id, removingPot.server));
             setRemovingPot(null);
           }}
           onDelete={() => {

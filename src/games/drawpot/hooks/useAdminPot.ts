@@ -2,7 +2,8 @@
  * Host side of a draw pot: status, reset/close/reopen, delete [ID: DRAWPOT-ADMIN-STATE]
  *
  * The admin key comes from this device's hosted list or from the host link's fragment
- * (`#key=…`); a key from a link is remembered once the server accepted it.
+ * (`#key=…`); a key from a link is remembered once the server accepted it. A stored key goes only
+ * to the server its pot is on.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -16,11 +17,12 @@ type AdminAction = 'reset' | 'close' | 'reopen';
 export function useAdminPot(potId: string) {
   const { hash } = useLocation();
   const navigate = useNavigate();
+  // links to a companion pot always name its server: one without it means the cloud
+  const { backend, server } = usePotBackend();
   const adminKey = useMemo(() => {
     const fromHash = new URLSearchParams(hash.replace(/^#/, '')).get('key');
-    return fromHash || findHosted(potId)?.adminKey || null;
-  }, [hash, potId]);
-  const { backend, server } = usePotBackend(findHosted(potId)?.server);
+    return fromHash || findHosted(potId, server)?.adminKey || null;
+  }, [hash, potId, server]);
   const [pot, setPot] = useState<DrawPotAdminView | null>(null);
   const [error, setError] = useState<DrawPotApiError['code'] | 'no_key' | null>(
     adminKey ? null : 'no_key',
@@ -30,7 +32,7 @@ export function useAdminPot(potId: string) {
   const remember = useCallback(
     (view: DrawPotAdminView) => {
       if (!adminKey) return;
-      const known = findHosted(potId);
+      const known = findHosted(potId, server);
       saveHosted({
         id: potId,
         server,
@@ -51,11 +53,11 @@ export function useAdminPot(potId: string) {
         .then((view) => {
           setPot(view);
           setError(null);
-          if (!findHosted(potId) || hash) remember(view);
+          if (!findHosted(potId, server) || hash) remember(view);
         })
         .catch((e: unknown) => setError(e instanceof DrawPotApiError ? e.code : 'network'))
         .finally(() => setBusy(false)),
-    [potId, hash, remember],
+    [potId, server, hash, remember],
   );
 
   const run = (call: () => Promise<DrawPotAdminView>) => {

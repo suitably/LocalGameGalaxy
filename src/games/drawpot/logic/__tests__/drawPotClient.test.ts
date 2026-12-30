@@ -77,7 +77,7 @@ describe('local store', () => {
       ['a', 'T2'],
       ['b', 'T'],
     ]);
-    expect(removeHosted('a').map((p) => p.id)).toEqual(['b']);
+    expect(removeHosted('a', undefined).map((p) => p.id)).toEqual(['b']);
   });
 
   it('keeps the draws the server reported last, per pot', () => {
