@@ -23,6 +23,7 @@ import {
   savePotDraft,
   type CreatePotFields,
 } from '../logic/createDraft';
+import { replacePage } from '../../../lib/webBack';
 import { duplicateLabels, MAX_ENTRIES, parseEntries } from '../logic/entries';
 import { saveHosted } from '../logic/localStore';
 
@@ -102,7 +103,8 @@ export function useCreatePotForm() {
         expiresAt: res.expiresAt,
       });
       clearPotDraft();
-      navigate(potPath('admin', res.id, serverOf(backend)), { replace: true });
+      const adminPage = potPath('admin', res.id, serverOf(backend));
+      replacePage(() => navigate(adminPage, { replace: true }));
     } catch (e) {
       setSubmitError(e instanceof DrawPotApiError ? e.code : 'network');
       setSubmitting(false);
