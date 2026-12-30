@@ -187,3 +187,14 @@ it('keeps the short text for my draws', async () => {
   await press('Remove from history');
   expect(loadHistory()).toEqual([]);
 });
+
+it('removes my draws only of the server they were made on', async () => {
+  const draw = { at: 1, entryId: '0', label: 'A', participantId: 'p' };
+  const cloud = { potId: 'p1', title: 'Pot', mode: 'pot', draws: [draw], lastSeen: 2 };
+  const other = { ...cloud, server: 'https://games.example', lastSeen: 1 };
+  storage.setJson(STORAGE_KEYS.DRAWPOT_HISTORY, [cloud, other]);
+  await openPage();
+  await askToRemove('Remove from history');
+  await press('Remove from history');
+  expect(loadHistory()).toEqual([other]);
+});

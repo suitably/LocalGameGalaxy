@@ -20,8 +20,9 @@ import { usePotBackend } from './usePotBackend';
 
 export function useParticipantPot(potId: string) {
   const [pot, setPot] = useState<DrawPotPublicView | null>(null);
-  const [history, setHistory] = useState<PotHistory | undefined>(() => findHistory(potId));
-  const { backend, server } = usePotBackend(history?.server);
+  // links to a companion pot always name its server: one without it means the cloud
+  const { backend, server } = usePotBackend();
+  const [history, setHistory] = useState<PotHistory | undefined>(() => findHistory(potId, server));
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<DrawPotApiError['code'] | null>(null);
   const [drawError, setDrawError] = useState<DrawPotApiError['code'] | null>(null);
