@@ -17,6 +17,7 @@ import {
 import AddIcon from '@mui/icons-material/AddRounded';
 import { useTranslation } from 'react-i18next';
 import type { RoleDefinition, Ability, RoleAlignment } from '../logic/types';
+import { roleLabel, withShownWords, withStoredWords } from '../logic/roleLabel';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { AbilityEditor } from './editor/AbilityEditor';
 import { RoleIcon } from './RoleIcon';
@@ -38,20 +39,26 @@ const EMPTY_ABILITY: Ability = {
 
 export const RoleEditDialog: React.FC<RoleEditDialogProps> = ({
   open,
-  editingRole: initialRole,
+  editingRole,
   defaultRoles,
   roles,
   onClose,
   onSave,
 }) => {
   const { t } = useTranslation();
-  const [currentRole, setCurrentRole] = useState<RoleDefinition | null>(initialRole);
+  /** The role as the form showed it when it opened. */
+  const [initialRole, setInitialRole] = useState(
+    () => editingRole && withShownWords(editingRole, t),
+  );
+  const [currentRole, setCurrentRole] = useState(initialRole);
   const [discarding, setDiscarding] = useState(false);
 
-  const [prevInitialRole, setPrevInitialRole] = useState(initialRole);
-  if (initialRole !== prevInitialRole) {
-    setPrevInitialRole(initialRole);
-    setCurrentRole(initialRole);
+  const [prevEditingRole, setPrevEditingRole] = useState(editingRole);
+  if (editingRole !== prevEditingRole) {
+    const shown = editingRole && withShownWords(editingRole, t);
+    setPrevEditingRole(editingRole);
+    setInitialRole(shown);
+    setCurrentRole(shown);
   }
 
   if (!currentRole) return null;
@@ -96,7 +103,7 @@ export const RoleEditDialog: React.FC<RoleEditDialogProps> = ({
 
   const handleSave = () => {
     if (currentRole) {
-      onSave(currentRole);
+      onSave(withStoredWords(currentRole, t));
     }
   };
 
@@ -138,8 +145,7 @@ export const RoleEditDialog: React.FC<RoleEditDialogProps> = ({
                 .filter((r) => r.id !== currentRole.id)
                 .map((r) => (
                   <MenuItem key={r.id} value={r.id}>
-                    <RoleIcon icon={r.icon} fontSize="1.1rem" />{' '}
-                    {r.name || t(`games.werewolf.roles.${r.id}`)}
+                    <RoleIcon icon={r.icon} fontSize="1.1rem" /> {roleLabel(r.id, roles, t).name}
                   </MenuItem>
                 ))}
             </Select>

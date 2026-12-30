@@ -23,3 +23,24 @@ export function roleLabel(
     description: rewritten ? stored.description : t(`games.werewolf.role_descriptions.${role}`),
   };
 }
+
+/** The role as the form of the role editor shows it: with the words the table sees. */
+export function withShownWords(role: RoleDefinition, t: TFunction): RoleDefinition {
+  return { ...role, ...roleLabel(role.id, [role], t) };
+}
+
+/**
+ * The role as it is stored after the form: a name or text of a built-in role that is still the
+ * translation goes back to the words of `DEFAULT_ROLES`, so it is not taken for rewritten.
+ */
+export function withStoredWords(role: RoleDefinition, t: TFunction): RoleDefinition {
+  const builtIn = DEFAULT_ROLES.find((r) => r.id === role.id);
+  if (!builtIn) return role;
+  const translated = roleLabel(role.id, [], t);
+  return {
+    ...role,
+    name: role.name === translated.name ? builtIn.name : role.name,
+    description:
+      role.description === translated.description ? builtIn.description : role.description,
+  };
+}
