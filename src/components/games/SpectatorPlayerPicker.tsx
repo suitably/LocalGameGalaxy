@@ -31,7 +31,7 @@ export const SpectatorPlayerPicker: React.FC<SpectatorPlayerPickerProps> = ({
         <Typography variant="subtitle2" fontWeight={700}>
           {t('party.spectatorWatching')}
         </Typography>
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="body2" color="text.secondary">
           {t('party.spectatorPickHint')}
         </Typography>
       </Stack>

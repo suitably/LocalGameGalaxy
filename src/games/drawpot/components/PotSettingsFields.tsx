@@ -4,7 +4,6 @@
 import React from 'react';
 import { DrawLimitField } from './DrawLimitField';
 import {
-  Box,
   Card,
   FormControlLabel,
   Stack,
@@ -14,27 +13,8 @@ import {
   Typography,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { SettingSwitch } from '../../../components/settings';
 import type { CreatePotForm } from '../hooks/useCreatePotForm';
-
-const Toggle: React.FC<{
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  label: string;
-  hint: string;
-}> = ({ checked, onChange, label, hint }) => (
-  <FormControlLabel
-    sx={{ alignItems: 'flex-start', mx: 0, gap: 1 }}
-    control={<Switch checked={checked} onChange={(e) => onChange(e.target.checked)} />}
-    label={
-      <Box pt={0.75}>
-        <Typography fontWeight={600}>{label}</Typography>
-        <Typography variant="body2" color="text.secondary">
-          {hint}
-        </Typography>
-      </Box>
-    }
-  />
-);
 
 export const PotSettingsFields: React.FC<{ form: CreatePotForm }> = ({ form }) => {
   const { t } = useTranslation();
@@ -58,24 +38,26 @@ export const PotSettingsFields: React.FC<{ form: CreatePotForm }> = ({ form }) =
         </Typography>
         {!santa && (
           <>
-            <Toggle
+            <SettingSwitch
+              strong
               checked={form.removeDrawn}
               onChange={form.setRemoveDrawn}
               label={t('drawpot.settings.removeDrawn')}
-              hint={
+              description={
                 form.removeDrawn
                   ? t('drawpot.settings.removeDrawnOn')
                   : t('drawpot.settings.removeDrawnOff')
               }
             />
-            <Toggle
+            <SettingSwitch
+              strong
               checked={form.multiDraw}
               onChange={form.setMultiDraw}
               label={t('drawpot.settings.multiDraw')}
-              hint={t('drawpot.settings.multiDrawHint')}
+              description={t('drawpot.settings.multiDrawHint')}
             />
             {form.multiDraw && (
-              <Stack direction="row" spacing={2} alignItems="center" pl={7}>
+              <Stack direction="row" spacing={2} alignItems="center" pl={6}>
                 <DrawLimitField value={form.maxDraws} onChange={form.setMaxDraws} />
                 <FormControlLabel
                   control={
@@ -89,19 +71,21 @@ export const PotSettingsFields: React.FC<{ form: CreatePotForm }> = ({ form }) =
                 />
               </Stack>
             )}
-            <Toggle
+            <SettingSwitch
+              strong
               checked={form.showEntries}
               onChange={form.setShowEntries}
               label={t('drawpot.settings.showEntries')}
-              hint={t('drawpot.settings.showEntriesHint')}
+              description={t('drawpot.settings.showEntriesHint')}
             />
           </>
         )}
-        <Toggle
+        <SettingSwitch
+          strong
           checked={form.hostSeesResults}
           onChange={form.setHostSeesResults}
           label={t('drawpot.settings.hostSeesResults')}
-          hint={t('drawpot.settings.hostSeesResultsHint')}
+          description={t('drawpot.settings.hostSeesResultsHint')}
         />
       </Stack>
     </Card>

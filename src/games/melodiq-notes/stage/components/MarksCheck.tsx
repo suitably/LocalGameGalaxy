@@ -40,7 +40,7 @@ export function MarksCheck({ state }: { state: StageSongState }) {
           </ToggleButton>
         ))}
       </ToggleButtonGroup>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="body2" color="text.secondary">
         {k('marks_mode_hint')}
       </Typography>
     </>

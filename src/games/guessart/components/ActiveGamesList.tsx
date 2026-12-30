@@ -41,7 +41,7 @@ export const ActiveGamesList: React.FC<ActiveGamesListProps> = ({
         <Typography variant="subtitle2" color="text.secondary" fontWeight={700}>
           {t('guessart.activeGamesTitle')} ({games.length})
         </Typography>
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="body2" color="text.secondary">
           {t('guessart.asyncMultiplayerHint')}
         </Typography>
       </Box>

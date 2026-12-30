@@ -89,7 +89,7 @@ export function StrumSettings({ setting, barCount, onChange }: StrumSettingsProp
             ))}
         </Stack>
       )}
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="body2" color="text.secondary">
         {k('strum_hint')}
       </Typography>
     </Stack>

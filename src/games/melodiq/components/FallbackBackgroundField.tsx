@@ -43,7 +43,7 @@ export const FallbackBackgroundField: React.FC<FallbackBackgroundFieldProps> = (
           />
         </Button>
       </Box>
-      <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
         {t('melodiq.settings_panel.fallback_background_desc')}
       </Typography>
     </Box>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Box, FormControlLabel, Stack, Switch, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { SettingSwitch } from '../../../components/settings';
 import { darkTokens } from '../../../lib/themeTokens';
 import {
   getJudgementPalette,
@@ -23,22 +24,16 @@ export const JudgementPaletteSetting: React.FC = () => {
       <Typography variant="subtitle1" fontWeight={700}>
         {k('title')}
       </Typography>
-      <FormControlLabel
-        control={
-          <Switch
-            checked={palette === 'colorblind'}
-            onChange={(e) => {
-              const next = e.target.checked ? 'colorblind' : 'standard';
-              setJudgementPalette(next);
-              setPalette(next);
-            }}
-          />
-        }
+      <SettingSwitch
+        checked={palette === 'colorblind'}
+        onChange={(on) => {
+          const next = on ? 'colorblind' : 'standard';
+          setJudgementPalette(next);
+          setPalette(next);
+        }}
         label={k('colorblind')}
+        description={k('hint')}
       />
-      <Typography variant="body2" color="text.secondary">
-        {k('hint')}
-      </Typography>
       {/* preview on the stage's background: the stage is always dark */}
       <Stack
         direction="row"

@@ -16,7 +16,7 @@ export const SettingRow: React.FC<SettingRowProps> = ({ label, helper, children 
     <Box sx={{ minWidth: 0 }}>
       <Typography>{label}</Typography>
       {helper && (
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+        <Typography variant="body2" color="text.secondary">
           {helper}
         </Typography>
       )}

@@ -46,7 +46,7 @@ export const RequestResultDialog: React.FC<RequestResultDialogProps> = ({
         {result.status === 'shown' ? (
           <>
             <MiniCardRow cardIds={result.cardIds} widgets={widgets} faceUp />
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="body2" color="text.secondary">
               {t('games.tabletop.handRequests.onlyYou')}
             </Typography>
           </>

@@ -51,7 +51,7 @@ export const SaveStateForm: React.FC<Props> = ({
         </ToggleButton>
       </ToggleButtonGroup>
       {serverHint && (
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="body2" color="text.secondary">
           {serverHint}
         </Typography>
       )}
