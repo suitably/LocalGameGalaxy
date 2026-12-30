@@ -10,7 +10,9 @@ import {
   stringToInfoHash as partyIdToInfoHash,
   type WireMessage,
 } from './trackerProtocol';
+import { certificateIn, keepsCertificate } from './logic/connectionCertificate';
 import { applyPeerIdentity } from './logic/peerIdentity';
+import { findByConnection } from './peerRegistry';
 import { HostHeartbeat } from './logic/hostHeartbeat';
 import { runMessageHandler } from './logic/messageHandlers';
 import {
@@ -80,7 +82,7 @@ export type {
  * ```
  *
  * ## Reconnection
- * If a Phone reconnects with the same `deviceId` and its secret (`logic/deviceSecrets.ts`), the `onPeerUpdated` callback
+ * If a Phone reconnects with the same `deviceId` and proves it (`logic/deviceSecrets.ts`), the `onPeerUpdated` callback
  * fires instead of `onPeerConnected` so the UI can restore the existing player slot.
  *
  * ## Extension Points (for subclasses)
@@ -172,12 +174,8 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
 
   /** Applies a tracker-channel `identify` to the data peer negotiated over that channel. */
   private applyTrackerIdentity(trackerPeer: TrackerPeer, message: WireMessage): void {
-    const remotePeer = Array.from(this.peers.values()).find(
-      (p) =>
-        trackerPeer._audioPeerInstance === p.peer &&
-        trackerPeer._currentConnectionId === message.connectionId,
-    );
-    if (remotePeer) {
+    const remotePeer = findByConnection(this.peers.values(), trackerPeer._audioPeerInstance);
+    if (remotePeer && trackerPeer._currentConnectionId === message.connectionId) {
       this.applyIdentity(remotePeer, message, 'tracker');
     } else {
       console.warn(
@@ -200,14 +198,13 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
       delete trackerPeer._audioPeerInstance;
 
       trackerPeer._currentConnectionId = connectionId;
-      this.initDataPeer(trackerPeer, connectionId);
+      this.initDataPeer(trackerPeer, connectionId, certificateIn(signal.sdp));
     }
 
     const dataPeer = trackerPeer._audioPeerInstance;
     if (dataPeer && !dataPeer.destroyed && trackerPeer._currentConnectionId === connectionId) {
-      if (!isForwardableSignal(signal)) {
-        return;
-      }
+      const phone = findByConnection(this.peers.values(), dataPeer);
+      if (!isForwardableSignal(signal) || !keepsCertificate(signal, phone?.certificate)) return;
 
       try {
         dataPeer.signal(signal);
@@ -217,7 +214,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     }
   }
 
-  private initDataPeer(trackerPeer: TrackerPeer, connectionId: string) {
+  private initDataPeer(trackerPeer: TrackerPeer, connectionId: string, certificate?: string) {
     log.debug('Initializing Data Peer for:', connectionId);
     const peerId = this.generatePeerId();
 
@@ -232,6 +229,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     trackerPeer._audioPeerInstance = dataPeer;
 
     const remotePeer = this.addPeer(peerId, connectionId, dataPeer);
+    remotePeer.certificate = certificate;
 
     dataPeer.on('signal', (data) => {
       if (trackerPeer.connected) {

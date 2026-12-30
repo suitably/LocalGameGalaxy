@@ -90,15 +90,21 @@ export function openTrackerChannel(id = 'tp-1') {
   return trackerPeer;
 }
 
-export const offer = (connectionId: string) => ({
+/** An offer of a phone with the certificate `certificate` (64 hex digits), if it names one. */
+export const offer = (connectionId: string, certificate?: string) => ({
   connectionId,
-  signal: { type: 'offer', sdp: 'sdp' },
+  signal: {
+    type: 'offer',
+    sdp: certificate
+      ? `v=0\r\na=fingerprint:sha-256 ${certificate.toUpperCase().match(/../g)!.join(':')}\r\n`
+      : 'sdp',
+  },
 });
 
 /** Negotiates a data peer over the channel and returns it, connected. */
-export function connectPhone(trackerPeer: FakePeer, connectionId = 'c1') {
+export function connectPhone(trackerPeer: FakePeer, connectionId = 'c1', certificate?: string) {
   const before = FakePeer.created.length;
-  trackerPeer.receive(offer(connectionId));
+  trackerPeer.receive(offer(connectionId, certificate));
   const dataPeer = FakePeer.created[before];
   dataPeer.open();
   return dataPeer;
