@@ -8,6 +8,9 @@ const TEXT_FONT = 'Figtree Variable';
 /** DESIGN.md section 3.1 allows these two. */
 const APP_FONTS = [TEXT_FONT, 'Bricolage Grotesque Variable'];
 
+/** Seed of the deal: a random one gives some hand 31 or three aces in 1 of 60 deals, which ends the round. */
+const DEAL_SEED = 1;
+
 const SUIT = /^[♠♥♦♣]$/;
 
 /** First font of every element inside the buttons that holds text itself, with that text. */
@@ -68,6 +71,12 @@ export async function checkGameFonts(browser, urlBase, record) {
   await page.locator('button[data-room-target^="knister.cell"]').first().click();
   await check('the number picker of Dice Grid', page.getByRole('dialog').locator('button'), 11);
 
+  /** Only `newSeed()` asks for a single 32-bit number. */
+  await page.addInitScript((seed) => {
+    const random = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (array) =>
+      array instanceof Uint32Array && array.length === 1 ? array.fill(seed) : random(array);
+  }, DEAL_SEED);
   await page.goto(`${urlBase}/games/tabletop?local=1&gameId=schwimmen`);
   await page.getByRole('button', { name: 'Deal', exact: true }).click();
   await page.getByRole('button', { name: /reveal$/ }).click();
