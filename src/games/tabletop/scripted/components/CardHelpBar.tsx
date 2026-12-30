@@ -34,7 +34,6 @@ export const CardHelpBar: React.FC<{ help: CardHelp; seated: boolean }> = ({ hel
         <ToggleButtonGroup
           exclusive
           fullWidth
-          color="primary"
           value={help.helpedId ?? OWN}
           onChange={(_, next: string | null) => next !== null && help.show(next || null)}
           aria-label={t('games.tabletop.scripted.help.switch')}

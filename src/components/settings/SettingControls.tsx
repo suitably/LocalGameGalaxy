@@ -9,15 +9,6 @@ import {
 } from '@mui/material';
 import { ScrollSafeSlider } from '../common/ScrollSafeSlider';
 
-const selectedToggleSx = {
-  '& .MuiToggleButton-root': {
-    '&.Mui-selected, &.Mui-selected:hover': {
-      bgcolor: 'primary.main',
-      color: 'primary.contrastText',
-    },
-  },
-} as const;
-
 interface SettingToggleGroupProps<T extends string | number> {
   title?: string;
   ariaLabel?: string;
@@ -55,10 +46,7 @@ export function SettingToggleGroup<T extends string | number>({
         aria-label={ariaLabel ?? title}
         size="small"
         fullWidth
-        sx={{
-          ...selectedToggleSx,
-          ...(pill && { borderRadius: 999 }),
-        }}
+        sx={pill ? { borderRadius: 999 } : undefined}
       >
         {options.map((option) => (
           <ToggleButton
