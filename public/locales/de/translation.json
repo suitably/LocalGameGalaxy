@@ -78,7 +78,7 @@
       "miss": "Vorbei",
       "busted": "Überworfen!",
       "last_score": "Wurf: {{score}}",
-      "restart_title": "Spiel neustarten?",
+      "restart_title": "Spiel neu starten?",
       "multiplier": "Wurf-Multiplikator",
       "bullseye": "Bullseye (50)",
       "bull": "Bull (25)",
@@ -664,7 +664,7 @@
       "reset_action": "Zettel zurücksetzen",
       "player_name": "Spielername",
       "show_dice": "Würfel anzeigen",
-      "hide_dice": "Würfel verbergen",
+      "hide_dice": "Würfel ausblenden",
       "close_row_by_other": "Reihe schließen (von anderem Spieler geschlossen, kein Punkt)",
       "die_white": "Weißer Würfel {{no}}: {{value}}",
       "die_colored": "Würfel {{color}}: {{value}}",
@@ -884,7 +884,7 @@
         "title": "Du bist jetzt Host",
         "message": "Öffne Melodiq auf diesem Gerät als Host. Hatte der bisherige Host Songs in der Warteschlange, wirst du gefragt, ob du sie übernehmen willst.",
         "open": "Als Host öffnen",
-        "later": "Jetzt nicht",
+        "later": "Nicht jetzt",
         "elsewhere": "Ein anderes Gerät ist jetzt Host dieses Raums. Handys und Bildschirme sind nicht mehr mit diesem Gerät verbunden."
       }
     },
@@ -961,8 +961,8 @@
           "perform": "Auftritt"
         },
         "mode_hint": {
-          "learn": "Das Lied wartet, bis du die richtige Note triffst.",
-          "practice": "Eigenes Tempo, Abschnitte als Schleife. Das Lied läuft weiter.",
+          "learn": "Der Song wartet, bis du die richtige Note triffst.",
+          "practice": "Eigenes Tempo, Abschnitte als Schleife. Der Song läuft weiter.",
           "perform": "Originaltempo, Punkte und Combo zählen."
         },
         "mode": "Modus",
@@ -1335,7 +1335,7 @@
         "parts_no_part": "hat noch keine Stimme gewählt",
         "parts_back": "Zur Lobby",
         "connecting": "Verbinde mit Bühne {{room}} …",
-        "no_song": "Die Bühne hat noch kein Lied gewählt.",
+        "no_song": "Die Bühne hat noch keinen Song gewählt.",
         "no_part": "Alle Stimmen sind vergeben – wähle eine andere, sobald eine frei wird.",
         "part": "Deine Stimme",
         "clock": "Synchron · {{ms}} ms",
@@ -1367,11 +1367,11 @@
         "hint": "Jede Bewertung hat ihre eigene Form (★ perfekt, ● gut, ✕ daneben, ▲ andere Note). Die Farbenblind-Palette wechselt zusätzlich auf Farben, die auch bei Rot-Grün-Schwäche unterscheidbar bleiben."
       },
       "vocal_lane": {
-        "title": "Liedtext auf der Bühne",
+        "title": "Songtext auf der Bühne",
         "off": "Aus",
-        "lyrics": "Liedtext",
-        "pitch": "Liedtext + Tonhöhe",
-        "hint": "Zeigt den Liedtext unter der Band, damit alle mitsingen können, ohne einen Platz zu belegen. Er kommt aus der Gesangsstimme der Noten oder, wenn die Noten keine haben, aus der Karaoke-.txt im Songordner (solange der Mix des Songs läuft). Ausgeblendet, solange jemand die Gesangsstimme spielt."
+        "lyrics": "Songtext",
+        "pitch": "Songtext + Tonhöhe",
+        "hint": "Zeigt den Songtext unter der Band, damit alle mitsingen können, ohne einen Platz zu belegen. Er kommt aus der Gesangsstimme der Noten oder, wenn die Noten keine haben, aus der Karaoke-.txt im Songordner (solange der Mix des Songs läuft). Ausgeblendet, solange jemand die Gesangsstimme spielt."
       }
     },
     "kniffel": {
@@ -1387,7 +1387,7 @@
       "bonus": "Bonus ab 63",
       "upper_total": "Summe oben",
       "lower_total": "Summe unten",
-      "game_over": "Spiel beendet!",
+      "game_over": "Spiel vorbei!",
       "play_again": "Nochmal spielen",
       "score_points_one": "{{count}} Punkt eintragen",
       "score_points_other": "{{count}} Punkte eintragen",
@@ -1457,7 +1457,7 @@
           "Nach 25 Würfen bringt jede Reihe, Spalte und Diagonale Punkte für die Zahlen darin. Die höchste Summe gewinnt."
         ]
       },
-      "rolling": "Würfeln …",
+      "rolling": "Würfelt …",
       "round": "Wurf",
       "sum": "Summe",
       "roll_dice": "Würfeln",
@@ -1470,8 +1470,8 @@
       "cell_coordinates": "Zeile {{row}}, Spalte {{col}}",
       "tap_number_hint": "Tippe auf eine Zahl (2–12), um sie sofort einzutragen",
       "place_number_prompt": "Zahl im 5x5 Raster eintragen.",
-      "game_over": "Spiel beendet",
-      "game_over_title": "Spiel beendet!",
+      "game_over": "Spiel vorbei",
+      "game_over_title": "Spiel vorbei!",
       "history": "Verlauf",
       "row": "Zeile",
       "col": "Spalte",
@@ -1540,7 +1540,7 @@
       "has_won": "hat gewonnen!",
       "survived_all": "Hat alle Runden überstanden!",
       "play_again": "Nochmal spielen",
-      "round_history": "Rundenhistorie",
+      "round_history": "Rundenverlauf",
       "current_score": "Punktestand",
       "reset_delta": "Auf 0 zurücksetzen",
       "undo": "Rückgängig",
@@ -1548,7 +1548,7 @@
       "restart_title": "Partie neu starten?",
       "restart_message": "Alle Runden und Punkte dieser Partie werden gelöscht.",
       "new_game": "Neues Spiel",
-      "new_game_title": "Neues Spiel beginnen?",
+      "new_game_title": "Neues Spiel starten?",
       "points_for": "Punkte für {{name}}",
       "decrease_points": "Einen Punkt weniger für {{name}}",
       "increase_points": "Einen Punkt mehr für {{name}}",
@@ -1565,7 +1565,7 @@
         "trickSum": "Die Stiche müssen zusammen {{max}} ergeben.",
         "hook": "Hakenregel: Die Ansagen dürfen zusammen nicht {{max}} ergeben."
       },
-      "game_finished": "Spiel beendet",
+      "game_finished": "Spiel vorbei",
       "score_table": "Punktetabelle",
       "schwimmen": {
         "title": "Schwimmen (31)",
@@ -2354,7 +2354,7 @@
           "helpedBy": "Hilfe von {{name}}"
         }
       },
-      "showOnTv": "Auf dem TV anzeigen",
+      "showOnTv": "Auf TV zeigen",
       "playAlong": "Mitspielen (Tisch auf dem TV)",
       "showTableOnly": "Nur Tisch anzeigen",
       "handRequests": {
@@ -2560,7 +2560,7 @@
     "added": "hinzugefügt",
     "deleted": "gelöscht",
     "linkCopied": "Zug-Link kopiert!",
-    "copied_to_clipboard": "In die Zwischenablage kopiert!",
+    "copied_to_clipboard": "In die Zwischenablage kopiert",
     "play": "Spielen",
     "finish_turn": "Zug beenden",
     "done": "Fertig",
@@ -2686,7 +2686,7 @@
     "compose_signaling_port": "Signaling-Port",
     "compose_folders_title": "Ordner auf deinem Rechner",
     "compose_path_config": "Konfiguration",
-    "compose_path_music": "Song-Bibliothek",
+    "compose_path_music": "Songbibliothek",
     "compose_path_models": "KI-Modelle",
     "compose_path_notes": "Notes-Bibliothek",
     "compose_path_tabletop": "Tabletop-Spiele",
@@ -2866,7 +2866,7 @@
       "key_actions": "Aktionen",
       "perm_manage": "Admin",
       "perm_delete": "Songs löschen und verschieben",
-      "perm_edit_songs": "Songdateien ändern (Titel, Interpret, Liedtext, Aufnahme, Video)",
+      "perm_edit_songs": "Songdateien ändern (Titel, Interpret, Songtext, Aufnahme, Video)",
       "perm_tabletop_saves": "Spielstände auf dem Server speichern (Tabletop)",
       "perm_tabletop_templates": "Standard-Vorlagen von Spielen ändern (Tabletop)",
       "perm_tabletop_delete": "Gespeicherte Spiele auf dem Server löschen (Tabletop)",
@@ -3136,7 +3136,7 @@
     "publishFailed": "Katalog konnte nicht veröffentlicht werden",
     "manualWordModeDesc": "Spieler geben eigene Begriffe ein, anstatt aus dem Katalog zu wählen.",
     "startGame": "Spiel starten",
-    "resumeGame": "Weiterspielen",
+    "resumeGame": "Fortsetzen",
     "activeGamesTitle": "Laufende Spiele",
     "deleteGameTitle": "Spiel löschen?",
     "deleteGameMessage_one": "„{{name}}“ mit {{count}} Runde und allen Zeichnungen wird von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.",
@@ -3220,9 +3220,9 @@
     "step3Desc": "Wenn man nicht weiterweiß, schaltet der Tipp-Button zuerst die Wortlänge frei und beim zweiten Klick einen Buchstaben-Pool.",
     "yourName": "Dein Spielername",
     "genericError": "Ein Fehler ist aufgetreten",
-    "historyTitle": "Runden-Historie",
+    "historyTitle": "Rundenverlauf",
     "historySubtitle": "Vergangene Zeichnungen & Runden dieses Spiels",
-    "viewHistory": "Historie ansehen",
+    "viewHistory": "Verlauf ansehen",
     "noRoundsYet": "Noch keine Runden gespielt.",
     "hiddenWord": "Wird aktuell geraten …",
     "selectingWord": "Wortauswahl …",
@@ -3404,7 +3404,7 @@
       "guestTitle": "Zeig diesen Code dem Host",
       "guestQrLabel": "Code für die direkte Verbindung zum Host",
       "guestHint": "Der Host tippt auf „Code des Gastes scannen“ und scannt ihn. Dann seid ihr direkt verbunden, auch ohne Internet. Mit Internet kannst du einfach weitermachen.",
-      "notNow": "Jetzt nicht",
+      "notNow": "Nicht jetzt",
       "guestConnected": "Direkt mit dem Host verbunden – funktioniert ohne Internet.",
       "guest_failed": "Die direkte Verbindung konnte nicht vorbereitet werden. Scanne den QR-Code des Hosts noch einmal oder mach über das Internet weiter.",
       "guest_closed": "Die direkte Verbindung zum Host ist abgebrochen. Scanne den QR-Code des Hosts noch einmal oder mach über das Internet weiter.",
@@ -3683,7 +3683,7 @@
       "gray": "Grau: Buchstabe kommt nicht im Wort vor."
     },
     "history": {
-      "title": "Historie (Tagesrätsel)",
+      "title": "Verlauf (Tagesrätsel)",
       "empty": "Noch keine Tagesrätsel gespielt.",
       "target_word": "Gesuchtes Wort:",
       "btn_tooltip": "Verlauf"
@@ -3777,7 +3777,7 @@
       "confirm": "Neues Spiel"
     },
     "game_over": {
-      "title": "Game Over"
+      "title": "Spiel vorbei"
     },
     "stats": {
       "title": "Sudoku Statistiken",
@@ -3959,7 +3959,7 @@
     },
     "share": {
       "share": "Teilen",
-      "qr": "QR-Code zeigen"
+      "qr": "QR-Code anzeigen"
     },
     "admin": {
       "participantLink": "Link für Teilnehmende",
@@ -4182,7 +4182,7 @@
     "play_now_tv_desc": "Auf dem Fernseher",
     "play_next_desc": "Am Anfang der Warteschlange einfügen",
     "add_end_desc": "Am Ende der Warteschlange anfügen",
-    "song_actions": "Lied-Aktionen",
+    "song_actions": "Song-Aktionen",
     "download_manager_only": "Nur Queue Manager können Songs herunterladen.",
     "download_started": "Wird heruntergeladen: {{title}}",
     "download_queued": "Wird heruntergeladen und eingereiht: {{title}}",
@@ -4192,7 +4192,7 @@
     "helper_required": "Songs aus deiner Bibliothek spielt der Nexumia-Server ab. Er läuft in einer App, auf einem Computer oder auf einem Dauer-Server.",
     "setup_server": "Einrichten",
     "retry_connection": "Verbindung erneut versuchen",
-    "songs_count": "{{filtered}} / {{total}} Lieder",
+    "songs_count": "{{filtered}} / {{total}} Songs",
     "genre": "Genre",
     "language": "Sprache",
     "edition": "Edition",
@@ -4233,9 +4233,9 @@
     "participant_unknown": "Unbekannt",
     "added_to_queue_start": "Am Anfang der Warteschlange hinzugefügt: {{title}}",
     "added_to_queue": "Zur Warteschlange hinzugefügt: {{title}}",
-    "playing_song": "Wird abgespielt: {{title}}",
-    "guest_cannot_queue": "Als Gast kannst du keine Lieder zur Warteschlange hinzufügen.",
-    "guest_cannot_select": "Als Gast kannst du keine Lieder auswählen.",
+    "playing_song": "Läuft gerade: {{title}}",
+    "guest_cannot_queue": "Als Gast kannst du keine Songs zur Warteschlange hinzufügen.",
+    "guest_cannot_select": "Als Gast kannst du keine Songs auswählen.",
     "song_not_found": "Der Song „{{title}}“ ist auf diesem Gerät nicht verfügbar.",
     "song_starting": "Wird gestartet …",
     "song_load_failed": "„{{title}}“ konnte nicht vom Server geladen werden.",
@@ -4280,7 +4280,7 @@
     "confirm_delete_playlist": "Möchtest du die Playlist „{{name}}“ wirklich löschen?",
     "playlist_empty": "Diese Playlist ist leer.",
     "add_to_playlist": "Zur Playlist hinzufügen",
-    "add_to_playlist_desc": "Füge dieses Lied zu einer Playlist hinzu",
+    "add_to_playlist_desc": "Füge diesen Song zu einer Playlist hinzu",
     "add_selected_to_playlist": "Ausgewählte zur Playlist hinzufügen",
     "select_playlist": "Playlist auswählen",
     "create": "Erstellen",
@@ -4295,14 +4295,14 @@
       "unknown_album": "Unbekanntes Album",
       "albums_one": "{{count}} Album",
       "albums_other": "{{count}} Alben",
-      "songs_one": "{{count}} Lied",
-      "songs_other": "{{count}} Lieder",
+      "songs_one": "{{count}} Song",
+      "songs_other": "{{count}} Songs",
       "add_favorite": "Zu Favoriten hinzufügen",
       "remove_favorite": "Aus Favoriten entfernen",
-      "no_favorites": "Noch keine Favoriten. Tippe auf das Herz neben einem Lied.",
+      "no_favorites": "Noch keine Favoriten. Tippe auf das Herz neben einem Song.",
       "favorite_not_saved": "Der Favorit wurde nicht gespeichert: Der Companion-Server ist nicht erreichbar oder hat abgelehnt.",
       "playlist_not_saved": "Die Playlist-Änderung wurde nicht gespeichert: Der Companion-Server ist nicht erreichbar oder hat abgelehnt.",
-      "no_results": "Keine Lieder passen zur Suche.",
+      "no_results": "Keine Songs passen zur Suche.",
       "clear_search_and_filters": "Suche und Filter zurücksetzen",
       "shared": "geteilt",
       "shared_by": "geteilt von {{name}}",
@@ -4323,7 +4323,7 @@
         "lyrics": "Songtext",
         "screen": "Bildschirm",
         "scoring": "Punkte und Autoplay",
-        "songlist": "Liederliste"
+        "songlist": "Songliste"
       },
       "custom_layouts": "Sänger-Bahnen auf der Bühne",
       "custom_layouts_desc": "Sänger pro Reihe für jede Spielerzahl, getrennt durch Punkte. 1.2 = einer oben, zwei unten. 0 blendet die Bahnen aus, auto ordnet sie automatisch an.",
@@ -4335,14 +4335,14 @@
       "default_view": "Standardansicht",
       "list_view": "Liste",
       "grid_view": "Raster",
-      "default_view_desc": "Wähle, ob die Liedersammlung standardmäßig als Liste oder Raster angezeigt wird.",
+      "default_view_desc": "Wähle, ob die Songbibliothek standardmäßig als Liste oder Raster angezeigt wird.",
       "autoplay": "Autoplay-Verzögerung",
       "autoplay_no_singers": "Ohne Mitsingende",
       "off_manual": "Aus (Manuell)",
       "seconds": "{{count}} Sekunden",
-      "autoplay_no_singers_desc": "Zeit bis das nächste Lied automatisch startet, wenn niemand singt.",
+      "autoplay_no_singers_desc": "Zeit, bis der nächste Song automatisch startet, wenn niemand singt.",
       "autoplay_singers": "Mit Mitsingenden",
-      "autoplay_singers_desc": "Zeit bis das nächste Lied automatisch startet, wenn Mitsingende aktiv sind.",
+      "autoplay_singers_desc": "Zeit, bis der nächste Song automatisch startet, wenn Mitsingende aktiv sind.",
       "card_size": "Raster-Kartengröße",
       "small": "Klein",
       "medium": "Mittel",
@@ -4385,7 +4385,7 @@
       "hide_video": "Hintergrundvideo ausblenden",
       "fallback_background_url": "Ersatz-Hintergrund-URL",
       "browse": "Durchsuchen …",
-      "fallback_background_desc": "Wird angezeigt, wenn ein Lied kein Video hat. Verwende einen Weblink oder wähle eine lokale Datei (lokale Dateien werden nach Neuladen möglicherweise zurückgesetzt).",
+      "fallback_background_desc": "Wird angezeigt, wenn ein Song kein Video hat. Verwende einen Weblink oder wähle eine lokale Datei (lokale Dateien werden nach Neuladen möglicherweise zurückgesetzt).",
       "show_pitch": "Tonhöhenlinien anzeigen",
       "show_scoreboard_qr": "QR-Code in Punkte- & Wartescreens anzeigen",
       "show_scoreboard_qr_desc": "Zeigt einen QR-Code auf Punkteübersichten und Wartescreens an, damit Mitspieler direkt beitreten können.",
@@ -4470,7 +4470,7 @@
       "new_user": "Neuer Benutzer",
       "default_name": "Spieler {{n}}",
       "delete_title": "Sänger löschen?",
-      "delete_message": "„{{name}}“ löschen? Frühere Ergebnisse bleiben in der Song-Historie, zählen aber nicht mehr zu diesem Sänger."
+      "delete_message": "„{{name}}“ löschen? Frühere Ergebnisse bleiben im Songverlauf, zählen aber nicht mehr zu diesem Sänger."
     },
     "youtube_dialog": {
       "title": "Video / Audio ändern",
@@ -4507,7 +4507,7 @@
       "personal_best": "Persönlicher Rekord",
       "no_history": "Noch kein Verlauf vorhanden.",
       "synchronizing": "Synchronisiere …",
-      "resume": "Fortsetzen",
+      "resume": "Song fortsetzen",
       "cancel_auto_skip": "Auto-Weiter abbrechen",
       "song_finished": "Song beendet",
       "up_next": "Als Nächstes",
@@ -4538,12 +4538,12 @@
       "stop_singing": "Nicht mehr mitsingen",
       "move_down": "Nach unten",
       "remove": "Entfernen",
-      "clear_search": "Suche löschen"
+      "clear_search": "Suche leeren"
     },
-    "full_sync_title": "KI Full-Sync (Komplette Lyrics)",
+    "full_sync_title": "KI Full-Sync (kompletter Songtext)",
     "full_sync_desc": "Alle Wörter mit Whisper AI auf das Audio synchronisieren",
     "full_sync_confirm_title": "KI Full-Sync starten?",
-    "full_sync_confirm_desc": "Der komplette Liedtext wird mithilfe von Whisper AI Wort für Wort auf die Vokal-/Audiospur synchronisiert. Dies dauert je nach Songlänge 1–3 Minuten.",
+    "full_sync_confirm_desc": "Der komplette Songtext wird mithilfe von Whisper AI Wort für Wort auf die Vokal-/Audiospur synchronisiert. Dies dauert je nach Songlänge 1–3 Minuten.",
     "full_sync_started": "KI Full-Sync (Whisper) im Hintergrund gestartet …",
     "start_sync": "Sync starten",
     "separate_vocals_title": "Gesangsspur trennen (UVR AI)",
@@ -4570,7 +4570,7 @@
       "empty_title": "Noch keine Songs auf diesem Gerät",
       "empty_desc": "Suche online nach Songs. Die App speichert sie auf diesem Gerät, ohne Server.",
       "usdb_account": "USDB-Konto",
-      "sign_in_desc": "Die Liedtexte kommen von usdb.animux.de. Melde dich mit deinem kostenlosen Konto an; die App speichert die Anmeldung verschlüsselt auf diesem Gerät.",
+      "sign_in_desc": "Die Songtexte kommen von usdb.animux.de. Melde dich mit deinem kostenlosen Konto an; die App speichert die Anmeldung verschlüsselt auf diesem Gerät.",
       "signed_in_as": "Angemeldet als {{name}}",
       "sign_in": "Anmelden",
       "sign_out": "Abmelden",
