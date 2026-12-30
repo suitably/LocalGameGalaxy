@@ -99,6 +99,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         <WerewolfCountStepper
           value={numWerewolves}
           playerCount={players.length}
+          customRoles={customRoles}
           onChange={setNumWerewolves}
           onShowInfo={setSelectedRoleForDesc}
         />
