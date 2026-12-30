@@ -58,7 +58,12 @@ export const PlayerManagerCard: React.FC<PlayerManagerCardProps> = ({
     <Card variant={cardVariant} sx={{ boxShadow: 0, ...sx }}>
       <CardContent sx={{ p: SETUP_CARD_PADDING }}>
         {/* Card Header */}
-        <Box display="flex" justifyContent="space-between" alignItems="center" mb={0.5}>
+        <Box
+          display="flex"
+          justifyContent="space-between"
+          alignItems="center"
+          mb={displayDescription ? 0.5 : 2}
+        >
           <Typography variant="h6">
             {displayTitle} ({players.length})
           </Typography>
