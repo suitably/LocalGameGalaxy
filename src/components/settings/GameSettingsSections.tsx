@@ -23,8 +23,14 @@ export const GameSettingsSections: React.FC<GameSettingsSectionsProps> = ({
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {filterSectionsByAudience(sections, audience).map(
-        ({ id, titleKey, icon, component: Section }) => (
-          <SettingsSection key={id} id={id} title={t(titleKey)} icon={icon}>
+        ({ id, titleKey, descriptionKey, icon, component: Section }) => (
+          <SettingsSection
+            key={id}
+            id={id}
+            title={t(titleKey)}
+            description={descriptionKey && t(descriptionKey)}
+            icon={icon}
+          >
             <Suspense fallback={<LoadingState size={24} dense />}>
               <Section />
             </Suspense>

@@ -23,7 +23,16 @@ describe('gameRegistry settings sections', { timeout: 30000 }, () => {
         ?.settings?.sections.map((s) => s.id);
     expect(ids('wordle')).toEqual(['gameplay']);
     expect(ids('melodiq-notes')).toEqual(['sounds']);
-    expect(ids('melodiq')).toEqual(['profiles', 'gameplay', 'client']);
+    expect(ids('melodiq')).toEqual([
+      'sound',
+      'profiles',
+      'lyrics',
+      'screen',
+      'scoring',
+      'songlist',
+      'advanced',
+      'client',
+    ]);
     // Importing every game takes over 5s on a busy machine
   });
 

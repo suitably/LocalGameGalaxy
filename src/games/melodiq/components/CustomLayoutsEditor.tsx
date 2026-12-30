@@ -49,9 +49,6 @@ export const CustomLayoutsEditor: React.FC<CustomLayoutsEditorProps> = ({ layout
 
   return (
     <Box>
-      <Typography variant="subtitle2" gutterBottom>
-        {t('melodiq.settings_panel.custom_layouts')}
-      </Typography>
       <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
         {t('melodiq.settings_panel.custom_layouts_desc')}
       </Typography>
