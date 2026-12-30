@@ -56,7 +56,6 @@ const SEVERAL_GERMAN_TEXTS: Record<string, string[]> = {
   Play: ['Abspielen', 'Spielen'],
   'Play now': ['Jetzt abspielen', 'Jetzt spielen'],
   Players: ['Mitspieler', 'Spieler'],
-  'Privacy notice': ['Datenschutzerklärung', 'Datenschutzhinweise'],
   Round: ['Runde', 'Wurf'],
   Score: ['Punkte', 'Punktestand'],
   Show: ['Anzeigen', 'Zeigen'],
