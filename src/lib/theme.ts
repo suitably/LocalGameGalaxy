@@ -114,7 +114,8 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
     },
     MuiButtonBase: {
       styleOverrides: {
-        root: ({ theme }) => ({ '&.Mui-focusVisible': focusRing(theme) }),
+        // Browsers give a `<button>` a font of their own; `Button`, `Tab` and the like set theirs after this.
+        root: ({ theme }) => ({ fontFamily: 'inherit', '&.Mui-focusVisible': focusRing(theme) }),
       },
     },
     MuiLink: {
