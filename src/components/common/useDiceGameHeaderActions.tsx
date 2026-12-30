@@ -1,12 +1,10 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import ReplayIcon from '@mui/icons-material/ReplayRounded';
 import CasinoIcon from '@mui/icons-material/CasinoRounded';
 import CasinoOutlinedIcon from '@mui/icons-material/CasinoOutlined';
-import GroupAddRoundedIcon from '@mui/icons-material/GroupAddRounded';
-import GroupRoundedIcon from '@mui/icons-material/GroupRounded';
 import UndoIcon from '@mui/icons-material/UndoRounded';
-import { useHeaderLayout } from '../../context/headerLayoutContextCore';
+import { useHeaderLayout, type MenuItem } from '../../context/headerLayoutContextCore';
+import { invitePlayersItem, newGameItem, playersItem } from './headerItems';
 
 export interface DiceGameHeaderActionsOptions {
   showDice: boolean;
@@ -17,8 +15,8 @@ export interface DiceGameHeaderActionsOptions {
   onPlayers: () => void;
   /** Local game only: opens the party lobby with this game preselected. */
   onInvite?: () => void;
-  /** Optional extra action (e.g. score guide), placed after undo. */
-  extra?: { label: string; icon: ReactNode; action: () => void };
+  /** The rules of the game (`howToPlayItem`). */
+  help: MenuItem;
 }
 
 interface Labels {
@@ -38,7 +36,7 @@ export const useDiceGameHeaderActions = (
     onNewGame,
     onPlayers,
     onInvite,
-    extra,
+    help,
   }: DiceGameHeaderActionsOptions,
   labels: Labels,
 ): void => {
@@ -61,16 +59,10 @@ export const useDiceGameHeaderActions = (
         disabled: !canUndo,
         showAlways: true,
       },
-      ...(extra ? [{ ...extra }] : []),
-      {
-        label: t('common.passAndPlay.players'),
-        icon: <GroupRoundedIcon />,
-        action: onPlayers,
-      },
-      ...(onInvite
-        ? [{ label: t('party.invite_players'), icon: <GroupAddRoundedIcon />, action: onInvite }]
-        : []),
-      { label: newGame, icon: <ReplayIcon />, action: onNewGame, showAlways: true },
+      playersItem(t, onPlayers),
+      ...(onInvite ? [invitePlayersItem(t, onInvite)] : []),
+      newGameItem(newGame, onNewGame, { showAlways: true }),
+      help,
     ]);
   }, [
     t,
@@ -82,7 +74,7 @@ export const useDiceGameHeaderActions = (
     onNewGame,
     onPlayers,
     onInvite,
-    extra,
+    help,
     showLabel,
     hideDice,
     undo,

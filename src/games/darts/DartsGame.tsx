@@ -6,6 +6,7 @@ import { DartsInput } from './components/DartsInput';
 import { useDartsGame } from './useDartsGame';
 import { DartsGameSetupDialog } from './components/DartsGameSetupDialog';
 import { GameHelpDialog } from '../../components/common/GameHelp';
+import { restartItem } from '../../components/common/headerItems';
 import { howToPlayItem } from '../../components/common/howToPlayItem';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { usePageTitle } from '../../context/titleContextCore';
@@ -13,7 +14,6 @@ import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { useEffect } from 'react';
 import { useState } from 'react';
 import TuneIcon from '@mui/icons-material/TuneRounded';
-import RestartAltIcon from '@mui/icons-material/RestartAltRounded';
 import { SAFE_BOTTOM } from '../../lib/safeArea';
 import { useIsPhone, useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { useWakeLock } from '../../hooks/useWakeLock';
@@ -34,15 +34,11 @@ export function DartsGame() {
   useEffect(() => {
     setMenuItems([
       {
-        label: t('games.darts.restart_title'),
-        icon: <RestartAltIcon />,
-        action: () => setConfirmRestartOpen(true),
-      },
-      {
         label: t('games.darts.game_setup'),
         icon: <TuneIcon />,
         action: () => setSettingsOpen(true),
       },
+      restartItem(t('games.darts.restart'), () => setConfirmRestartOpen(true)),
       howToPlayItem(t, () => setHelpOpen(true)),
     ]);
     return () => setMenuItems([]);
@@ -114,6 +110,7 @@ export function DartsGame() {
         open={confirmRestartOpen}
         title={t('games.darts.restart_title')}
         message={t('games.darts.restart_desc')}
+        confirmText={t('games.darts.restart')}
         onConfirm={() => {
           gameState.resetGame();
           setConfirmRestartOpen(false);

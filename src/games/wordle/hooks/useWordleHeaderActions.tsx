@@ -36,6 +36,7 @@ export const useWordleHeaderActions = (open: (dialog: WordleDialog) => void): vo
         label: t('wordle.duel.btn_tooltip'),
         icon: <PersonAddAlt1RoundedIcon />,
         action: () => openRef.current('duel'),
+        place: 'players',
       },
       howToPlayItem(t, () => openRef.current('help')),
     ]);

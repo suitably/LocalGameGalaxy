@@ -90,6 +90,7 @@
       "last_turn_label": "Letzter Zug",
       "last_turn_points": "Letzter Zug: {{points}}",
       "other_players": "Andere Spieler",
+      "restart": "Spiel neu starten",
       "new_game": "Neues Spiel",
       "round": "Runde {{current}}/{{total}}",
       "draw": "Unentschieden",

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Box, Button, Chip, Paper, Stack, TextField, Typography } from '@mui/material';
-import PostAddRoundedIcon from '@mui/icons-material/PostAddRounded';
+import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import { useTranslation } from 'react-i18next';
 import { useOhHellState } from '../hooks/useOhHellState';
 import { formatSignedPoints, sumCountInputs } from '../logic/cardPlayers';
@@ -157,7 +157,7 @@ export const OhHellGameView: React.FC<OhHellGameViewProps> = ({
           variant="contained"
           size="large"
           fullWidth
-          startIcon={<PostAddRoundedIcon />}
+          startIcon={<ReplayRoundedIcon />}
           onClick={onNewGame}
           sx={{ py: 1.5 }}
         >
