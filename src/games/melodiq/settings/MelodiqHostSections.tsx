@@ -93,7 +93,6 @@ export const MelodiqSongListSection: React.FC = () => {
   return (
     <Stack>
       <SettingToggleGroup
-        pill
         title={p('default_view')}
         value={settings.defaultViewMode || 'list'}
         options={[
@@ -104,7 +103,6 @@ export const MelodiqSongListSection: React.FC = () => {
         description={p('default_view_desc')}
       />
       <SettingToggleGroup
-        pill
         title={p('card_size')}
         value={settings.cardSize}
         options={[

@@ -35,7 +35,6 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor, onOpenDeck
         display: 'flex',
         alignItems: 'center',
         px: 0.5,
-        borderRadius: 5,
       }}
     >
       <Tooltip

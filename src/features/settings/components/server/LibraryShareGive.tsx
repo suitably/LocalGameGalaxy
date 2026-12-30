@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { groupCode } from '../../../../lib/companion/libraryShareLogic';
 import type { LibraryShareState } from './useLibraryShare';
 
-const pillSx = { borderRadius: 999, textTransform: 'none' } as const;
 const valueSx = { fontFamily: 'monospace', fontWeight: 700, wordBreak: 'break-all' } as const;
 
 interface LibraryShareGiveProps {
@@ -65,18 +64,13 @@ export const LibraryShareGive: React.FC<LibraryShareGiveProps> = ({ share, onOpe
       )}
 
       <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-        <Button
-          variant={status.active ? 'outlined' : 'contained'}
-          onClick={onOpen}
-          disabled={busy}
-          sx={pillSx}
-        >
+        <Button variant={status.active ? 'outlined' : 'contained'} onClick={onOpen} disabled={busy}>
           {t(
             status.active ? 'server.library_share.give_new_code' : 'server.library_share.give_open',
           )}
         </Button>
         {status.active && (
-          <Button variant="text" color="error" onClick={share.close} disabled={busy} sx={pillSx}>
+          <Button variant="text" color="error" onClick={share.close} disabled={busy}>
             {t('server.library_share.give_stop')}
           </Button>
         )}

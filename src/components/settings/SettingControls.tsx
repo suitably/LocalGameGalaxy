@@ -17,8 +17,6 @@ interface SettingToggleGroupProps<T extends string | number> {
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
   description?: string;
-  /** Round pill buttons instead of the default rectangular ones. */
-  pill?: boolean;
 }
 
 /** Exclusive toggle button group with optional heading and description. */
@@ -29,7 +27,6 @@ export function SettingToggleGroup<T extends string | number>({
   options,
   onChange,
   description,
-  pill,
 }: SettingToggleGroupProps<T>) {
   return (
     <Box sx={{ mt: 2 }}>
@@ -47,14 +44,9 @@ export function SettingToggleGroup<T extends string | number>({
         aria-label={ariaLabel ?? title}
         size="small"
         fullWidth
-        sx={pill ? { borderRadius: 999 } : undefined}
       >
         {options.map((option) => (
-          <ToggleButton
-            key={option.value}
-            value={option.value}
-            sx={pill ? { borderRadius: 999 } : undefined}
-          >
+          <ToggleButton key={option.value} value={option.value}>
             {option.label}
           </ToggleButton>
         ))}

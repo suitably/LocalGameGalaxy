@@ -32,7 +32,6 @@ export const QueueClearButton: React.FC<QueueClearButtonProps> = ({ count, onCon
           color="error"
           onClick={() => setAsking(true)}
           startIcon={<DeleteSweepIcon />}
-          sx={{ borderRadius: 999, textTransform: 'none' }}
         >
           {text}
         </Button>

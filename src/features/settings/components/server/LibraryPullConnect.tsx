@@ -47,12 +47,7 @@ export const LibraryPullConnect: React.FC<LibraryPullConnectProps> = ({ busy, on
           slotProps={{ htmlInput: { spellCheck: false, autoCapitalize: 'none' } }}
           sx={{ flex: '1 1 14rem' }}
         />
-        <Button
-          type="submit"
-          variant="contained"
-          disabled={busy || !ready}
-          sx={{ borderRadius: 999, textTransform: 'none' }}
-        >
+        <Button type="submit" variant="contained" disabled={busy || !ready}>
           {t(busy ? 'server.library_share.connecting' : 'server.library_share.connect')}
         </Button>
       </Box>

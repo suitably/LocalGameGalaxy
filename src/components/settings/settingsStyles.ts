@@ -8,7 +8,6 @@ import type { SxProps, Theme } from '@mui/material';
 // 1. Unified Card Style
 export const settingsCardSx: SxProps<Theme> = {
   p: { xs: 2.5, sm: 3, md: 3.5 },
-  borderRadius: 5,
   bgcolor: 'background.paper',
   border: 1,
   borderColor: 'divider',
