@@ -5,6 +5,8 @@
  * - `DRAWPOT_HISTORY`: per pot the draws this device made, as the server last reported them, so
  *   the result shows again on every visit, even offline or after the pot expired. An entry
  *   without draws means the host has reset the pot since this device drew (`isResetByHost`).
+ *   The same pot id on another server is another pot, else a crafted link would replace the
+ *   result (#2337).
  */
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { sanitizeHostedPots, sanitizePotHistory } from './persistedLists';
@@ -57,8 +59,13 @@ export const findHosted = (potId: string): HostedPot | undefined =>
 export const loadHistory = (): PotHistory[] =>
   sanitizePotHistory(storage.getJson<unknown>(STORAGE_KEYS.DRAWPOT_HISTORY, []));
 
-export const findHistory = (potId: string): PotHistory | undefined =>
-  loadHistory().find((h) => h.potId === potId);
+const isOfPot =
+  (potId: string, server: string | undefined) =>
+  (h: PotHistory): boolean =>
+    h.potId === potId && h.server === server;
+
+export const findHistory = (potId: string, server: string | undefined): PotHistory | undefined =>
+  loadHistory().find(isOfPot(potId, server));
 
 /** This device drew, then the host reset the pot, and this device has not drawn again. */
 export const isResetByHost = (h: PotHistory): boolean => h.draws.length === 0;
@@ -73,16 +80,17 @@ export function saveHistory(
   now = Date.now(),
 ): PotHistory | undefined {
   const all = loadHistory();
-  const known = all.some((h) => h.potId === entry.potId);
-  if (!known && entry.draws.length === 0) return undefined;
+  const isSame = isOfPot(entry.potId, entry.server);
+  if (!all.some(isSame) && entry.draws.length === 0) return undefined;
   const saved: PotHistory = { ...entry, lastSeen: now };
-  const next = [saved, ...all.filter((h) => h.potId !== entry.potId)].slice(0, MAX_HISTORY);
+  const next = [saved, ...all.filter((h) => !isSame(h))].slice(0, MAX_HISTORY);
   storage.setJson(STORAGE_KEYS.DRAWPOT_HISTORY, next);
   return saved;
 }
 
-export function removeHistory(potId: string): PotHistory[] {
-  const next = loadHistory().filter((h) => h.potId !== potId);
+export function removeHistory(potId: string, server: string | undefined): PotHistory[] {
+  const isRemoved = isOfPot(potId, server);
+  const next = loadHistory().filter((h) => !isRemoved(h));
   storage.setJson(STORAGE_KEYS.DRAWPOT_HISTORY, next);
   return next;
 }

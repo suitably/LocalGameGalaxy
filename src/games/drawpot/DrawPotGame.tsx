@@ -20,11 +20,15 @@ import {
   removeHistory,
   removeHosted,
   type HostedPot,
+  type PotHistory,
 } from './logic/localStore';
 import { PotList } from './components/PotList';
 import { RemoveHostedDialog } from './components/RemoveHostedDialog';
 import { backendFromServer, DrawPotApiError, potPath } from './logic/api';
 import { deletePot } from './logic/deletePot';
+
+/** Names an entry too: the same pot id on two servers is two pots. */
+const historyPath = (h: PotHistory) => potPath('p', h.potId, h.server);
 
 export const DrawPotGame: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -33,7 +37,7 @@ export const DrawPotGame: React.FC = () => {
   const [hosted, setHosted] = useState(loadHosted);
   const [history, setHistory] = useState(loadHistory);
   const [removingPot, setRemovingPot] = useState<HostedPot | null>(null);
-  const [removingDraws, setRemovingDraws] = useState<string | null>(null);
+  const [removingDraws, setRemovingDraws] = useState<PotHistory | null>(null);
   const notify = useNotify();
   const [now] = useState(Date.now);
   const fmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' });
@@ -84,15 +88,17 @@ export const DrawPotGame: React.FC = () => {
           title={t('drawpot.home.history')}
           empty={t('drawpot.home.historyEmpty')}
           items={history.map((h) => ({
-            id: h.potId,
+            id: historyPath(h),
             primary: h.title,
             secondary: isResetByHost(h)
               ? t('drawpot.participant.resetByHost')
               : h.draws.map((d) => d.label).join(', '),
             expired: false,
           }))}
-          onOpen={(id) => navigate(potPath('p', id, history.find((h) => h.potId === id)?.server))}
-          onRemove={setRemovingDraws}
+          onOpen={(path) => navigate(path)}
+          onRemove={(path) =>
+            setRemovingDraws(history.find((h) => historyPath(h) === path) ?? null)
+          }
           removeLabel={t('drawpot.home.forgetHistory')}
         />
       </Stack>
@@ -120,7 +126,7 @@ export const DrawPotGame: React.FC = () => {
         confirmColor="error"
         onCancel={() => setRemovingDraws(null)}
         onConfirm={() => {
-          if (removingDraws) setHistory(removeHistory(removingDraws));
+          if (removingDraws) setHistory(removeHistory(removingDraws.potId, removingDraws.server));
           setRemovingDraws(null);
         }}
       />
