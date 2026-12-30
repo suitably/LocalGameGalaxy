@@ -1,21 +1,10 @@
 import React, { useState } from 'react';
 import { useHostedElsewhere, useHostRoom } from '../hooks/useHostRoom';
 import { formerHostCodes, ownHostCode } from '../logic/hostCode';
-import {
-  WebRTCHostProvider,
-  WebRTCHostContext,
-  type WebRTCHostManagerCallbacks,
-} from '../../../lib/webrtc';
+import { WebRTCHostProvider, WebRTCHostContext } from '../../../lib/webrtc';
 import { clientRolesStore } from '../logic/clientRolesStore';
-import { WebRTCMicManager, type MicRemotePeer } from './WebRTCMicManager';
-
-const createMicManager = (
-  partyId: string,
-  trackerUrls: string[],
-  callbacks: WebRTCHostManagerCallbacks<MicRemotePeer>,
-) => {
-  return new WebRTCMicManager(partyId, trackerUrls, callbacks);
-};
+import { createMicManager } from './createMicManager';
+import type { WebRTCMicManager, MicRemotePeer } from './WebRTCMicManager';
 
 export const WebRTCProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const room = useHostRoom();

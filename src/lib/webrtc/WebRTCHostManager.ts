@@ -80,7 +80,7 @@ export type {
  * ```
  *
  * ## Reconnection
- * If a Phone reconnects with the same `deviceId`, the `onPeerUpdated` callback
+ * If a Phone reconnects with the same `deviceId` and its secret (`logic/deviceSecrets.ts`), the `onPeerUpdated` callback
  * fires instead of `onPeerConnected` so the UI can restore the existing player slot.
  *
  * ## Extension Points (for subclasses)
@@ -412,7 +412,8 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
   }
 
   private applyIdentity(remotePeer: T, message: WireMessage, source: 'tracker' | 'WebRTC'): void {
-    const replaced = applyPeerIdentity(this.peers, remotePeer, message, source, this.callbacks);
+    const host = { peers: this.peers, partyId: this.partyId, callbacks: this.callbacks };
+    const replaced = applyPeerIdentity(host, remotePeer, message, source);
     // Their later 'close' finds them gone from `peers`, so `removePeer` would not forget them
     for (const peerId of replaced) this.heartbeat.forget(peerId);
   }

@@ -29,6 +29,8 @@ export interface IdentifyMessage {
   hue: number;
   deviceId?: string;
   connectionId: string;
+  /** Proves the device id to this party's host (`deviceSecrets.ts`); absent before #2190. */
+  secret?: string;
 }
 
 /** SDP/ICE signal for one connection attempt, carried over the tracker channel. */
@@ -42,6 +44,8 @@ export interface ClientIdentity {
   name: string;
   hue: number;
   deviceId?: string;
+  /** `partySecret` of the party; goes into `identify` only. */
+  secret?: string;
 }
 
 /** One NDJSON line: the JSON text of `message` plus the line terminator. */
@@ -72,6 +76,7 @@ export const identifyMessage = (
   hue: identity.hue,
   deviceId: identity.deviceId,
   connectionId,
+  secret: identity.secret,
 });
 
 export const wrapSignal = (connectionId: string, signal: SignalData): WrappedSignal => ({

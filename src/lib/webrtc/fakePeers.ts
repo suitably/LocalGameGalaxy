@@ -80,3 +80,26 @@ export class FakeTracker extends FakeEmitter {
     this.destroyed = true;
   }
 }
+
+/** A phone's tracker channel: connected, with the host's side of it being `trackerPeer`. */
+export function openTrackerChannel(id = 'tp-1') {
+  const trackerPeer = new FakePeer() as FakePeer & { id: string };
+  trackerPeer.id = id;
+  trackerPeer.connected = true;
+  FakeTracker.last!.emit('peer', trackerPeer);
+  return trackerPeer;
+}
+
+export const offer = (connectionId: string) => ({
+  connectionId,
+  signal: { type: 'offer', sdp: 'sdp' },
+});
+
+/** Negotiates a data peer over the channel and returns it, connected. */
+export function connectPhone(trackerPeer: FakePeer, connectionId = 'c1') {
+  const before = FakePeer.created.length;
+  trackerPeer.receive(offer(connectionId));
+  const dataPeer = FakePeer.created[before];
+  dataPeer.open();
+  return dataPeer;
+}

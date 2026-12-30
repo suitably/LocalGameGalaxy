@@ -43,6 +43,16 @@ describe('clientRolesStore', () => {
     expect(listener).toHaveBeenCalledTimes(3);
   });
 
+  it('saves every change and forgets a role', () => {
+    const save = vi.fn();
+    const store = createClientRolesStore(() => ({ a: 'admin', b: 'admin' }), save);
+    store.forget('unknown');
+    expect(save).not.toHaveBeenCalled();
+    store.forget('a');
+    expect(store.getRole('a')).toBe('guest');
+    expect(save).toHaveBeenCalledWith({ b: 'admin' });
+  });
+
   it('stops notifying after unsubscribe', () => {
     const store = createClientRolesStore();
     const listener = vi.fn();
