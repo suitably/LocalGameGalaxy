@@ -77,7 +77,7 @@ export const ServerAdminPanel: React.FC = () => {
           </Typography>
         </Box>
         {loadStatus === 'loaded' && (
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
+          <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
             {t('server.admin.create')}
           </Button>
         )}

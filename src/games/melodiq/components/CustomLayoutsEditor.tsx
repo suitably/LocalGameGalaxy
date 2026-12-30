@@ -118,7 +118,7 @@ export const CustomLayoutsEditor: React.FC<CustomLayoutsEditorProps> = ({ layout
             }
           }}
         />
-        <Button variant="contained" size="small" onClick={handleAdd}>
+        <Button variant="outlined" size="small" onClick={handleAdd}>
           {t('melodiq.settings_panel.add')}
         </Button>
       </Box>

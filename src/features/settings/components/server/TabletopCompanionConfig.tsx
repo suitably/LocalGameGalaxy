@@ -132,7 +132,7 @@ export const TabletopCompanionConfig: React.FC = () => {
             disabled={actionLoading || !isServerActive}
           />
           <Button
-            variant="contained"
+            variant="outlined"
             size="small"
             startIcon={<AddIcon />}
             onClick={handleAdd}

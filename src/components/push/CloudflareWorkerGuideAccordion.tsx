@@ -65,8 +65,7 @@ npx wrangler deploy --config wrangler.toml`;
 
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
             <Button
-              variant="contained"
-              color="primary"
+              variant="outlined"
               size="small"
               href="https://deploy.workers.cloudflare.com/?url=https://github.com/suitably/LocalGameGalaxy/tree/main/server/cloudflare-push-relay"
               target="_blank"

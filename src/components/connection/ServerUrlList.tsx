@@ -195,7 +195,12 @@ export const ServerUrlList: React.FC<ServerUrlListProps> = ({
               }
             }}
           />
-          <Button variant="contained" onClick={handleAdd} sx={{ alignSelf: 'flex-start' }}>
+          <Button
+            variant="outlined"
+            disabled={!newUrl.trim()}
+            onClick={handleAdd}
+            sx={{ alignSelf: 'flex-start' }}
+          >
             {labels.add}
           </Button>
         </Box>

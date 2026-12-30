@@ -3,6 +3,7 @@
 import { act } from 'react';
 import { expect, it, vi } from 'vitest';
 import { mountForTests } from '../../../lib/testing/mountForTests';
+import { primaryButtons } from '../../../lib/testing/primaryButtons';
 import { CustomLayoutsEditor } from './CustomLayoutsEditor';
 
 vi.mock('react-i18next', async (original) => ({
@@ -81,4 +82,10 @@ it('adds a valid rule only', async () => {
   expect(document.body.textContent).not.toContain(INVALID);
   await add();
   expect(onChange).toHaveBeenCalledWith({ 3: '1.2' });
+});
+
+it('has no main button: "Add" is a side action (#2380)', async () => {
+  await show(<CustomLayoutsEditor layouts={{}} onChange={() => {}} />);
+  expect(document.body.textContent).toContain('melodiq.settings_panel.add');
+  expect(primaryButtons()).toEqual([]);
 });
