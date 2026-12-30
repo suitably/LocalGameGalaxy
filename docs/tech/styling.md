@@ -173,6 +173,8 @@ The start screen of a game is wrapped in `SetupLayout` (`src/components/Layout/S
 
 Setup and lobby screens render their "start game" button with `StartGameBar` (`src/components/games/StartGameBar.tsx`). It is sticky at the bottom of the scroll container, so it stays reachable on phones with long player lists. Keep it a direct child of `SetupLayout` or the screen's root element (sticky is bounded by its parent). The viewport safe area is already padded by `MainLayout`; the bar only adds `max(8px, safe-area)` itself. It sets `scroll-padding-bottom` on the scroll box around it (`useBarScrollPadding.ts`), so the browser scrolls a focused control above the bar and not behind it (WCAG 2.4.11, #2212).
 
+The shadow on its upper edge means "the page goes on behind the bar" and is there only while that is so (#2382): `useContentBehindBar.ts` watches an empty marker right before the bar with an `IntersectionObserver`. The marker takes no room, also in a parent with `gap`. Checked by `scripts/e2e/startBarShadow.mjs`.
+
 ---
 
 ## 8. Printing
