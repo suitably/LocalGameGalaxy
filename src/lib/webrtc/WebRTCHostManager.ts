@@ -412,8 +412,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
   }
 
   private applyIdentity(remotePeer: T, message: WireMessage, source: 'tracker' | 'WebRTC'): void {
-    const { peers, partyId, callbacks } = this;
-    const host = { peers, partyId, callbacks };
+    const host = { peers: this.peers, partyId: this.partyId, callbacks: this.callbacks };
     const replaced = applyPeerIdentity(host, remotePeer, message, source);
     // Their later 'close' finds them gone from `peers`, so `removePeer` would not forget them
     for (const peerId of replaced) this.heartbeat.forget(peerId);

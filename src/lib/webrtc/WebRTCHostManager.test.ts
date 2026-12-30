@@ -11,27 +11,7 @@ import { WebRTCHostManager, type RemotePeerBase } from './WebRTCHostManager';
 import type { WireMessage } from './trackerProtocol';
 import { storage, STORAGE_KEYS } from '../storage';
 import { PEER_TIMEOUT_MS } from './heartbeat';
-import { FakePeer, FakeTracker } from './fakePeers';
-
-/** A phone's tracker channel: connected, with the host's side of it being `trackerPeer`. */
-function openTrackerChannel(id = 'tp-1') {
-  const trackerPeer = new FakePeer() as InstanceType<typeof FakePeer> & { id: string };
-  trackerPeer.id = id;
-  trackerPeer.connected = true;
-  FakeTracker.last!.emit('peer', trackerPeer);
-  return trackerPeer;
-}
-
-const offer = (connectionId: string) => ({ connectionId, signal: { type: 'offer', sdp: 'sdp' } });
-
-/** Negotiates a data peer over the channel and returns it, connected. */
-function connectPhone(trackerPeer: InstanceType<typeof FakePeer>, connectionId = 'c1') {
-  const before = FakePeer.created.length;
-  trackerPeer.receive(offer(connectionId));
-  const dataPeer = FakePeer.created[before];
-  dataPeer.open();
-  return dataPeer;
-}
+import { connectPhone, FakePeer, FakeTracker, offer, openTrackerChannel } from './fakePeers';
 
 describe('WebRTCHostManager', () => {
   let manager: WebRTCHostManager;
