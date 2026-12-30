@@ -19,7 +19,7 @@ export const inBarSx = {
   scrollMarginBottom: `calc(-1 * var(${COVERED}, 0px))`,
 };
 
-function scrollBoxOf(el: HTMLElement): HTMLElement | null {
+export function scrollBoxOf(el: HTMLElement): HTMLElement | null {
   let box = el.parentElement;
   while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
   return box;
