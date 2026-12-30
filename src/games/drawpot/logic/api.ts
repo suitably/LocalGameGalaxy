@@ -11,15 +11,20 @@
 import { hostedApiOrigin, isWorkerHost } from '../../../lib/hostedApi';
 import { fetchInTime } from '../../../lib/companion/companionRequest';
 import { getHelperToken } from '../../../lib/companion/companionSettings';
+import { isRecord } from '../../../lib/utils/isRecord';
+import {
+  isAdminView,
+  isCreateResponse,
+  isDeleted,
+  isDrawList,
+  isDrawResponse,
+  isPublicView,
+} from './answers';
 import type {
   CreateDrawPotInput,
-  CreateDrawPotResponse,
   DrawPotAdminAction,
-  DrawPotAdminView,
   DrawPotError,
   DrawPotErrorCode,
-  DrawPotPublicView,
-  DrawResponse,
 } from '../../../../server/src/plugins/drawpot/core/types';
 
 export type {
@@ -97,9 +102,23 @@ export class DrawPotApiError extends Error {
   }
 }
 
+/** The refusal in an answer; draws it names are dropped when they are malformed. */
+function refusalOf(body: unknown): DrawPotError {
+  const { error, myDraws } = isRecord(body) ? body : {};
+  return {
+    error: typeof error === 'string' ? (error as DrawPotErrorCode) : 'unavailable',
+    ...(isDrawList(myDraws) ? { myDraws } : {}),
+  };
+}
+
+/**
+ * A successful answer that `isAnswer` refuses counts as a failed server (502): nothing of it is
+ * shown or stored, and what the request asked for may have happened.
+ */
 async function request<T>(
   backend: DrawPotBackend,
   path: string,
+  isAnswer: (body: unknown) => body is T,
   init: RequestInit = {},
 ): Promise<T> {
   const base = backend.kind === 'cloud' ? apiOrigin() : backend.url;
@@ -109,21 +128,21 @@ async function request<T>(
     `${base}/api/drawpot${path}`,
     { ...init, headers },
     async (res) => {
-      const body = (await res.json().catch((e: unknown) => {
+      const body: unknown = await res.json().catch((e: unknown) => {
         if (e instanceof SyntaxError) return {};
         throw e;
-      })) as T | DrawPotError;
+      });
       return { res, body };
     },
   ).catch(() => {
     throw new DrawPotApiError('network', 0);
   });
   if (!res.ok) {
-    const err = body as DrawPotError;
-    const code = res.status === 401 ? 'forbidden' : (err.error ?? 'unavailable');
-    throw new DrawPotApiError(code, res.status, err);
+    const err = refusalOf(body);
+    throw new DrawPotApiError(res.status === 401 ? 'forbidden' : err.error, res.status, err);
   }
-  return body as T;
+  if (!isAnswer(body)) throw new DrawPotApiError('unavailable', 502);
+  return body;
 }
 
 const admin = (adminKey: string) => ({ 'X-Admin-Key': adminKey });
@@ -135,31 +154,32 @@ function creatorAuth(backend: DrawPotBackend): Record<string, string> {
 
 export const drawPotApi = {
   create: (b: DrawPotBackend, input: CreateDrawPotInput) =>
-    request<CreateDrawPotResponse>(b, '', {
+    request(b, '', isCreateResponse, {
       method: 'POST',
       headers: creatorAuth(b),
       body: JSON.stringify(input),
     }),
   /** Without a participant id the server answers as to somebody who has not drawn. */
   view: (b: DrawPotBackend, potId: string, participantId?: string) =>
-    request<DrawPotPublicView>(
+    request(
       b,
       `/${potId}${participantId ? `?participant=${encodeURIComponent(participantId)}` : ''}`,
+      isPublicView,
     ),
   /** `requestId` names one tap: sent again, the server answers with the draw it already made. */
   draw: (
     b: DrawPotBackend,
     potId: string,
     draw: { participantId: string; identityId?: string; requestId: string },
-  ) => request<DrawResponse>(b, `/${potId}/draw`, { method: 'POST', body: JSON.stringify(draw) }),
+  ) => request(b, `/${potId}/draw`, isDrawResponse, { method: 'POST', body: JSON.stringify(draw) }),
   adminView: (b: DrawPotBackend, potId: string, adminKey: string) =>
-    request<DrawPotAdminView>(b, `/${potId}/admin`, { headers: admin(adminKey) }),
+    request(b, `/${potId}/admin`, isAdminView, { headers: admin(adminKey) }),
   adminAction: (b: DrawPotBackend, potId: string, adminKey: string, action: DrawPotAdminAction) =>
-    request<DrawPotAdminView>(b, `/${potId}/admin`, {
+    request(b, `/${potId}/admin`, isAdminView, {
       method: 'POST',
       headers: admin(adminKey),
       body: JSON.stringify({ action }),
     }),
   remove: (b: DrawPotBackend, potId: string, adminKey: string) =>
-    request<{ ok: true }>(b, `/${potId}`, { method: 'DELETE', headers: admin(adminKey) }),
+    request(b, `/${potId}`, isDeleted, { method: 'DELETE', headers: admin(adminKey) }),
 };

@@ -154,12 +154,15 @@ describe('removing a hosted pot that is still online', () => {
     expect(loadHosted()).toEqual([]);
   });
 
-  it('keeps the pot and its key when deleting fails', async () => {
-    fetchMock.mockRejectedValue(new TypeError('offline'));
+  it.each([
+    ['network', 'nothing answers', () => fetchMock.mockRejectedValue(new TypeError('offline'))],
+    ['unavailable', 'something else than the pot server answers', () => answer(200, {})],
+  ] as const)('keeps the pot and its key (%s): %s', async (error, _, serverFails) => {
+    serverFails();
     await press('Delete pot');
     await press('Delete pot');
     expect(loadHosted()).toHaveLength(1);
-    expect(notify).toHaveBeenCalledWith(en.drawpot.errors.network, 'error');
+    expect(notify).toHaveBeenCalledWith(en.drawpot.errors[error], 'error');
   });
 });
 

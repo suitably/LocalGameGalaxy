@@ -1,10 +1,11 @@
 /**
- * The real participant page on the real pot rules (`applyOp`) for tests; only `fetch` is replaced,
- * so no HTTP layer and no real storage backend is covered.
+ * The real participant page, or another draw pot page (`openRoute`), on the real pot rules (`applyOp`) for tests; only `fetch` is replaced,
+ * so no HTTP layer, no check of the host key and no real storage backend is covered.
  */
-import { act } from 'react';
+import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { createTheme, ThemeProvider } from '@mui/material';
 import { afterEach, beforeEach, vi } from 'vitest';
 import {
   applyOp,
@@ -16,7 +17,7 @@ import type {
   DrawPotSettings,
   DrawPotState,
 } from '../../../../server/src/plugins/drawpot/core/types';
-import { TitleProvider } from '../../../context/TitleContext';
+import { LayoutProvider } from '../../../context/LayoutContext';
 import { getDeviceId } from '../../../lib/deviceIdentity';
 import { storage } from '../../../lib/storage';
 import { DrawPotParticipant } from '../DrawPotParticipant';
@@ -30,6 +31,8 @@ export const world = {
   /** Every request: where it went and the participant id it named ('' = none). */
   asked: [] as { server: string; participantId: string }[],
   loseNextAnswer: false,
+  /** Turns each answer into what a broken or hostile server sends instead. */
+  tamper: null as ((body: unknown) => unknown) | null,
 };
 let root: Root | null = null;
 
@@ -45,18 +48,21 @@ export function run(key: string, op: DrawPotOp) {
 const fakeFetch = async (input: string, init: RequestInit = {}) => {
   const url = new URL(input, 'http://x');
   const server = url.origin === COMPANION ? COMPANION : 'cloud';
-  const potId = url.pathname.split('/')[3];
+  const [potId, page] = url.pathname.split('/').slice(3);
   const op: DrawPotOp =
-    init.method === 'POST'
-      ? { op: 'draw', ...JSON.parse(String(init.body)) }
-      : { op: 'view', participantId: url.searchParams.get('participant') ?? '' };
+    page === 'admin'
+      ? { op: 'admin-view', adminKeyHash: 'hash' }
+      : init.method === 'POST'
+        ? { op: 'draw', ...JSON.parse(String(init.body)) }
+        : { op: 'view', participantId: url.searchParams.get('participant') ?? '' };
   if ('participantId' in op) world.asked.push({ server, participantId: op.participantId ?? '' });
   const res = run(keyOf(potId, server), op);
   if (op.op === 'draw' && world.loseNextAnswer) {
     world.loseNextAnswer = false;
     throw new TypeError('connection lost');
   }
-  return { ok: res.status < 400, status: res.status, json: async () => res.body } as Response;
+  const body = world.tamper ? world.tamper(res.body) : res.body;
+  return { ok: res.status < 400, status: res.status, json: async () => body } as Response;
 };
 
 export function createPot(potId: string, settings: Partial<DrawPotSettings> = {}, server?: string) {
@@ -83,21 +89,26 @@ export function closePage() {
   root = null;
   document.body.innerHTML = '';
 }
-export async function openPage(potId: string, server?: string) {
+/** Opens `page`, routed at `route`, under the address `path`. */
+export async function openRoute(route: string, path: string, page: ReactElement) {
   if (root) closePage();
   root = createRoot(document.body.appendChild(document.createElement('div')));
   await act(async () =>
     root?.render(
-      <MemoryRouter initialEntries={[`/p/${potId}${server ? `?server=${server}` : ''}`]}>
-        <TitleProvider>
-          <Routes>
-            <Route path="/p/:potId" element={<DrawPotParticipant />} />
-          </Routes>
-        </TitleProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <ThemeProvider theme={createTheme()}>
+          <LayoutProvider>
+            <Routes>
+              <Route path={route} element={page} />
+            </Routes>
+          </LayoutProvider>
+        </ThemeProvider>
       </MemoryRouter>,
     ),
   );
 }
+export const openPage = (potId: string, server?: string) =>
+  openRoute('/p/:potId', `/p/${potId}${server ? `?server=${server}` : ''}`, <DrawPotParticipant />);
 export const drawButton = () =>
   [...document.querySelectorAll('button')].find((b) =>
     /^drawpot\.participant\.draw(Again)?$/.test(b.textContent ?? ''),
@@ -118,7 +129,7 @@ export function freshWorldPerTest() {
     vi.stubGlobal('fetch', fakeFetch);
     storage.clear();
     pots = new Map();
-    Object.assign(world, { now: 1000, asked: [], loseNextAnswer: false });
+    Object.assign(world, { now: 1000, asked: [], loseNextAnswer: false, tamper: null });
   });
   afterEach(() => {
     closePage();
