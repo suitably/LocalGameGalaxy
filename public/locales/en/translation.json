@@ -4305,6 +4305,7 @@
       "favorite_not_saved": "The favourite was not saved: the companion server cannot be reached or refused it.",
       "playlist_not_saved": "The playlist change was not saved: the companion server cannot be reached or refused it.",
       "no_results": "No songs match your search.",
+      "clear_search_and_filters": "Clear search and filters",
       "shared": "shared",
       "shared_by": "shared by {{name}}",
       "share_playlist": "Share"

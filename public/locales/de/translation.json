@@ -4305,6 +4305,7 @@
       "favorite_not_saved": "Der Favorit wurde nicht gespeichert: Der Companion-Server ist nicht erreichbar oder hat abgelehnt.",
       "playlist_not_saved": "Die Playlist-Änderung wurde nicht gespeichert: Der Companion-Server ist nicht erreichbar oder hat abgelehnt.",
       "no_results": "Keine Lieder passen zur Suche.",
+      "clear_search_and_filters": "Suche und Filter zurücksetzen",
       "shared": "geteilt",
       "shared_by": "geteilt von {{name}}",
       "share_playlist": "Teilen"
