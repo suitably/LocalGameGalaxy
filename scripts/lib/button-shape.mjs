@@ -39,6 +39,22 @@ function readBraces(code, open) {
   return code.slice(open);
 }
 
+/** The `sx` and `style` values of the element itself, not those of elements inside its other props. */
+function ownStyles(attrs) {
+  const styles = [];
+  let i = 0;
+  while (i < attrs.length) {
+    if (attrs[i] !== '{') {
+      i += 1;
+      continue;
+    }
+    const value = readBraces(attrs, i);
+    if (/(?:^|\s)(?:sx|style)=$/.test(attrs.slice(0, i))) styles.push(value);
+    i += value.length;
+  }
+  return styles;
+}
+
 /** Style constants of the file (`const pillSx = { … }`) with a pill radius. */
 function pillConstants(code) {
   const names = [];
@@ -66,10 +82,7 @@ export function findPillButtons(source) {
   const hits = [];
   for (const m of code.matchAll(/<(?:Button|ToggleButton|ToggleButtonGroup)(?=[\s/>])/g)) {
     const attrs = readOpeningTagAttributes(code, m.index + m[0].length) ?? '';
-    const styles = [...attrs.matchAll(/\s(?:sx|style)=(?=\{)/g)].map((s) =>
-      readBraces(attrs, s.index + s[0].length),
-    );
-    const isPill = styles.some(
+    const isPill = ownStyles(attrs).some(
       (style) =>
         hasPillRadius(style) ||
         [...style.matchAll(/[\w$]+/g)].some(([word]) => constants.includes(word)),

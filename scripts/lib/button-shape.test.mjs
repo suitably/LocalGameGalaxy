@@ -45,6 +45,13 @@ test('leaves real pills, other radii and comments alone', () => {
   );
 });
 
+test('leaves a round icon inside a button alone, not the button around it', () => {
+  const dot = "startIcon={<Box sx={{ borderRadius: '50%' }} />}";
+  assert.deepEqual(findPillButtons(`<Button ${dot}>x</Button>`), []);
+  assert.deepEqual(findPillButtons(`<Button ${dot} sx={{ mt: 1 }}>x</Button>`), []);
+  assert.deepEqual(findPillButtons(`<Button ${dot} sx={{ borderRadius: 999 }}>x</Button>`), [1]);
+});
+
 test('applies to src tsx files that are no tests', () => {
   assert.equal(isButtonShapeCheckedFile('src/games/melodiq/A.tsx'), true);
   assert.equal(isButtonShapeCheckedFile('src/games/melodiq/A.test.tsx'), false);
