@@ -100,7 +100,7 @@ export const NightPhase: React.FC<NightPhaseProps> = ({
   const content = activeCustomRole ? (
     <CustomRoleNight
       key={activeRole}
-      role={activeCustomRole}
+      role={{ ...activeCustomRole, ...label }}
       players={players}
       customRoles={customRoles}
       round={round}

@@ -4,6 +4,7 @@ import { act, useReducer } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { afterEach, expect, it, vi } from 'vitest';
+import { DEFAULT_ROLES } from '../logic/defaultRoles';
 import { gameReducer } from '../logic/gameReducer';
 import { INITIAL_STATE, type Player, type Role, type RoleDefinition } from '../logic/types';
 import { NightPhase } from './NightPhase';
@@ -166,4 +167,13 @@ it('lets a custom role finish its turn when its own action takes it off the list
   tap('Mia');
   tap('finish_turn');
   expect(spoken).toEqual(['WEREWOLF', 'Mine', 'morning_coming']);
+});
+
+it('calls a built-in role by its translated name when only its abilities were edited (#2339)', () => {
+  const seer = DEFAULT_ROLES.find((r) => r.id === 'SEER')!;
+  const abilities = [{ ...seer.abilities[0], usesPerGame: 1 }];
+  startNight([player('Selma', 'SEER')], [{ ...seer, abilities }]);
+  expect(spoken).toEqual(['SEER']);
+  expect(host.querySelector('h4')!.textContent).toBe('SEER');
+  expect(host.textContent).not.toContain(seer.description);
 });
