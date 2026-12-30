@@ -36,7 +36,7 @@ describe('ErrorState', () => {
 
   it('falls back to the translated retry label', () => {
     expect(renderToStaticMarkup(<ErrorState message="Failed" onRetry={() => {}} />)).toContain(
-      'Retry',
+      'Try again',
     );
   });
 
