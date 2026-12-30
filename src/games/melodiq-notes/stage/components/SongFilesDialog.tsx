@@ -114,7 +114,7 @@ export function SongFilesDialog({ song: initial, rights, onClose }: SongFilesDia
               />
             </Stack>
           ) : (
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="body2" color="text.secondary">
               {k(canEditSongMeta(m.song) ? 'files_meta_denied' : 'files_meta_locked')}
             </Typography>
           )}
@@ -134,14 +134,14 @@ export function SongFilesDialog({ song: initial, rights, onClose }: SongFilesDia
               >
                 {k('files_align_all')}
               </Button>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="body2" color="text.secondary">
                 {k('files_align_hint')}
               </Typography>
             </Stack>
           )}
           <Typography variant="subtitle2">{k('files_recordings')}</Typography>
           {recordings.map(row)}
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="body2" color="text.secondary">
             {k('files_recordings_hint')}
           </Typography>
           <RecordingSearch

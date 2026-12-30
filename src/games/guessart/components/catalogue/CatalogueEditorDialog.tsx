@@ -69,7 +69,7 @@ export const CatalogueEditorDialog: React.FC<CatalogueEditorDialogProps> = ({
               <Typography variant="h6" fontWeight={800}>
                 {t('guessart.catalogueEditorTitle')}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="body2" color="text.secondary">
                 {t('guessart.catalogueEditorSubtitle')}
               </Typography>
             </Box>

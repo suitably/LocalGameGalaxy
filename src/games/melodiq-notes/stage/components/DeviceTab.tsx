@@ -35,7 +35,7 @@ function OptionTile({ icon, title, hint, disabled, onClick }: OptionTileProps) {
         <Typography variant="body2" fontWeight={700}>
           {title}
         </Typography>
-        <Typography variant="caption" color="text.secondary" component="div">
+        <Typography variant="body2" color="text.secondary" component="div">
           {hint}
         </Typography>
       </Box>

@@ -32,7 +32,7 @@ export function RecordingSearch({ song, canEdit, disabled, onReplaced }: Recordi
   // the result of a run stays, also when the song has its one recording now
   if (locked || (!allowed && run.kind === 'idle'))
     return (
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="body2" color="text.secondary">
         {k(locked ? 'replace_locked' : 'replace_denied')}
       </Typography>
     );
@@ -51,7 +51,7 @@ export function RecordingSearch({ song, canEdit, disabled, onReplaced }: Recordi
   const progress = run.kind === 'running' ? batchProgressText(run.progress) : null;
   return (
     <Stack spacing={1}>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="body2" color="text.secondary">
         {k('replace_hint')}
       </Typography>
       <YouTubeResults

@@ -80,7 +80,7 @@ export const LatencyCalibratorPanel: React.FC<LatencyCalibratorPanelProps> = ({
       )}
 
       {status === 'idle' && (
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="body2" color="text.secondary">
           {t('latencyCalibrator.requires_speakers')}
         </Typography>
       )}

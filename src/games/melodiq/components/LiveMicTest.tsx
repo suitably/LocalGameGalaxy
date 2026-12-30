@@ -147,7 +147,7 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({
         valueLabelDisplay="auto"
         valueLabelFormat={(v) => `${v} %`}
       />
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="body2" color="text.secondary">
         {t('melodiq.settings_panel.mic_gain_hint')}
       </Typography>
     </Box>

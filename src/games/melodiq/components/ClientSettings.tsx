@@ -155,7 +155,7 @@ export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabe
             })}
           </Typography>
           {activeSongId ? (
-            <Typography variant="caption" color="error">
+            <Typography variant="body2" color="error">
               {t('melodiq.settings_panel.calibrate_blocked')}
             </Typography>
           ) : (

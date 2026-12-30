@@ -5,8 +5,6 @@ import {
   Button,
   Typography,
   Paper,
-  FormControlLabel,
-  Switch,
   Select,
   MenuItem,
   FormControl,
@@ -16,6 +14,7 @@ import {
 } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircleRounded';
 import { SettingsCardHeader } from './SettingsCardHeader';
+import { SettingSwitch } from '../settings';
 import { settingsCardSx } from '../settings/settingsStyles';
 import { companionRequest } from '../../lib/companion/companionHttp';
 import { companionErrorText } from '../../lib/companion/companionErrorText';
@@ -175,24 +174,14 @@ export const ServerPreferences: React.FC = () => {
 
           {/* Auto Vocal Separation */}
           <Box sx={{ bgcolor: 'action.hover', p: 1.5, borderRadius: 2 }}>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={autoSeparation}
-                  onChange={(e) => handleAutoSeparationChange(e.target.checked)}
-                  disabled={disabled}
-                  color="primary"
-                />
-              }
-              label={
-                <Typography variant="subtitle2">
-                  {t('server.preferences.auto_separation')}
-                </Typography>
-              }
+            <SettingSwitch
+              strong
+              checked={autoSeparation}
+              onChange={handleAutoSeparationChange}
+              disabled={disabled}
+              label={t('server.preferences.auto_separation')}
+              description={t('server.preferences.auto_separation_desc')}
             />
-            <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mt: 0.5 }}>
-              {t('server.preferences.auto_separation_desc')}
-            </Typography>
           </Box>
         </Box>
       )}

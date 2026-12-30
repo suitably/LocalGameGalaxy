@@ -78,7 +78,7 @@ function PickerBody({ onClose, state, picked, onPick, search }: PickerBodyProps)
         <Tab value="server" icon={<ServerIcon />} iconPosition="start" label={k('tab_server')} />
       </Tabs>
       <DialogContent sx={{ minHeight: 320 }}>
-        <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 1.5 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
           {k(tab === 'server' ? 'scope_server' : 'scope_device')}
         </Typography>
         {tab === 'server' && (
