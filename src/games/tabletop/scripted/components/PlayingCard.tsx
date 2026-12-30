@@ -10,6 +10,12 @@ import { FORCED_COLORS, KEEP_CARD_COLORS } from '../../../../lib/themeForcedColo
 
 export const CARD_RATIO = 1.45;
 
+/**
+ * Figtree has no suits, and the `system-ui` after it may have only the heart (Inter on Linux), which
+ * is then larger than the others. Arial has all four.
+ */
+const SUIT_FONT = 'Arial, sans-serif';
+
 interface PlayingCardProps {
   /** `undefined`: the back. */
   card?: CardId;
@@ -59,13 +65,14 @@ const Face: React.FC<{ card: CardId }> = ({ card }) => {
         }}
       >
         <Box sx={{ fontSize: '1.05em', letterSpacing: '-0.04em' }}>{rankOf(card)}</Box>
-        <Box sx={{ fontSize: '0.95em' }}>{symbol}</Box>
+        <Box sx={{ fontFamily: SUIT_FONT, fontSize: '0.95em' }}>{symbol}</Box>
       </Box>
       <Box
         sx={{
           position: 'absolute',
           right: '0.2em',
           bottom: '0.1em',
+          fontFamily: SUIT_FONT,
           fontSize: '2.1em',
           lineHeight: 1,
         }}

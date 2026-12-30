@@ -162,6 +162,8 @@ Sliders in pages and dialogs that scroll are `ScrollSafeSlider` (`src/components
 
 Fonts are self-hosted via `@fontsource-variable/figtree` (text, `theme.typography.fontFamily`) and `@fontsource-variable/bricolage-grotesque` (opsz axis; `h1`–`h4`), imported in `src/main.tsx` and precached by the service worker. Scale and rules: [DESIGN.md](../../DESIGN.md) §3.
 
+Browsers do not let a `<button>` inherit the font. The theme gives `MuiButtonBase` `fontFamily: 'inherit'`, so a bare `ButtonBase` shows the font around it (#2367); a `Box` or `Paper` with `component="button"` has to set `font` or `fontFamily` itself. The suits on playing cards are the one exception to the two families: Figtree has no ♠♥♦♣, so `PlayingCard.tsx` takes them from Arial, which has all four. Checked by `scripts/e2e/gameFonts.mjs`.
+
 ## 7. Primary action of setup screens
 
 Setup and lobby screens render their "start game" button with `StartGameBar` (`src/components/games/StartGameBar.tsx`). It is sticky at the bottom of the scroll container, so it stays reachable on phones with long player lists. Keep it a direct child of the screen's root element (sticky is bounded by its parent). The viewport safe area is already padded by `MainLayout`; the bar only adds `max(8px, safe-area)` itself. It sets `scroll-padding-bottom` on the scroll box around it (`useBarScrollPadding.ts`), so the browser scrolls a focused control above the bar and not behind it (WCAG 2.4.11, #2212).
