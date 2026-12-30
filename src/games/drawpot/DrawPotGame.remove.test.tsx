@@ -8,7 +8,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import i18n from 'i18next';
 import { I18nextProvider } from 'react-i18next';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { createTheme, ThemeProvider } from '@mui/material';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '../../../public/locales/en/translation.json';
@@ -38,6 +38,11 @@ let root: Root;
 const answer = (status: number, body: unknown) =>
   fetchMock.mockResolvedValue({ ok: status < 400, status, json: async () => body });
 
+const Address = () => {
+  const { pathname, search } = useLocation();
+  return <output>{pathname + search}</output>;
+};
+
 async function openPage() {
   root = createRoot(document.body.appendChild(document.createElement('div')));
   await act(async () =>
@@ -48,6 +53,7 @@ async function openPage() {
             <MemoryRouter>
               <LayoutProvider>
                 <DrawPotGame />
+                <Address />
               </LayoutProvider>
             </MemoryRouter>
           </ThemeProvider>
@@ -197,4 +203,41 @@ it('removes my draws only of the server they were made on', async () => {
   await askToRemove('Remove from history');
   await press('Remove from history');
   expect(loadHistory()).toEqual([other]);
+});
+
+it('removes and deletes a hosted pot only on the server of the tapped entry', async () => {
+  answer(200, { ok: true });
+  const cloud = pot({ adminKey: 'c'.repeat(32) });
+  const games = pot({ server: 'https://games.example' });
+  const other = pot({ server: 'https://other.example' });
+  storage.setJson(STORAGE_KEYS.DRAWPOT_HOSTED, [cloud, games, other]);
+  await openPage();
+  const removeSecond = () =>
+    click(document.querySelectorAll<HTMLElement>('button[aria-label="Remove from list"]')[1]);
+
+  await removeSecond();
+  await press('Delete pot');
+  await press('Delete pot');
+  expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
+    'https://games.example/api/drawpot/abc123def4',
+  ]);
+  expect(loadHosted()).toEqual([cloud, other]);
+
+  await removeSecond();
+  await press('Remove from list');
+  expect(loadHosted()).toEqual([cloud]);
+});
+
+it('opens a hosted pot on the server of the tapped entry', async () => {
+  saveHosted(pot({ title: 'Second', server: 'https://games.example' }));
+  storage.setJson(STORAGE_KEYS.DRAWPOT_HOSTED, [pot({ title: 'First' }), ...loadHosted()]);
+  await openPage();
+  await click(
+    [...document.querySelectorAll<HTMLElement>('.MuiListItemButton-root')].find((b) =>
+      b.textContent?.includes('Second'),
+    ),
+  );
+  expect(document.querySelector('output')?.textContent).toBe(
+    '/games/drawpot/admin/abc123def4?server=https%3A%2F%2Fgames.example',
+  );
 });

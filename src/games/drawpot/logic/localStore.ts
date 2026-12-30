@@ -5,12 +5,13 @@
  * - `DRAWPOT_HISTORY`: per pot the draws this device made, as the server last reported them, so
  *   the result shows again on every visit, even offline or after the pot expired. An entry
  *   without draws means the host has reset the pot since this device drew (`isResetByHost`).
- *   The same pot id on another server is another pot, else a crafted link would replace the
- *   result (#2337).
+ *
+ * In both lists the same pot id on another server is another pot, else a crafted link would replace
+ * the result (#2337) or get, replace or remove the host key (#2350).
  */
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { sanitizeHostedPots, sanitizePotHistory } from './persistedLists';
-import type { DrawPotMode, DrawRecord } from './api';
+import { backendFromServer, serverOf, type DrawPotMode, type DrawRecord } from './api';
 
 export interface HostedPot {
   id: string;
@@ -41,20 +42,30 @@ const MAX_HISTORY = 100;
 export const loadHosted = (): HostedPot[] =>
   sanitizeHostedPots(storage.getJson<unknown>(STORAGE_KEYS.DRAWPOT_HOSTED, []));
 
+/** A new pot is stored with the server address as the host typed it, a link names it normalised. */
+const normalServer = (server: string | undefined) => serverOf(backendFromServer(server));
+
+const isHostedOn = (potId: string, server: string | undefined) => {
+  const wanted = normalServer(server);
+  return (p: HostedPot): boolean => p.id === potId && normalServer(p.server) === wanted;
+};
+
 export function saveHosted(pot: HostedPot): HostedPot[] {
-  const next = [pot, ...loadHosted().filter((p) => p.id !== pot.id)].slice(0, MAX_HOSTED);
+  const isSame = isHostedOn(pot.id, pot.server);
+  const next = [pot, ...loadHosted().filter((p) => !isSame(p))].slice(0, MAX_HOSTED);
   storage.setJson(STORAGE_KEYS.DRAWPOT_HOSTED, next);
   return next;
 }
 
-export function removeHosted(potId: string): HostedPot[] {
-  const next = loadHosted().filter((p) => p.id !== potId);
+export function removeHosted(potId: string, server: string | undefined): HostedPot[] {
+  const isRemoved = isHostedOn(potId, server);
+  const next = loadHosted().filter((p) => !isRemoved(p));
   storage.setJson(STORAGE_KEYS.DRAWPOT_HOSTED, next);
   return next;
 }
 
-export const findHosted = (potId: string): HostedPot | undefined =>
-  loadHosted().find((p) => p.id === potId);
+export const findHosted = (potId: string, server: string | undefined): HostedPot | undefined =>
+  loadHosted().find(isHostedOn(potId, server));
 
 export const loadHistory = (): PotHistory[] =>
   sanitizePotHistory(storage.getJson<unknown>(STORAGE_KEYS.DRAWPOT_HISTORY, []));
