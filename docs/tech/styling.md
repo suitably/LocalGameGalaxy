@@ -149,6 +149,8 @@ body {
 
 Pinch-zoom stays enabled app-wide (WCAG, #512). Game surfaces with their own gestures set `touch-action: none` on their root (tabletop board, drawing canvases, Melodiq Notes stage/pult); tap-only controllers (dice, Qwixx, Knister, tabletop controller) use `touch-action: manipulation` to drop double-tap zoom.
 
+A dialog that starts with a labelled field needs `sx={{ pt: 1 }}` on the element around its fields (or `mt: 1` on the field): the label floats above the field, and MUI removes the top padding of a `DialogContent` that follows a title, so the label was cut in half (#2391). `pt` on the `DialogContent` itself has no effect there, MUI's rule is more specific. `dividers` keep the padding. Tests: `spaceAboveLabel` (`src/lib/testing/`).
+
 Sliders in pages and dialogs that scroll are `ScrollSafeSlider` (`src/components/common/`, also inside `SettingSlider`), not MUI's `Slider`: MUI sets `touch-action: none` and changes the value on `touchstart`, so a swipe over it changed a setting instead of scrolling. `ScrollSafeSlider` uses `pan-y pinch-zoom` and holds the touch back until the finger moves sideways or lifts in place (#2207).
 
 ```css

@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
-/** #2366: the song search says so when it finds nothing. */
+/** The song search says so when it finds nothing (#2366); its label is not cut off (#2391). */
 import { ThemeProvider, createTheme } from '@mui/material';
 import { expect, it, vi } from 'vitest';
 import { listLibrarySongs, type CompanionSong } from '../../../../lib/companion/songScoresApi';
 import { mountForTests } from '../../../../lib/testing/mountForTests';
+import { spaceAboveLabel } from '../../../../lib/testing/spaceAboveLabel';
 import { typeInto } from '../../../../lib/testing/typeInto';
 import { SongChoiceDialog } from './SongChoiceDialog';
 
@@ -46,4 +47,10 @@ it('says nothing about matches while the songs load', async () => {
   await show('move');
   await type('zzz');
   expect(text()).not.toContain('Nothing found');
+});
+
+it.each(['move', 'save'] as const)('%s: leaves room for the label of the search', async (mode) => {
+  vi.mocked(listLibrarySongs).mockResolvedValue([SONG]);
+  await show(mode);
+  expect(spaceAboveLabel('Search artist or title')).toBeGreaterThanOrEqual(8);
 });

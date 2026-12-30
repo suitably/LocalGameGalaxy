@@ -75,7 +75,8 @@ export function SongChoiceDialog({
       title={k(mode === 'save' ? 'link_save_title' : 'link_move_title')}
     >
       <DialogContent>
-        <Stack spacing={1.5}>
+        {/* `pt` on the content would lose to MUI's rule for one that follows a title */}
+        <Stack spacing={1.5} sx={{ pt: 1 }}>
           {error && <Alert severity="error">{error}</Alert>}
           <TextField
             size="small"
