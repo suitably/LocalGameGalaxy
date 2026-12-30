@@ -84,7 +84,6 @@ export const ScoreBoardHistory: React.FC<{ entries: HistoricalEntry[] }> = ({ en
         flex: 1,
         minHeight: 0,
         bgcolor: 'background.paper',
-        borderRadius: 5,
         border: 1,
         borderColor: 'divider',
         display: 'flex',

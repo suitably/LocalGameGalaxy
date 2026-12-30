@@ -56,7 +56,6 @@ export function DartsScoreboard({ state, compact = false }: Props) {
       <Paper
         elevation={0}
         sx={{
-          borderRadius: 5,
           flex: { xs: 'none', md: 1 },
           p: compact ? 1 : { xs: 1.5, md: 3 },
           bgcolor: isOver ? 'success.light' : 'primary.light',
@@ -133,7 +132,6 @@ export function DartsScoreboard({ state, compact = false }: Props) {
         <Paper
           elevation={0}
           sx={{
-            borderRadius: 5,
             flex: 1,
             display: 'flex',
             flexDirection: 'column',

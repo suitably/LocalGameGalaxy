@@ -41,6 +41,7 @@
  *   node scripts/check-architecture.mjs --update-ratchets # Lower back-icon / IconButton baselines (never raises them)
  *   node scripts/check-architecture.mjs --init-ratchets   # Write those baselines from the current tree
  * 16. [CRITICAL] a `vh` size in src .ts/.tsx: any occurrence fails (use dvh)
+ * 17. [CRITICAL] a fully round Button / ToggleButton in src .tsx: any occurrence fails (scripts/lib/button-shape.mjs)
  */
 
 import fs from 'node:fs';
@@ -48,6 +49,7 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { getChangedFiles as getRepoChangedFiles } from './lib/changed-files.mjs';
+import { findPillButtons, isButtonShapeCheckedFile } from './lib/button-shape.mjs';
 import { countHardcodedColors, isColorCheckedFile } from './lib/hardcoded-colors.mjs';
 import {
   countAppBarImports,
@@ -184,6 +186,9 @@ const backIconCounts = {};
 const iconButtonCounts = {};
 const viewportCounts = {};
 const viewportScanned = new Set();
+/** Fully round buttons per file (only files with at least one) and the files scanned. */
+const pillButtonCounts = {};
+const pillButtonScanned = new Set();
 /** Files each ratchet looked at, so diff mode compares only those. */
 const backIconScanned = new Set();
 const iconButtonScanned = new Set();
@@ -271,6 +276,13 @@ for (const filePath of allFiles) {
     viewportScanned.add(posixPath);
     const n = countVhUnits(content);
     if (n > 0) viewportCounts[posixPath] = n;
+  }
+
+  // Check 17: fully round buttons (the theme decides the shape)
+  if (isButtonShapeCheckedFile(posixPath)) {
+    pillButtonScanned.add(posixPath);
+    const n = findPillButtons(content).length;
+    if (n > 0) pillButtonCounts[posixPath] = n;
   }
 
   // Checks 7-10: header rules (second top bar, setHeaderHidden, back icons, unlabeled IconButtons)
@@ -669,6 +681,15 @@ const RATCHETS = [
     scanned: viewportScanned,
     rule: 'Use dvh (or %) instead of vh: phone browser bars otherwise cover content. No exceptions.',
   },
+  {
+    title: 'Pill Buttons Increased',
+    unit: 'fully round button(s)',
+    file: null,
+    label: 'pill buttons',
+    counts: pillButtonCounts,
+    scanned: pillButtonScanned,
+    rule: 'Buttons take their 12px corners from the theme (DESIGN.md §5): remove the borderRadius. No exceptions.',
+  },
 ];
 const readRatchetBaseline = (file) =>
   file && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf-8')) : {};
@@ -732,7 +753,7 @@ for (const r of RATCHETS) {
 if (colorFailed || ratchetFailed) {
   const failed = [
     colorFailed && 'hard-coded colour ratchet',
-    ratchetFailed && 'header / accessibility ratchet',
+    ratchetFailed && 'header / accessibility / shape ratchet',
   ];
   console.error(
     `${RED}${BOLD}✖ Architecture gate failed: ${failed.filter(Boolean).join(' and ')}.${RESET}\n`,

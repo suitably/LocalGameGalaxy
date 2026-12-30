@@ -117,7 +117,7 @@ export const KnisterGameOverModal: React.FC<KnisterGameOverModalProps> = ({
           fullWidth
           startIcon={<ReplayIcon />}
           onClick={onNewGame}
-          sx={{ borderRadius: 999, fontWeight: 700 }}
+          sx={{ fontWeight: 700 }}
         >
           {t('games.knister.play_again')}
         </Button>

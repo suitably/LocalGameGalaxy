@@ -60,19 +60,12 @@ export const SetupScanBanner: React.FC<SetupScanBannerProps> = ({
           startIcon={<RefreshIcon />}
           onClick={onRescan}
           disabled={scanStatus === 'checking'}
-          sx={{ borderRadius: 999, textTransform: 'none' }}
         >
           {t('server.setup.autodetect.rescan')}
         </Button>
 
         {online && (
-          <Button
-            size="small"
-            variant="contained"
-            color="success"
-            onClick={onConnect}
-            sx={{ borderRadius: 999, textTransform: 'none', px: 2 }}
-          >
+          <Button size="small" variant="contained" color="success" onClick={onConnect}>
             {scanStatus === 'connected'
               ? t('server.setup.autodetect.connected_btn')
               : t('server.setup.autodetect.connect_btn')}

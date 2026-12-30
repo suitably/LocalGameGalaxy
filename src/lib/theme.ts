@@ -169,10 +169,11 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
       },
     },
     // DESIGN.md §5: surfaces are separated by colour. Dialogs, menus and popovers pass their own
-    // elevation and take `shadow.overlay` below.
+    // elevation and take `shadow.overlay` below. `rounded` leaves `square` papers alone; components
+    // built on a paper (accordion, menu, alert) bring their own radius, which wins.
     MuiPaper: {
       defaultProps: { elevation: 0 },
-      styleOverrides: { root: { backgroundImage: 'none' } },
+      styleOverrides: { root: { backgroundImage: 'none' }, rounded: { borderRadius: 20 } },
     },
     MuiSnackbar: { styleOverrides: snackbarSafeAreaOverrides },
     MuiDialog: {

@@ -42,7 +42,6 @@ export const GarticPromptStep: React.FC<GarticPromptStepProps> = ({
         onSubmit={handleSubmit}
         sx={{
           p: { xs: 2, sm: 4 },
-          borderRadius: 5,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',

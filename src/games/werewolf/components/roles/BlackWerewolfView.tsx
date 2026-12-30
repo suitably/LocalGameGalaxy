@@ -28,7 +28,7 @@ export const BlackWerewolfView: React.FC<RoleViewProps> = ({
         {t('games.werewolf.roles.BLACK_WEREWOLF')}
       </Typography>
 
-      <Paper sx={{ p: 3, mb: 3, bgcolor: 'rgba(0,0,0,0.1)' }}>
+      <Paper sx={{ p: 3, mb: 3 }}>
         <Typography variant="body1" sx={{ mb: 3 }}>
           {instruction || t('games.werewolf.ui.black_werewolf.instruction')}
         </Typography>

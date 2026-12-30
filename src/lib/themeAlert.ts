@@ -15,6 +15,10 @@ const neutral = ({ theme }: { theme: Theme }) => {
  * `accent` stays reserved for focus, "you" and the current turn.
  */
 export const alertOverrides: Components<Theme>['MuiAlert'] = {
+  // `radius.md` like the toast (DESIGN.md §6); without it an alert takes the 20px of a card.
+  styleOverrides: {
+    root: ({ ownerState }) => (ownerState.square ? {} : { borderRadius: 12 }),
+  },
   variants: [
     { props: { severity: 'info', variant: 'standard' }, style: neutral },
     { props: { severity: 'info', variant: 'outlined' }, style: neutral },
