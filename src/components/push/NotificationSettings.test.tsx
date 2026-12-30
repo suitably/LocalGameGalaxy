@@ -55,6 +55,15 @@ const chosen = () =>
 const text = () => document.body.textContent ?? '';
 const links = () => [...document.querySelectorAll('a')].map((a) => a.getAttribute('href'));
 
+/** Types into the ntfy server field; Advanced must be open. */
+async function typeServer(url: string) {
+  const server = document.querySelector<HTMLInputElement>('input[placeholder="https://ntfy.sh"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(server, url);
+    server.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
 it('asks once: a single group of options and no drop-down', async () => {
   stubPermission('denied');
   await show(<NotificationSettings />);
@@ -141,15 +150,20 @@ it('has one link to subscribe, on the ntfy server set under Advanced', async () 
   expect(text()).toContain('settings.relay_title');
   expect(text()).toContain('settings.relay_worker_guide_title');
 
-  const server = document.querySelector<HTMLInputElement>('input[placeholder="https://ntfy.sh"]')!;
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
-      server,
-      'https://ntfy.example.org',
-    );
-    server.dispatchEvent(new Event('input', { bubbles: true }));
-  });
+  await typeServer('https://ntfy.example.org');
   expect(links().some((href) => href?.startsWith('https://ntfy.example.org/lgg-user-'))).toBe(true);
+});
+
+it('drops the result of the ntfy test when the server changes', async () => {
+  stubPermission('denied');
+  setNotificationMethod('ntfy');
+  vi.stubGlobal('fetch', async () => new Response('{}'));
+  await show(<NotificationSettings />);
+  await act(async () => pressButton('settings.ntfy_test_btn'));
+  expect(text()).toContain('settings.ntfy_test_success');
+  await act(async () => document.getElementById('settings-push-servers-header')?.click());
+  await typeServer('https://ntfy.example.org');
+  expect(text()).not.toContain('settings.ntfy_test_success');
 });
 
 it('the question in a game follows a choice made elsewhere', async () => {

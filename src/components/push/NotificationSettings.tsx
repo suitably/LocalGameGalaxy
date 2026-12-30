@@ -56,7 +56,8 @@ export const NotificationSettings: React.FC = () => {
         </Alert>
       )}
 
-      {usesNtfy && <NtfySettingsSection serverUrl={ntfyServerUrl} />}
+      {/* The key drops a test result that belongs to another server. */}
+      {usesNtfy && <NtfySettingsSection key={ntfyServerUrl} serverUrl={ntfyServerUrl} />}
 
       <NotificationServerSettings
         ntfyServerUrl={ntfyServerUrl}
