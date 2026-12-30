@@ -8,7 +8,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { TitleProvider } from '../../context/TitleContext';
+import { LayoutProvider } from '../../context/LayoutContext';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { DrawPotAdmin } from './DrawPotAdmin';
 import type { DrawPotAdminView } from './logic/api';
@@ -80,12 +80,12 @@ async function openLink(server: string | undefined, key?: string) {
   await act(async () =>
     root.render(
       <MemoryRouter initialEntries={[link]}>
-        <TitleProvider>
+        <LayoutProvider>
           <Routes>
             <Route path="/games/drawpot/admin/:potId" element={<DrawPotAdmin />} />
             <Route path="/games/drawpot" element="home" />
           </Routes>
-        </TitleProvider>
+        </LayoutProvider>
       </MemoryRouter>,
     ),
   );

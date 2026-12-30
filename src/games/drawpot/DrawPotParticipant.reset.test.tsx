@@ -19,7 +19,7 @@ import type {
   DrawPotState,
   DrawRecord,
 } from '../../../server/src/plugins/drawpot/core/types';
-import { TitleProvider } from '../../context/TitleContext';
+import { LayoutProvider } from '../../context/LayoutContext';
 import { storage } from '../../lib/storage';
 import { DrawPotParticipant } from './DrawPotParticipant';
 import { findHistory } from './logic/localStore';
@@ -75,11 +75,11 @@ async function openPage() {
   await act(async () =>
     root?.render(
       <MemoryRouter initialEntries={['/p/abc123']}>
-        <TitleProvider>
+        <LayoutProvider>
           <Routes>
             <Route path="/p/:potId" element={<DrawPotParticipant />} />
           </Routes>
-        </TitleProvider>
+        </LayoutProvider>
       </MemoryRouter>,
     ),
   );

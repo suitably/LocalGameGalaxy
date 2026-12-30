@@ -67,6 +67,18 @@ export function replaceOwnEntry(navigate: () => void): void {
   window.history.replaceState({ ...before, [MARKER]: undefined, ...entryState() }, '');
 }
 
+/** Set while `installWebBack` is active. */
+let offMarker: ((then: () => void) => void) | null = null;
+
+/**
+ * A replacing navigation to another page. On the marker it would replace only the marker, and back
+ * would show the page that was meant to be gone; so it leaves the marker first (#2364).
+ */
+export function replacePage(navigate: () => void): void {
+  if (offMarker && entryState()[MARKER]) offMarker(navigate);
+  else navigate();
+}
+
 export function installWebBack({ homeActionPresent, runHeaderArrow }: WebBackOptions): WebBack {
   /** The marker we stand on. */
   let marker: { key: unknown; href: string } | null = null;
@@ -74,6 +86,8 @@ export function installWebBack({ homeActionPresent, runHeaderArrow }: WebBackOpt
   let last = { index: entryIndex(), href: window.location.href };
   /** Our own `history` calls whose `popstate` nobody else needs. */
   let ownSteps = 0;
+  /** What `replacePage` does once the marker is left. */
+  let afterStep: (() => void) | null = null;
   /** Back is stepping over a left entry; the address it came from. */
   let steppingFrom: string | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -88,6 +102,13 @@ export function installWebBack({ homeActionPresent, runHeaderArrow }: WebBackOpt
 
   const remove = () => {
     if (ownSteps > 0 || !entryState()[MARKER] || wanted()) return;
+    ownSteps++;
+    window.history.back();
+  };
+
+  const leaveMarker = (then: () => void) => {
+    afterStep = then;
+    if (ownSteps > 0) return; // `remove` is leaving it already
     ownSteps++;
     window.history.back();
   };
@@ -129,10 +150,14 @@ export function installWebBack({ homeActionPresent, runHeaderArrow }: WebBackOpt
     if (ownSteps > 0) {
       ownSteps--;
       event.stopImmediatePropagation();
+      const then = afterStep;
+      afterStep = null;
       if (state[MARKER]) {
         // A page opened between our `back()` and this event: return to it
         ownSteps++;
         window.history.forward();
+      } else if (then) {
+        then(); // another page: its effect syncs
       } else {
         sync();
       }
@@ -169,6 +194,7 @@ export function installWebBack({ homeActionPresent, runHeaderArrow }: WebBackOpt
   document.body.childNodes.forEach(watchAttributes);
 
   handlePopState = onPopState;
+  offMarker = leaveMarker;
   sync();
 
   return {
@@ -177,6 +203,7 @@ export function installWebBack({ homeActionPresent, runHeaderArrow }: WebBackOpt
       clearTimeout(timer);
       observer.disconnect();
       if (handlePopState === onPopState) handlePopState = null;
+      if (offMarker === leaveMarker) offMarker = null;
     },
   };
 }

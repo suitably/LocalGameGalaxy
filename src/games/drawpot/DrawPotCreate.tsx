@@ -6,6 +6,7 @@ import { Alert, Button, CircularProgress, Stack, TextField, Typography } from '@
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { GameLayout } from '../../components/Layout/GameLayout';
+import { useBackToPots } from './hooks/useBackToPots';
 import { useCreatePotForm } from './hooks/useCreatePotForm';
 import { EntriesField } from './components/EntriesField';
 import { PotSettingsFields } from './components/PotSettingsFields';
@@ -14,6 +15,7 @@ import { StorageTargetField } from './components/StorageTargetField';
 export const DrawPotCreate: React.FC = () => {
   const { t } = useTranslation();
   usePageTitle(t('drawpot.create.title'));
+  useBackToPots();
   const form = useCreatePotForm();
   const showProblem = form.touched && form.problem;
 

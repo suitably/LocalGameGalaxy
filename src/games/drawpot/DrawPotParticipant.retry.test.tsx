@@ -13,7 +13,7 @@ import {
   validateCreateInput,
 } from '../../../server/src/plugins/drawpot/core/logic';
 import type { DrawPotState } from '../../../server/src/plugins/drawpot/core/types';
-import { TitleProvider } from '../../context/TitleContext';
+import { LayoutProvider } from '../../context/LayoutContext';
 import { SILENCE_LIMIT_MS } from '../../lib/companion/companionRequest';
 import { silentServer } from '../../lib/companion/testing/silentServer';
 import { storage } from '../../lib/storage';
@@ -74,11 +74,11 @@ beforeEach(async () => {
   await act(async () =>
     root?.render(
       <MemoryRouter initialEntries={['/p/abc123']}>
-        <TitleProvider>
+        <LayoutProvider>
           <Routes>
             <Route path="/p/:potId" element={<DrawPotParticipant />} />
           </Routes>
-        </TitleProvider>
+        </LayoutProvider>
       </MemoryRouter>,
     ),
   );
