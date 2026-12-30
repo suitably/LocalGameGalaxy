@@ -81,6 +81,7 @@
     "@hello-pangea/dnd": "18.0.1",
     "@mui/icons-material": "7.3.11",
     "@mui/material": "7.3.11",
+    "@noble/hashes": "2.5.1",
     "@thaunknown/simple-peer": "10.1.2",
     "bittorrent-tracker": "11.2.3",
     "bson": "8.0.0",

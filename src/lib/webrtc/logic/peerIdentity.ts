@@ -2,7 +2,7 @@ import { createLogger } from '../../logger';
 import type { RemotePeerBase, WebRTCHostManagerCallbacks } from '../hostManagerTypes';
 import { findStalePeersByDevice } from '../peerRegistry';
 import type { WireMessage } from '../trackerProtocol';
-import { claimDevice } from './deviceSecrets';
+import { claimDevice, type DeviceProof } from './deviceSecrets';
 import { parsePeerIdentity } from './parsePeerIdentity';
 
 const log = createLogger('WebRTCHostManager');
@@ -19,11 +19,13 @@ function acceptsDevice<T extends RemotePeerBase>(
   { peers, partyId, callbacks }: IdentityHost<T>,
   peer: T,
   deviceId: string,
-  secret: string | undefined,
+  proof: DeviceProof,
 ): boolean {
   if (deviceId === peer.deviceId) return true;
   // Phones without a device id are addressed, and get their role, by peer id
-  const claim = peers.has(deviceId) ? 'refused' : claimDevice(partyId, deviceId, secret);
+  const claim = peers.has(deviceId)
+    ? 'refused'
+    : claimDevice(partyId, deviceId, proof, peer.certificate);
   if (claim === 'refused') log.warn('Device id refused, peer stays a guest:', peer.peerId);
   if (claim === 'new') callbacks?.onNewDevice?.(deviceId);
   return claim !== 'refused';
@@ -35,6 +37,9 @@ function acceptsDevice<T extends RemotePeerBase>(
  * (destroyed and removed from `peers`) and notifies `onPeerUpdated`. Returns the ids of the
  * replaced peers. A device id that is turned down changes nothing: the phone stays connected, as
  * a guest under its peer id, and the phone the id belongs to keeps its place.
+ *
+ * The device id counts only over the data channel: whoever passed a phone's offer on holds the
+ * tracker channel, and only the data channel shows that the phone has the certificate it names.
  */
 export function applyPeerIdentity<T extends RemotePeerBase>(
   host: IdentityHost<T>,
@@ -47,8 +52,8 @@ export function applyPeerIdentity<T extends RemotePeerBase>(
   log.debug(`Received identity (${source}):`, identity.name, identity.hue);
   remotePeer.name = identity.name || remotePeer.name;
   remotePeer.hue = identity.hue;
-  const { deviceId, secret } = identity;
-  const isAccepted = deviceId && acceptsDevice(host, remotePeer, deviceId, secret);
+  const deviceId = source === 'WebRTC' ? identity.deviceId : undefined;
+  const isAccepted = deviceId && acceptsDevice(host, remotePeer, deviceId, identity);
   remotePeer.deviceId = isAccepted ? deviceId : remotePeer.deviceId;
 
   const stalePeerIds = findStalePeersByDevice(peers, remotePeer.peerId, remotePeer.deviceId);

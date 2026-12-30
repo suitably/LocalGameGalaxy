@@ -10,6 +10,8 @@ import { useCallback, useEffect, useReducer, useRef } from 'react';
 import {
   connectLinkedHost,
   followMovedHost,
+  linkProof,
+  partyCertificate,
   runMessageHandler,
   useWebRTCClient,
   type LinkedHost,
@@ -28,7 +30,7 @@ import { MELODIQ_GAME_KEY } from './useMelodiqRoomTransport';
 
 interface Options {
   onMessage: (message: MelodiqNetworkMessage) => void;
-  getIdentity: () => { name: string; hue: number; deviceId?: string; secret?: string };
+  getIdentity: () => { name: string; hue: number; deviceId?: string };
 }
 
 export function usePhoneConnection(
@@ -55,21 +57,32 @@ export function usePhoneConnection(
 
   useEffect(() => {
     if (!partyId) return;
-    return followStarGuestLines(partyId, MELODIQ_GAME_KEY, (lines) => {
-      const host = connectLinkedHost(lines, {
-        partyId,
-        getIdentity: () => optionsRef.current.getIdentity(),
-        onConnected: () => dispatch('star-connected'),
-        onLost: () => dispatch('star-lost'),
-        onAppMessage: (message) => deliver(message as MelodiqNetworkMessage),
+    let stopFollowing: (() => void) | undefined;
+    let left = false;
+    // The host has to hear of the certificate now, to know this phone if it falls back later
+    void partyCertificate(partyId).then((own) => {
+      if (left) return;
+      const proof = linkProof(partyId, own?.fingerprint);
+      stopFollowing = followStarGuestLines(partyId, MELODIQ_GAME_KEY, (lines) => {
+        const host = connectLinkedHost(lines, {
+          partyId,
+          getIdentity: () => ({ ...optionsRef.current.getIdentity(), ...proof }),
+          onConnected: () => dispatch('star-connected'),
+          onLost: () => dispatch('star-lost'),
+          onAppMessage: (message) => deliver(message as MelodiqNetworkMessage),
+        });
+        starRef.current = host;
+        return () => {
+          host.stop();
+          starRef.current = null;
+          dispatch('star-lost');
+        };
       });
-      starRef.current = host;
-      return () => {
-        host.stop();
-        starRef.current = null;
-        dispatch('star-lost');
-      };
     });
+    return () => {
+      left = true;
+      stopFollowing?.();
+    };
   }, [partyId, deliver]);
 
   const inGrace = isInStarGrace(path);
@@ -83,6 +96,7 @@ export function usePhoneConnection(
     autoConnect: path.trackerWanted,
     onMessage: deliver,
     getIdentity,
+    getCertificate: partyCertificate,
     onHostMoved: (code) => followMovedHost(partyId, code),
   });
   const { sendData: sendOverTracker, resendIdentity: resendOverTracker } = tracker;
