@@ -5,6 +5,7 @@
   },
   "whats_new": {
     "title": "What's New",
+    "show": "Show changes",
     "settings_desc": "What has changed in the app. Installed version: {{version}}.",
     "updated": "Updated to {{version}}",
     "version": "Version {{version}}",
@@ -207,6 +208,7 @@
         "tap_to_act": "Tap to act",
         "player_name": "Player name",
         "add": "Add",
+        "roles_title": "Roles",
         "select_roles_hint": "Select roles to include:",
         "num_werewolves": "Number of werewolves",
         "role_info": "Role info",
@@ -2742,10 +2744,10 @@
     },
     "privacy_title": "Privacy",
     "privacy_desc": "Which data the games use, which services they contact and your rights.",
-    "privacy_open": "Privacy notice",
+    "privacy_open": "Read privacy notice",
     "source_title": "Source code",
     "source_desc": "Nexumia is free software under the GNU AGPL v3.0 or later. Get the source code on GitHub.",
-    "source_open": "Source code",
+    "source_open": "Open on GitHub",
     "notify_open": "Set up notifications",
     "text_size_title": "Text size",
     "text_size_standard": "Standard",
@@ -3101,6 +3103,7 @@
   },
   "feedback": {
     "title": "Report a problem",
+    "write": "Write a report",
     "desc": "Something is wrong or missing? Write it down here; the report goes to the public issue list on GitHub.",
     "kind": "Kind of report",
     "kind_problem": "Problem",
@@ -4287,7 +4290,6 @@
     "next": "Next",
     "name": "Your name",
     "color": "Your color",
-    "client_settings": "Player profile",
     "display_mode": "Display mode",
     "display_lyrics_only": "Only lyrics",
     "display_self_pitch": "My pitch & lyrics",
@@ -4485,7 +4487,6 @@
       "screen_android_hint": "Android cannot cast a single page to a Chromecast. Open the link on the TV instead."
     },
     "profiles": {
-      "title": "User profiles",
       "name": "Name",
       "hide_pitch": "Hide pitch",
       "new_user": "New user",

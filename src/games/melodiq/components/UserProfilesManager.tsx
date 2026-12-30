@@ -60,8 +60,7 @@ export const UserProfilesManager: React.FC<UserProfilesManagerProps> = ({
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography variant="h6">{t('melodiq.profiles.title')}</Typography>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
         <Button startIcon={<PersonAddIcon />} variant="outlined" onClick={onAddProfile}>
           {t('melodiq.profiles.new_user')}
         </Button>

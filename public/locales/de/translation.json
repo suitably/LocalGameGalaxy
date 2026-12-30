@@ -5,6 +5,7 @@
   },
   "whats_new": {
     "title": "Neuigkeiten",
+    "show": "Änderungen ansehen",
     "settings_desc": "Was sich in der App geändert hat. Installierte Version: {{version}}.",
     "updated": "Aktualisiert auf {{version}}",
     "version": "Version {{version}}",
@@ -207,6 +208,7 @@
         "tap_to_act": "ANTIPPEN",
         "player_name": "Spielername",
         "add": "Hinzufügen",
+        "roles_title": "Rollen",
         "select_roles_hint": "Wähle die Rollen für das Spiel:",
         "num_werewolves": "Anzahl der Werwölfe",
         "role_info": "Rolleninfo",
@@ -2742,10 +2744,10 @@
     },
     "privacy_title": "Datenschutz",
     "privacy_desc": "Welche Daten die Spiele nutzen, welche Dienste sie kontaktieren und welche Rechte du hast.",
-    "privacy_open": "Datenschutzerklärung",
+    "privacy_open": "Datenschutzerklärung lesen",
     "source_title": "Quellcode",
     "source_desc": "Nexumia ist freie Software unter der GNU AGPL v3.0 oder später. Den Quellcode gibt es auf GitHub.",
-    "source_open": "Quellcode",
+    "source_open": "Auf GitHub öffnen",
     "notify_open": "Benachrichtigungen einrichten",
     "text_size_title": "Schriftgröße",
     "text_size_standard": "Standard",
@@ -3101,6 +3103,7 @@
   },
   "feedback": {
     "title": "Problem melden",
+    "write": "Meldung schreiben",
     "desc": "Etwas geht nicht oder fehlt? Schreib es hier auf; die Meldung kommt in die öffentliche Liste auf GitHub.",
     "kind": "Art der Meldung",
     "kind_problem": "Problem",
@@ -4287,7 +4290,6 @@
     "next": "Weiter",
     "name": "Dein Name",
     "color": "Deine Farbe",
-    "client_settings": "Spielerprofil",
     "display_mode": "Anzeigemodus",
     "display_lyrics_only": "Nur Songtext",
     "display_self_pitch": "Meine Tonhöhe & Text",
@@ -4485,7 +4487,6 @@
       "screen_android_hint": "Android kann keine einzelne Seite an einen Chromecast senden. Öffne den Link stattdessen auf dem Fernseher."
     },
     "profiles": {
-      "title": "Benutzerprofile",
       "name": "Name",
       "hide_pitch": "Tonhöhe verbergen",
       "new_user": "Neuer Benutzer",

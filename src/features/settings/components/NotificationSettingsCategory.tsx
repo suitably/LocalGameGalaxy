@@ -4,19 +4,24 @@ import NotificationsActiveIcon from '@mui/icons-material/NotificationsActiveRoun
 import { useTranslation } from 'react-i18next';
 import { NotificationSettings } from '../../../components/push/NotificationSettings';
 import { settingsCardSx } from '../../../components/settings/settingsStyles';
+import { useIsDesktop } from '../../../hooks/useBreakpoint';
 
 export const NotificationSettingsCategory: React.FC = () => {
   const { t } = useTranslation();
+  // Below this width the page stands alone and the header has its title (`Settings`)
+  const besideList = useIsDesktop();
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header / Intro */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        <NotificationsActiveIcon color="primary" sx={{ fontSize: 32 }} />
+        {besideList && <NotificationsActiveIcon color="primary" sx={{ fontSize: 32 }} />}
         <Box>
-          <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-            {t('settings.notifications_title')}
-          </Typography>
+          {besideList && (
+            <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+              {t('settings.notifications_title')}
+            </Typography>
+          )}
           <Typography variant="body2" color="text.secondary">
             {t('settings.notifications_desc')}
           </Typography>
