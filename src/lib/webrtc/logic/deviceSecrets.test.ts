@@ -8,11 +8,11 @@ import {
   MAX_PARTY_SECRETS,
   linkProof,
   parseSecret,
-  partySecret,
   trackerProof,
   type DeviceProof,
 } from './deviceSecrets';
 
+const partySecret = (partyId: string) => linkProof(partyId, CERT).secret!;
 const MINE = { secret: '1'.repeat(32) };
 const THEIRS = { secret: '2'.repeat(32) };
 const [CERT, OTHER_CERT] = ['c'.repeat(64), 'd'.repeat(64)];
@@ -128,6 +128,27 @@ describe('a phone with a certificate (#2214)', () => {
     ];
     if (!first) claims.reverse();
     expect([claims[0](), claims[1](), claims[0]()]).toEqual(['new', 'known', 'known']);
+  });
+
+  it('keeps its id when its certificate comes too late once, at the first visit or later', () => {
+    const [none, withCertificate] = [undefined, CERT].map(
+      (certificate) => () => claimDevice('P', 'd', trackerProof('P', certificate), certificate),
+    );
+    expect(none()).toBe('new');
+    expect(withCertificate()).toBe('known');
+    expect(none()).toBe('known');
+    expect(withCertificate()).toBe('known');
+    // The host met this phone over the star, still without a certificate
+    expect(claimDevice('Q', 'd', linkProof('Q', undefined))).toBe('new');
+    expect(claimDevice('Q', 'd', trackerProof('Q', CERT), CERT)).toBe('known');
+  });
+
+  it('lets nobody else in with a certificate once it comes without one', () => {
+    const { secretHash } = trackerProof('P', CERT);
+    const mixed = { secretHash, certificate: OTHER_CERT };
+    expect(claimDevice('P', 'd', mixed, OTHER_CERT)).toBe('new');
+    expect(claimDevice('P', 'd', trackerProof('P', undefined))).toBe('known');
+    expect(claimDevice('P', 'd', mixed, OTHER_CERT)).toBe('refused');
   });
 
   it('shares its id with nobody who mixed its marks with their own', () => {

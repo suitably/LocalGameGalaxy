@@ -7,10 +7,11 @@
  *
  * - The **certificate** of its connection (`partyCertificate.ts`). Over the tracker anyone who knows
  *   the party code can pose as the host, and a certificate gives such a host nothing it could use.
- * - A **secret** per party code (`partySecret`), for the party room's star, where the phone has no
+ * - A **secret** per party code (`ownSecret`), for the party room's star, where the phone has no
  *   connection of its own to the game. Over the tracker the phone sends only its hash, so that the
  *   host knows the phone again when it changes between the two. A browser that cannot keep a
- *   certificate has to send the secret itself there.
+ *   certificate has to send the secret itself there, and goes on doing so once it has one: the host
+ *   may know the phone by nothing else.
  *
  * Neither goes into the probe that any member of the tracker swarm gets.
  */
@@ -47,17 +48,20 @@ export interface DeviceProof {
 
 /** Phone: the proof for a host found on the tracker, which may be anybody. */
 export function trackerProof(partyId: string, certificate: string | undefined): DeviceProof {
-  const secret = partySecret(partyId);
-  return certificate ? { secretHash: hashSecret(secret), certificate } : { secret };
+  const own = ownSecret(partyId, certificate);
+  return own.isOnlyProof
+    ? { secret: own.secret, certificate }
+    : { secretHash: hashSecret(own.secret), certificate };
 }
 
 /** Phone: the proof for the host of the party room's star. */
 export const linkProof = (partyId: string, certificate: string | undefined): DeviceProof => ({
-  secret: partySecret(partyId),
+  secret: ownSecret(partyId, certificate).secret,
   certificate,
 });
 
-type PartySecret = [partyId: string, secret: string];
+/** `isOnlyProof`: the phone was here without a certificate, so the host may know only its secret. */
+type PartySecret = [partyId: string, secret: string, isOnlyProof?: boolean];
 /** The marks of the phone a device id belongs to; at least one is set. */
 type KnownDevice = [key: string, secretHash: string | null, certificate: string | null];
 
@@ -83,17 +87,25 @@ function remember<T extends [key: string, ...marks: unknown[]]>(
   entry: T,
   max: number,
 ): void {
-  if (entries.at(-1)?.every((field, i) => field === entry[i])) return;
+  const newest = entries.at(-1);
+  if (entry.every((field, i) => field === newest?.[i])) return;
   const others = entries.filter(([key]) => key !== entry[0]);
   storage.setJson(storageKey, [...others, entry].slice(-max));
 }
 
 /** Phone: this browser's secret for the host of `partyId`, made on first use. */
-export function partySecret(partyId: string): string {
+function ownSecret(partyId: string, certificate: string | undefined) {
   const entries = read(STORAGE_KEYS.WEBRTC_PARTY_SECRETS, isPartySecret);
+  const isOnlyProof =
+    !certificate || entries.some(([party, , only]) => party === partyId && only === true);
   const secret = entries.find(([party]) => party === partyId)?.[1] ?? randomHex(16);
-  remember(STORAGE_KEYS.WEBRTC_PARTY_SECRETS, entries, [partyId, secret], MAX_PARTY_SECRETS);
-  return secret;
+  remember(
+    STORAGE_KEYS.WEBRTC_PARTY_SECRETS,
+    entries,
+    [partyId, secret, isOnlyProof],
+    MAX_PARTY_SECRETS,
+  );
+  return { secret, isOnlyProof };
 }
 
 /**
@@ -118,26 +130,23 @@ export function claimDevice(
   if (deviceId === HOST_DEVICE_ID) return 'refused';
   const key = `${partyId}/${deviceId}`;
   const entries = read(STORAGE_KEYS.WEBRTC_KNOWN_DEVICES, isKnownDevice);
-  const [, knownHash = null, knownCertificate = null] =
-    entries.find(([other]) => other === key) ?? [];
+  const known = entries.find(([other]) => other === key);
 
   const ownsSecret = proof.secret !== undefined;
   const ownsCertificate = proof.certificate !== undefined && proof.certificate === connectedWith;
   const secretHash = (ownsSecret ? hashSecret(proof.secret!) : proof.secretHash) ?? null;
   const certificate = proof.certificate ?? null;
 
-  const isTaken = knownHash !== null || knownCertificate !== null;
   const isOwner =
-    (ownsSecret && secretHash === knownHash) ||
-    (ownsCertificate && certificate === knownCertificate);
-  if (isTaken && !isOwner) return 'refused';
+    (ownsSecret && secretHash === known?.[1]) || (ownsCertificate && certificate === known?.[2]);
+  if (known && !isOwner) return 'refused';
 
   if (ownsSecret || ownsCertificate) {
     const entry: KnownDevice = [key, secretHash, certificate];
     remember(STORAGE_KEYS.WEBRTC_KNOWN_DEVICES, entries, entry, MAX_KNOWN_DEVICES);
   }
-  // A mark learned later is fine; one that differs was put there by somebody else
-  const isSame =
-    (knownHash ?? secretHash) === secretHash && (knownCertificate ?? certificate) === certificate;
-  return isTaken && isSame ? 'known' : 'new';
+  // A mark learned later or left out is fine; one that differs was put there by somebody else
+  const agrees = (mark: string | null, stored: string | null) =>
+    mark === null || stored === null || mark === stored;
+  return known && agrees(secretHash, known[1]) && agrees(certificate, known[2]) ? 'known' : 'new';
 }

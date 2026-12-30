@@ -30,7 +30,7 @@ vi.mock('../../../lib/webrtc/partyCertificate', () => ({
 }));
 vi.mock('./useMelodiqRoomTransport', () => ({ MELODIQ_GAME_KEY: 'melodiq' }));
 
-import { partySecret } from '../../../lib/webrtc/logic/deviceSecrets';
+import { linkProof } from '../../../lib/webrtc/logic/deviceSecrets';
 import { usePhoneConnection } from './usePhoneConnection';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -56,8 +56,7 @@ it('logs a throwing game handler; the room transport still gets the message (#14
   // Both marks, so that the host knows the phone again when it falls back to the tracker (#2214)
   expect(JSON.parse(star.fromPhone.mock.lastCall![0])).toMatchObject({
     type: 'identify',
-    secret: partySecret('ROOM'),
-    certificate: 'the-certificate',
+    ...linkProof('ROOM', 'the-certificate'),
   });
 
   const roomTransport = vi.fn();
