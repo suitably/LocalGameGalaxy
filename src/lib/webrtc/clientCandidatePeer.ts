@@ -52,6 +52,8 @@ export interface CandidateHost {
   isConnected: () => boolean;
   /** The winning peer, or null. */
   activePeer: () => RtcPeer | null;
+  /** The certificate that proves this phone (`partyCertificate.ts`), if it has one. */
+  certificate?: RTCCertificate;
   /** Peers still racing; the candidate adds itself and removes itself when it closes. */
   candidates: Set<RtcPeer>;
   /** An application message arrived on the active peer. */
@@ -84,6 +86,7 @@ export function startCandidatePeer(
         trickle: true,
         config: {
           iceServers: getIceServers(),
+          ...(host.certificate && { certificates: [host.certificate] }),
         },
       });
 
