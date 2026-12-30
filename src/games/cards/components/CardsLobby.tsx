@@ -49,54 +49,66 @@ export const CardsLobby: React.FC<CardsLobbyProps> = ({
   const tooMany = lobbyPlayers.length > maxPlayers;
 
   return (
-    <Box sx={{ width: '100%', maxWidth: 720, mx: 'auto', py: { xs: 1.5, sm: 3 } }}>
+    <>
       {/* Select Card Game */}
-      <Typography variant="h6" sx={{ mb: 1.5 }}>
-        {t('games.cards.select_game')}
-      </Typography>
+      <Box>
+        <Typography variant="h6" sx={{ mb: 1.5 }}>
+          {t('games.cards.select_game')}
+        </Typography>
 
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
-          gap: 2,
-          mb: 3,
-        }}
-      >
-        {games.map((g) => {
-          const isSelected = g.id === selectedGameId;
-          return (
-            <Card
-              key={g.id}
-              sx={{
-                bgcolor: (theme) =>
-                  isSelected
-                    ? alpha(theme.palette.piece.green, 0.12)
-                    : theme.palette.background.paper,
-                border: '2px solid',
-                borderColor: isSelected ? 'piece.green' : 'divider',
-                transition: transitionOf(['background-color', 'border-color']),
-              }}
-            >
-              <CardActionArea onClick={() => setSelectedGameId(g.id)} sx={{ p: 2, height: '100%' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
-                  <AreaSymbol
-                    area="cards"
-                    color={theme.palette.piece.green}
-                    cut={theme.palette.background.paper}
-                    size={32}
-                  />
-                  <Box>
-                    <Typography variant="subtitle1">{titleOf(g)}</Typography>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
+            gap: 2,
+          }}
+        >
+          {games.map((g) => {
+            const isSelected = g.id === selectedGameId;
+            return (
+              <Card
+                key={g.id}
+                sx={{
+                  bgcolor: (theme) =>
+                    isSelected
+                      ? alpha(theme.palette.piece.green, 0.12)
+                      : theme.palette.background.paper,
+                  border: '2px solid',
+                  borderColor: isSelected ? 'piece.green' : 'divider',
+                  transition: transitionOf(['background-color', 'border-color']),
+                }}
+              >
+                <CardActionArea
+                  onClick={() => setSelectedGameId(g.id)}
+                  sx={{ p: 2, height: '100%' }}
+                >
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1.5,
+                      mb: 1,
+                      '& > svg': { flexShrink: 0 },
+                    }}
+                  >
+                    <AreaSymbol
+                      area="cards"
+                      color={theme.palette.piece.green}
+                      cut={theme.palette.background.paper}
+                      size={32}
+                    />
+                    <Box>
+                      <Typography variant="subtitle1">{titleOf(g)}</Typography>
+                    </Box>
                   </Box>
-                </Box>
-                <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.875rem' }}>
-                  {g.descriptionKey ? t(g.descriptionKey, g.description) : g.description}
-                </Typography>
-              </CardActionArea>
-            </Card>
-          );
-        })}
+                  <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.875rem' }}>
+                    {g.descriptionKey ? t(g.descriptionKey, g.description) : g.description}
+                  </Typography>
+                </CardActionArea>
+              </Card>
+            );
+          })}
+        </Box>
       </Box>
 
       {/* Players Setup */}
@@ -107,7 +119,6 @@ export const CardsLobby: React.FC<CardsLobbyProps> = ({
         onRenamePlayer={renamePlayer}
         minPlayers={minPlayers}
         maxPlayers={maxPlayers}
-        sx={{ mb: 3 }}
       />
 
       <StartGameBar
@@ -127,6 +138,6 @@ export const CardsLobby: React.FC<CardsLobbyProps> = ({
           )
         }
       />
-    </Box>
+    </>
   );
 };

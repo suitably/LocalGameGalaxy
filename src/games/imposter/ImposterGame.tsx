@@ -23,6 +23,7 @@ import { GameHelpDialog } from '../../components/common/GameHelp';
 import { howToPlayItem } from '../../components/common/howToPlayItem';
 import { SavedRoundCard } from '../../components/games/SavedRoundCard';
 import { GameLayout } from '../../components/Layout/GameLayout';
+import { SetupLayout } from '../../components/Layout/SetupLayout';
 import { useInvitePlayers } from '../../modules/party';
 
 export const ImposterGame: React.FC = () => {
@@ -149,9 +150,15 @@ export const ImposterGame: React.FC = () => {
   };
 
   return (
-    <GameLayout maxWidth="sm">
-      <Box sx={{ py: 2 }}>{renderPhase()}</Box>
+    <>
+      {gameState.phase === 'LOBBY' && !isWaiting ? (
+        <SetupLayout>{renderPhase()}</SetupLayout>
+      ) : (
+        <GameLayout maxWidth="sm">
+          <Box sx={{ py: 2 }}>{renderPhase()}</Box>
+        </GameLayout>
+      )}
       <GameHelpDialog i18nKey="games.imposter.info" open={infoOpen} onClose={handleCloseInfo} />
-    </GameLayout>
+    </>
   );
 };

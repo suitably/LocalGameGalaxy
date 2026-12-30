@@ -13,7 +13,7 @@ import {
 import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
 import { useTranslation } from 'react-i18next';
 import { addPlayerToLobby, isPlaceholder } from './playerLogic';
-import { SETUP_CARD_PADDING } from './setupCard';
+import { SETUP_CARD_PADDING } from '../../lib/setupCard';
 import { RenamePlayerDialog } from './RenamePlayerDialog';
 import type { PlayerManagerCardProps } from './types';
 

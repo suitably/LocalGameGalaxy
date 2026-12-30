@@ -23,7 +23,6 @@ export const SettingsPageLayout: React.FC<SettingsPageLayoutProps> = ({
     sx={{
       width: '100%',
       mt: { xs: 1, sm: 2 },
-      px: { xs: 1, sm: 2 },
       pb: 6,
       display: 'grid',
       gap: 3,

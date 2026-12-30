@@ -33,6 +33,8 @@ export type RemotePeerBase = {
   hue?: number;
   /** Persistent device ID the phone claimed and the host accepted (`logic/deviceSecrets.ts`). */
   deviceId?: string;
+  /** Certificate its own connection was opened with; none for a phone on the party room's star. */
+  certificate?: string;
 };
 
 /** Callback hooks for peer lifecycle events. Use these to update React state from outside the manager. */

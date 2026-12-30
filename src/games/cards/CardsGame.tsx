@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 
 import { useTranslation } from 'react-i18next';
+import { SetupLayout } from '../../components/Layout/SetupLayout';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { GameHelp } from '../../components/common/GameHelp';
@@ -48,25 +49,33 @@ export const CardsGame: React.FC = () => {
   };
 
   return (
-    <GameLayout maxWidth="md">
+    <>
       {!session || !game ? (
-        <>
+        <SetupLayout>
           <GameHelp i18nKey="games.cards.help" />
           <CardsLobby
             initialGameId={lastGameId}
             onStartGame={(started, players) => setSession({ gameId: started.id, players })}
           />
-        </>
-      ) : game.trackerType === 'lives_elimination' ? (
-        <SchwimmenGameView
-          session={session}
-          defaultLives={game.defaultLives || 3}
-          onNewGame={askNewGame}
-        />
-      ) : game.trackerType === 'bids_and_tricks' ? (
-        <OhHellGameView session={session} scoringRules={game.scoringRules} onNewGame={askNewGame} />
+        </SetupLayout>
       ) : (
-        <UniversalScoreView session={session} onNewGame={askNewGame} />
+        <GameLayout maxWidth="md">
+          {game.trackerType === 'lives_elimination' ? (
+            <SchwimmenGameView
+              session={session}
+              defaultLives={game.defaultLives || 3}
+              onNewGame={askNewGame}
+            />
+          ) : game.trackerType === 'bids_and_tricks' ? (
+            <OhHellGameView
+              session={session}
+              scoringRules={game.scoringRules}
+              onNewGame={askNewGame}
+            />
+          ) : (
+            <UniversalScoreView session={session} onNewGame={askNewGame} />
+          )}
+        </GameLayout>
       )}
       <ConfirmDialog
         open={confirmNewGame}
@@ -77,6 +86,6 @@ export const CardsGame: React.FC = () => {
         onConfirm={startNewGame}
         onCancel={() => setConfirmNewGame(false)}
       />
-    </GameLayout>
+    </>
   );
 };
