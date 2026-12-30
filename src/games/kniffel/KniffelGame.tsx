@@ -84,7 +84,7 @@ export const KniffelGame: React.FC = () => {
     onUndo: useCallback(() => dispatch({ type: 'UNDO_MOVE' }), []),
     onNewGame: useCallback(() => setResetDialogOpen(true), []),
     onPlayers: turns.openPlayers,
-    extra: useMemo(() => howToPlayItem(t, () => setHelpOpen(true)), [t]),
+    help: useMemo(() => howToPlayItem(t, () => setHelpOpen(true)), [t]),
   });
 
   return (

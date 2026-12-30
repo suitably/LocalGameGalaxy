@@ -62,7 +62,7 @@ export const KnisterGame: React.FC = () => {
     onUndo: game.handleUndo,
     onNewGame: useCallback(() => setResetDialogOpen(true), [setResetDialogOpen]),
     onPlayers: turns.openPlayers,
-    extra: howToPlayItem(t, () => setLegendOpen(true)),
+    help: howToPlayItem(t, () => setLegendOpen(true)),
   });
 
   return (

@@ -90,6 +90,7 @@
       "last_turn_label": "Last turn",
       "last_turn_points": "Last turn: {{points}}",
       "other_players": "Other players",
+      "restart": "Restart game",
       "new_game": "New game",
       "round": "Round {{current}}/{{total}}",
       "draw": "Draw",

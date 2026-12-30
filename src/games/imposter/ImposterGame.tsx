@@ -2,7 +2,6 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { defaultPlayerNames } from '../../lib/defaultPlayerName';
 import { Box, Button } from '@mui/material';
 import ReplayIcon from '@mui/icons-material/ReplayRounded';
-import GroupAddRoundedIcon from '@mui/icons-material/GroupAddRounded';
 import { useTranslation } from 'react-i18next';
 import { GameSetup } from './components/GameSetup';
 import { HandoverView } from './components/HandoverView';
@@ -20,6 +19,7 @@ import { useWakeLock } from '../../hooks/useWakeLock';
 import { useLobbyPlayers } from '../../modules/player-management';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { GameHelpDialog } from '../../components/common/GameHelp';
+import { invitePlayersItem } from '../../components/common/headerItems';
 import { howToPlayItem } from '../../components/common/howToPlayItem';
 import { SavedRoundCard } from '../../components/games/SavedRoundCard';
 import { GameLayout } from '../../components/Layout/GameLayout';
@@ -56,11 +56,7 @@ export const ImposterGame: React.FC = () => {
   const onInvite = useInvitePlayers('imposter');
   useEffect(() => {
     setMenuItems([
-      {
-        label: t('party.invite_players'),
-        icon: <GroupAddRoundedIcon />,
-        action: onInvite,
-      },
+      invitePlayersItem(t, onInvite),
       howToPlayItem(t, () => setInfoOpen(true), { showAlways: true }),
     ]);
     return () => setMenuItems([]);
