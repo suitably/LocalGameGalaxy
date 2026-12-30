@@ -33,7 +33,7 @@ export const SchwimmenBlitzDialog: React.FC<SchwimmenBlitzDialogProps> = ({
   return (
     <Dialog open={Boolean(player)} onClose={onCancel} maxWidth="xs" fullWidth>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <FlashOnRoundedIcon sx={{ color: piece.yellow }} />
+        <FlashOnRoundedIcon />
         {t('games.cards.schwimmen.blitz_dialog_title')}
       </DialogTitle>
       <DialogContent>
@@ -74,7 +74,6 @@ export const SchwimmenHistoryDialog: React.FC<SchwimmenHistoryDialogProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
-  const { piece } = useTheme().palette;
 
   return (
     <CardScoreHistoryDialog
@@ -88,9 +87,10 @@ export const SchwimmenHistoryDialog: React.FC<SchwimmenHistoryDialogProps> = ({
           <Box key={rh.round} sx={{ mb: 2 }}>
             <Typography
               variant="subtitle2"
-              sx={{ fontWeight: 800, color: rh.isBlitz ? piece.yellow : piece.teal }}
+              sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontWeight: 800 }}
             >
               {t('games.cards.round')} {rh.round}
+              {rh.isBlitz && <FlashOnRoundedIcon fontSize="small" />}
             </Typography>
             <Typography variant="body2">{rh.description}</Typography>
           </Box>

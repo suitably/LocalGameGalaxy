@@ -36,7 +36,15 @@ export const HistorySessionItem: React.FC<HistorySessionItemProps> = ({
       <AccordionSummary expandIcon={<ExpandMoreIcon />}>
         <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
           <Checkbox checked={selected} onClick={(e) => e.stopPropagation()} onChange={onToggle} />
-          <Avatar sx={{ width: 40, height: 40, bgcolor: 'action.selected', mr: 2 }}>
+          <Avatar
+            sx={{
+              width: 40,
+              height: 40,
+              bgcolor: 'action.selected',
+              color: 'text.primary',
+              mr: 2,
+            }}
+          >
             {session.song?.cover ? (
               <img
                 src={session.song.cover as string}
