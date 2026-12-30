@@ -18,6 +18,7 @@ import {
 import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
 import { useTranslation } from 'react-i18next';
 import type { RoomPlayer } from '../../../../modules/party';
+import { SetupLayout } from '../../../../components/Layout/SetupLayout';
 import { LoadingState } from '../../../../components/common/LoadingState';
 import type { AnyGameScript, ScriptOptions } from '../logic/scriptTypes';
 import { useHostSeatChoice, type HostSeatChoice } from '../hooks/useHostSeatChoice';
@@ -61,73 +62,75 @@ export const RoomSetup: React.FC<RoomSetupProps> = ({
     return <LoadingState label={t('games.tabletop.scripted.setup.waitingForHost')} />;
   }
   return (
-    <Box sx={{ width: '100%', maxWidth: 560, mx: 'auto', p: 2, overflowY: 'auto' }}>
-      <Typography variant="h6" fontWeight={800} gutterBottom>
-        {t('games.tabletop.scripted.setup.title')}
-      </Typography>
-      {host && (
-        <RadioGroup
-          aria-label={t('games.tabletop.scripted.setup.title')}
-          value={hostSeat}
-          onChange={(_, value) => setHostSeat(value as HostSeatChoice)}
-        >
-          <FormControlLabel
-            value="play"
-            control={<Radio />}
-            label={t('games.tabletop.scripted.setup.hostPlays')}
-          />
-          <FormControlLabel
-            value="table"
-            control={<Radio />}
-            label={t('games.tabletop.scripted.setup.tableOnly')}
-          />
-        </RadioGroup>
-      )}
-      {tableOnly && (
-        <Typography variant="body2" color="text.secondary">
-          {t('games.tabletop.scripted.setup.tableOnlyHint')}
+    <SetupLayout>
+      <Box>
+        <Typography variant="h6" fontWeight={800} gutterBottom>
+          {t('games.tabletop.scripted.setup.title')}
         </Typography>
-      )}
-      <Stack direction="row" gap={0.75} flexWrap="wrap" mt={1} mb={2}>
-        {candidates.map((p, i) => (
-          <Chip
-            key={p.id}
-            label={p.name}
-            color={i < script.maxPlayers ? 'primary' : 'default'}
-            variant={i < script.maxPlayers ? 'filled' : 'outlined'}
-            onDelete={() =>
-              p.id === host?.id ? setHostSeat('table') : setBenched((b) => [...b, p.id])
-            }
-          />
-        ))}
-        {benchedPlayers.map((p) => (
-          <Chip
-            key={p.id}
-            label={p.name}
-            variant="outlined"
-            icon={<PersonAddAltRoundedIcon />}
-            onClick={() => setBenched((b) => b.filter((id) => id !== p.id))}
-            aria-label={t('games.tabletop.scripted.setup.addBack', { name: p.name })}
-            sx={{ opacity: 0.7 }}
-          />
-        ))}
-      </Stack>
-      {!players && (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          {playersNeeded(t, script)}
-        </Alert>
-      )}
-      {players && candidates.length > players.length && (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          {t('games.tabletop.scripted.setup.tooMany', { max: script.maxPlayers })}
-        </Alert>
-      )}
-      <ScriptOptionSwitches script={script} value={options} onChange={onOptionsChange} />
+        {host && (
+          <RadioGroup
+            aria-label={t('games.tabletop.scripted.setup.title')}
+            value={hostSeat}
+            onChange={(_, value) => setHostSeat(value as HostSeatChoice)}
+          >
+            <FormControlLabel
+              value="play"
+              control={<Radio />}
+              label={t('games.tabletop.scripted.setup.hostPlays')}
+            />
+            <FormControlLabel
+              value="table"
+              control={<Radio />}
+              label={t('games.tabletop.scripted.setup.tableOnly')}
+            />
+          </RadioGroup>
+        )}
+        {tableOnly && (
+          <Typography variant="body2" color="text.secondary">
+            {t('games.tabletop.scripted.setup.tableOnlyHint')}
+          </Typography>
+        )}
+        <Stack direction="row" gap={0.75} flexWrap="wrap" mt={1} mb={2}>
+          {candidates.map((p, i) => (
+            <Chip
+              key={p.id}
+              label={p.name}
+              color={i < script.maxPlayers ? 'primary' : 'default'}
+              variant={i < script.maxPlayers ? 'filled' : 'outlined'}
+              onDelete={() =>
+                p.id === host?.id ? setHostSeat('table') : setBenched((b) => [...b, p.id])
+              }
+            />
+          ))}
+          {benchedPlayers.map((p) => (
+            <Chip
+              key={p.id}
+              label={p.name}
+              variant="outlined"
+              icon={<PersonAddAltRoundedIcon />}
+              onClick={() => setBenched((b) => b.filter((id) => id !== p.id))}
+              aria-label={t('games.tabletop.scripted.setup.addBack', { name: p.name })}
+              sx={{ opacity: 0.7 }}
+            />
+          ))}
+        </Stack>
+        {!players && (
+          <Alert severity="info" sx={{ mb: 2 }}>
+            {playersNeeded(t, script)}
+          </Alert>
+        )}
+        {players && candidates.length > players.length && (
+          <Alert severity="info" sx={{ mb: 2 }}>
+            {t('games.tabletop.scripted.setup.tooMany', { max: script.maxPlayers })}
+          </Alert>
+        )}
+        <ScriptOptionSwitches script={script} value={options} onChange={onOptionsChange} />
+      </Box>
       <StartGameBar
         label={t('games.tabletop.scripted.setup.start')}
         disabled={!players}
         onClick={() => players && onStart(players)}
       />
-    </Box>
+    </SetupLayout>
   );
 };

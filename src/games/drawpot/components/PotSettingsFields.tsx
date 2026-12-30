@@ -40,7 +40,7 @@ export const PotSettingsFields: React.FC<{ form: CreatePotForm }> = ({ form }) =
   const { t } = useTranslation();
   const santa = form.mode === 'secret-santa';
   return (
-    <Card variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
+    <Card variant="outlined" sx={{ p: 2 }}>
       <Stack spacing={2}>
         <ToggleButtonGroup
           exclusive

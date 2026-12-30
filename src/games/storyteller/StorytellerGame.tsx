@@ -1,8 +1,8 @@
 import { NotificationChoiceDialog } from '../../components/push/NotificationChoiceDialog';
 import React, { useState, useCallback, useEffect } from 'react';
-import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { SetupLayout } from '../../components/Layout/SetupLayout';
 import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useNotify } from '../../hooks/notifyContextCore';
@@ -201,7 +201,7 @@ const StorytellerLocalGame: React.FC = () => {
 
   if (!game) {
     return (
-      <Box sx={{ width: '100%', height: '100%', overflowY: 'auto' }}>
+      <SetupLayout>
         <GameHelp i18nKey="games.storyteller.help" />
         <StoryLobby
           players={lobbyPlayers}
@@ -215,7 +215,7 @@ const StorytellerLocalGame: React.FC = () => {
           onResumeGame={handleResumeGame}
           onDeleteGame={deleteGame}
         />
-      </Box>
+      </SetupLayout>
     );
   }
 

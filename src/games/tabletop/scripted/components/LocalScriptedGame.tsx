@@ -6,10 +6,11 @@
  */
 import { defaultPlayerNames } from '../../../../lib/defaultPlayerName';
 import React, { useEffect, useReducer, useState } from 'react';
-import { Box, Button } from '@mui/material';
+import { Button } from '@mui/material';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { SetupLayout } from '../../../../components/Layout/SetupLayout';
 import { useScreenFocus } from '../../../../components/Layout/useScreenFocus';
 import { STORAGE_KEYS } from '../../../../lib/storage';
 import { pieceColorForSlot } from '../../../../lib/themeTokens';
@@ -71,7 +72,7 @@ export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) 
   if (!table) {
     const count = lobby.players.length;
     return (
-      <Box sx={{ width: '100%', maxWidth: 560, mx: 'auto', p: 2, overflowY: 'auto' }}>
+      <SetupLayout>
         {rules}
         {settings.dialog}
         <PlayerManagerCard
@@ -82,7 +83,6 @@ export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) 
           minPlayers={script.minPlayers}
           maxPlayers={script.maxPlayers}
           description={playersNeeded(t, script)}
-          sx={{ mb: 2 }}
         />
         <ScriptOptionSwitches script={script} value={options} onChange={setOptions} />
         <Button
@@ -104,7 +104,7 @@ export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) 
         >
           {t('games.tabletop.scripted.setup.start')}
         </Button>
-      </Box>
+      </SetupLayout>
     );
   }
 

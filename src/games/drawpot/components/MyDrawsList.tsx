@@ -11,7 +11,7 @@ export const MyDrawsList: React.FC<{ draws: DrawRecord[]; title: string }> = ({ 
   if (draws.length === 0) return null;
   const fmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
   return (
-    <Card variant="outlined" sx={{ borderRadius: 3 }}>
+    <Card variant="outlined">
       <Typography variant="subtitle2" fontWeight={700} sx={{ px: 2, pt: 1.5 }}>
         {title}
       </Typography>
