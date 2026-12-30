@@ -86,7 +86,6 @@ export const PWAInstallBanner: React.FC = () => {
             onClick={installApp}
             startIcon={<InstallMobileIcon />}
             sx={{
-              borderRadius: 2,
               textTransform: 'none',
               fontWeight: 'bold',
               whiteSpace: 'nowrap',

@@ -125,7 +125,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
               color="primary"
               startIcon={<PlayArrowRoundedIcon />}
               onClick={onOpenGartic}
-              sx={{ fontWeight: 700, borderRadius: 2 }}
+              sx={{ fontWeight: 700 }}
             >
               {t('guessart.playGartic')}
             </Button>

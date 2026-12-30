@@ -103,7 +103,7 @@ const SudokuNumpadView: React.FC<SudokuNumpadProps> = ({
             onClick={onTogglePencil}
             disabled={disabled}
             size="small"
-            sx={{ borderRadius: 2, fontWeight: 700 }}
+            sx={{ fontWeight: 700 }}
           >
             {isPencilMode ? t('sudoku.notes_on') : t('sudoku.notes_off')}
           </Button>
