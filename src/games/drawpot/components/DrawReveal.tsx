@@ -51,7 +51,6 @@ export const DrawReveal: React.FC<DrawRevealProps> = ({ label, candidates, doneL
       aria-live="polite"
       sx={{
         p: 3,
-        borderRadius: 4,
         textAlign: 'center',
         borderColor: done ? 'primary.main' : 'divider',
         borderWidth: 2,

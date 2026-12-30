@@ -15,7 +15,7 @@ export const JoinLinkNotice: React.FC<{ status: JoinLinkStatus }> = ({ status })
       severity={loading ? 'info' : 'warning'}
       icon={loading ? <CircularProgress size={20} /> : undefined}
       role="status"
-      sx={{ m: 2, borderRadius: 2 }}
+      sx={{ borderRadius: 2 }}
     >
       {loading ? t('guessart.joinLoading') : t('guessart.joinFailed')}
     </Alert>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StoryPlayModeCard } from './StoryPlayModeCard';
-import { Box, TextField, Typography } from '@mui/material';
+import { TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { PlayerManagerCard } from '../../../modules/player-management';
 import type { StoryLobbyPlayerItem } from '../hooks/useStorytellerLobby';
@@ -54,16 +54,7 @@ export const StoryLobby: React.FC<StoryLobbyProps> = ({
   };
 
   return (
-    <Box
-      sx={{
-        maxWidth: 800,
-        mx: 'auto',
-        p: { xs: 2, sm: 3 },
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 3,
-      }}
-    >
+    <>
       <Typography variant="body2" color="text.secondary" textAlign="center">
         {t('games.storyteller.description')}
       </Typography>
@@ -108,6 +99,6 @@ export const StoryLobby: React.FC<StoryLobbyProps> = ({
           onDeleteGame={onDeleteGame}
         />
       )}
-    </Box>
+    </>
   );
 };

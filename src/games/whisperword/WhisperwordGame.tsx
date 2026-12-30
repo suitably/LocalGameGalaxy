@@ -13,6 +13,7 @@ import { useLobbyPlayers } from '../../modules/player-management';
 import { defaultPlayerNames } from '../../lib/defaultPlayerName';
 import { STORAGE_KEYS } from '../../lib/storage';
 import { GameLayout } from '../../components/Layout/GameLayout';
+import { SetupLayout } from '../../components/Layout/SetupLayout';
 import { SavedRoundCard } from '../../components/games/SavedRoundCard';
 import { AccuseView } from './components/AccuseView';
 import { GameHelpDialog } from '../../components/common/GameHelp';
@@ -112,13 +113,19 @@ export const WhisperwordGame: React.FC = () => {
   };
 
   return (
-    <GameLayout maxWidth="sm">
-      <Box sx={{ py: 2 }}>{renderPhase()}</Box>
+    <>
+      {state.phase === 'lobby' && !game.isWaiting ? (
+        <SetupLayout>{renderPhase()}</SetupLayout>
+      ) : (
+        <GameLayout maxWidth="sm">
+          <Box sx={{ py: 2 }}>{renderPhase()}</Box>
+        </GameLayout>
+      )}
       <GameHelpDialog
         i18nKey="games.whisperword.info"
         open={infoOpen}
         onClose={() => setInfoOpen(false)}
       />
-    </GameLayout>
+    </>
   );
 };

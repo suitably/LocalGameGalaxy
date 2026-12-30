@@ -31,7 +31,7 @@ export const AdminStatus: React.FC<AdminStatusProps> = ({ pot, busy, onRefresh }
   const nameOf = (id?: string) => pot.entries.find((e) => e.id === id)?.label ?? '?';
 
   return (
-    <Card variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
+    <Card variant="outlined" sx={{ p: 2 }}>
       <Box display="flex" alignItems="center" justifyContent="space-between" mb={1}>
         <Typography variant="subtitle2" fontWeight={700}>
           {t('drawpot.admin.status')}

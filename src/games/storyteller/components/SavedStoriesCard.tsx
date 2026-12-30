@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { formatDate } from '../../../lib/utils/formatDate';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { useLastShown } from '../../../hooks/useLastShown';
+import { SETUP_CARD_PADDING } from '../../../modules/player-management';
 import type { StoryGameRecord } from '../types';
 import { clickableProps } from '../../../lib/a11y';
 import { onHover } from '../../../lib/hover';
@@ -42,7 +43,7 @@ export const SavedStoriesCard: React.FC<SavedStoriesCardProps> = ({
 
   return (
     <Card variant="outlined">
-      <CardContent sx={{ p: 2.5 }}>
+      <CardContent sx={{ p: SETUP_CARD_PADDING }}>
         <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1.5 }}>
           {t('storyteller.savedStories')}
         </Typography>

@@ -44,7 +44,7 @@ export const PotList: React.FC<PotListProps> = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <Card variant="outlined" sx={{ borderRadius: 3 }}>
+    <Card variant="outlined">
       <Typography variant="subtitle2" fontWeight={700} sx={{ px: 2, pt: 1.5 }}>
         {title}
       </Typography>

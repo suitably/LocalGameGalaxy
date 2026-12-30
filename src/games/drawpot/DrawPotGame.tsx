@@ -5,13 +5,13 @@
  */
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Stack, Typography } from '@mui/material';
+import { Button, Typography } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { GameHelp } from '../../components/common/GameHelp';
-import { GameLayout } from '../../components/Layout/GameLayout';
+import { SetupLayout } from '../../components/Layout/SetupLayout';
 import { useNotify } from '../../hooks/notifyContextCore';
 import {
   isResetByHost,
@@ -54,12 +54,10 @@ export const DrawPotGame: React.FC = () => {
   }
 
   return (
-    <GameLayout maxWidth="sm">
+    <>
       <GameHelp i18nKey="games.drawpot.help" />
-      <Stack spacing={3}>
-        <Stack spacing={1}>
-          <Typography color="text.secondary">{t('drawpot.home.intro')}</Typography>
-        </Stack>
+      <SetupLayout>
+        <Typography color="text.secondary">{t('drawpot.home.intro')}</Typography>
         <Button
           size="large"
           variant="contained"
@@ -102,7 +100,7 @@ export const DrawPotGame: React.FC = () => {
           }
           removeLabel={t('drawpot.home.forgetHistory')}
         />
-      </Stack>
+      </SetupLayout>
       {removingPot && (
         <RemoveHostedDialog
           pot={removingPot}
@@ -131,6 +129,6 @@ export const DrawPotGame: React.FC = () => {
           setRemovingDraws(null);
         }}
       />
-    </GameLayout>
+    </>
   );
 };

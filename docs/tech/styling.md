@@ -166,9 +166,11 @@ Fonts are self-hosted via `@fontsource-variable/figtree` (text, `theme.typograph
 
 Browsers do not let a `<button>` inherit the font. The theme gives `MuiButtonBase` `fontFamily: 'inherit'`, so a bare `ButtonBase` shows the font around it (#2367); a `Box` or `Paper` with `component="button"` has to set `font` or `fontFamily` itself. The suits on playing cards are the one exception to the two families: Figtree has no ♠♥♦♣, so `PlayingCard.tsx` takes them from Arial, which has all four. Checked by `scripts/e2e/gameFonts.mjs`.
 
-## 7. Primary action of setup screens
+## 7. Setup screens: column and primary action
 
-Setup and lobby screens render their "start game" button with `StartGameBar` (`src/components/games/StartGameBar.tsx`). It is sticky at the bottom of the scroll container, so it stays reachable on phones with long player lists. Keep it a direct child of the screen's root element (sticky is bounded by its parent). The viewport safe area is already padded by `MainLayout`; the bar only adds `max(8px, safe-area)` itself. It sets `scroll-padding-bottom` on the scroll box around it (`useBarScrollPadding.ts`), so the browser scrolls a focused control above the bar and not behind it (WCAG 2.4.11, #2212).
+The start screen of a game is wrapped in `SetupLayout` (`src/components/Layout/SetupLayout.tsx`). It scrolls and owns the width, the distance below the header and the gap between the parts ([DESIGN.md](../../DESIGN.md) §4), so the parts set no `maxWidth`, outer padding or margin; a setup component returns a fragment and each of its children is one part. `scripts/e2e/setupScreens.mjs` measures the start screens and two settings pages; a new game with a setup screen gets a line there (#2377). The room setups (Imposter, Werewolf, card games) use the same layout but are not measured: they need a second device.
+
+Setup and lobby screens render their "start game" button with `StartGameBar` (`src/components/games/StartGameBar.tsx`). It is sticky at the bottom of the scroll container, so it stays reachable on phones with long player lists. Keep it a direct child of `SetupLayout` or the screen's root element (sticky is bounded by its parent). The viewport safe area is already padded by `MainLayout`; the bar only adds `max(8px, safe-area)` itself. It sets `scroll-padding-bottom` on the scroll box around it (`useBarScrollPadding.ts`), so the browser scrolls a focused control above the bar and not behind it (WCAG 2.4.11, #2212).
 
 ---
 
