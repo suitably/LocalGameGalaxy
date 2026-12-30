@@ -61,7 +61,7 @@ export const ServerDirectoryManager: React.FC = () => {
         description={t('server.directories.desc')}
         action={
           <Button
-            variant="contained"
+            variant="outlined"
             size="small"
             disabled={!canManage}
             startIcon={<AddIcon />}
