@@ -54,7 +54,6 @@ export function DartsInput({ state, compact = false }: Props) {
           onChange={handleMultiplierChange}
           aria-label={t('games.darts.multiplier')}
           sx={{ flexGrow: 1 }}
-          color="primary"
           disabled={isOver}
         >
           <ToggleButton
