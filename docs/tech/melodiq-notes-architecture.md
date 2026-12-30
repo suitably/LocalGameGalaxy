@@ -89,6 +89,7 @@ Spec is the code: `pult/logic/protocol.ts` ([ID: GAME-MELODIQ-NOTES-PULT-PROTOCO
 - A section score is never below 0, however many wrong notes learn mode counted.
 - Karaoke `.txt` note kinds (`StageNote.ultrastar`, pitch view only) follow Melodiq's scoring (#1626): freestyle notes are drawn faintly but never judged or waited for (`isUnscored`), rap and golden rap notes count for any detected voice at any pitch (`isRap`). The kind travels to a pult in `PackedNote` and is part of `songKeyOf`.
 - Practice ladder: a pass slower than 25 % is ignored and leaves the ladder unchanged (`afterPass`).
+- The rules under "How to play" (`games.melodiq_notes.help.rules`, #2383) name points, multiplier and what the leaderboard keeps: change them with the code. The stage opens them from its own header items (`hooks/useMelodiqNotesHeader.tsx`), the pult through `GameHelp`.
 
 ## 6. Vocal lane (lyrics without a seat)
 

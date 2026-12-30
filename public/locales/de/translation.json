@@ -890,6 +890,16 @@
       }
     },
     "melodiq_notes": {
+      "help": {
+        "rules": [
+          "Der Host wählt den Song. Bis zu 4 Spieler übernehmen je eine Stimme: Im Party-Raum wählst du deine auf dem eigenen Gerät.",
+          "Spiel jede Note, wenn sie die Linie erreicht: auf dem Bildschirm, der Computertastatur, einem MIDI-Instrument oder ins Mikrofon. Die Eingabe wählst du über den Noten.",
+          "Je näher an der Linie, desto besser: Perfekt bringt 100 Punkte, Gut 60, Daneben nichts. Bei gesungenen Noten zählt, wie lange du den Ton hältst.",
+          "Nach je 8 Treffern in Folge ist jede Note mehr wert, bis zu ×4. Einmal Daneben, und es geht bei ×1 weiter.",
+          "Lernen wartet auf die richtige Note und ist für einen Spieler. Üben läuft in deinem eigenen Tempo weiter, Auftritt im Originaltempo.",
+          "Die Bestenliste eines Songs merkt sich das beste Ergebnis jedes Spielers im Auftritt, von Anfang bis Ende ohne Schleife oder Sprung gespielt."
+        ]
+      },
       "title": "Melodiq Notes",
       "description": "Bandbühne für bis zu 4 Spieler: Keys, Gitarre, Bass, Schlagzeug und Gesang nach Noten, mit Lern-, Übungs- und Auftrittsmodus. Spiel per MIDI, Touch oder Mikrofon, Handys werden zu Pulten.",
       "score": "Punkte",
@@ -4125,6 +4135,16 @@
       "use_own_background": "Meinen Hintergrund nutzen",
       "setting": "YouTube-Hintergrundvideos erlauben",
       "setting_desc": "Lädt Hintergrundvideos von YouTube (Google erhält deine IP-Adresse). Gilt nur für dieses Gerät."
+    },
+    "help": {
+      "rules": [
+        "Der Host tippt einen Song an und startet ihn damit. Läuft schon einer, kommt der nächste in die Warteschlange.",
+        "Zum Singen tippst du im laufenden Song auf „Mitsingen“, im Duett auf deine Stimme, und singst in dein eigenes Handy. Auch bei einem Song in der Warteschlange kannst du dich schon eintragen.",
+        "Triff die Tonhöhe, solange eine Note dran ist. Eine Oktave höher oder tiefer zählt auch, und beim Rap jede Tonhöhe.",
+        "Eine perfekt gesungene Stimme bringt 1.000 Punkte, goldene Noten bringen mehr als andere. Nach dem Song zeigt die Punkteübersicht die Rangfolge aller, die gesungen haben.",
+        "Der Host gibt jedem Handy eine Rolle. Gäste singen mit, mit „Warteschlangen-Beitrag“ wünschst du dir auch Songs, indem du sie antippst.",
+        "Warteschlangen-Manager sortieren außerdem die Warteschlange und steuern die Wiedergabe. Admins können zusätzlich die Einstellungen des Hosts ändern und den Song beenden."
+      ]
     },
     "welcome": {
       "title": "Willkommen bei Melodiq",
