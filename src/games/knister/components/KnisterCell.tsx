@@ -71,7 +71,8 @@ export const KnisterCell: React.FC<KnisterCellProps> = ({
               : offersPlacement
                 ? alpha(theme.palette.warning.main, 0.12)
                 : theme.palette.action.hover,
-        color: isEmpty ? 'text.secondary' : 'text.primary',
+        // The stronger tint of the picker and of hover needs the stronger ink (4.5:1, #2370).
+        color: isEmpty && !isTargetPicker ? 'text.secondary' : 'text.primary',
         border: '2px solid',
         borderColor: highlighted ? 'warning.main' : onDiagonal ? 'secondary.main' : 'divider',
         transition: transitionOf(['background-color', 'border-color', 'transform']),
@@ -88,6 +89,7 @@ export const KnisterCell: React.FC<KnisterCellProps> = ({
                     ? alpha(theme.palette.warning.main, 0.25)
                     : theme.palette.action.selected,
                 borderColor: hasActiveSum ? 'warning.main' : 'primary.main',
+                color: 'text.primary',
               }
             : {},
         ),
@@ -99,12 +101,8 @@ export const KnisterCell: React.FC<KnisterCellProps> = ({
       ) : offersPlacement ? (
         <Typography
           variant="caption"
-          sx={{
-            opacity: 0.45,
-            fontSize: { xs: '0.85rem', sm: '1.15rem' },
-            color: 'warning.main',
-            fontWeight: 800,
-          }}
+          // Regular weight sets it apart from a placed number, which is bold and larger.
+          sx={{ fontSize: { xs: '0.85rem', sm: '1.15rem' }, fontWeight: 400 }}
         >
           {activeSum}
         </Typography>
