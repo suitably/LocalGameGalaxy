@@ -60,7 +60,8 @@ const JoinRoomDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           </Typography>
           <Button
             fullWidth
-            variant="contained"
+            // One main button at a time: with a link typed in, that is "Join".
+            variant={text.trim() ? 'outlined' : 'contained'}
             startIcon={<QrCodeScannerIcon />}
             onClick={() => {
               setRefused(null);
@@ -90,7 +91,7 @@ const JoinRoomDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           <Button onClick={onClose} sx={{ minHeight: 44 }}>
             {t('common.cancel')}
           </Button>
-          <Button type="submit" disabled={!text.trim()} sx={{ minHeight: 44 }}>
+          <Button type="submit" variant="contained" disabled={!text.trim()} sx={{ minHeight: 44 }}>
             {t('party.join.submit')}
           </Button>
         </DialogActions>
