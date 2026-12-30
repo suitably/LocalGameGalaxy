@@ -52,6 +52,7 @@ export function useGarticHeader(options: GarticHeaderOptions): React.ReactNode {
         icon: <ShareRoundedIcon />,
         action: () => setShareOpen(true),
         showAlways: true,
+        place: 'players',
       },
       howToPlayItem(t, () => setHelpOpen(true), { showAlways: true }),
     ];
@@ -60,6 +61,7 @@ export function useGarticHeader(options: GarticHeaderOptions): React.ReactNode {
         label: t('party.endGameForEveryone'),
         icon: <StopCircleRoundedIcon color="error" />,
         action: () => setConfirmEndOpen(true),
+        place: 'restart',
       });
     }
     setMenuItems(items);

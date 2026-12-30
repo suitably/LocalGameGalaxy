@@ -80,6 +80,7 @@ export function useStoryHeader(options: StoryHeaderOptions): void {
         label: t('storyteller.shareLinksTitle'),
         icon: <ShareRoundedIcon />,
         action: () => callbacks.current.onOpenShare(),
+        place: 'players',
       },
       {
         label: t('storyteller.editStory'),

@@ -83,6 +83,7 @@ export function useGuessArtHeader(options: GuessArtHeaderOptions): void {
         label: t('guessart.shareGameLink'),
         icon: <ShareRoundedIcon />,
         action: () => callbacks.current.onOpenShareLinks(),
+        place: 'players',
       });
     }
     items.push(

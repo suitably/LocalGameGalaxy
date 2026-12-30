@@ -1,12 +1,24 @@
 import { isValidElement, type ReactNode } from 'react';
 
+/** Behind what belongs to the running game, in this order in every game (DESIGN.md §6, #2378). */
+const HEADER_PLACES = ['players', 'restart', 'help'] as const;
+type HeaderPlace = (typeof HEADER_PLACES)[number];
+
 export interface MenuItem {
   label: string;
   icon?: ReactNode;
   action: () => void;
   disabled?: boolean;
   showAlways?: boolean;
+  /** Where the header puts the item; without it, it belongs to the running game and comes first. */
+  place?: HeaderPlace;
 }
+
+const rank = ({ place }: MenuItem): number => (place ? HEADER_PLACES.indexOf(place) : -1);
+
+/** The one order of the header buttons; items of the same place keep the order they came in. */
+export const orderMenuItems = (items: MenuItem[]): MenuItem[] =>
+  [...items].sort((a, b) => rank(a) - rank(b));
 
 type Primitive = string | number | boolean | bigint | symbol | null | undefined;
 
@@ -35,7 +47,7 @@ const isSameIcon = (a: ReactNode, b: ReactNode): boolean => {
   return true;
 };
 
-/** Everything the header renders for the items: label, icon, disabled and placement. */
+/** Everything the header renders for the items: label, icon, disabled and place. */
 const isSameMenuView = (prev: MenuItem[], next: MenuItem[]): boolean =>
   prev.length === next.length &&
   prev.every((item, i) => {
@@ -45,6 +57,7 @@ const isSameMenuView = (prev: MenuItem[], next: MenuItem[]): boolean =>
       item.label === other.label &&
       item.disabled === other.disabled &&
       item.showAlways === other.showAlways &&
+      item.place === other.place &&
       isSameIcon(item.icon, other.icon)
     );
   });

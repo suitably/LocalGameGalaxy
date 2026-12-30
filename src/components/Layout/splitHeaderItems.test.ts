@@ -37,4 +37,20 @@ describe('splitHeaderItems', () => {
     expect(r.toolbar).toEqual([]);
     expect(labels(r.overflow)).toEqual(['a', 'b', 'c', 'd']);
   });
+  it('has one order: the running game, players, restart or new game, help', () => {
+    const mixed = [
+      { ...mk('help', true), place: 'help' as const },
+      { ...mk('restart', true), place: 'restart' as const },
+      { ...mk('new game'), place: 'restart' as const },
+      mk('dice', true),
+      { ...mk('invite'), place: 'players' as const },
+      mk('undo'),
+    ];
+    const order = ['dice', 'undo', 'invite', 'restart', 'new game', 'help'];
+    const d = splitHeaderItems(mixed, { isDesktop: true, isPhone: false });
+    expect(labels(d.toolbar)).toEqual(order);
+    const p = splitHeaderItems(mixed, { isDesktop: false, isPhone: true });
+    expect(labels(p.toolbar)).toEqual(['dice', 'restart']);
+    expect(labels(p.overflow)).toEqual(['undo', 'invite', 'new game', 'help']);
+  });
 });

@@ -10,6 +10,7 @@ import { GameOver } from './components/GameOver';
 import { HunterShotView } from './components/HunterShotView';
 import { ContinueGameDialog } from './components/ContinueGameDialog';
 import { GameHelpDialog } from '../../components/common/GameHelp';
+import { invitePlayersItem } from '../../components/common/headerItems';
 import { howToPlayItem } from '../../components/common/howToPlayItem';
 import { useTranslation } from 'react-i18next';
 import { useScreenFocus } from '../../components/Layout/useScreenFocus';
@@ -21,7 +22,6 @@ import { useWakeLock } from '../../hooks/useWakeLock';
 import { safeBottomPlus } from '../../lib/safeArea';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { useInvitePlayers } from '../../modules/party';
-import GroupAddRoundedIcon from '@mui/icons-material/GroupAddRounded';
 
 const WerewolfGameContent: React.FC = () => {
   const { t } = useTranslation();
@@ -32,7 +32,7 @@ const WerewolfGameContent: React.FC = () => {
   const [helpOpen, setHelpOpen] = useState(false);
   useEffect(() => {
     setMenuItems([
-      { label: t('party.invite_players'), icon: <GroupAddRoundedIcon />, action: onInvite },
+      invitePlayersItem(t, onInvite),
       howToPlayItem(t, () => setHelpOpen(true), { showAlways: true }),
     ]);
     return () => setMenuItems([]);
