@@ -57,9 +57,7 @@ export const RequestResultDialog: React.FC<RequestResultDialogProps> = ({
         )}
       </DialogContent>
       <DialogActions>
-        <Button variant="contained" onClick={dismiss}>
-          {t('common.close')}
-        </Button>
+        <Button onClick={dismiss}>{t('common.close')}</Button>
       </DialogActions>
     </Dialog>
   );
