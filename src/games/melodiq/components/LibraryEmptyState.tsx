@@ -44,7 +44,7 @@ const EmptyPanel: React.FC<{ wide?: boolean; children: React.ReactNode }> = ({
 const RetryButton: React.FC<{ onClick: () => void }> = ({ onClick }) => {
   const { t } = useTranslation();
   return (
-    <Button onClick={onClick} variant="outlined" sx={{ borderRadius: 999, px: 3, py: 1 }}>
+    <Button onClick={onClick} variant="outlined">
       {t('melodiq.retry_connection')}
     </Button>
   );
@@ -133,7 +133,6 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
                 color="warning"
                 startIcon={<LockOpenIcon />}
                 onClick={localLibrary.requestFolderPermission}
-                sx={{ borderRadius: 999, px: 3, py: 1 }}
               >
                 {t('melodiq.grant_folder_permission')}
               </Button>
@@ -143,7 +142,6 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
                 color="primary"
                 startIcon={<FolderOpenIcon />}
                 onClick={localLibrary.selectFolder}
-                sx={{ borderRadius: 999, px: 3, py: 1 }}
               >
                 {t('melodiq.open_local_folder')}
               </Button>
@@ -165,7 +163,6 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
                 state: { from: location.pathname + location.search },
               })
             }
-            sx={{ borderRadius: 999, px: 3, py: 1 }}
           >
             {t('melodiq.setup_server')}
           </Button>
@@ -183,12 +180,7 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
           {t('melodiq.device_songs.empty_desc')}
         </Typography>
         {onSearchOnline && (
-          <Button
-            variant="contained"
-            startIcon={<PublicIcon />}
-            onClick={onSearchOnline}
-            sx={{ borderRadius: 999, px: 3, py: 1 }}
-          >
+          <Button variant="contained" startIcon={<PublicIcon />} onClick={onSearchOnline}>
             {t('melodiq.search_online')}
           </Button>
         )}
@@ -210,7 +202,6 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
             color="primary"
             startIcon={<FolderOpenIcon />}
             onClick={localLibrary.selectFolder}
-            sx={{ borderRadius: 999, px: 3, py: 1 }}
           >
             {t('melodiq.open_local_folder')}
           </Button>

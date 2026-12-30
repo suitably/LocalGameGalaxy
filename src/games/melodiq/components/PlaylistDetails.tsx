@@ -89,7 +89,6 @@ export const PlaylistDetails: React.FC<PlaylistDetailsProps> = ({ playlistId }) 
           startIcon={<PlayArrowIcon />}
           onClick={handlePlayNow}
           disabled={playlistSongs.length === 0}
-          sx={{ borderRadius: 999, px: 3 }}
         >
           {t('melodiq.play_now')}
         </Button>
@@ -98,7 +97,6 @@ export const PlaylistDetails: React.FC<PlaylistDetailsProps> = ({ playlistId }) 
           startIcon={<PlaylistAddIcon />}
           onClick={handleAddToQueue}
           disabled={playlistSongs.length === 0}
-          sx={{ borderRadius: 999, px: 3 }}
         >
           {t('melodiq.add_to_queue')}
         </Button>

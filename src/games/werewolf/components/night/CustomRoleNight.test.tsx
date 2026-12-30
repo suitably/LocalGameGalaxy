@@ -144,6 +144,18 @@ it('an edited Seer sees the role before the turn goes on', () => {
   expect(button('ability_btn check_role')).toBeDefined();
 });
 
+it('a typed icon keeps its size from the choice of ability to the result (#2373)', () => {
+  const size = () =>
+    [...host.querySelectorAll('span')].find((s) => s.textContent === '🔮')?.style.fontSize;
+  playTurn({ ...custom(everyNight('CHECK_ROLE')), icon: '🔮' });
+  expect(size()).toBe('4rem');
+  tap('ability_btn check_role 1');
+  expect(size()).toBe('4rem');
+  tap('Wolf');
+  expect(host.textContent).toContain('WEREWOLF');
+  expect(size()).toBe('4rem');
+});
+
 it.each([
   ['Wolf', 'different_camps'],
   ['Vera', 'same_camp'],

@@ -186,7 +186,7 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={() => onClose()} variant="outlined" sx={{ borderRadius: 999, px: 3 }}>
+        <Button onClick={() => onClose()} variant="outlined">
           {t('common.cancel')}
         </Button>
       </DialogActions>

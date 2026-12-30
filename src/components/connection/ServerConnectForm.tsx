@@ -86,7 +86,7 @@ export const ServerConnectForm: React.FC<ServerConnectFormProps> = ({
         type="submit"
         variant="contained"
         disabled={form.busy || !form.address.trim()}
-        sx={{ alignSelf: 'flex-start', borderRadius: 999, px: 3, minHeight: 48 }}
+        sx={{ alignSelf: 'flex-start' }}
       >
         {t(form.busy ? 'server.pairing.connecting' : 'server.pairing.connect')}
       </Button>

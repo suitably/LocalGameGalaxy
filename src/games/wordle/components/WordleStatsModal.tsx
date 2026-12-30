@@ -53,6 +53,10 @@ export const WordleStatsModal: React.FC<WordleStatsModalProps> = ({
   const { t } = useTranslation();
   const { copied, share } = useShareOrCopy();
 
+  const finished = gameStatus !== 'playing';
+  // The daily puzzle has no next game: sharing the result is the main action there.
+  const canPlayAgain = onPlayAgain !== undefined && mode !== 'daily';
+
   const winRate = stats.played > 0 ? Math.round((stats.wins / stats.played) * 100) : 0;
   const maxGuessCount = Math.max(1, ...Object.values(stats.guessDistribution));
 
@@ -192,9 +196,18 @@ export const WordleStatsModal: React.FC<WordleStatsModalProps> = ({
       {/* Direct children, primary last: on phones the theme stacks them with the primary on top */}
       <DialogActions sx={{ p: 2, gap: 1 }}>
         <Button onClick={onClose}>{t('common.close')}</Button>
-        {onPlayAgain && mode !== 'daily' && (
+        {finished && (
           <Button
-            variant="outlined"
+            variant={canPlayAgain ? 'outlined' : 'contained'}
+            startIcon={copied ? <CheckRoundedIcon /> : <ShareRoundedIcon />}
+            onClick={handleShare}
+          >
+            {copied ? t('common.copied') : t('common.share')}
+          </Button>
+        )}
+        {canPlayAgain && (
+          <Button
+            variant={finished ? 'contained' : 'outlined'}
             startIcon={<ReplayRoundedIcon />}
             onClick={() => {
               onClose();
@@ -202,16 +215,6 @@ export const WordleStatsModal: React.FC<WordleStatsModalProps> = ({
             }}
           >
             {t('wordle.play_again')}
-          </Button>
-        )}
-        {gameStatus !== 'playing' && (
-          <Button
-            variant="contained"
-            color="success"
-            startIcon={copied ? <CheckRoundedIcon /> : <ShareRoundedIcon />}
-            onClick={handleShare}
-          >
-            {copied ? t('common.copied') : t('common.share')}
           </Button>
         )}
       </DialogActions>

@@ -59,17 +59,7 @@ export const LatencyCalibratorPanel: React.FC<LatencyCalibratorPanelProps> = ({
       </Box>
 
       <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 1 }}>
-        <Button
-          variant="contained"
-          size="small"
-          onClick={startCalibration}
-          disabled={running}
-          sx={{
-            borderRadius: 999,
-            px: 3,
-            py: 1,
-          }}
-        >
+        <Button variant="contained" size="small" onClick={startCalibration} disabled={running}>
           {running ? t('latencyCalibrator.calibrating') : t('latencyCalibrator.auto')}
         </Button>
         {running && <CircularProgress size={20} />}

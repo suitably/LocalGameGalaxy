@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Box, Typography, Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { RoleHeading } from '../RoleHeading';
 import { RoleHeroIcon } from '../RoleIcon';
 import type { Player, NightAction, RoleDefinition } from '../../logic/types';
 import { inSameCamp } from '../../logic/utils';
@@ -34,8 +35,8 @@ export const DetectiveView: React.FC<RoleViewProps> = ({
 
   if (result !== null) {
     return (
-      <Box textAlign="center">
-        <RoleHeroIcon role="DETECTIVE" color="primary.text" spaceBelow />
+      <Box textAlign="center" mt={4}>
+        <RoleHeroIcon role="DETECTIVE" spaceBelow />
         <Typography variant="h4" color={result ? 'success.main' : 'error.main'}>
           {result
             ? t('games.werewolf.ui.detective.same_camp')
@@ -53,9 +54,8 @@ export const DetectiveView: React.FC<RoleViewProps> = ({
   }
 
   return (
-    <Box textAlign="center">
-      <RoleHeroIcon role="DETECTIVE" color="primary.text" spaceBelow />
-      <Typography variant="h5">{t('games.werewolf.roles.DETECTIVE')}</Typography>
+    <Box textAlign="center" mt={4}>
+      <RoleHeading role="DETECTIVE" />
       <Typography variant="body1" sx={{ mb: 3 }}>
         {instruction || t('games.werewolf.ui.detective.instruction')}
       </Typography>

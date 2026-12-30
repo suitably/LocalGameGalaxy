@@ -140,6 +140,9 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
           justifyContent: 'space-between',
         }}
       >
+        <Button size="small" onClick={onClose}>
+          {t('common.close')}
+        </Button>
         <Button
           variant="outlined"
           size="small"
@@ -152,10 +155,6 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
           }}
         >
           {copied ? t('common.copied') : t('storyteller.copyStory')}
-        </Button>
-
-        <Button variant="contained" size="small" onClick={onClose}>
-          {t('common.close')}
         </Button>
       </DialogActions>
     </Dialog>
