@@ -2,7 +2,7 @@
 import type { TFunction } from 'i18next';
 import { expect, it } from 'vitest';
 import { DEFAULT_ROLES } from './defaultRoles';
-import { roleLabel } from './roleLabel';
+import { roleLabel, withShownWords, withStoredWords } from './roleLabel';
 import type { RoleDefinition } from './types';
 
 const t = ((key: string) => key.replace('games.werewolf.', '')) as unknown as TFunction;
@@ -27,4 +27,25 @@ it('a built-in role without an entry is translated', () => {
 it('a custom role has its own words, also without a name', () => {
   const custom = { ...witch, id: 'uuid-1', name: '', description: 'Knows.', isCustom: true };
   expect(roleLabel('uuid-1', [custom], t)).toEqual({ name: '', description: 'Knows.' });
+});
+
+it.each<[string, Partial<RoleDefinition>]>([
+  ['as delivered', {}],
+  ['with another camp', { alignment: 'WEREWOLF' }],
+  ['with another name', { name: 'Swamp Witch' }],
+  ['with another text', { description: 'Brews.' }],
+  ['without a text', { description: '' }],
+])(
+  'the form shows a built-in role %s in its words and stores it as it was (#2353)',
+  (_, change) => {
+    const role = { ...witch, ...change };
+    const shown = withShownWords(role, t);
+    expect(shown).toEqual({ ...role, ...roleLabel('WITCH', [role], t) });
+    expect(JSON.stringify(withStoredWords(shown, t))).toBe(JSON.stringify(role));
+  },
+);
+
+it('the form leaves the words of a custom role alone (#2353)', () => {
+  const custom = { ...witch, id: 'uuid-1', name: 'roles.WITCH', isCustom: true };
+  expect(withStoredWords(withShownWords(custom, t), t)).toEqual(custom);
 });
