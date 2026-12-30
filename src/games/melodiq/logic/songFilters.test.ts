@@ -2,28 +2,40 @@ import { describe, expect, it } from 'vitest';
 import type { SongMeta } from '../db';
 import type { DownloadJob } from '../hooks/useDownloads';
 import {
+  NO_FILTERS,
+  activeFilterCount,
   applyFacetFilters,
+  facetOptions,
   jobPlaceholderSongs,
   sortSongs,
-  type ActiveFilters,
 } from './songFilters';
-
-const none: ActiveFilters = { year: [], genre: [], language: [], edition: [] };
 
 describe('applyFacetFilters', () => {
   const songs = [
-    { title: 'A', year: 1999, genre: 'Pop' },
-    { title: 'B', year: '2005', genre: 'Rock' },
+    { title: 'A', genre: 'Pop', language: 'English' },
+    { title: 'B', genre: 'Rock', language: 'English' },
     { title: 'C' },
   ];
+  const titles = (filters: object) =>
+    applyFacetFilters(songs, { ...NO_FILTERS, ...filters }).map((s) => s.title);
   it('keeps everything without selection', () => {
-    expect(applyFacetFilters(songs, none)).toHaveLength(3);
+    expect(titles({})).toEqual(['A', 'B', 'C']);
   });
-  it('matches year as string and requires a value when a facet is selected', () => {
-    expect(applyFacetFilters(songs, { ...none, year: ['1999'] }).map((s) => s.title)).toEqual([
-      'A',
-    ]);
-    expect(applyFacetFilters(songs, { ...none, genre: ['Pop', 'Rock'] })).toHaveLength(2);
+  it('keeps any chosen value of a facet, and only songs that match every facet', () => {
+    expect(titles({ genre: ['Pop', 'Rock'] })).toEqual(['A', 'B']);
+    expect(titles({ genre: ['Pop'], language: ['English'] })).toEqual(['A']);
+    expect(titles({ genre: ['Pop'], language: ['German'] })).toEqual([]);
+  });
+  it('lists the values of the songs, each once and sorted', () => {
+    expect(facetOptions([...songs].reverse())).toEqual({
+      genre: ['Pop', 'Rock'],
+      language: ['English'],
+      edition: [],
+    });
+  });
+  it('counts the chosen values', () => {
+    expect(activeFilterCount(NO_FILTERS)).toBe(0);
+    expect(activeFilterCount({ genre: ['Pop', 'Rock'], language: [], edition: ['X'] })).toBe(3);
   });
 });
 
