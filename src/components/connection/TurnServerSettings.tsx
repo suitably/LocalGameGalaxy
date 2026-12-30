@@ -77,7 +77,7 @@ export const TurnServerSettings: React.FC = () => {
           />
         </Stack>
         <Stack direction="row" spacing={1}>
-          <Button variant="contained" size="small" disabled={!url.trim() || invalid} onClick={save}>
+          <Button variant="outlined" size="small" disabled={!url.trim() || invalid} onClick={save}>
             {t('turn.save')}
           </Button>
           <Button size="small" disabled={!saved} onClick={clear}>
