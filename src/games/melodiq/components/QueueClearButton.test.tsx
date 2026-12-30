@@ -20,7 +20,7 @@ describe('QueueClearButton', () => {
   it('clears only after the question is confirmed', () => {
     const onConfirm = vi.fn();
     const root = createRoot(document.body.appendChild(document.createElement('div')));
-    act(() => root.render(<QueueClearButton count={3} onConfirm={onConfirm} label="wipe" />));
+    act(() => root.render(<QueueClearButton count={3} onConfirm={onConfirm} />));
     act(() => buttons()[0].click());
     expect(onConfirm).not.toHaveBeenCalled();
     act(() => buttons().at(-1)?.click());

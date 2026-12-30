@@ -7,12 +7,12 @@ import GraphicEqIcon from '@mui/icons-material/GraphicEqRounded';
 import PeopleIcon from '@mui/icons-material/PeopleRounded';
 import SmartphoneIcon from '@mui/icons-material/SmartphoneRounded';
 import TuneIcon from '@mui/icons-material/TuneRounded';
+import { Navigate } from 'react-router-dom';
 import { defineGame, lazyNamed } from '../../lib/catalog/defineGame';
 import { SettingsProvider } from './hooks/SettingsContext';
 
 const load = () => import('./index');
 const MelodiqGame = lazyNamed(load, 'MelodiqGame');
-const MelodiqQueueRoute = lazyNamed(load, 'MelodiqQueueRoute');
 const MelodiqTV = lazyNamed(load, 'MelodiqTV');
 const ProfilesSection = lazyNamed(
   () => import('./settings/MelodiqProfilesSection'),
@@ -48,7 +48,10 @@ export const definition = defineGame({
   },
   icon: <GraphicEqIcon sx={{ fontSize: 72, mb: 2 }} />,
   component: <MelodiqGame />,
-  nestedRoutes: [{ path: 'games/melodiq/queue', component: <MelodiqQueueRoute /> }],
+  // The queue is the drawer of the player bar; its former page stays as an address (#2364)
+  nestedRoutes: [
+    { path: 'games/melodiq/queue', component: <Navigate to="/games/melodiq" replace /> },
+  ],
   standaloneRoutes: [{ path: '/games/melodiq/tv', component: <MelodiqTV /> }],
   // Mounted app-wide (TV sync, storage load), not only under the Melodiq routes (#843)
   appProvider: SettingsProvider,

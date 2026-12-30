@@ -45,7 +45,6 @@ const DEFAULT_ROUTES = [
   // Screens with their own controls, which no start screen shows (#1396).
   '/games/tabletop?local=1&gameId=standard-cards',
   '/settings/connectivity',
-  '/games/melodiq/queue',
 ];
 const routes = opt('routes', '') ? opt('routes', '').split(',') : DEFAULT_ROUTES;
 

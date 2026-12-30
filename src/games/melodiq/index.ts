@@ -1,6 +1,5 @@
 export { MelodiqGame } from './MelodiqGame';
 export { MelodiqTV } from './MelodiqTV';
-export { MelodiqQueueRoute } from './components/MelodiqQueueRoute';
 export { SongsProvider } from './hooks/useSongs';
 export { useSongs } from './hooks/useSongsCore';
 export { SettingsProvider } from './hooks/SettingsContext';

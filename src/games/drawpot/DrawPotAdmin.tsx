@@ -12,6 +12,7 @@ import { usePageTitle } from '../../context/titleContextCore';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { ErrorState } from '../../components/common/ErrorState';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { useBackToPots } from './hooks/useBackToPots';
 import { useAdminPot } from './hooks/useAdminPot';
 import { adminLink, participantLink, potPath, serverOf } from './logic/api';
 import { ShareLinkCard } from './components/ShareLinkCard';
@@ -27,6 +28,7 @@ export const DrawPotAdmin: React.FC = () => {
   const a = useAdminPot(potId);
   const [confirmForget, setConfirmForget] = useState(false);
   usePageTitle(a.pot?.title ?? t('games.drawpot.title'));
+  useBackToPots();
 
   if (a.error === 'no_key' || a.error === 'forbidden')
     return (
