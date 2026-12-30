@@ -14,6 +14,7 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import de from '../../../public/locales/de/translation.json';
 import en from '../../../public/locales/en/translation.json';
+import { GameAppProviders } from '../../components/Layout/GameAppProviders';
 import { GameSettingsProvider } from '../../context/GameSettingsContext';
 import { LayoutProvider } from '../../context/LayoutContext';
 import { useHeaderLayout, type MenuItem } from '../../context/headerLayoutContextCore';
@@ -41,9 +42,18 @@ vi.mock('mqtt', () => {
   return { default: { connect }, connect };
 });
 
-/** Karaoke and the note game have no rules text yet (#2383). */
-const WITHOUT_RULES = ['melodiq', 'melodiq-notes'];
-const GAMES = ROUTE_GAMES.filter((game) => game.party && !WITHOUT_RULES.includes(game.id));
+/** The note game opens its sound at once, and happy-dom has no Web Audio: a context that stays silent. */
+class SilentAudioContext {
+  currentTime = 0;
+  sampleRate = 1;
+  destination = {};
+  createGain = () => ({ gain: { value: 1 }, connect: () => {} });
+  createDynamicsCompressor = () => ({ connect: () => {} });
+  createBuffer = () => ({ getChannelData: () => new Float32Array(1) });
+  close = () => Promise.resolve();
+}
+
+const GAMES = ROUTE_GAMES.filter((game) => game.party);
 
 const i18n = createInstance();
 beforeAll(async () => {
@@ -67,6 +77,7 @@ const Header = () => {
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal('fetch', () => Promise.reject(new Error('no network')));
+  vi.stubGlobal('AudioContext', SilentAudioContext);
   localStorage.clear();
   items = [];
 });
@@ -100,7 +111,9 @@ it.each(['en', 'de'].flatMap((language) => GAMES.map((game) => [game.id, languag
                 <LayoutProvider>
                   <GameSettingsProvider resolveGame={() => undefined}>
                     <Header />
-                    <Suspense>{game.component}</Suspense>
+                    <GameAppProviders>
+                      <Suspense>{game.component}</Suspense>
+                    </GameAppProviders>
                   </GameSettingsProvider>
                 </LayoutProvider>
               </TitleProvider>
@@ -119,10 +132,14 @@ it.each(['en', 'de'].flatMap((language) => GAMES.map((game) => [game.id, languag
       },
       { timeout: 15_000 },
     );
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    // Not the only dialog: Melodiq welcomes a new phone with its profile
+    const rules = () =>
+      [...document.querySelectorAll('[role="dialog"]')].find((dialog) =>
+        dialog.querySelector('h2')?.textContent?.includes(name),
+      );
+    expect(rules()).toBeUndefined();
     await act(async () => entry()!.action());
-    const dialog = document.querySelector('[role="dialog"]')!;
-    expect(dialog.querySelector('h2')?.textContent).toContain(name);
+    const dialog = rules()!;
     expect(dialog.querySelectorAll('li').length).toBeGreaterThanOrEqual(3);
     expect(dialog.textContent).not.toContain('games.');
   },

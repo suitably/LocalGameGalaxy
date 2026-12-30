@@ -21,6 +21,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../../context/titleContextCore';
 import { useWakeLock } from '../../../hooks/useWakeLock';
+import { GameHelp } from '../../../components/common/GameHelp';
 import { GameLayout } from '../../../components/Layout/GameLayout';
 import { getOrCreatePlayerName, useFollowPartyLobby } from '../../../modules/party';
 import { InputSourcePicker } from '../stage/components/InputSourcePicker';
@@ -65,6 +66,7 @@ export const PultView: React.FC<{ roomId: string; wantedPart: string | null }> =
 
   return (
     <GameLayout maxWidth="sm" disablePadding>
+      <GameHelp i18nKey="games.melodiq_notes.help" />
       <Stack spacing={1.5} sx={{ py: { xs: 1, sm: 2 } }}>
         <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
           <Typography variant="h6" sx={{ flex: 1, minWidth: 0 }} noWrap>

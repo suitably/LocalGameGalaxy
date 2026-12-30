@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { alpha, Box, Stack, Typography, Chip } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMoreRounded';
 import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
@@ -6,6 +6,7 @@ import GroupsIcon from '@mui/icons-material/GroupsRounded';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../../context/titleContextCore';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
+import { howToPlayItem } from '../../../components/common/howToPlayItem';
 import { TOUCH_TARGET } from '../../../lib/touchTarget';
 import { onHover } from '../../../lib/hover';
 import { transitionOf } from '../../../lib/motion';
@@ -31,6 +32,7 @@ export function useMelodiqNotesHeader({
 }: UseMelodiqNotesHeaderOptions) {
   const { t } = useTranslation();
   const { setMenuItems, setCustomHeaderTitle } = useHeaderLayout();
+  const [helpOpen, setHelpOpen] = useState(false);
 
   usePageTitle(
     currentTitle
@@ -125,7 +127,10 @@ export function useMelodiqNotesHeader({
       ...(onBackToParty
         ? [{ label: backLabel, icon: <GroupsIcon />, action: onBackToParty, showAlways: true }]
         : []),
+      howToPlayItem(t, () => setHelpOpen(true)),
     ]);
-  }, [label, icon, onOpen, onBackToParty, backLabel, setMenuItems]);
+  }, [label, icon, onOpen, onBackToParty, backLabel, t, setMenuItems]);
   useEffect(() => () => setMenuItems([]), [setMenuItems]);
+
+  return { helpOpen, closeHelp: () => setHelpOpen(false) };
 }

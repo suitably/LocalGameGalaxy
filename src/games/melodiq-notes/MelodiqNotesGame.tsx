@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Box, Typography, useMediaQuery } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { GameHelpDialog } from '../../components/common/GameHelp';
 import { bpmAt } from '../../modules/music-score';
 import { initialExample, useResumeLastSong } from './stage/useResumeLastSong';
 import { NotesSheet } from './components/NotesSheet';
@@ -76,7 +77,7 @@ export const MelodiqNotesGame: React.FC<{ roomId?: string | null }> = ({ roomId 
     [recording.status],
   );
   const song = engine.song;
-  useMelodiqNotesHeader({
+  const { helpOpen, closeHelp } = useMelodiqNotesHeader({
     currentTitle: song?.title ?? null,
     currentArtist: song?.artist ?? null,
     effectiveBpm: song ? Math.round(bpmAt(song.tempoMap, 0) * engine.speed) : 0,
@@ -212,6 +213,7 @@ export const MelodiqNotesGame: React.FC<{ roomId?: string | null }> = ({ roomId 
       >
         <RecordingPanel state={songState} />
       </NotesSheet>
+      <GameHelpDialog i18nKey="games.melodiq_notes.help" open={helpOpen} onClose={closeHelp} />
       {roomId && (
         <StageParts
           engine={engine}
