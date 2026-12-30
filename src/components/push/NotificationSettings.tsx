@@ -1,196 +1,71 @@
-import React, { useState, useCallback } from 'react';
-import {
-  Box,
-  Button,
-  Chip,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
-  type SelectChangeEvent,
-  TextField,
-  Typography,
-} from '@mui/material';
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
-import ErrorRoundedIcon from '@mui/icons-material/ErrorRounded';
-import SyncRoundedIcon from '@mui/icons-material/SyncRounded';
+import React, { useState } from 'react';
+import { Alert, Box, Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import type { NotificationMethod } from '../../lib/push/pushTypes';
-import { PushNotificationBanner } from './PushNotificationBanner';
+import { recommendedChoice, type NotificationChoice } from '../../lib/push/notificationChannels';
+import { getNtfyServerUrl, setNtfyServerUrl } from '../../lib/push/pushSettings';
+import { DeviceChannelActiveAlert } from './DeviceChannelActiveAlert';
+import { NotificationOptionList } from './NotificationOptionList';
+import { NotificationServerSettings } from './NotificationServerSettings';
 import { NtfySettingsSection } from './NtfySettingsSection';
-import { CloudflareWorkerGuideAccordion } from './CloudflareWorkerGuideAccordion';
-import {
-  getNotificationMethod,
-  getPushRelayUrl,
-  setNotificationMethod,
-  setPushRelayUrl,
-} from '../../lib/push/pushSettings';
+import { pushAlertSx } from './pushAlertSx';
+import { useNotificationChannel } from './useNotificationChannel';
 
-type RelayStatus = 'idle' | 'checking' | 'connected' | 'error';
-
+/** One question, what the answer needs, and the servers behind it (#2363). */
 export const NotificationSettings: React.FC = () => {
   const { t } = useTranslation();
-  const [relayUrl, setRelayUrl] = useState(() => getPushRelayUrl());
-  const [method, setMethod] = useState<NotificationMethod>(() => getNotificationMethod());
-  const [relayStatus, setRelayStatus] = useState<RelayStatus>('idle');
-  const [relayStatusMsg, setRelayStatusMsg] = useState('');
+  const { status, chosen, choose, enableDevice } = useNotificationChannel();
+  const [ntfyServerUrl, setServerUrl] = useState(getNtfyServerUrl);
 
-  const handleMethodChange = useCallback((e: SelectChangeEvent<NotificationMethod>) => {
-    const val = e.target.value as NotificationMethod;
-    setMethod(val);
-    setNotificationMethod(val);
-  }, []);
+  const select = (choice: NotificationChoice) => {
+    if (choice === 'ntfy') choose(choice);
+    else void enableDevice(choice);
+  };
 
-  const handleRelayUrlChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setRelayUrl(val);
-    setPushRelayUrl(val);
-    setRelayStatus('idle');
-  }, []);
-
-  const testRelayConnection = useCallback(async () => {
-    const cleanUrl = relayUrl.trim().replace(/\/$/, '');
-    if (!cleanUrl) {
-      setRelayStatus('error');
-      setRelayStatusMsg(t('settings.relay_empty'));
-      return;
-    }
-
-    setRelayStatus('checking');
-    setRelayStatusMsg(t('settings.relay_checking'));
-
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
-
-      const primaryUrl = cleanUrl.includes('/api/push')
-        ? `${cleanUrl}/vapid-public-key`
-        : `${cleanUrl}/api/push/vapid-public-key`;
-
-      let res = await fetch(primaryUrl, { signal: controller.signal }).catch(() => null);
-      if (!res || !res.ok) {
-        res = await fetch(`${cleanUrl}/vapid-public-key`, { signal: controller.signal }).catch(
-          () => null,
-        );
-      }
-      clearTimeout(timeoutId);
-
-      if (res && res.ok) {
-        const data = await res.json();
-        if (data.publicKey) {
-          setRelayStatus('connected');
-          setRelayStatusMsg(t('settings.relay_connected'));
-          setPushRelayUrl(cleanUrl);
-        } else {
-          setRelayStatus('error');
-          setRelayStatusMsg(t('settings.relay_no_vapid'));
-        }
-      } else if (res?.status === 503) {
-        // relay without VAPID secrets and without KV: Web Push is off there
-        setRelayStatus('error');
-        setRelayStatusMsg(t('settings.relay_no_vapid'));
-      } else if (res) {
-        setRelayStatus('error');
-        setRelayStatusMsg(t('settings.relay_http_error', { status: res.status }));
-      } else {
-        setRelayStatus('error');
-        setRelayStatusMsg(t('settings.relay_failed'));
-      }
-    } catch {
-      setRelayStatus('error');
-      setRelayStatusMsg(t('settings.relay_failed'));
-    }
-  }, [relayUrl, t]);
+  const usesDevice = chosen === 'device' || chosen === 'both';
+  const usesNtfy = chosen === 'ntfy' || chosen === 'both';
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-      {/* Notification Method Selector */}
-      <FormControl size="small" fullWidth>
-        <InputLabel id="notif-method-label">{t('settings.method_label')}</InputLabel>
-        <Select
-          labelId="notif-method-label"
-          value={method}
-          label={t('settings.method_label')}
-          onChange={handleMethodChange}
-        >
-          <MenuItem value="auto">{t('settings.method_auto')}</MenuItem>
-          <MenuItem value="ntfy">{t('settings.method_ntfy')}</MenuItem>
-          <MenuItem value="webpush">{t('settings.method_webpush')}</MenuItem>
-          <MenuItem value="both">{t('settings.method_both')}</MenuItem>
-        </Select>
-      </FormControl>
+      <NotificationOptionList
+        status={status}
+        recommended={recommendedChoice(status)}
+        selected={chosen}
+        showNtfy
+        showBoth
+        onSelect={select}
+      />
 
-      {/* Browser permission banner */}
-      <PushNotificationBanner />
-
-      {/* Google-free ntfy section */}
-      <NtfySettingsSection />
-
-      {/* Push Relay URL section */}
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mt: 1 }}>
-        <Box
-          sx={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 1,
-          }}
-        >
-          <Typography variant="subtitle2" fontWeight={700}>
-            {t('settings.relay_title')}
-          </Typography>
-        </Box>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {t('settings.relay_desc')}
-        </Typography>
-        <TextField
-          size="small"
-          fullWidth
-          value={relayUrl}
-          onChange={handleRelayUrlChange}
-          placeholder="https://galaxy-push-relay.dein-name.workers.dev"
-          label={t('settings.relay_url_label')}
-        />
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-          <Button
-            variant="outlined"
-            size="small"
-            onClick={testRelayConnection}
-            disabled={relayStatus === 'checking' || !relayUrl.trim()}
-            startIcon={<SyncRoundedIcon />}
-            sx={{ textTransform: 'none', fontWeight: 600 }}
-          >
-            {t('settings.relay_test')}
-          </Button>
-          {relayStatus === 'connected' && (
-            <Chip
-              icon={<CheckCircleRoundedIcon />}
-              label={relayStatusMsg}
-              color="success"
+      {usesDevice && status === 'active' && <DeviceChannelActiveAlert />}
+      {usesDevice && status === 'available' && (
+        <Alert
+          severity="warning"
+          variant="outlined"
+          sx={pushAlertSx}
+          action={
+            <Button
               size="small"
-              variant="outlined"
-            />
-          )}
-          {relayStatus === 'error' && (
-            <Chip
-              icon={<ErrorRoundedIcon />}
-              label={relayStatusMsg}
-              color="error"
-              size="small"
-              variant="outlined"
-            />
-          )}
-          {relayStatus === 'checking' && (
-            <Typography variant="body2" color="text.secondary">
-              {relayStatusMsg}
-            </Typography>
-          )}
-        </Box>
+              color="inherit"
+              onClick={() => select(chosen)}
+              sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
+            >
+              {t('settings.notify_allow')}
+            </Button>
+          }
+        >
+          {t('settings.notify_permission_missing')}
+        </Alert>
+      )}
 
-        {/* Cloudflare Worker Deployment Guide */}
-        <CloudflareWorkerGuideAccordion />
-      </Box>
+      {/* The key drops a test result that belongs to another server. */}
+      {usesNtfy && <NtfySettingsSection key={ntfyServerUrl} serverUrl={ntfyServerUrl} />}
+
+      <NotificationServerSettings
+        ntfyServerUrl={ntfyServerUrl}
+        onNtfyServerUrlChange={(url) => {
+          setServerUrl(url);
+          setNtfyServerUrl(url);
+        }}
+      />
     </Box>
   );
 };

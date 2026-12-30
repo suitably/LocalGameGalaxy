@@ -16,32 +16,27 @@ import ErrorRoundedIcon from '@mui/icons-material/ErrorRounded';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
-import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import { useTranslation } from 'react-i18next';
 import { pushClient } from '../../lib/push/pushClient';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import {
-  getNtfyServerUrl,
   getUserNtfyTopic,
   regenerateUserNtfyTopic,
-  setNtfyServerUrl,
   setUserNtfyTopic,
 } from '../../lib/push/pushSettings';
+import { settingsChipWrapSx } from '../settings/settingsStyles';
 
-export const NtfySettingsSection: React.FC = () => {
+interface NtfySettingsSectionProps {
+  serverUrl: string;
+}
+
+/** What the ntfy app needs: a subscription to this device's topic, and a test. */
+export const NtfySettingsSection: React.FC<NtfySettingsSectionProps> = ({ serverUrl }) => {
   const { t } = useTranslation();
-  const [serverUrl, setServerUrl] = useState(() => getNtfyServerUrl());
   const [userTopic, setUserTopic] = useState(() => getUserNtfyTopic());
   const { copied, copy } = useCopyToClipboard();
   const [testStatus, setTestStatus] = useState<'idle' | 'testing' | 'success' | 'error'>('idle');
   const [testMsg, setTestMsg] = useState('');
-
-  const handleServerChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setServerUrl(val);
-    setNtfyServerUrl(val);
-    setTestStatus('idle');
-  }, []);
 
   const handleTopicChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
@@ -87,26 +82,27 @@ export const NtfySettingsSection: React.FC = () => {
   const topicUrl = `${serverUrl.replace(/\/$/, '')}/${encodeURIComponent(userTopic.trim() || 'device')}`;
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mt: 1 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <ShieldRoundedIcon color="success" fontSize="small" />
-        <Typography variant="subtitle2" fontWeight={700}>
-          {t('settings.ntfy_title')}
-        </Typography>
-      </Box>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+      <Typography variant="subtitle2" fontWeight={700}>
+        {t('settings.ntfy_title')}
+      </Typography>
 
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
         {t('settings.ntfy_desc')}
       </Typography>
 
-      <TextField
-        size="small"
-        fullWidth
-        value={serverUrl}
-        onChange={handleServerChange}
-        placeholder="https://ntfy.sh"
-        label={t('settings.ntfy_server_label')}
-      />
+      <Button
+        variant="contained"
+        component="a"
+        href={topicUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        disabled={!serverUrl.trim() || !userTopic.trim()}
+        startIcon={<OpenInNewRoundedIcon />}
+        sx={{ textTransform: 'none', fontWeight: 600, alignSelf: 'flex-start', mb: 1 }}
+      >
+        {t('settings.ntfy_subscribe_btn')}
+      </Button>
 
       <TextField
         size="small"
@@ -157,20 +153,6 @@ export const NtfySettingsSection: React.FC = () => {
           {t('settings.ntfy_test_btn')}
         </Button>
 
-        <Button
-          variant="outlined"
-          size="small"
-          component="a"
-          href={topicUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          disabled={!serverUrl.trim() || !userTopic.trim()}
-          startIcon={<OpenInNewRoundedIcon />}
-          sx={{ textTransform: 'none', fontWeight: 600 }}
-        >
-          {t('settings.ntfy_subscribe_btn')}
-        </Button>
-
         {testStatus === 'success' && (
           <Chip
             icon={<CheckCircleRoundedIcon />}
@@ -178,6 +160,7 @@ export const NtfySettingsSection: React.FC = () => {
             color="success"
             size="small"
             variant="outlined"
+            sx={settingsChipWrapSx}
           />
         )}
         {testStatus === 'error' && (
@@ -187,6 +170,7 @@ export const NtfySettingsSection: React.FC = () => {
             color="error"
             size="small"
             variant="outlined"
+            sx={settingsChipWrapSx}
           />
         )}
         {testStatus === 'testing' && (
