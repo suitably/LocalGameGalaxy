@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 import { generateUUID } from '../../../lib/uuid';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { isModifiedRole, listEditableRoles, withSavedRole } from '../logic/roleEdits';
+import { roleLabel } from '../logic/roleLabel';
 import type { RoleDefinition } from '../logic/types';
 import { RoleEditDialog } from './RoleEditDialog';
 import { RoleIcon } from './RoleIcon';
@@ -78,9 +79,6 @@ export const RoleEditor: React.FC<RoleEditorProps> = ({
     setRemovingRole(null);
   };
 
-  const displayNameOf = (role: RoleDefinition) =>
-    role.isCustom ? role.name : t(`games.werewolf.roles.${role.id}`, role.name);
-
   const customRolesList = roles.filter((r) => r.isCustom);
   const standardRolesList = roles.filter((r) => !r.isCustom);
 
@@ -88,10 +86,7 @@ export const RoleEditor: React.FC<RoleEditorProps> = ({
     const isDefaultId = !role.isCustom;
     const isModified = isModifiedRole(role, defaultRoles);
 
-    const displayName = displayNameOf(role);
-    const displayDescription = isDefaultId
-      ? t(`games.werewolf.role_descriptions.${role.id}`, role.description)
-      : role.description;
+    const { name: displayName, description: displayDescription } = roleLabel(role.id, roles, t);
     const editLabel = `${t('games.werewolf.ui.editor.edit_role')}: ${displayName}`;
     const removeAction = isDefaultId ? t('common.reset') : t('common.delete');
     const removeLabel = `${removeAction}: ${displayName}`;
@@ -192,7 +187,7 @@ export const RoleEditor: React.FC<RoleEditorProps> = ({
           title={t(`games.werewolf.ui.editor.${removingRole.isCustom ? 'delete' : 'reset'}_role`)}
           message={t(
             `games.werewolf.ui.editor.${removingRole.isCustom ? 'delete' : 'reset'}_role_confirm`,
-            { name: displayNameOf(removingRole) },
+            { name: roleLabel(removingRole.id, roles, t).name },
           )}
           confirmText={removingRole.isCustom ? t('common.delete') : t('common.reset')}
           confirmColor="error"

@@ -7,6 +7,7 @@ import { HeaderLayoutProvider } from '../../context/HeaderLayoutContext';
 import { TitleProvider } from '../../context/TitleContext';
 import { closeTopModal } from '../../lib/backNavigation';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
+import { openDialogName } from '../../lib/testing/dialogName';
 import { mountForTests } from '../../lib/testing/mountForTests';
 import { DEFAULT_ROLES } from './logic/defaultRoles';
 import { isArray } from './logic/persistedSetup';
@@ -120,6 +121,33 @@ it('stores a changed built-in role, and nothing when it was saved unchanged', as
   expect(stored()).toEqual([{ ...witch, name: 'Hexe' }]);
 });
 
+it('names a changed built-in role as changed in the list and the info dialogs (#2339)', async () => {
+  const wolf = DEFAULT_ROLES.find((r) => r.id === 'WEREWOLF')!;
+  await openEditor([
+    { ...witch, name: 'Swamp Witch', description: 'Brews in the swamp.' },
+    { ...wolf, name: 'Swamp Wolf', description: 'Howls in the swamp.' },
+  ]);
+  const items = [...top().querySelectorAll('li')].map((li) => li.textContent);
+  expect(items.filter((text) => text!.includes('modified'))).toEqual([
+    expect.stringMatching(/Swamp Wolf.*Howls in the swamp\./),
+    expect.stringMatching(/Swamp Witch.*Brews in the swamp\./),
+  ]);
+  await tap('close');
+  await dialogCount(0);
+
+  for (const [button, name, text] of [
+    ['role_info', 'Swamp Wolf', 'Howls in the swamp.'],
+    ['role_info: Swamp Witch', 'Swamp Witch', 'Brews in the swamp.'],
+    ['role_info: SEER', 'SEER', 'SEER'],
+  ]) {
+    await tap(button);
+    expect(openDialogName()).toBe(name);
+    expect(top().textContent).toContain(text);
+    await tap('close');
+    await dialogCount(0);
+  }
+});
+
 it('deletes a custom role only after a question that names it', async () => {
   await openEditor([moonPriest]);
   await tap('delete: Moon Priest');
@@ -137,8 +165,8 @@ it('resets a changed built-in role only after a question, and offers no reset fo
   const reset = (id: string) =>
     top().querySelector<HTMLButtonElement>(`button[aria-label="reset: ${id}"]`);
   expect(reset('SEER')).toBeNull();
-  await tap('reset: WITCH');
-  expect(top().textContent).toContain('reset_role_confirm WITCH');
+  await tap('reset: Hexe');
+  expect(top().textContent).toContain('reset_role_confirm Hexe');
   expect(stored()).toHaveLength(2);
   await tap('reset');
   expect(stored()).toEqual([moonPriest]);
