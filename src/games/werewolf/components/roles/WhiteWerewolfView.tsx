@@ -24,7 +24,7 @@ export const WhiteWerewolfView: React.FC<RoleViewProps> = ({
   return (
     <PlayerSelectionView
       title={t('games.werewolf.roles.WHITE_WEREWOLF')}
-      icon={<RoleHeroIcon role="WHITE_WEREWOLF" color="text.secondary" />}
+      icon={<RoleHeroIcon role="WHITE_WEREWOLF" />}
       instruction={instruction || t('games.werewolf.ui.white_werewolf.instruction')}
       // White Werewolf can kill any other werewolf
       players={players.filter(

@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { Box, Typography, Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { PlayerSelectionView } from '../PlayerSelectionView';
+import { RoleHeading } from '../RoleHeading';
 import { RoleHeroIcon } from '../RoleIcon';
 import type { Player, NightAction, PlayerPowerState } from '../../logic/types';
-import { RoleIcon } from '../RoleIcon';
 
 interface RoleViewProps {
   players: Player[];
@@ -32,7 +32,7 @@ export const WitchView: React.FC<RoleViewProps> = ({
     return (
       <PlayerSelectionView
         title={t('games.werewolf.roles.WITCH')}
-        icon={<RoleIcon icon="WITCH" fontSize={60} />}
+        icon={<RoleHeroIcon role="WITCH" />}
         instruction={instruction || t('games.werewolf.ui.witch.choose_heal')}
         players={dying}
         onSelect={(id) => onAction({ type: 'HEAL', targetId: id })}
@@ -45,7 +45,8 @@ export const WitchView: React.FC<RoleViewProps> = ({
 
   if (action === 'HEAL' && deadSoon) {
     return (
-      <Box textAlign="center">
+      <Box textAlign="center" mt={4}>
+        <RoleHeading role="WITCH" />
         <Typography variant="h6" sx={{ mb: 2 }}>
           {instruction || t('games.werewolf.ui.witch.save_player', { name: deadSoon.name })}
         </Typography>
@@ -81,11 +82,8 @@ export const WitchView: React.FC<RoleViewProps> = ({
   }
 
   return (
-    <Box textAlign="center">
-      <RoleHeroIcon role="WITCH" color="primary.text" spaceBelow />
-      <Typography variant="h5" gutterBottom>
-        {t('games.werewolf.roles.WITCH')}
-      </Typography>
+    <Box textAlign="center" mt={4}>
+      <RoleHeading role="WITCH" />
       <Box
         sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 4, maxWidth: 300, mx: 'auto' }}
       >
