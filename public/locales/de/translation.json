@@ -2572,7 +2572,8 @@
     "localPlayer": "Dieses Gerät",
     "remotePlayer": "Remote Gerät",
     "none": "Niemand",
-    "used": "Verbraucht"
+    "used": "Verbraucht",
+    "nothingFoundFor": "Nichts gefunden für „{{query}}“."
   },
   "settings": {
     "game_sheet_title": "{{game}} · Einstellungen",
@@ -4468,6 +4469,7 @@
       "placeholder": "Suchen oder URL einfügen …",
       "search": "Suchen",
       "valid_url": "Gültige URL erkannt",
+      "no_results": "Nichts gefunden für „{{query}}“. Du kannst auch einen YouTube-Link einfügen.",
       "skip_audio": "Nur Video ersetzen (Audio behalten)",
       "confirm": "Herunterladen & ersetzen"
     },

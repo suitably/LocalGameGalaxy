@@ -2572,7 +2572,8 @@
     "localPlayer": "This device",
     "remotePlayer": "Remote device",
     "none": "Nobody",
-    "used": "Used"
+    "used": "Used",
+    "nothingFoundFor": "Nothing found for “{{query}}”."
   },
   "settings": {
     "game_sheet_title": "{{game}} · settings",
@@ -4468,6 +4469,7 @@
       "placeholder": "Search or paste URL…",
       "search": "Search",
       "valid_url": "Valid URL detected",
+      "no_results": "Nothing found for “{{query}}”. You can also paste a YouTube link.",
       "skip_audio": "Replace video only (keep audio)",
       "confirm": "Download & replace"
     },
