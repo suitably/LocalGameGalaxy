@@ -130,14 +130,14 @@ describe('a search without a match (#2360)', () => {
     expect(text()).not.toContain(NO_MATCH);
   });
 
-  it('goes on online with the same words and without the filters', async () => {
+  it('goes on online with the same words and keeps the filters for the library (#2362)', async () => {
     await open();
     await pickGenre('Punk');
     await searchFor('queen');
     await tap(ONLINE);
     expect(search.isOnlineSearch).toBe(true);
     expect(search.searchQuery).toBe('queen');
-    expect(search.activeFilters.genre).toEqual([]);
+    expect(search.activeFilters.genre).toEqual(['Punk']);
   });
 
   it('offers the online search only with words and a connection', async () => {

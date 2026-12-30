@@ -61,26 +61,17 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
   onOpenPlaylist,
 }) => {
   const [tab, setTab] = useState<LibraryTab>('all');
-  const { isOnlineSearch, onlineSearch, filteredSongs, filteredOnlineSongs } = searchFilterState;
+  const { isOnlineSearch, onlineSearch, filteredSongs } = searchFilterState;
   /** `LibraryEmptyState` says so for the whole page and offers to connect again. */
   const libraryUnreachable = hasConnectionError && songs.length === 0;
   /** Songs still downloading are listed before the library has them. */
   const libraryEmpty = songs.length === 0 && filteredSongs.length === 0;
-  const { searchQuery, setSearchQuery, clearFilters, setIsOnlineSearch } = searchFilterState;
+  const { searchQuery, setIsOnlineSearch } = searchFilterState;
   const noMatch = (
     <LibraryNoMatch
-      onClear={() => {
-        setSearchQuery('');
-        clearFilters();
-      }}
+      onClear={searchFilterState.showAllSongs}
       onSearchOnline={
-        searchQuery.trim() && !hasConnectionError
-          ? () => {
-              // the library's filters would hide what is found online
-              clearFilters();
-              setIsOnlineSearch(true);
-            }
-          : undefined
+        searchQuery.trim() && !hasConnectionError ? () => setIsOnlineSearch(true) : undefined
       }
     />
   );
@@ -148,7 +139,7 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
           onlineSearch={onlineSearch}
           onRetry={searchFilterState.retryOnlineSearch}
           viewMode={viewMode}
-          filteredOnlineSongs={filteredOnlineSongs}
+          onlineSongs={searchFilterState.sortedOnlineSongs}
           songs={songs}
           jobs={jobs}
           handleSelectSong={handleSelectSong}

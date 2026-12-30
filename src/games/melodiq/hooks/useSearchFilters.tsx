@@ -2,7 +2,10 @@ import { useState, useMemo } from 'react';
 import { type SongMeta } from '../db';
 import { type DownloadJob } from './useDownloads';
 import {
+  NO_FILTERS,
+  activeFilterCount,
   applyFacetFilters,
+  facetOptions,
   jobPlaceholderSongs,
   sortSongs,
   type ActiveFilters,
@@ -22,12 +25,7 @@ export function useSearchFilters(songs: SongMeta[], jobs?: DownloadJob[]) {
   const [showFilters, setShowFilters] = useState(false);
   const [sortOption, setSortOption] = useState<SortOption>('title-asc');
 
-  const [activeFilters, setActiveFilters] = useState<ActiveFilters>({
-    year: [],
-    genre: [],
-    language: [],
-    edition: [],
-  });
+  const [activeFilters, setActiveFilters] = useState<ActiveFilters>(NO_FILTERS);
 
   const online = useOnlineSearch(searchQuery, isOnlineSearch);
   const onlineSongs = online.onlineSearch.kind === 'done' ? online.onlineSearch.songs : NO_SONGS;
@@ -43,35 +41,18 @@ export function useSearchFilters(songs: SongMeta[], jobs?: DownloadJob[]) {
     return sortSongs(applyFacetFilters(result, activeFilters), sortOption);
   }, [songs, jobs, searchQuery, activeFilters, sortOption]);
 
-  const filteredOnlineSongs = useMemo(() => {
-    return sortSongs(applyFacetFilters(onlineSongs, activeFilters), sortOption);
-  }, [onlineSongs, activeFilters, sortOption]);
-
-  const availableYears = useMemo(
-    () =>
-      Array.from(new Set(songs.map((s) => s.year).filter(Boolean)))
-        .sort()
-        .reverse() as string[],
-    [songs],
+  // The filters hold values of the own library, which online songs often lack (#2362)
+  const sortedOnlineSongs = useMemo(
+    () => sortSongs(onlineSongs, sortOption),
+    [onlineSongs, sortOption],
   );
 
-  const availableGenres = useMemo(
-    () => Array.from(new Set(songs.map((s) => s.genre).filter(Boolean))).sort() as string[],
-    [songs],
-  );
+  const filterOptions = useMemo(() => facetOptions(songs), [songs]);
 
-  const availableLanguages = useMemo(
-    () => Array.from(new Set(songs.map((s) => s.language).filter(Boolean))).sort() as string[],
-    [songs],
-  );
-
-  const availableEditions = useMemo(
-    () => Array.from(new Set(songs.map((s) => s.edition).filter(Boolean))).sort() as string[],
-    [songs],
-  );
-
-  const clearFilters = () => {
-    setActiveFilters({ year: [], genre: [], language: [], edition: [] });
+  const clearFilters = () => setActiveFilters(NO_FILTERS);
+  const showAllSongs = () => {
+    setSearchQuery('');
+    clearFilters();
   };
 
   return {
@@ -87,11 +68,10 @@ export function useSearchFilters(songs: SongMeta[], jobs?: DownloadJob[]) {
     activeFilters,
     setActiveFilters,
     filteredSongs,
-    filteredOnlineSongs,
-    availableYears,
-    availableGenres,
-    availableLanguages,
-    availableEditions,
+    sortedOnlineSongs,
+    filterOptions,
+    filterCount: activeFilterCount(activeFilters),
     clearFilters,
+    showAllSongs,
   };
 }

@@ -1,20 +1,10 @@
-import React from 'react';
-import {
-  Box,
-  TextField,
-  InputAdornment,
-  IconButton,
-  Card,
-  Collapse,
-  Button,
-  Typography,
-} from '@mui/material';
+import React, { useId } from 'react';
+import { Box, TextField, InputAdornment, IconButton, Collapse } from '@mui/material';
 import SearchIcon from '@mui/icons-material/SearchRounded';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import PublicIcon from '@mui/icons-material/PublicRounded';
-import FilterListIcon from '@mui/icons-material/FilterListRounded';
 import { useTranslation } from 'react-i18next';
-import { MultiFilterSelect } from '../../../components/common/MultiFilterSelect';
+import { ActiveFilterChips, FilterButton, FilterPanel } from './LibraryFilters';
 import { SortMenuButton } from './MelodiqSearchControls';
 import { type ActiveFilters, type SortOption } from '../hooks/useSearchFilters';
 
@@ -29,10 +19,8 @@ interface MelodiqSearchBarProps {
   setSortOption?: (s: SortOption) => void;
   activeFilters: ActiveFilters;
   setActiveFilters: (f: ActiveFilters | ((prev: ActiveFilters) => ActiveFilters)) => void;
-  availableGenres: string[];
-  availableEditions: string[];
-  availableYears: string[];
-  availableLanguages: string[];
+  filterOptions: ActiveFilters;
+  filterCount: number;
   clearFilters: () => void;
   filteredSongsLength: number;
   totalSongsLength: number;
@@ -50,14 +38,18 @@ export const MelodiqSearchBar: React.FC<MelodiqSearchBarProps> = ({
   setSortOption,
   activeFilters,
   setActiveFilters,
-  availableGenres,
-  availableEditions,
+  filterOptions,
+  filterCount,
   clearFilters,
   filteredSongsLength,
   totalSongsLength,
   canSearchOnline = true,
 }) => {
   const { t } = useTranslation();
+  const panelId = useId();
+  const panelOpen = showFilters && !isOnlineSearch;
+  const chipsShown = filterCount > 0 && !isOnlineSearch;
+  const filterProps = { activeFilters, setActiveFilters, filteredSongsLength, totalSongsLength };
   return (
     <Box sx={{ flexShrink: 0 }}>
       <Box
@@ -66,7 +58,7 @@ export const MelodiqSearchBar: React.FC<MelodiqSearchBarProps> = ({
           pl: { xs: 2, sm: 3 },
           pr: { xs: 1, sm: 1.5 },
           py: 1,
-          mb: showFilters ? 0 : 2,
+          mb: panelOpen || chipsShown ? 0 : 2,
           display: 'flex',
           alignItems: 'center',
           gap: 1,
@@ -121,58 +113,20 @@ export const MelodiqSearchBar: React.FC<MelodiqSearchBarProps> = ({
 
         {setSortOption && <SortMenuButton sortOption={sortOption} onSelect={setSortOption} />}
 
-        <IconButton
-          aria-label={t('melodiq.a11y.filters')}
-          onClick={() => setShowFilters((prev) => !prev)}
-          color={showFilters ? 'primary' : 'inherit'}
-          size="large"
-          sx={{
-            flexShrink: 0,
-          }}
-        >
-          <FilterListIcon />
-        </IconButton>
+        {!isOnlineSearch && (
+          <FilterButton
+            activeFilters={activeFilters}
+            open={showFilters}
+            panelId={panelId}
+            onClick={() => setShowFilters((prev) => !prev)}
+          />
+        )}
       </Box>
 
-      <Collapse in={showFilters}>
-        <Card sx={{ p: 2, display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-          <MultiFilterSelect
-            label={t('melodiq.genre')}
-            options={availableGenres}
-            value={activeFilters.genre}
-            onChange={(genre) => setActiveFilters((prev) => ({ ...prev, genre }))}
-            minWidth={120}
-            maxWidth={200}
-          />
+      {chipsShown && !showFilters && <ActiveFilterChips {...filterProps} />}
 
-          <MultiFilterSelect
-            label={t('melodiq.edition')}
-            options={availableEditions}
-            value={activeFilters.edition}
-            onChange={(edition) => setActiveFilters((prev) => ({ ...prev, edition }))}
-            minWidth={150}
-            maxWidth={250}
-          />
-
-          {(activeFilters.year.length > 0 ||
-            activeFilters.genre.length > 0 ||
-            activeFilters.language.length > 0 ||
-            activeFilters.edition.length > 0) && (
-            <Button
-              size="small"
-              onClick={clearFilters}
-              color="inherit"
-              variant="outlined"
-              sx={{ borderRadius: 999 }}
-            >
-              {t('melodiq.clear_filters')}
-            </Button>
-          )}
-
-          <Typography variant="body2" color="text.secondary" sx={{ ml: 'auto' }}>
-            {t('melodiq.songs_count', { filtered: filteredSongsLength, total: totalSongsLength })}
-          </Typography>
-        </Card>
+      <Collapse in={panelOpen} id={panelId}>
+        <FilterPanel {...filterProps} filterOptions={filterOptions} clearFilters={clearFilters} />
       </Collapse>
     </Box>
   );
