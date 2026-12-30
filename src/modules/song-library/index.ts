@@ -2,5 +2,6 @@
 export * from './songLibrary';
 export * from './songLibraryStore';
 export * from './libraryGroups';
+export { songTags } from './songTags';
 export { useStoredLibrary } from './useStoredLibrary';
 export { LibraryGroupList, type LibraryGroup } from './LibraryGroupList';
