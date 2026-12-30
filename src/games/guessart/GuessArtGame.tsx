@@ -45,10 +45,6 @@ const GuessArtLocalGame: React.FC = () => {
     handleOpenEdit,
     handleCloseInfo,
   } = useGuessArtDialogState();
-  useEffect(() => {
-    setMenuItems([howToPlayItem(t, () => setInfoOpen(true), { showAlways: true })]);
-    return () => setMenuItems([]);
-  }, [t, setMenuItems, setInfoOpen]);
   const language = i18n.language.startsWith('de') ? 'de' : 'en';
 
   const {
@@ -75,6 +71,13 @@ const GuessArtLocalGame: React.FC = () => {
     updateGameDetails: updateGameDetailsActive,
     refresh,
   } = useGuessArtGame(activeGameId, language);
+  // A running game has its own header menu and clears it when it ends: then the setup's comes back.
+  const inGame = Boolean(activeGameId && game);
+  useEffect(() => {
+    if (inGame) return;
+    setMenuItems([howToPlayItem(t, () => setInfoOpen(true), { showAlways: true })]);
+    return () => setMenuItems([]);
+  }, [inGame, t, setMenuItems, setInfoOpen]);
   const seat = useGuessArtTurnSeat(game, round, refresh);
   const { triggerLocalUpdate } = seat;
 

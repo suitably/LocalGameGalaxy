@@ -45,7 +45,7 @@ export const KnisterPoints: React.FC = () => {
           <TableRow>
             <TableCell sx={{ fontWeight: 'bold' }}>{t('games.knister.combination')}</TableCell>
             <TableCell sx={{ fontWeight: 'bold' }}>{t('games.knister.example')}</TableCell>
-            <TableCell align="right" sx={{ fontWeight: 'bold' }}>
+            <TableCell align="right" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
               {t('games.knister.points')}
             </TableCell>
           </TableRow>
