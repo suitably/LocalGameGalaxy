@@ -41,17 +41,18 @@ export const ModifierRouletteBar: React.FC<ModifierRouletteBarProps> = ({ evalua
       >
         <Stack direction="row" spacing={1} alignItems="center">
           <CasinoRoundedIcon
-            sx={{ color: isComplete ? 'success.main' : 'primary.main', fontSize: 20 }}
+            sx={{ color: isComplete ? 'success.main' : 'primary.text', fontSize: 20 }}
           />
           <Typography variant="caption" fontWeight={700} sx={{ color: 'text.primary' }}>
             {t('storyteller.wordRouletteTitle')}
           </Typography>
         </Stack>
 
+        {/* Ink: green on the green tint of a complete roulette is under 4.5:1 in light mode. */}
         <Typography
           variant="caption"
           fontWeight={600}
-          sx={{ color: isComplete ? 'success.main' : 'primary.main' }}
+          sx={{ color: isComplete ? 'text.primary' : 'primary.text' }}
         >
           {matchedCount}/{evaluation.length} {t('storyteller.wordsMatched')}
         </Typography>
@@ -67,7 +68,7 @@ export const ModifierRouletteBar: React.FC<ModifierRouletteBarProps> = ({ evalua
                 <CheckCircleRoundedIcon
                   sx={{
                     fontSize: '1rem !important',
-                    color: (theme) => `${theme.palette.text.primary} !important`,
+                    color: (theme) => `${theme.palette.success.contrastText} !important`,
                   }}
                 />
               ) : (
