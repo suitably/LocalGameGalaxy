@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { replacePage } from '../../../lib/webBack';
 import { drawPotApi, DrawPotApiError, type DrawPotAdminView } from '../logic/api';
 import { deletePot } from '../logic/deletePot';
 import { findHosted, saveHosted } from '../logic/localStore';
@@ -87,7 +88,7 @@ export function useAdminPot(potId: string) {
       setBusy(false);
       return;
     }
-    navigate('/games/drawpot', { replace: true });
+    replacePage(() => navigate('/games/drawpot', { replace: true }));
   }
 
   return { pot, backend, adminKey, error, busy, refresh, act, remove };

@@ -93,7 +93,7 @@ Catalogue order = display order.
 | `drawpot`       | `games/drawpot` (+ nested `games/drawpot/new`, `games/drawpot/p/:potId`, `games/drawpot/admin/:potId`; entry in `src/games/drawpot/definition.tsx`) | party · hub      | `src/games/drawpot`                                                                 | —              | 2          |
 | `garticphone`   | `games/garticphone` (no hub tile; the party lobby starts it)                                                                                        | party · hidden   | `src/games/garticphone`                                                             | 1 839          | 1          |
 
-Melodiq also registers standalone routes (`MelodiqQueue`, `MelodiqTV`) via `standaloneRoutes`. **Unverified:** whether PR #387 (tests for Kniffel, Darts, Imposter) has landed when you read this.
+Melodiq also registers the standalone route `games/melodiq/tv` (`MelodiqTV`) via `standaloneRoutes`. Its nested route `games/melodiq/queue` only redirects old links to `games/melodiq`; the queue is the drawer of the player bar (`HostQueueDrawer`, #2364). **Unverified:** whether PR #387 (tests for Kniffel, Darts, Imposter) has landed when you read this.
 
 ## 2. Persistence
 

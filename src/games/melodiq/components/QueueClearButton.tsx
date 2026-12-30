@@ -9,19 +9,17 @@ interface QueueClearButtonProps {
   /** Songs that would be removed, named in the question. */
   count: number;
   onConfirm: () => void;
-  /** Button text; "Clear" by default. */
-  label?: string;
 }
 
 /**
  * "Clear queue" with its confirmation: the queue holds every guest's wishes. Icon only on phones,
  * so a header keeps its room.
  */
-export const QueueClearButton: React.FC<QueueClearButtonProps> = ({ count, onConfirm, label }) => {
+export const QueueClearButton: React.FC<QueueClearButtonProps> = ({ count, onConfirm }) => {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
   const [asking, setAsking] = useState(false);
-  const text = label ?? t('melodiq.queue_drawer.clear');
+  const text = t('melodiq.queue_drawer.clear');
   return (
     <>
       {isPhone ? (
