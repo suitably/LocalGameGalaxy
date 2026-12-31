@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer';
 import fs from 'node:fs';
 import path from 'node:path';
 import { hashFile } from './hash';
@@ -8,7 +9,7 @@ import { targetPath } from './pullPlan';
 import { getSongCache } from '../../plugins/melodiq/services/scanner';
 import { isLibraryRoot } from '../../plugins/melodiq/services/songArchive';
 import { isStemFile, namedAudio } from '../../plugins/melodiq/services/songAudio';
-import { inSongFolder } from '../../plugins/melodiq/services/songFolder';
+import { inSongFolder, SONG_META_FILE } from '../../plugins/melodiq/services/songFolder';
 import { updateSongTxt, writeSongTxt } from '../../plugins/melodiq/services/songTxtFile';
 import { headerValue, setHeaders } from '../../plugins/melodiq/services/ultrastarTxt';
 
@@ -89,7 +90,7 @@ export async function planMerge(
  * False when the other side's `song.json` (downloaded to `metaFile`) would give a song that is
  * already in `folder` another id: its favourites, playlists and scores would no longer find it.
  */
-export async function keepsSongIds(folder: string, metaFile: string): Promise<boolean> {
+async function keepsSongIds(folder: string, metaFile: string): Promise<boolean> {
   const here = getSongCache().filter((s) => path.resolve(s.folder) === path.resolve(folder));
   if (here.length === 0) return true;
   try {
@@ -98,6 +99,30 @@ export async function keepsSongIds(folder: string, metaFile: string): Promise<bo
   } catch {
     return false;
   }
+}
+
+const AUDIO_HEADERS = ['MP3', 'AUDIO', 'VOCALS', 'INSTRUMENTAL', 'ORIGINAL', 'ORIGINALAUDIO'];
+
+/**
+ * Whether a missing file of a song, downloaded to `part`, may be added to `folder`: not a
+ * `song.json` that changes an id, and not a `.txt` that names a file which is another one here.
+ */
+export async function fitsSongFolder(
+  folder: string,
+  name: string,
+  part: string,
+  differs: ShareFileWithHash[],
+): Promise<boolean> {
+  if (name === SONG_META_FILE) return keepsSongIds(folder, part);
+  if (!isSongTxt(name) || differs.length === 0) return true;
+  const txt = await readText(part);
+  return !AUDIO_HEADERS.some((key) => differs.some((f) => f.name === headerValue(txt, key)));
+}
+
+/** Text of a `.txt` here; null when it is not UTF-8: writing it back would destroy its umlauts. */
+export async function readPatchable(file: string): Promise<string | null> {
+  const bytes = await fs.promises.readFile(file);
+  return isUtf8(bytes) ? bytes.toString('utf-8') : null;
 }
 
 /**

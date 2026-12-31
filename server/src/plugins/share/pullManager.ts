@@ -13,9 +13,10 @@ import {
 } from './pullClient';
 import {
   applyMerge,
+  fitsSongFolder,
   isSongTxt,
-  keepsSongIds,
   planMerge,
+  readPatchable,
   stemHeaders,
   type StagedFile,
   type TxtPatch,
@@ -23,7 +24,7 @@ import {
 import { targetFolderName, targetPath } from './pullPlan';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
 import { getSongCache, refreshSongFolder } from '../../plugins/melodiq/services/scanner';
-import { SONG_META_FILE, songCreationRoot } from '../../plugins/melodiq/services/songFolder';
+import { songCreationRoot } from '../../plugins/melodiq/services/songFolder';
 import { ensureScanned } from '../../plugins/tabletop/routes/library';
 import {
   parseGameFile,
@@ -241,7 +242,7 @@ export class PullManager {
     for (const file of plan.missing) {
       const part = await stage(file);
       before += file.size;
-      if (isSong && file.name === SONG_META_FILE && !(await keepsSongIds(folder, part))) {
+      if (isSong && !(await fitsSongFolder(folder, file.name, part, plan.differs))) {
         await fs.promises.rm(part, { force: true });
         state.differs.push(file.name);
       } else staged.push({ part, target: targetPath(folder, file.name) });
@@ -251,10 +252,11 @@ export class PullManager {
     const usable = new Set([...plan.same, ...plan.missing].map((f) => f.name));
     for (const file of plan.stemsFit ? plan.differs.filter((f) => isSongTxt(f.name)) : []) {
       const target = targetPath(folder, file.name);
+      const ours = await readPatchable(target);
+      if (ours === null) continue;
       const part = await stageFile(share, detail, file, target, { signal });
       const theirs = await fs.promises.readFile(part, 'utf-8');
       await fs.promises.rm(part, { force: true });
-      const ours = await fs.promises.readFile(target, 'utf-8');
       const headers = stemHeaders(
         ours,
         theirs,
