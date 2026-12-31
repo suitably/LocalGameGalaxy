@@ -1,0 +1,94 @@
+name: Server archive for ARM64
+# pkg cannot cross-compile bytecode for another CPU, so ARM64 builds run on ARM runners. Called by
+# release.yml (Linux) and macos-arm64.yml; the caller attests and attaches the archive.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Release tag to build, e.g. v1.5.0'
+        required: true
+        type: string
+      runner:
+        required: true
+        type: string
+      target:
+        description: 'pkg target, e.g. node24-linux-arm64'
+        required: true
+        type: string
+      binary:
+        description: 'Name of the program in the archive, as in the x64 one'
+        required: true
+        type: string
+      launchers:
+        description: 'Files of server/release-scripts, separated by spaces'
+        required: true
+        type: string
+      archive:
+        description: 'Name of the archive without .tar.gz'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install Server Dependencies
+        working-directory: ./server
+        run: npm ci
+
+      - name: Build Binary (pkg)
+        working-directory: ./server
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          npm run bundle
+          npx pkg dist/nexumia-server.cjs --targets "$TARGET" --output dist/nexumia-server-arm64
+
+      - name: Smoke-Test Binary
+        run: scripts/pipeline/smoke-health.sh 3917 server/dist/nexumia-server-arm64
+
+      - name: Create Archive
+        env:
+          BINARY: ${{ inputs.binary }}
+          LAUNCHERS: ${{ inputs.launchers }}
+          ARCHIVE: ${{ inputs.archive }}
+        run: |
+          mkdir -p release/scripts release/music release/tabletop release/notes
+          cp server/src/scripts/align_lyrics.py release/scripts/
+          # same file name as the x64 build, so the launchers work unchanged
+          cp server/dist/nexumia-server-arm64 "release/$BINARY"
+          for launcher in $LAUNCHERS; do cp "server/release-scripts/$launcher" release/; done
+          chmod +x release/nexumia-server-* release/start-server.*
+          # AGPL text and the bundled npm packages' licences, as in the x64 archives (#1480);
+          # no listener notices, the ARM64 archives ship none
+          node scripts/check-licences.mjs --notice server --out release/THIRD_PARTY_LICENSES.txt
+          cp LICENSE release/
+          tar -czf "$ARCHIVE.tar.gz" -C release .
+          for file in LICENSE THIRD_PARTY_LICENSES.txt; do
+            tar -tzf "$ARCHIVE.tar.gz" | grep -Fx "./$file" > /dev/null || { echo "::error::$file is missing in $ARCHIVE.tar.gz"; exit 1; }
+          done
+
+      - name: Keep Archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-archive-${{ inputs.archive }}
+          path: ${{ inputs.archive }}.tar.gz
+          retention-days: 3

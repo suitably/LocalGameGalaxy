@@ -130,7 +130,7 @@ npm run bundle     # esbuild src/index.ts → dist/nexumia-server.cjs (CJS bundl
 npm run package    # bundle + @yao-pkg/pkg → dist/nexumia-server-{linux,win.exe,macos} (node24-*-x64)
 ```
 
-`release.yml` → `build-server-binaries` runs `npm run package` (x64) and packs each binary with its launcher from `server/release-scripts/` (`start-server.sh` + `NexumiaServer.desktop`, `start-server.bat`, `start-server.command`) and `scripts/align_lyrics.py`. It also builds the room listener for the three x64 targets with the runner's Go (`CGO_ENABLED=0`) and puts `nexumia-listener(.exe)` next to each server binary, its licences appended to `THIRD_PARTY_LICENSES.txt`; the ARM64 archives do not ship it. The launchers `cd` into their folder, so the binary finds `config.json`, `scripts/` and the empty data folders `music/`, `tabletop/`, `notes/` there; they check nothing themselves and keep the window open after the server ends, so its last line can be read. `build-server-binaries-arm64` builds `nexumia-server-{linux,macos}-arm64.tar.gz` natively on `ubuntu-24.04-arm` and `macos-15` (pkg cannot cross-compile bytecode); the binary keeps the x64 file name so the launchers work unchanged. `quick-install.sh` picks the ARM archive from `uname -m`; the setup screen links it for macOS and Linux. **Unverified:** the ARM jobs have not run yet. Separation/alignment still need Python and `ffmpeg` on the host.
+`release.yml` → `build-server-binaries` runs `npm run package` (x64) and packs each binary with its launcher from `server/release-scripts/` (`start-server.sh` + `NexumiaServer.desktop`, `start-server.bat`, `start-server.command`) and `scripts/align_lyrics.py`. It also builds the room listener for the three x64 targets with the runner's Go (`CGO_ENABLED=0`) and puts `nexumia-listener(.exe)` next to each server binary, its licences appended to `THIRD_PARTY_LICENSES.txt`; the ARM64 archives do not ship it. The launchers `cd` into their folder, so the binary finds `config.json`, `scripts/` and the empty data folders `music/`, `tabletop/`, `notes/` there; they check nothing themselves and keep the window open after the server ends, so its last line can be read. `server-arm64.yml` builds `nexumia-server-{linux,macos}-arm64.tar.gz` natively (pkg cannot cross-compile bytecode), for Linux in the release run, for macOS in `macos-arm64.yml`, which attaches its file later (#2297); the binary keeps the x64 file name so the launchers work unchanged. `quick-install.sh` picks the ARM archive from `uname -m`; the setup screen links it for macOS and Linux. Separation/alignment still need Python and `ffmpeg` on the host.
 
 The same archives are the input of the [desktop host app](desktop-host-app.md), which runs the server without a terminal.
 
@@ -140,13 +140,14 @@ Restored in PR #394 (the `package` script had been removed on 2026-09-13).
 
 **Smoke tests (#591).** `scripts/pipeline/smoke-health.sh <port> <command>` starts a binary in a temporary directory with `PORT` set, polls `GET /health` for 30 s (`SMOKE_TIMEOUT`) and fails without `"status":"ok"`. Every server target is started on its own OS before the release gets it:
 
-| Target                                        | Where                                                            |
-| --------------------------------------------- | ---------------------------------------------------------------- |
-| Linux x64                                     | `build-server-binaries` (`ubuntu-24.04`)                         |
-| Linux arm64, macOS arm64                      | `build-server-binaries-arm64` (`ubuntu-24.04-arm`, `macos-15`)   |
-| Windows x64, macOS x64 (cross-built on Linux) | `smoke-server-binaries-cross` (`windows-2022`, `macos-15-intel`) |
-| Docker base image                             | `docker-publish.yml`, before the push                            |
-| Docker signaling image                        | `docker-publish.yml`, before the push                            |
+| Target                                        | Where                                                                                                                                |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Linux x64                                     | `build-server-binaries` (`ubuntu-24.04`)                                                                                             |
+| Linux arm64                                   | `build-server-binaries-arm64` (`ubuntu-24.04-arm`)                                                                                   |
+| macOS arm64                                   | `macos-arm64.yml` (`macos-15`), attached later ([ci-cd-pipelines](../workflows/ci-cd-pipelines.md#macos-arm64-files-macos-arm64yml)) |
+| Windows x64, macOS x64 (cross-built on Linux) | `smoke-server-binaries-cross` (`windows-2022`, `macos-15-intel`)                                                                     |
+| Docker base image                             | `docker-publish.yml`, before the push                                                                                                |
+| Docker signaling image                        | `docker-publish.yml`, before the push                                                                                                |
 
 The room listener is checked too: `scripts/pipeline/smoke-room-listener.sh <port> <archive>` unpacks the Linux x64 archive, starts the server in it and needs `"available":true` from `GET /api/room-listener`; `smoke-server-binaries-cross` requires the ready line of the Windows and macOS listener.
 

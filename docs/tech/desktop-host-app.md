@@ -21,6 +21,8 @@ sources:
   - 'desktop/packaging/stage-server.sh'
   - 'scripts/pipeline/smoke-desktop-app.sh'
   - '.github/workflows/desktop-app.yml'
+  - '.github/workflows/desktop-package.yml'
+  - '.github/workflows/macos-arm64.yml'
 ---
 
 # Desktop host app (Nexumia Host)
@@ -92,7 +94,7 @@ scripts/pipeline/smoke-desktop-app.sh desktop/build/nexumia-host-linux.AppImage
 | `nexumia-host-linux.AppImage`       | x64                                                                                         | `ubuntu-24.04`     |
 | `nexumia-host-linux-arm64.AppImage` | ARM64                                                                                       | `ubuntu-24.04-arm` |
 
-`.github/workflows/desktop-app.yml` runs the Go tests on the three systems, builds the five packages on their own runners and starts each through `smoke-desktop-app.sh`. The script installs or mounts the download and runs `nexumia-host --self-test`: the bundled server starts in an empty folder, accepts the app's token, gives a pairing code, the listener is ready, the server ends. `release.yml` calls the same workflow with the server archives of its own run (`build-desktop-apps`) and `publish-desktop-apps` attests and attaches the packages; `publish-release` waits for it.
+`.github/workflows/desktop-app.yml` runs the Go tests on the three systems (macOS on Intel), builds four packages on their own runners (`desktop-package.yml`) and starts each through `smoke-desktop-app.sh`. The Apple silicon package has a workflow of its own, `macos-arm64.yml`, which runs after a merge and for a release and which nothing waits for ([ci-cd-pipelines](../workflows/ci-cd-pipelines.md#macos-arm64-files-macos-arm64yml)); pull requests only compile the app for it. The script installs or mounts the download and runs `nexumia-host --self-test`: the bundled server starts in an empty folder, accepts the app's token, gives a pairing code, the listener is ready, the server ends. `release.yml` calls the same workflow with the server archives of its own run (`build-desktop-apps`) and `publish-desktop-apps` attests and attaches the packages; `publish-release` waits for it.
 
 ## 6. Signing
 
