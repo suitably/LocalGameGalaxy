@@ -76,7 +76,10 @@ export const RoomDay: React.FC<Props> = ({ view, onReady, onVote, onShoot }) => 
       <RoleIcon icon="MORNING" fontSize={72} />
       <Typography variant="h5" gutterBottom>
         {view.victims.length > 0
-          ? t('games.werewolf.room.narrate_day', { names: view.victims.map(name).join(', ') })
+          ? t('games.werewolf.room.narrate_day', {
+              names: view.victims.map(name),
+              count: view.victims.length,
+            })
           : t('games.werewolf.room.narrate_day_none')}
       </Typography>
       <RoomNewsList view={view} />
