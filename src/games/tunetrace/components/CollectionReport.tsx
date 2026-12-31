@@ -88,7 +88,11 @@ export const CollectionReport: React.FC<CollectionReportProps> = ({
           {sending.step !== 'sent' && !settingUp && (
             <Typography>{hasKey ? texts.hintKey : texts.hint}</Typography>
           )}
-          {sending.step !== 'sent' && offersIssue && issueUrls.length > 1 && issueButtons}
+          {/* For the same reason these stay while the form is open. */}
+          {sending.step !== 'sent' &&
+            (offersIssue || settingUp) &&
+            issueUrls.length > 1 &&
+            issueButtons}
           {(!hasKey || settingUp) && (
             <GitHubKeySetup
               use="songs"

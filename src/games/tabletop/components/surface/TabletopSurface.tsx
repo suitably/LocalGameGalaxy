@@ -136,6 +136,7 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
   const zoneTool = useHiddenZoneTool(
     { seat: zoneSeat, color: activeSeat?.color, ownsTable, editMode, isTvMode },
     dispatch,
+    game.hiddenZones,
   );
 
   return (

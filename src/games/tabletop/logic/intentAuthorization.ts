@@ -14,7 +14,8 @@ import { isHandHolder } from './handHolder';
 import { privateCardOwners } from './handPrivacy';
 import { turnSeatIndex } from './turnOrder';
 import { usesPlayerLock } from './playerLocks';
-import { isWidgetHiddenForViewer, isWidgetInsideZone, isWidgetLocked } from './hiddenZoneLogic';
+import { isWidgetHiddenForViewer } from './hiddenZoneLogic';
+import { keepsZonesApart } from './zonePlacement';
 import { placedWidget, takenIds, touchedIds } from './touchedWidgets';
 
 /** Who sent an intent, as the host knows it. `seat` null = no seat (owns no hand, no zone). */
@@ -66,29 +67,33 @@ function takesHidden(
   if (!hiddenZones) return false;
   const hidden = (w: TabletopWidget | undefined) =>
     w !== undefined && isWidgetHiddenForViewer(w, hiddenZones, seat ?? undefined);
-  // A moved zone carries its widgets along, also those another zone hides.
-  const moved = action.type === 'MOVE_HIDDEN_ZONE' ? hiddenZones[action.payload.id] : undefined;
-  if (moved)
-    return Object.values(widgets).some(
-      (w) => !isWidgetLocked(w) && isWidgetInsideZone(w, moved) && hidden(w),
-    );
   return takenIds(action, widgets).some((id) => hidden(placedWidget(widgets, id)));
 }
 
-/** Hidden-zone actions: only zones the sender's seat owns, never a change of owner. */
+/**
+ * Hidden-zone actions: only zones the sender's seat owns, never a change of owner, and never over
+ * another player's zone (#2490). A moved zone leaves behind what another one hides (the reducer).
+ */
 function zoneAllowed(
   action: TabletopAction,
-  game: Pick<TabletopGameDefinition, 'hiddenZones'>,
+  game: Pick<TabletopGameDefinition, 'table' | 'hiddenZones'>,
   seat: number | null,
 ): boolean | undefined {
   const own = (id: string) => seat !== null && game.hiddenZones?.[id]?.ownerSeat === seat;
   switch (action.type) {
     case 'ADD_HIDDEN_ZONE':
-      return seat !== null && action.payload.zone.ownerSeat === seat;
+      return (
+        seat !== null && action.payload.zone.ownerSeat === seat && keepsZonesApart(action, game)
+      );
     case 'UPDATE_HIDDEN_ZONE':
-      return own(action.payload.id) && !('ownerSeat' in action.payload.changes);
+      return (
+        own(action.payload.id) &&
+        !('ownerSeat' in action.payload.changes) &&
+        keepsZonesApart(action, game)
+      );
     case 'MOVE_HIDDEN_ZONE':
     case 'RESIZE_HIDDEN_ZONE':
+      return own(action.payload.id) && keepsZonesApart(action, game);
     case 'REMOVE_HIDDEN_ZONE':
     case 'TOGGLE_ZONE_REVEAL':
       return own(action.payload.id);
@@ -129,7 +134,7 @@ function handRequestAllowed(action: TabletopAction, seat: number | null): boolea
 export function authorizeSeatIntent(
   action: TabletopAction,
   sender: IntentSender,
-  game: Pick<TabletopGameDefinition, 'widgets' | 'hiddenZones' | 'lockedHandRequests'>,
+  game: Pick<TabletopGameDefinition, 'table' | 'widgets' | 'hiddenZones' | 'lockedHandRequests'>,
 ): boolean {
   if (sender.spectator || isHostOnlyAction(action)) return false;
   if (usesPlayerLock(action, game)) return false;

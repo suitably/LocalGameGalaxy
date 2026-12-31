@@ -34,6 +34,8 @@ import { settingsCardSx } from '../../../components/settings/settingsStyles';
 interface GitHubSettingsProps {
   autoFocusPat?: boolean;
   onConfigChange?: () => void;
+  /** A test succeeded or found no token, or the token was cleared; never on leaving a field. */
+  onTokenSettled?: () => void;
   /** Without the repository of feedback and word catalogue, for a dialog that only needs the key. */
   keyOnly?: boolean;
 }
@@ -44,6 +46,7 @@ const [DEFAULT_OWNER, DEFAULT_REPO] = ['suitably', 'LocalGameGalaxy'];
 export const GitHubSettings: React.FC<GitHubSettingsProps> = ({
   autoFocusPat,
   onConfigChange,
+  onTokenSettled,
   keyOnly = false,
 }) => {
   const { t } = useTranslation();
@@ -87,6 +90,7 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({
     if (!saved.token) {
       setTestStatus('error');
       setTestMsg(t('github.no_token'));
+      onTokenSettled?.();
       return;
     }
     setTestStatus('testing');
@@ -95,6 +99,7 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({
     if (result.valid) {
       setTestStatus('success');
       setTestMsg(t('github.test_success', { repo: result.repoName }));
+      onTokenSettled?.();
     } else {
       setTestStatus('error');
       setTestMsg(githubErrorText(t, result));
@@ -114,6 +119,7 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({
     setTestStatus('idle');
     setTestMsg('');
     onConfigChange?.();
+    onTokenSettled?.();
   };
 
   return (

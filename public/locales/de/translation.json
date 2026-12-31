@@ -1967,6 +1967,7 @@
       "drawZoneHint": "Ziehe auf dem Tisch den Bereich auf. Ein Tipp setzt einen Bereich in üblicher Größe.",
       "cancelDrawZone": "Aufziehen des Bereichs abbrechen",
       "moveZone": "Bereich verschieben",
+      "zonePlaceTaken": "Hier liegt schon ein anderer Bereich. Wähle einen freien Platz.",
       "selectedCount": "{{count}} markiert",
       "selectedCount_one": "{{count}} markiert",
       "selectedCount_other": "{{count}} markiert",
