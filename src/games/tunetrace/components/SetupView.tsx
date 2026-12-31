@@ -14,6 +14,7 @@ interface SetupViewProps {
   decks: readonly Deck[];
   isReady: boolean;
   onPlay: (deck: Deck) => void;
+  onEdit: (deck: Deck) => void;
   onScan: () => void;
   onLoadMore: () => void;
 }

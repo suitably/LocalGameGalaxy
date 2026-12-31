@@ -5,16 +5,22 @@
 import React, { useState } from 'react';
 import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material';
 import OpenInNewIcon from '@mui/icons-material/OpenInNewRounded';
+import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import SearchIcon from '@mui/icons-material/SearchRounded';
 import { useTranslation } from 'react-i18next';
 import type { YouTubeResult } from '../../../lib/companion/songDownloadApi';
-import { getYouTubeVideoId, VideoList } from '../../../modules/youtube';
+import {
+  getYouTubeVideoId,
+  setYouTubeConsent,
+  useYouTubeConsent,
+  VideoList,
+} from '../../../modules/youtube';
 import { useSongPlayer } from '../hooks/useSongPlayer';
 import { searchText, youtubeSearchUrl } from '../logic/alternatives';
 import type { Song } from '../logic/types';
 import { canSearchVideos, searchVideos } from '../logic/youtubeSearch';
 
-const Preview: React.FC<{ videoId: string }> = ({ videoId }) => {
+const Player: React.FC<{ videoId: string }> = ({ videoId }) => {
   const { t } = useTranslation();
   const { containerRef, status } = useSongPlayer(videoId);
   return (
@@ -30,10 +36,26 @@ const Preview: React.FC<{ videoId: string }> = ({ videoId }) => {
   );
 };
 
+/** Cards can be edited before the first song was played, so YouTube may not have been allowed yet. */
+const Preview: React.FC<{ videoId: string }> = ({ videoId }) => {
+  const { t } = useTranslation();
+  if (useYouTubeConsent() === 'granted') return <Player videoId={videoId} />;
+  return (
+    <Alert severity="info">
+      <Typography variant="body2" sx={{ mb: 1 }}>
+        {t('games.tunetrace.youtube.body')}
+      </Typography>
+      <Button size="small" variant="outlined" onClick={() => setYouTubeConsent('granted')}>
+        {t('games.tunetrace.youtube.allow')}
+      </Button>
+    </Alert>
+  );
+};
+
 interface VideoPickerProps {
   /** Searched for by title and artist. */
   song: Song;
-  /** The video the song has now, or an empty text; only another one is played. */
+  /** The video the song has now, or an empty text; it is played on request, another one at once. */
   current: string;
   videoId: string;
   onChange: (videoId: string) => void;
@@ -44,6 +66,7 @@ export const VideoPicker: React.FC<VideoPickerProps> = ({ song, current, videoId
   const [link, setLink] = useState('');
   const [found, setFound] = useState<YouTubeResult[] | null>(null);
   const [state, setState] = useState<'idle' | 'searching' | 'failed'>('idle');
+  const [isTrying, setIsTrying] = useState(false);
   const searchesHere = canSearchVideos();
   const hints = current ? 'games.tunetrace.correct' : 'games.tunetrace.add';
   /** Nothing typed yet that could be searched for. */
@@ -115,7 +138,12 @@ export const VideoPicker: React.FC<VideoPickerProps> = ({ song, current, videoId
           onChange(getYouTubeVideoId(target.value) ?? current);
         }}
       />
-      {videoId !== current && <Preview key={videoId} videoId={videoId} />}
+      {current && videoId === current && !isTrying && (
+        <Button startIcon={<PlayArrowIcon />} onClick={() => setIsTrying(true)}>
+          {t('games.tunetrace.correct.try')}
+        </Button>
+      )}
+      {videoId && (isTrying || videoId !== current) && <Preview key={videoId} videoId={videoId} />}
     </Stack>
   );
 };

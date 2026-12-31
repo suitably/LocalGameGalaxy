@@ -680,7 +680,8 @@
           "The song plays while the video stays covered. Guess title, artist and year.",
           "Tap “Show solution” to see the answer and the video.",
           "In a playlist every song comes once before one repeats.",
-          "The songs come from YouTube, so you need internet."
+          "The songs come from YouTube, so you need internet.",
+          "The pencil next to a playlist opens all of its cards, to correct, add or remove songs."
         ]
       },
       "load": {
@@ -716,7 +717,8 @@
         "save_failed": "The correction could not be saved.",
         "saved": "Saved. Your correction is used on this device from now on.",
         "done": "Done",
-        "reset": "Undo correction"
+        "reset": "Undo correction",
+        "try": "Play this video"
       },
       "report": {
         "hint": "Do you also want to report the correction for everyone else? A filled-in report opens on GitHub, and you only have to send it. You need a GitHub account for it, and the report is public.",
@@ -757,6 +759,47 @@
         "hint_key": "The app makes a copy of the collection in your GitHub account and opens a pull request with your cards. Both are public.",
         "sent": "Submitted. Once the pull request is accepted, everyone gets your cards.",
         "nothing": "There is nothing to submit: the collection has these cards already, or their deck does not belong to it. Load the deck again."
+      },
+      "edit": {
+        "open": "Edit cards of {{name}}",
+        "spoiler_title": "Show all solutions?",
+        "spoiler": "The editor shows title, artist and year of every card in this deck. Do not open it if you still want to guess these songs.",
+        "spoiler_open": "Open editor",
+        "hint": "Your changes stay on this device, also when you load the deck again. You can submit added cards for everyone on the start screen.",
+        "scan": "Scan cards one by one",
+        "scan_next": "Card {{number}} is saved. Scan the next card.",
+        "scan_known": "Card {{number}} is already in this deck. Scan another one.",
+        "scan_other_deck": "This card belongs to another deck.",
+        "add": "Add card",
+        "card": "Card {{number}}",
+        "number": "Card number",
+        "number_used": "This deck already has a card with this number.",
+        "save": "Save",
+        "save_next": "Save and next",
+        "save_scan": "Save and scan next",
+        "remove": "Remove card from deck",
+        "undo": "Undo change to card {{number}}",
+        "delete_question": "Delete card {{number}}? You entered it yourself, so it cannot be brought back.",
+        "unplayable": "YouTube did not play this video here the last time. Better pick another one.",
+        "search": "Search title, artist or number",
+        "filters": "Show only",
+        "filter": {
+          "all": "All",
+          "no_video": "No video",
+          "unplayable": "Does not play",
+          "no_year": "No year",
+          "changed": "Changed"
+        },
+        "mark": {
+          "corrected": "Corrected",
+          "added": "Added",
+          "removed": "Removed",
+          "no_video": "No video",
+          "unplayable": "Does not play",
+          "no_year": "No year"
+        },
+        "no_match": "No card matches.",
+        "empty": "This deck has no cards yet. Scan the first one or add it by its number."
       }
     },
     "qwixx": {

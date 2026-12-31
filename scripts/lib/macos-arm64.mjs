@@ -7,7 +7,7 @@
  * Pure: takes release objects as the GitHub API lists them. Commands: scripts/macos-arm64.mjs.
  */
 
-/** A release owes an arm64 file only when it ships the Intel one. */
+/** The Intel file shows that a release ships this download at all: see pendingFiles. */
 const FILES = [
   { file: 'nexumia-server-macos-arm64.tar.gz', intel: 'nexumia-server-macos.tar.gz' },
   { file: 'nexumia-host-macos-arm64.dmg', intel: 'nexumia-host-macos.dmg' },
@@ -28,7 +28,14 @@ const hasOwnFile = (release, name) => {
   return asset !== undefined && !STAND_IN.test(asset.label ?? '');
 };
 
-/** The arm64 files that are missing or only stand-ins. */
+/**
+ * The arm64 files a build for this release may put into it: missing or only stand-ins. Does not ask
+ * for the Intel file, which a draft that is still being filled may get later (#2513).
+ */
+export const attachableFiles = (release) =>
+  FILES.map(({ file }) => file).filter((file) => !hasOwnFile(release, file));
+
+/** The arm64 files a complete release still owes: only those whose Intel file it ships. */
 export const pendingFiles = (release) =>
   FILES.filter(({ file, intel }) => findFile(release, intel) && !hasOwnFile(release, file)).map(
     ({ file }) => file,

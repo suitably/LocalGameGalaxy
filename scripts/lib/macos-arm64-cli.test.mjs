@@ -98,6 +98,24 @@ test('a release offers the last arm64 file until its own is attached', () => {
   assert.deepEqual(arm64(), own);
 });
 
+test('a file built before the Intel one is attached to the draft (#2513)', () => {
+  const state = { releases: releases() };
+  state.releases[0].assets = [];
+  const { run, arm64, files } = setup(state);
+  assert.match(run('attach', 'v1.7.0', files), /attached to v1\.7\.0/);
+  assert.deepEqual(arm64(), [{ name: SERVER, label: '', content: 'new arm64' }]);
+});
+
+test('attach leaves out a file that is no macOS arm64 release file', () => {
+  const { run, read, files } = setup({ releases: releases() });
+  fs.renameSync(path.join(files, SERVER), path.join(files, 'something-else.txt'));
+  assert.match(run('attach', 'v1.7.0', files), /not needed by v1\.7\.0/);
+  assert.deepEqual(
+    read().releases[0].assets.map(({ name }) => name),
+    [INTEL],
+  );
+});
+
 test('a stand-in upload that broke off does not keep the release a draft', () => {
   const state = { releases: releases() };
   state.releases[0].assets.push({ ...asset(4, SERVER, ''), state: 'starter' });

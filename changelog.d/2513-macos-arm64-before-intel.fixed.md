@@ -1,0 +1,2 @@
+- **A macOS arm64 package that is ready before the Intel one is attached to the release** (#2513): `macos-arm64.yml` threw it away because the draft had no Intel file yet, so `v1.7.0` was published without `nexumia-host-macos-arm64.dmg`.
+- **The macOS desktop package survives a passing failure of `hdiutil`** (#2513): `desktop/packaging/build.sh` tries to create the disk image up to three times and no longer hides why it failed.

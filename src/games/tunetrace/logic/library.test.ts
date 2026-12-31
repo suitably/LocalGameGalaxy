@@ -42,19 +42,19 @@ it('opens the decks and corrections of version 3 and keeps added cards next to t
   await old.table('corrections').put({ id: 'abcdefghijk A', song: fixed, listed: song });
   old.close();
 
-  const { loadDecks, saveAddedCard } = await import('./library');
+  const { loadDecks, saveCard } = await import('./library');
   const corrected = { ...fixed, original: song };
   expect(await loadDecks()).toEqual([{ ...deck, cards: { '00001': corrected } }]);
-  await saveAddedCard(card);
+  await saveCard(card);
   expect(await loadDecks()).toEqual([
     { ...deck, cards: { '00001': corrected, '00002': addedSong } },
   ]);
 });
 
 it('neither loses nor doubles an added card when its deck is loaded later', async () => {
-  const { loadAdditions, loadDecks, saveAddedCard, saveDecks, withOwnChanges } =
+  const { loadAdditions, loadDecks, saveCard, saveDecks, withOwnChanges } =
     await import('./library');
-  await saveAddedCard(card);
+  await saveCard(card);
   expect(await loadDecks()).toEqual([
     { id: 'a', name: 'First', isOwn: true, cards: { '00002': addedSong } },
   ]);
@@ -74,9 +74,9 @@ it('neither loses nor doubles an added card when its deck is loaded later', asyn
 });
 
 it('remembers what was submitted until the song is changed', async () => {
-  const { changeAddedCard, loadAdditions, markSent, saveAddedCard } = await import('./library');
+  const { changeAddedCard, loadAdditions, markSent, saveCard } = await import('./library');
   const cards = async () => (await loadAdditions())[0].cards;
-  await saveAddedCard(card);
+  await saveCard(card);
   const before = await cards();
   await markSent(before, 'https://github.com/o/r/pull/1');
   expect((await cards())[0].sent).toBe('https://github.com/o/r/pull/1');
@@ -90,10 +90,113 @@ it('remembers what was submitted until the song is changed', async () => {
 });
 
 it('deletes a deck together with the cards added to it', async () => {
-  const { deleteDeck, loadDecks, saveAddedCard, saveDecks } = await import('./library');
+  const { deleteDeck, loadDecks, saveCard, saveDecks } = await import('./library');
   await saveDecks([deck]);
-  await saveAddedCard(card);
-  await saveAddedCard({ ...card, deck: 'b', deckName: 'Second' });
+  await saveCard(card);
+  await saveCard({ ...card, deck: 'b', deckName: 'Second' });
   await deleteDeck('a');
   expect((await loadDecks()).map(({ id }) => id)).toEqual(['b']);
+});
+
+it('opens version 4 and keeps a card out of its deck, also when the deck is loaded again', async () => {
+  const old = new Dexie('TuneTraceDB');
+  old.version(4).stores({ decks: 'id', corrections: 'id', added: '[deck+number], deck' });
+  const other = { title: 'C', artist: 'Z', youtubeId: '' };
+  const both = { ...deck, incomplete: { '00003': other } };
+  await old.table('decks').put(both);
+  await old.table('added').put(card);
+  old.close();
+
+  const { deleteDeck, loadDecks, removeCard, restoreCard, saveDecks, withOwnChanges } =
+    await import('./library');
+  const cards = { '00001': song, '00002': addedSong };
+  expect(await loadDecks()).toEqual([{ ...both, cards }]);
+
+  await removeCard({ deck: 'a', number: '00001' }, song);
+  await removeCard({ deck: 'a', number: '00003' }, other);
+  await saveDecks([both]);
+  const without = {
+    ...deck,
+    cards: { '00002': addedSong },
+    incomplete: {},
+    removed: { '00001': song, '00003': other },
+  };
+  expect(await loadDecks()).toEqual([without]);
+  expect(await withOwnChanges([both])).toEqual([without]);
+
+  // The list has another song for the card by now, so the removal was about something else.
+  const mended = { ...song, title: 'Other' };
+  await saveDecks([{ ...both, cards: { '00001': mended } }]);
+  expect((await loadDecks())[0].cards['00001']).toEqual(mended);
+  await saveDecks([both]);
+  await restoreCard({ deck: 'a', number: '00001' });
+  expect((await loadDecks())[0]).toEqual({
+    ...both,
+    cards,
+    incomplete: {},
+    removed: { '00003': other },
+  });
+
+  await deleteDeck('a');
+  await saveDecks([both]);
+  expect(await loadDecks()).toEqual([both]);
+});
+
+it('deletes an added card for good, also one the list had replaced', async () => {
+  const { loadDecks, removeCard, restoreCard, saveCard, saveDecks } = await import('./library');
+  const listed = { ...song, title: 'Listed' };
+  await saveCard(card);
+  await saveDecks([{ ...deck, cards: { '00002': listed } }]);
+  await removeCard(card, listed);
+  expect((await loadDecks())[0].cards).toEqual({});
+  await restoreCard(card);
+  expect((await loadDecks())[0].cards).toEqual({ '00002': listed });
+
+  await saveDecks([deck]);
+  await saveCard(card);
+  await removeCard(card, addedSong);
+  expect(await loadDecks()).toEqual([deck]);
+});
+
+it('corrects a card of the list when it is entered again after it was taken out', async () => {
+  const { loadAdditions, loadDecks, removeCard, saveCard, saveDecks } = await import('./library');
+  await saveDecks([deck]);
+  await removeCard({ deck: 'a', number: '00001' }, song);
+  const again = { ...card, number: '00001', song: { ...song, year: '1985' } };
+  const corrected = { ...song, year: '1985', original: song };
+  expect(await saveCard(again)).toEqual(corrected);
+  expect(await loadDecks()).toEqual([{ ...deck, cards: { '00001': corrected } }]);
+  expect(await loadAdditions()).toEqual([]);
+  expect(await saveCard({ ...again, song })).toEqual(song);
+  expect(await loadDecks()).toEqual([deck]);
+});
+
+it('leaves other decks alone when another song is entered for a card that was taken out', async () => {
+  const { deleteDeck, loadAdditions, loadDecks, removeCard, saveCard, saveDecks } =
+    await import('./library');
+  const second = { ...deck, id: 'b', name: 'Second' };
+  await saveDecks([deck, second]);
+  await removeCard({ deck: 'a', number: '00001' }, song);
+  const other = { ...card, number: '00001' };
+  const entered = { ...card.song, added: { deck: 'a', number: '00001', region: card.region } };
+  expect(await saveCard(other)).toEqual(entered);
+  expect(await loadDecks()).toEqual([
+    { ...deck, cards: { '00001': entered }, removed: { '00001': song } },
+    second,
+  ]);
+  // The collection's file has a card with this number.
+  expect(await loadAdditions()).toEqual([]);
+
+  // Without it the card is still taken out.
+  await removeCard(other, entered);
+  expect((await loadDecks())[0]).toEqual({ ...deck, cards: {}, removed: { '00001': song } });
+  await deleteDeck('b');
+});
+
+it('remembers a video that did not play until it plays', async () => {
+  const { loadUnplayable, rememberPlayable } = await import('./library');
+  await rememberPlayable('abcdefghijk', false);
+  await rememberPlayable('bcdefghijkl', false);
+  await rememberPlayable('abcdefghijk', true);
+  expect(await loadUnplayable()).toEqual(new Set(['bcdefghijkl']));
 });

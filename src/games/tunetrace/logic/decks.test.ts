@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseCsv } from './csv';
 import { groupByRegion, suggestedDecks, toggleDecks } from './deckChoice';
-import { parseCatalogue, parseDeckCsv, parseDeckFiles } from './deckFiles';
+import { parseCatalogue, parseDeckCards, parseDeckCsv, parseDeckFiles } from './deckFiles';
 import { fetchCatalogue, fetchDecks } from './deckSource';
 import { deleteDeck, loadDecks, saveDecks } from './library';
 
@@ -18,6 +18,12 @@ const DECK = `Card#,Artist,Title,URL,Hashed Info,Year
 const CARDS = {
   '00001': { title: '99, "Luftballons"', artist: 'Nena', year: '1983', youtubeId: 'Fpu5a0Bl8eY' },
   '00004': { title: 'No year', artist: 'Someone', youtubeId: 'abcdefghijk' },
+};
+
+/** Listed, but nothing can play them. */
+const INCOMPLETE = {
+  '00002': { title: 'Broken link', artist: 'Someone', year: '1990', youtubeId: '' },
+  '00003': { title: 'No link', artist: 'Someone', year: '1990', youtubeId: '' },
 };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -38,16 +44,19 @@ it('lists the decks of the collection and skips other files', () => {
   ]);
 });
 
-it('reads the cards of a deck and leaves out those without a video', () => {
+it('reads the cards of a deck and keeps those without a video apart', () => {
   expect(parseDeckCsv(DECK)).toEqual(CARDS);
+  expect(parseDeckCards(DECK)).toEqual({ cards: CARDS, incomplete: INCOMPLETE });
 });
 
 describe('files', () => {
   it('takes CSV files, with their names when the catalogue is there too', () => {
     const deck = { name: 'hitster-de-aaaa0007.csv', text: DECK };
-    expect(parseDeckFiles([deck])).toEqual([{ id: 'aaaa0007', cards: CARDS }]);
+    expect(parseDeckFiles([deck])).toEqual([
+      { id: 'aaaa0007', cards: CARDS, incomplete: INCOMPLETE },
+    ]);
     expect(parseDeckFiles([deck, { name: 'playlists.csv', text: CATALOGUE }])).toEqual([
-      { id: 'aaaa0007', name: 'Schlager', cards: CARDS },
+      { id: 'aaaa0007', name: 'Schlager', cards: CARDS, incomplete: INCOMPLETE },
     ]);
   });
 
@@ -72,7 +81,13 @@ describe('files', () => {
       artistType: 'Band',
       youtubeId: 'abcdefghijk',
     };
-    expect(parseDeckFiles(files)).toEqual([{ id: 'de', cards: { '00001': song } }]);
+    expect(parseDeckFiles(files)).toEqual([
+      {
+        id: 'de',
+        cards: { '00001': song },
+        incomplete: { '00002': { title: 'Two', artist: 'A', youtubeId: '' } },
+      },
+    ]);
     expect(parseDeckFiles([files[0], { name: 'x.json', text: '{}' }])).toEqual([]);
     expect(() => parseDeckFiles([{ name: 'x.json', text: 'no json' }])).toThrow();
   });
@@ -92,7 +107,9 @@ describe('online collection', () => {
       'hitster-nl.csv': 'Card#\n',
     });
     const { decks, failed } = await fetchDecks(await fetchCatalogue());
-    expect(decks).toEqual([{ id: 'aaaa0007', name: 'Schlager', cards: CARDS }]);
+    expect(decks).toEqual([
+      { id: 'aaaa0007', name: 'Schlager', cards: CARDS, incomplete: INCOMPLETE },
+    ]);
     expect(failed.map((offer) => offer.id)).toEqual(['nl', 'de']);
   });
 

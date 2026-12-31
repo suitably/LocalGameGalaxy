@@ -84,7 +84,7 @@ desktop/packaging/build.sh linux amd64 desktop/build/server v0.0.0-dev # package
 scripts/pipeline/smoke-desktop-app.sh desktop/build/nexumia-host-linux.AppImage
 ```
 
-`stage-server.sh` takes a release archive as fourth argument instead of building the server; a missing listener (ARM64 archives) is built.
+`stage-server.sh` takes a release archive as fourth argument instead of building the server; a missing listener (ARM64 archives) is built. On macOS `build.sh` tries `hdiutil create` up to three times and shows its messages: it failed once in the `v1.7.0` run without a word and passed when started again (#2513).
 
 | Package                             | Contents                                                                                    | Built on           |
 | ----------------------------------- | ------------------------------------------------------------------------------------------- | ------------------ |
