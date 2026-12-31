@@ -21,6 +21,7 @@ import { cardNumber } from '../logic/cards';
 import { changedFields } from '../logic/corrections';
 import type { DeckRow } from '../logic/deckRows';
 import type { Song } from '../logic/types';
+import { CardPhotoReader } from './CardPhotoReader';
 import { SongFields } from './SongFields';
 
 interface CardDialogProps extends Pick<DeckEditor, 'turn' | 'hasNext' | 'isTaken' | 'save'> {
@@ -105,6 +106,7 @@ const CardForm: React.FC<CardDialogProps> = ({
               onChange={(event) => setDigits(event.target.value)}
             />
           )}
+          {!row && <CardPhotoReader fields={form.fields} />}
           <SongFields form={form} autoFocus={!row} />
           {row?.change === 'corrected' && (
             <Button onClick={() => onUndo(row)}>{t('games.tunetrace.correct.reset')}</Button>

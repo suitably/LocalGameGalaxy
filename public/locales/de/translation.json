@@ -747,6 +747,16 @@
         "save": "Speichern und abspielen",
         "failed": "Die Karte konnte nicht gespeichert werden."
       },
+      "photo": {
+        "button": "Von der Karte lesen",
+        "reading": "Karte wird gelesen…",
+        "hint": "Fotografiere die Seite mit Titel, Interpret und Jahr. Das Foto bleibt auf diesem Gerät.",
+        "download": "Beim ersten Mal werden dafür etwa 7 MB geladen.",
+        "check": "Bitte vergleiche Titel, Interpret und Jahr mit der Karte.",
+        "swap": "Titel und Interpret tauschen",
+        "nothing": "Es wurde kein Text gefunden. Fotografiere die Karte bei gutem Licht, gerade von oben und möglichst groß, oder tippe den Song ein.",
+        "failed": "Das Foto konnte nicht gelesen werden. Prüfe deine Internetverbindung oder tippe den Song ein."
+      },
       "added": {
         "title": "Deine hinzugefügten Karten",
         "unsent_one": "{{count}} Karte gibt es nur auf diesem Gerät. Reiche sie ein, damit alle sie spielen können.",
