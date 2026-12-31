@@ -9,7 +9,6 @@ export type { ClientProfile } from './logic/clientProfile';
 
 export interface ClientEngineContextType {
   isConnected: boolean;
-  statusMessage: string;
   isSessionPlaying: boolean;
   activeSongId: string | null;
   sendClientCommand: (command: string, data?: Record<string, unknown>) => void;
@@ -40,7 +39,6 @@ export interface ClientEngineContextType {
 
 const DEFAULT_CLIENT_ENGINE: ClientEngineContextType = {
   isConnected: false,
-  statusMessage: 'Not connected',
   isSessionPlaying: false,
   activeSongId: null,
   sendClientCommand: () => {},
