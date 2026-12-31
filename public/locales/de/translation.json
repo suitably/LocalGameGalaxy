@@ -3277,7 +3277,21 @@
         "present": "Schon vorhanden",
         "error": "Fehlgeschlagen",
         "cancelled": "Abgebrochen"
-      }
+      },
+      "remember": "Dieses Gerät merken",
+      "remember_desc": "Für deine eigenen Geräte: Das Gerät, das beitritt, kann diese Bibliothek später ohne Code wieder lesen, bis du den Zugriff entziehst.",
+      "remember_next_code": "Gilt ab dem nächsten Code.",
+      "devices_title": "Meine Geräte",
+      "hosts_title": "Gemerkte Geräte. Hat sich eine Adresse geändert, gib zuerst oben die neue ein.",
+      "added": "Hinzugefügt am {{date}}",
+      "last_used": "Zuletzt genutzt am {{date}}",
+      "never_used": "Noch nicht genutzt",
+      "revoke": "Entziehen",
+      "revoke_title": "Zugriff entziehen?",
+      "revoke_text": "„{{name}}“ kann diese Bibliothek dann nur noch mit einem neuen Code lesen.",
+      "forget": "Vergessen",
+      "forget_title": "Gerät vergessen?",
+      "forget_text": "Zum Verbinden mit „{{name}}“ brauchst du dann einen neuen Code. Um den Zugriff auch dort zu beenden, entziehe ihn auf diesem Gerät."
     },
     "setup_new": "Einrichten",
     "connect": {

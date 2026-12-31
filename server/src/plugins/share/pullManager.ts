@@ -5,12 +5,14 @@ import type { ShareItem, ShareItemKind } from './manifest';
 import {
   fetchItem,
   fetchManifest,
+  openRememberedShare,
   PullError,
   redeemShare,
   resolveShareUrl,
   stageFile,
   type RemoteShare,
 } from './pullClient';
+import { hostStore, type HostStore } from './hosts';
 import {
   applyMerge,
   fitsSongFolder,
@@ -101,6 +103,20 @@ async function indexItem(kind: ShareItemKind, folder: string): Promise<void> {
 }
 
 /**
+ * Runs `work` on the file of remembered hosts. A folder that cannot be written costs only the
+ * remembering: a connection works without it, and its one-time code would be used up.
+ */
+function orUnremembered<T>(work: () => T): T | undefined {
+  try {
+    return work();
+  } catch (e: unknown) {
+    const reason = (e as NodeJS.ErrnoException).code ?? 'unknown error';
+    console.warn(`[Share] The remembered devices could not be stored (${reason}).`);
+    return undefined;
+  }
+}
+
+/**
  * The pulling side of a library share (ADR-0015 decision 4, TWO-HOSTS slice 8), in memory: one
  * connection to a sharing server and one download job at a time. Items are copied one after
  * another; no file here is replaced, only a song's `.txt` may get the headers of added stems.
@@ -110,6 +126,8 @@ export class PullManager {
   private items: PullItemState[] = [];
   private abort: AbortController | null = null;
   private manifest: ShareItem[] = [];
+
+  constructor(readonly hosts: HostStore = hostStore) {}
 
   private live(): RemoteShare | null {
     if (this.share && this.share.expiresAt <= Date.now() && !this.abort) this.share = null;
@@ -129,7 +147,35 @@ export class PullManager {
   async connect(address: string, code: string): Promise<PullStatus> {
     if (this.abort) throw new PullError('A download is running.');
     const url = await resolveShareUrl(address);
-    this.share = await redeemShare(url, code, os.hostname().slice(0, 60));
+    const name = os.hostname().slice(0, 60);
+    const { share, grant } = await redeemShare(
+      url,
+      code,
+      name,
+      orUnremembered(() => this.hosts.deviceId()),
+    );
+    if (grant) {
+      const { serverId: id, ...rest } = grant;
+      orUnremembered(() =>
+        this.hosts.save({ ...rest, id, name: grant.name || new URL(url).host, url }),
+      );
+    }
+    return this.adopt(share);
+  }
+
+  /** Connects to a remembered host, without a code; `address` when it has a new one. */
+  async connectRemembered(id: string, address?: string): Promise<PullStatus> {
+    if (this.abort) throw new PullError('A download is running.');
+    const host = this.hosts.get(id);
+    if (!host) throw new PullError('This device is not remembered.');
+    const url = await resolveShareUrl(address || host.url);
+    const share = await openRememberedShare(url, host);
+    orUnremembered(() => this.hosts.used(id, url));
+    return this.adopt(share);
+  }
+
+  private adopt(share: RemoteShare): PullStatus {
+    this.share = share;
     this.items = [];
     this.manifest = [];
     return this.status();

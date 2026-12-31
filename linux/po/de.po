@@ -512,3 +512,81 @@ msgstr "Mit einem anderen Gerät im selben Netzwerk"
 
 msgid "Copying…"
 msgstr "Kopiere …"
+
+#: ludus/share_device_rows.py
+msgid "Added {date}"
+msgstr "Hinzugefügt am {date}"
+
+#: ludus/share_device_rows.py
+msgid "Last used {date}"
+msgstr "Zuletzt genutzt am {date}"
+
+#: ludus/share_device_rows.py
+msgid "Not used yet"
+msgstr "Noch nicht genutzt"
+
+#: ludus/share_page.py
+msgid "Remember This Device"
+msgstr "Dieses Gerät merken"
+
+#: ludus/share_page.py
+msgid "My Devices"
+msgstr "Meine Geräte"
+
+#: ludus/share_page.py
+msgid "Revoke"
+msgstr "Entziehen"
+
+#: ludus/share_page.py
+msgid "Revoke Access?"
+msgstr "Zugriff entziehen?"
+
+#: ludus/share_page.py
+msgid "“{name}” can no longer read this library without a new code"
+msgstr "„{name}“ kann diese Bibliothek dann nur noch mit einem neuen Code lesen"
+
+#: ludus/share_page.py
+msgid "Applies from the next code"
+msgstr "Gilt ab dem nächsten Code"
+
+#: ludus/share_page.py
+msgid "For your own devices: later without a code, until you revoke it"
+msgstr "Für deine eigenen Geräte: später ohne Code, bis du es entziehst"
+
+#: ludus/get_page.py
+msgid "Remembered Devices"
+msgstr "Gemerkte Geräte"
+
+#: ludus/get_page.py
+msgid "Forget"
+msgstr "Vergessen"
+
+#: ludus/get_page.py
+msgid "Forget This Device?"
+msgstr "Gerät vergessen?"
+
+#: ludus/get_page.py
+msgid "You then need a new code to connect to “{name}”"
+msgstr "Zum Verbinden mit „{name}“ brauchst du dann einen neuen Code"
+
+#: ludus/get_page.py
+msgid "Tap to connect. If an address has changed, enter the new one above first"
+msgstr ""
+"Zum Verbinden antippen. Hat sich eine Adresse geändert, gib zuerst oben die "
+"neue ein"
+
+#: ludus/share_errors.py
+msgid "Another device answers at this address. Enter the new address above"
+msgstr "Unter dieser Adresse antwortet ein anderes Gerät. Gib oben die neue Adresse ein"
+
+#: ludus/share_errors.py
+msgid "The other device no longer remembers this one. Connect with a code"
+msgstr "Das andere Gerät kennt dieses nicht mehr. Verbinde dich mit einem Code"
+
+#: ludus/share_errors.py
+msgid "This device is not remembered any more"
+msgstr "Dieses Gerät ist nicht mehr gemerkt"
+
+#: ludus/share_errors.py
+msgid "This device was removed already"
+msgstr "Dieses Gerät wurde schon entfernt"

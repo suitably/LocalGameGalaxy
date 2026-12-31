@@ -12,7 +12,12 @@ vi.mock('react-i18next', () => {
   return { useTranslation: () => ({ t, i18n: { language: 'en' } }) };
 });
 vi.mock('../../../../../lib/companion/libraryShareApi', () => ({
-  libraryShareApi: { shareStatus: vi.fn(), pullStatus: vi.fn(), manifest: vi.fn() },
+  libraryShareApi: {
+    shareStatus: vi.fn(),
+    pullStatus: vi.fn(),
+    manifest: vi.fn(),
+    hosts: vi.fn().mockResolvedValue([]),
+  },
 }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 

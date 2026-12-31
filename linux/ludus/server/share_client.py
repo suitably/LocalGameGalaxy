@@ -4,9 +4,10 @@ All need the master token. Blocking: call them through phosh_toolkit.tasks."""
 import http.client
 import json
 import urllib.error
+from urllib.parse import quote
 import urllib.request
 
-from ludus import share
+from ludus import share, share_devices
 from ludus.server import output
 from ludus.server.client import _opener, _url
 
@@ -23,12 +24,12 @@ class ShareError(Exception):
     kind = "share"
 
 
-def _call(port, token, path, body=None, timeout=_TIMEOUT, parse=None):
-    """GET, or POST with `body`; the parsed JSON answer."""
+def _call(port, token, path, body=None, timeout=_TIMEOUT, parse=None, method=None):
+    """GET, or POST with `body`, or `method`; the parsed JSON answer."""
     request = urllib.request.Request(
         _url(port, path),
         data=None if body is None else json.dumps(body).encode(),
-        method="GET" if body is None else "POST",
+        method=method or ("GET" if body is None else "POST"),
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
     )
     try:
@@ -54,8 +55,58 @@ def share_status(port, token):
     return _call(port, token, "/api/share/status", parse=share.parse_share_status)
 
 
-def open_share(port, token):
-    return _call(port, token, "/api/share/open", {}, parse=share.parse_opened)
+def open_share(port, token, remember=False):
+    """`remember`: the device that joins keeps its access."""
+    return _call(
+        port, token, "/api/share/open", {"remember": remember}, parse=share.parse_opened
+    )
+
+
+def give_overview(port, token):
+    """The own share and the devices this phone remembers."""
+    grants = _call(port, token, "/api/share/grants", parse=share_devices.parse_grants)
+    return share_status(port, token), grants
+
+
+def revoke_grant(port, token, grant_id):
+    return _call(
+        port,
+        token,
+        f"/api/share/grants/{quote(grant_id, safe='')}",
+        method="DELETE",
+        parse=share_devices.parse_grants,
+    )
+
+
+def take_overview(port, token):
+    """The copy side and the hosts that remember this phone."""
+    hosts = _call(port, token, "/api/share/pull/hosts", parse=share_devices.parse_hosts)
+    return pull_status(port, token), hosts
+
+
+def forget_host(port, token, host_id):
+    return _call(
+        port,
+        token,
+        f"/api/share/pull/hosts/{quote(host_id, safe='')}",
+        method="DELETE",
+        parse=share_devices.parse_hosts,
+    )
+
+
+def connect_remembered(port, token, host_id, address):
+    """Without a code; `address` only when the host has a new one, else ""."""
+    body = {"hostId": host_id}
+    if address:
+        body["address"] = address
+    return _call(
+        port,
+        token,
+        "/api/share/pull/connect",
+        body,
+        timeout=_RELAYED_TIMEOUT,
+        parse=share.parse_pull_status,
+    )
 
 
 def close_share(port, token):
