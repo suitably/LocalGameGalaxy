@@ -8,7 +8,8 @@
  * zones, one area each (hidden until its player shows it), or two (one everyone sees, one only
  * the player sees). The areas lie in a strip below the game's table, so they never cover a piece
  * of the game; the table grows by that strip. Every area has a fixed place in it (by seat and
- * kind, whatever the mode), so no area ever moves onto another one's pieces.
+ * kind, whatever the mode), so no area ever moves onto another one's pieces. Where a player has
+ * moved or drawn a zone onto that place (#2484), a new area goes below it.
  */
 import type { CardWidget, HiddenZone, TabletopGameDefinition, TabletopWidget } from './types';
 import { isWidgetInsideZone, isWidgetLocked } from './hiddenZoneLogic';
@@ -93,6 +94,10 @@ export function playerAreaRect(
   };
 }
 
+type Rect = Pick<HiddenZone, 'x' | 'y' | 'width' | 'height'>;
+const overlaps = (a: Rect, b: Rect) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
 /** Whether any widget lies (by its centre) at or below `top`. */
 const usesStrip = (widgets: Record<string, TabletopWidget>, top: number) =>
   Object.values(widgets).some((w) => !w.parent && w.y + w.height / 2 >= top);
@@ -110,7 +115,7 @@ function withoutStrip(game: AreaGame, top: number, zones: Record<string, HiddenZ
 
 /**
  * The table with the areas `mode` asks for: missing ones are added at their fixed place below the
- * table (which grows to hold them), areas of a kind the mode no longer has are removed (what lay
+ * table (which grows to hold them) or, where a zone lies on it, in the next free row, areas of a kind the mode no longer has are removed (what lay
  * in them stays where it is, now in plain sight: `piecesUncoveredBy`), existing ones keep their
  * place, contents and visibility and take the seat's current name; nothing ever moves, so no
  * piece changes its owner. Seats that left keep their areas. Turning areas off gives the table
@@ -147,6 +152,7 @@ export function applyPlayerAreas<G extends AreaGame>(
         continue;
       }
       const rect = playerAreaRect(game.table.width, top, seat, kind);
+      while (Object.values(zones).some((z) => overlaps(z, rect))) rect.y += AREA_HEIGHT + AREA_GAP;
       zones[id] = {
         id,
         ...rect,
