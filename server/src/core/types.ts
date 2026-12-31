@@ -5,6 +5,7 @@ import type { ShareStore } from '../plugins/share/store';
 import type { GrantStore } from '../plugins/share/grants';
 import type { PullManager } from '../plugins/share/pullManager';
 import type { ProcessService } from '../plugins/share/process/service';
+import type { AutoSeparation } from '../plugins/share/auto/service';
 import type { ProcessRunner } from '../plugins/share/process/runner';
 
 export interface ApiKey {
@@ -56,6 +57,7 @@ export interface ServerConfig {
   processService?: ProcessService;
   /** Separation asked of another server; defaults to the process-wide one. */
   processRunner?: ProcessRunner;
+  autoSeparation?: AutoSeparation;
   /** Room listener state (ADR-0014 path A); absent when no helper runs. */
   roomListenerInfo?: () => RoomListenerInfo | null;
 }
