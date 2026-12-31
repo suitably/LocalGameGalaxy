@@ -19,7 +19,8 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { calculateCatalogueDiff, publishCatalogueToGit } from '../../logic/catalogueManager';
 import type { CategoryItem, WordItem } from '../../logic/types';
-import { hasGitHubPAT } from '../../../../lib/github';
+import type { GitHubPRResult } from '../../../../lib/github';
+import { githubErrorText } from '../../../../lib/githubErrorText';
 import { settingsPath } from '../../../../lib/settingsRoutes';
 
 interface PublishCatalogueTabProps {
@@ -37,24 +38,18 @@ export const PublishCatalogueTab: React.FC<PublishCatalogueTabProps> = ({
   const navigate = useNavigate();
   const [userNote, setUserNote] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
-  const [result, setResult] = useState<{
-    success: boolean;
-    prUrl?: string;
-    prNumber?: number;
-    branch?: string;
-    updated?: boolean;
-    error?: string;
-  } | null>(null);
+  const [result, setResult] = useState<GitHubPRResult | null>(null);
+  const tokenAtFault =
+    result?.success === false && ['no_token', 'denied', 'not_found'].includes(result.code);
 
   const diff = useMemo(() => calculateCatalogueDiff(categories, words), [categories, words]);
 
-  const handlePublish = async () => {
-    if (!hasGitHubPAT()) {
-      onClose?.();
-      navigate(settingsPath({ kind: 'app', section: 'integrations', highlight: 'pat' }));
-      return;
-    }
+  const openTokenSetting = () => {
+    onClose?.();
+    navigate(settingsPath({ kind: 'app', section: 'integrations', highlight: 'pat' }));
+  };
 
+  const handlePublish = async () => {
     setSubmitting(true);
     setResult(null);
 
@@ -68,19 +63,11 @@ export const PublishCatalogueTab: React.FC<PublishCatalogueTabProps> = ({
           : '[GuessArt] Update Word & Category Catalogue',
       });
 
-      setResult({
-        success: true,
-        prUrl: res.prUrl,
-        prNumber: res.prNumber,
-        branch: res.branch,
-        updated: res.updated,
-      });
+      if (!res.success) console.error('Publishing failed', res.code, res.error);
+      setResult(res);
     } catch (err: unknown) {
       console.error('Publishing failed', err);
-      setResult({
-        success: false,
-        error: err instanceof Error ? err.message : t('guessart.publishFailed'),
-      });
+      setResult({ success: false, code: 'failed' });
     } finally {
       setSubmitting(false);
     }
@@ -171,15 +158,28 @@ export const PublishCatalogueTab: React.FC<PublishCatalogueTabProps> = ({
           </Alert>
         )}
 
-        {result?.error && (
+        {result?.success === false && (
           <Alert severity="error" sx={{ borderRadius: 2 }}>
             <Typography variant="subtitle2" fontWeight={800}>
               {t('guessart.prFailedTitle')}
             </Typography>
-            <Typography variant="body2">{result.error}</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              {t('guessart.githubErrorHint')}
-            </Typography>
+            <Typography variant="body2">{githubErrorText(t, result)}</Typography>
+            {tokenAtFault && (
+              <>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                  {t('guessart.githubErrorHint')}
+                </Typography>
+                <Button
+                  variant="outlined"
+                  color="inherit"
+                  size="small"
+                  onClick={openTokenSetting}
+                  sx={{ mt: 1 }}
+                >
+                  {t('github.open_settings')}
+                </Button>
+              </>
+            )}
           </Alert>
         )}
 

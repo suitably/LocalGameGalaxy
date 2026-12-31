@@ -3219,6 +3219,14 @@
     "test_success": "Connected to {{repo}}",
     "clear": "Clear",
     "no_token": "Please enter a GitHub token.",
+    "error": {
+      "no_token": "No GitHub token is saved on this device yet.",
+      "denied": "GitHub rejects the token, or the token lacks permissions.",
+      "not_found": "GitHub cannot find the repository, or the token has no access to it.",
+      "offline": "GitHub cannot be reached. Check your internet connection.",
+      "failed": "Something went wrong at GitHub."
+    },
+    "open_settings": "Open settings",
     "create_token_button": "Create personal access token (PAT) on GitHub"
   },
   "guessart": {
@@ -3236,7 +3244,6 @@
       "turn_over": "This turn has already been played. The game has moved on.",
       "failed": "That could not be saved. Try again."
     },
-    "publishFailed": "Failed to publish catalogue",
     "manualWordModeDesc": "Players enter their own custom words instead of picking from the catalogue.",
     "startGame": "Start game",
     "resumeGame": "Continue",
