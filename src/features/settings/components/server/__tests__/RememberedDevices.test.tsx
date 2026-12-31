@@ -11,7 +11,13 @@ vi.mock('react-i18next', () => {
   return { useTranslation: () => ({ t, i18n: { language: 'en' } }) };
 });
 vi.mock('../../../../../lib/companion/libraryShareApi', () => ({
-  libraryShareApi: { grants: vi.fn(), revokeGrant: vi.fn(), hosts: vi.fn(), forgetHost: vi.fn() },
+  libraryShareApi: {
+    grants: vi.fn(),
+    revokeGrant: vi.fn(),
+    allowProcessing: vi.fn(),
+    hosts: vi.fn(),
+    forgetHost: vi.fn(),
+  },
 }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -50,6 +56,20 @@ it('revokes a device only after asking', async () => {
   await click('server.library_share.revoke');
   expect(libraryShareApi.revokeGrant).toHaveBeenCalledWith('g1');
   expect(container.textContent).not.toContain('Phone');
+});
+
+it('lets a device ask for vocal separation only when switched on', async () => {
+  const device = { id: 'g1', name: 'Phone', createdAt: 1, lastUsedAt: null };
+  vi.mocked(libraryShareApi.grants).mockResolvedValue([{ ...device, scopes: ['pull'] }]);
+  vi.mocked(libraryShareApi.allowProcessing).mockResolvedValue([
+    { ...device, scopes: ['pull', 'process'] },
+  ]);
+  await act(async () => root.render(<MyDevices />));
+  const box = () => container.querySelector<HTMLInputElement>('input[type="checkbox"]');
+  expect(box()?.checked).toBe(false);
+  await act(async () => box()?.click());
+  expect(libraryShareApi.allowProcessing).toHaveBeenCalledWith('g1', true);
+  expect(box()?.checked).toBe(true);
 });
 
 it('connects to a remembered device with the typed address', async () => {

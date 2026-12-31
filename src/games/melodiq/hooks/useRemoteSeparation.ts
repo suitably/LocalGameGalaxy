@@ -1,0 +1,77 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
+import { isHelperActive } from '../../../lib/companion/companionSettings';
+import {
+  remoteSeparationApi,
+  type RemoteSeparationHost,
+  type RemoteSeparationTask,
+} from '../../../lib/companion/remoteSeparationApi';
+import { remoteSeparationView } from '../logic/remoteSeparation';
+
+const POLL_MS = 3000;
+
+/**
+ * Separation of one song on another device: which devices take it, the state of a request and
+ * the two actions. `view` is null while unknown, without a server, and for a server or key that
+ * cannot ask. `onDone` runs when an open request of this song ends with its stems.
+ */
+export function useRemoteSeparation(songId: string, onDone: () => void) {
+  const { t } = useTranslation();
+  const [hosts, setHosts] = useState<RemoteSeparationHost[] | null>(null);
+  const [tasks, setTasks] = useState<RemoteSeparationTask[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isHelperActive()) return;
+    let cancelled = false;
+    void Promise.all([remoteSeparationApi.hosts(), remoteSeparationApi.tasks()]).then(
+      ([found, list]) => {
+        if (cancelled) return;
+        setTasks(list);
+        setHosts(found);
+      },
+      () => undefined,
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const view = hosts && remoteSeparationView(songId, hosts, tasks);
+  const open = view?.kind === 'open';
+
+  useEffect(() => {
+    if (!open) return;
+    const timer = setInterval(() => {
+      void remoteSeparationApi.tasks().then(
+        (list) => {
+          setTasks(list);
+          if (list.some((task) => task.songId === songId && task.state === 'done')) onDone();
+        },
+        () => undefined,
+      );
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [open, songId, onDone]);
+
+  const run = useCallback(
+    async (action: () => Promise<RemoteSeparationTask>) => {
+      setError(null);
+      try {
+        const task = await action();
+        setTasks((list) => [...list.filter((x) => x.songId !== task.songId), task]);
+      } catch (e: unknown) {
+        setError(companionErrorText(t, e));
+      }
+    },
+    [t],
+  );
+
+  return {
+    view,
+    error,
+    start: (hostId: string) => run(() => remoteSeparationApi.start(songId, hostId)),
+    cancel: () => run(() => remoteSeparationApi.cancel(songId)),
+  };
+}
