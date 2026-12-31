@@ -12,6 +12,7 @@ import { LibraryShareGive } from './LibraryShareGive';
 import { LibraryPullConnect } from './LibraryPullConnect';
 import { LibraryPullList } from './LibraryPullList';
 import { MyDevices } from './MyDevices';
+import { PairingNotice } from './PairingNotice';
 
 /**
  * Library sharing between two companion servers on one network (ADR-0015 decision 4): this
@@ -49,10 +50,11 @@ const LibraryShareContent: React.FC = () => {
             share={share}
             onOpen={(remember) => note.guard(() => void share.open(remember))}
           />
-          <MyDevices joinedAt={share.status.peer?.since} />
+          <MyDevices joinedAt={share.status.peer?.since} sharing={share.status.active} />
         </>
       )}
       {share.status && pull.status && <Divider sx={{ my: 3 }} />}
+      {pull.status && <PairingNotice connected={pull.status.connected} />}
       {pull.status &&
         (pull.status.connected ? (
           <LibraryPullList pull={pull} onStart={() => note.guard(() => void pull.start())} />

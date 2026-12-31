@@ -3232,6 +3232,15 @@
       "desc": "Dieser Link verbindet die App mit dem Companion-Server unter {{url}}. Ein bereits eingerichteter Server wird ersetzt. Fahre nur fort, wenn du der Person vertraust, von der du den Link hast."
     },
     "library_share": {
+      "link_confirmed": "Für die verschlüsselte Verbindung gekoppelt",
+      "link_pending": "Wartet auf den Prüfcode",
+      "link_none": "Für die verschlüsselte Verbindung neu koppeln (neuer Code mit „Dieses Gerät merken“)",
+      "check_compare": "Prüfcode vergleichen",
+      "check_title": "Prüfcode vergleichen",
+      "check_text": "„{{name}}“ zeigt jetzt einen Prüfcode. Wähle „Stimmt überein“ nur, wenn dort alle zwölf Zeichen gleich sind.",
+      "check_match": "Stimmt überein",
+      "check_mismatch": "Stimmt nicht überein",
+      "check_waiting": "Vergleiche diesen Prüfcode mit dem auf „{{name}}“ und antworte dort. Weichen sie ab, wähle „Stimmt nicht überein“.",
       "title": "Bibliothek zwischen zwei Servern teilen",
       "desc": "Zwei Nexumia-Server im selben Netzwerk können Songs und eigene Tabletop-Spiele voneinander kopieren. Nichts wird geteilt, bis du eine Freigabe öffnest, und das andere Gerät kann nur lesen.",
       "note_title": "Deine Verantwortung",

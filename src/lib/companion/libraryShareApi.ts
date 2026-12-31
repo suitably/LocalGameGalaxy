@@ -61,6 +61,12 @@ export interface PullStatus {
   items: PullItemState[];
 }
 
+/**
+ * The key fingerprint of a paired device: `pending` waits until the user has compared `check` on
+ * both devices, `none` needs pairing again for the encrypted connection.
+ */
+export type HostLinkStatus = { state: 'confirmed' | 'none' } | { state: 'pending'; check: string };
+
 /** A device this server remembers: it may connect without a code until it is revoked. */
 export interface ShareGrant {
   id: string;
@@ -69,6 +75,8 @@ export interface ShareGrant {
   lastUsedAt: number | null;
   /** `process`: it may ask this server to separate vocals; an older server sends no list. */
   scopes?: string[];
+  /** Missing on an older server, or one without the port for paired devices. */
+  link?: HostLinkStatus;
 }
 
 /** A server that remembers this one. */
@@ -78,6 +86,7 @@ export interface RememberedHost {
   url: string;
   createdAt: number;
   lastUsedAt: number;
+  link?: HostLinkStatus;
 }
 
 const post = (value: unknown = {}) => jsonBody('POST', value);
@@ -94,6 +103,12 @@ export const libraryShareApi = {
     companionRequest<{ grants: ShareGrant[] }>(
       `/api/share/grants/${encodeURIComponent(id)}`,
       jsonBody('PUT', { process }),
+    ).then((body) => body.grants),
+  /** The same check code showed on both devices. */
+  confirmGrant: (id: string, check: string) =>
+    companionRequest<{ grants: ShareGrant[] }>(
+      `/api/share/grants/${encodeURIComponent(id)}/confirm`,
+      post({ check }),
     ).then((body) => body.grants),
   revokeGrant: (id: string) =>
     companionRequest<{ grants: ShareGrant[] }>(`/api/share/grants/${encodeURIComponent(id)}`, {

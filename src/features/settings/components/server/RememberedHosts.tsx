@@ -3,6 +3,7 @@ import { Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { libraryShareApi } from '../../../../lib/companion/libraryShareApi';
 import { formatDate } from '../../../../lib/utils/formatDate';
+import { hasPending } from '../../../../lib/companion/hostLinkLogic';
 import { DeviceRows } from './DeviceRows';
 import { useDeviceList } from './useDeviceList';
 
@@ -19,6 +20,8 @@ export const RememberedHosts: React.FC<RememberedHostsProps> = ({ busy, address,
   const { devices, error, remove } = useDeviceList(
     libraryShareApi.hosts,
     libraryShareApi.forgetHost,
+    undefined,
+    hasPending,
   );
   const date = (value: number) => formatDate(value, i18n.language);
 
@@ -30,7 +33,7 @@ export const RememberedHosts: React.FC<RememberedHostsProps> = ({ busy, address,
         name: host.name,
         details: `${host.url} · ${t('server.library_share.last_used', {
           date: date(host.lastUsedAt),
-        })}`,
+        })}${host.link ? ` · ${t(`server.library_share.link_${host.link.state}`)}` : ''}`,
       }))}
       error={error}
       action={(id) => (
