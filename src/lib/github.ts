@@ -9,6 +9,7 @@
  * The token never leaves the device except for direct GitHub API calls.
  */
 import { storage, STORAGE_KEYS } from './storage';
+import { isNoAnswer } from './companion/companionErrorText';
 import { isHelperActive } from './companion/companionSettings';
 import { isGitHubUseOn, type GitHubUse } from './githubUses';
 
@@ -18,6 +19,15 @@ export interface GitHubConfig {
   owner: string;
   repo: string;
   token: string;
+}
+
+/** Why a GitHub call failed; `githubErrorText` says it in the app language. */
+type GitHubErrorCode = 'no_token' | 'denied' | 'not_found' | 'offline' | 'failed';
+
+export interface GitHubFailure {
+  code: GitHubErrorCode;
+  /** GitHub's own words (English), a detail and never the message itself. */
+  error?: string;
 }
 
 export type GitHubSource = 'local' | 'server' | 'none';
@@ -77,25 +87,38 @@ export async function githubApiFetch(
   });
 }
 
+const codeOf = (status: number): GitHubErrorCode => {
+  if (status === 401 || status === 403) return 'denied';
+  return status === 404 ? 'not_found' : 'failed';
+};
+
+/** The failure behind an answer that is not ok; a proxy may answer with an HTML page. */
+export async function refusalOf(res: Response): Promise<GitHubFailure> {
+  const data = (await res.json().catch(() => null)) as { message?: string } | null;
+  return { code: codeOf(res.status), error: data?.message || `HTTP ${res.status}` };
+}
+
+/** The failure behind an exception: no answer from GitHub, or something unexpected. */
+export function failureOf(e: unknown): GitHubFailure {
+  const error = e instanceof Error ? e.message : String(e);
+  return { code: isNoAnswer(error) ? 'offline' : 'failed', error };
+}
+
 /**
  * Tests if a GitHub token is valid by fetching repository info.
  */
-export async function testGitHubToken(config: GitHubConfig): Promise<{
-  valid: boolean;
-  repoName?: string;
-  error?: string;
-}> {
+export async function testGitHubToken(
+  config: GitHubConfig,
+): Promise<{ valid: true; repoName: string } | ({ valid: false } & GitHubFailure)> {
   try {
     const res = await githubApiFetch(`/repos/${config.owner}/${config.repo}`, config.token);
     if (res.ok) {
       const data = await res.json();
       return { valid: true, repoName: data.full_name };
     }
-    const data = await res.json();
-    return { valid: false, error: data.message || `HTTP ${res.status}` };
+    return { valid: false, ...(await refusalOf(res)) };
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : 'Unknown error';
-    return { valid: false, error: message };
+    return { valid: false, ...failureOf(e) };
   }
 }
 
@@ -105,7 +128,9 @@ export async function testGitHubToken(config: GitHubConfig): Promise<{
 export async function createGitHubIssue(
   config: GitHubConfig,
   issue: { title: string; body: string; labels?: string[] },
-): Promise<{ success: boolean; issueUrl?: string; number?: number; error?: string }> {
+): Promise<
+  { success: true; issueUrl: string; number: number } | ({ success: false } & GitHubFailure)
+> {
   try {
     const res = await githubApiFetch(`/repos/${config.owner}/${config.repo}/issues`, config.token, {
       method: 'POST',
@@ -116,16 +141,17 @@ export async function createGitHubIssue(
       }),
     });
 
+    if (!res.ok) return { success: false, ...(await refusalOf(res)) };
     const data = await res.json();
-    if (!res.ok) {
-      return { success: false, error: data.message || 'Failed to create issue' };
-    }
     return { success: true, issueUrl: data.html_url, number: data.number };
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : 'Unknown error';
-    return { success: false, error: message };
+    return { success: false, ...failureOf(e) };
   }
 }
+
+export type GitHubPRResult =
+  | { success: true; prUrl: string; prNumber: number; branch: string; updated: boolean }
+  | ({ success: false } & GitHubFailure);
 
 /**
  * Creates or updates a Pull Request with a file update via the GitHub API.
@@ -142,23 +168,14 @@ export async function createGitHubPR(
     prTitle: string;
     prBody: string;
   },
-): Promise<{
-  success: boolean;
-  prUrl?: string;
-  prNumber?: number;
-  branch?: string;
-  updated?: boolean;
-  error?: string;
-}> {
+): Promise<GitHubPRResult> {
   const { owner, repo, token } = config;
 
   try {
     // 1. Get default branch
     const repoRes = await githubApiFetch(`/repos/${owner}/${repo}`, token);
+    if (!repoRes.ok) return { success: false, ...(await refusalOf(repoRes)) };
     const repoData = await repoRes.json();
-    if (!repoRes.ok) {
-      return { success: false, error: repoData.message || 'Failed to fetch repo info' };
-    }
     const defaultBranch = repoData.default_branch || 'main';
 
     // 2. Check if an open PR already exists for this branchPrefix
@@ -211,13 +228,7 @@ export async function createGitHubPR(
           }),
         },
       );
-      if (!commitRes.ok) {
-        const data = await commitRes.json();
-        return {
-          success: false,
-          error: data.message || 'Failed to update file on existing branch',
-        };
-      }
+      if (!commitRes.ok) return { success: false, ...(await refusalOf(commitRes)) };
 
       // Update PR title and body
       await githubApiFetch(`/repos/${owner}/${repo}/pulls/${existingPR.number}`, token, {
@@ -243,10 +254,8 @@ export async function createGitHubPR(
       `/repos/${owner}/${repo}/git/ref/heads/${defaultBranch}`,
       token,
     );
+    if (!refRes.ok) return { success: false, ...(await refusalOf(refRes)) };
     const refData = await refRes.json();
-    if (!refRes.ok) {
-      return { success: false, error: refData.message || 'Failed to fetch branch ref' };
-    }
     const baseCommitSha = refData.object.sha;
 
     // 3. Get current file SHA (if file exists in default branch)
@@ -269,10 +278,7 @@ export async function createGitHubPR(
         sha: baseCommitSha,
       }),
     });
-    if (!createRefRes.ok) {
-      const data = await createRefRes.json();
-      return { success: false, error: data.message || 'Failed to create branch' };
-    }
+    if (!createRefRes.ok) return { success: false, ...(await refusalOf(createRefRes)) };
 
     // 5. Commit file
     const commitRes = await githubApiFetch(
@@ -288,10 +294,7 @@ export async function createGitHubPR(
         }),
       },
     );
-    if (!commitRes.ok) {
-      const data = await commitRes.json();
-      return { success: false, error: data.message || 'Failed to commit file' };
-    }
+    if (!commitRes.ok) return { success: false, ...(await refusalOf(commitRes)) };
 
     // 6. Create PR
     const prRes = await githubApiFetch(`/repos/${owner}/${repo}/pulls`, token, {
@@ -303,10 +306,8 @@ export async function createGitHubPR(
         body: pr.prBody,
       }),
     });
+    if (!prRes.ok) return { success: false, ...(await refusalOf(prRes)) };
     const prData = await prRes.json();
-    if (!prRes.ok) {
-      return { success: false, error: prData.message || 'Failed to create PR' };
-    }
 
     return {
       success: true,
@@ -316,7 +317,6 @@ export async function createGitHubPR(
       updated: false,
     };
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : 'Unknown error';
-    return { success: false, error: message };
+    return { success: false, ...failureOf(e) };
   }
 }

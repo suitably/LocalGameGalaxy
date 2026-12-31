@@ -19,6 +19,7 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNewRounded';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { testGitHubToken } from '../../../lib/github';
 import { GitHubUseSwitches } from './GitHubUseSwitches';
+import { githubErrorText } from '../../../lib/githubErrorText';
 import { getPrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import { settingsCardSx } from '../../../components/settings/settingsStyles';
 
@@ -96,7 +97,7 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({
       setTestMsg(t('github.test_success', { repo: result.repoName }));
     } else {
       setTestStatus('error');
-      setTestMsg(result.error || 'Unknown error');
+      setTestMsg(githubErrorText(t, result));
     }
   };
 

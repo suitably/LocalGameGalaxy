@@ -2,7 +2,7 @@
  * Pull request to a public repository of somebody else, through a fork of the user
  * [ID: LIB-GITHUB-FORK-PR]
  */
-import { githubApiFetch } from './github';
+import { failureOf, githubApiFetch, refusalOf, type GitHubFailure } from './github';
 
 interface ForkFile {
   path: string;
@@ -35,11 +35,17 @@ export class NothingToChangeError extends Error {}
 
 class GitHubApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
-    super(message);
+  readonly failure: GitHubFailure;
+  constructor(status: number, failure: GitHubFailure) {
+    super(failure.error);
     this.status = status;
+    this.failure = failure;
   }
 }
+
+/** Why `openForkPullRequest` failed, for `githubErrorText`. */
+export const forkFailureOf = (error: unknown): GitHubFailure =>
+  error instanceof GitHubApiError ? error.failure : failureOf(error);
 
 interface OpenPull {
   number: number;
@@ -73,10 +79,8 @@ export async function openForkPullRequest(request: ForkPullRequest): Promise<str
       cache: 'no-store',
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-    const data = (await response.json().catch(() => null)) as (T & { message?: string }) | null;
-    if (!response.ok || !data)
-      throw new GitHubApiError(response.status, data?.message ?? `HTTP ${response.status}`);
-    return data;
+    if (!response.ok) throw new GitHubApiError(response.status, await refusalOf(response));
+    return (await response.json()) as T;
   };
 
   const { login } = await call<{ login: string }>('/user');

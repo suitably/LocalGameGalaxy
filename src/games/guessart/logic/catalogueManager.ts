@@ -2,14 +2,8 @@ import { applyEdits, editsOf, editsOfFullCopy, type CatalogueEdits } from './cat
 import { STORE_METADATA, getByKey, putItem, updateItem } from './db';
 import { DEFAULT_CATEGORIES, DEFAULT_WORDS } from './lexicon';
 import { normalizeLanguageCode, shortLanguageCode } from './hintResolver';
-import { resolveGitHubConfig, createGitHubPR } from '../../../lib/github';
-import type {
-  CatalogueDiffSummary,
-  CategoryItem,
-  MasterCatalogue,
-  PublishCatalogueResult,
-  WordItem,
-} from './types';
+import { resolveGitHubConfig, createGitHubPR, type GitHubPRResult } from '../../../lib/github';
+import type { CatalogueDiffSummary, CategoryItem, MasterCatalogue, WordItem } from './types';
 
 const METADATA_KEY_MASTER_CATALOGUE = 'master_catalogue';
 
@@ -289,7 +283,7 @@ export const publishCatalogueToGit = async (options: {
   prTitle?: string;
   baseUrl?: string;
   token?: string;
-}): Promise<PublishCatalogueResult> => {
+}): Promise<GitHubPRResult> => {
   const diff = calculateCatalogueDiff(options.categories, options.words);
   const tsContent = generateLexiconTsCode(options.categories, options.words);
 
@@ -340,10 +334,10 @@ export const publishCatalogueToGit = async (options: {
   const { config: ghConfig, source } = resolveGitHubConfig('guessart');
 
   if (source !== 'local' || !ghConfig) {
-    throw new Error('GitHub Personal Access Token (PAT) is required to publish catalogue.');
+    return { success: false, code: 'no_token' };
   }
 
-  const result = await createGitHubPR(ghConfig, {
+  return createGitHubPR(ghConfig, {
     filePath: 'src/games/guessart/logic/lexicon.ts',
     fileContent: tsContent,
     branchPrefix: 'guessart/catalogue-update',
@@ -351,16 +345,4 @@ export const publishCatalogueToGit = async (options: {
     prTitle,
     prBody,
   });
-
-  if (result.success && result.prUrl && result.prNumber !== undefined && result.branch) {
-    return {
-      success: true,
-      prUrl: result.prUrl,
-      prNumber: result.prNumber,
-      branch: result.branch,
-      updated: result.updated,
-    };
-  }
-
-  throw new Error(result.error || 'Failed to publish catalogue via GitHub API');
 };

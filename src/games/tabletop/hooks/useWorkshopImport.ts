@@ -198,7 +198,10 @@ export function useWorkshopImport() {
 
       // Both paths convert and cache on this device the same way
       setState((s) => ({ ...s, status: 'parsing' }));
-      const parsed = parseTtsSaveFile(save, { defaultName: state.meta.title });
+      const parsed = parseTtsSaveFile(save, {
+        defaultName: state.meta.title,
+        fallbackName: t('games.tabletop.imported_game'),
+      });
       const stored = await storeOnCompanion(state.meta.id, parsed);
       await cacheAndSave(stored.game, stored.serverCopy);
     } catch (err) {
@@ -208,7 +211,7 @@ export function useWorkshopImport() {
         error: errorText(err),
       }));
     }
-  }, [state.meta, errorText, cacheAndSave, storeOnCompanion]);
+  }, [state.meta, errorText, cacheAndSave, storeOnCompanion, t]);
 
   /** Parse a manually uploaded TTS JSON file */
   const importFromFile = useCallback(
@@ -221,6 +224,7 @@ export function useWorkshopImport() {
         const source = isJson ? await file.text() : await file.arrayBuffer();
         const game = await parsePcioFile(source, {
           defaultName: file.name.replace(/\.(json|vtt|pcio|zip)$/i, ''),
+          fallbackName: t('games.tabletop.imported_game'),
         });
         await cacheAndSave(game);
       } catch (err) {
@@ -231,7 +235,7 @@ export function useWorkshopImport() {
         }));
       }
     },
-    [errorText, cacheAndSave],
+    [errorText, cacheAndSave, t],
   );
 
   return {

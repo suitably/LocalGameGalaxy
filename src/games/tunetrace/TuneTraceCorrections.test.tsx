@@ -97,7 +97,7 @@ it('takes a key on the spot and submits the correction as a pull request', async
   await type('github.token_label', 'key');
   await act(async () => (document.activeElement as HTMLElement).blur());
   await press('games.tunetrace.report.send');
-  await shows('games.tunetrace.report.failed Bad credentials');
+  await shows('games.tunetrace.report.failed github.error.failed (Bad credentials)');
   send.mockResolvedValue('https://github.com/o/r/pull/7');
   await press('games.tunetrace.report.send');
   await shows('games.tunetrace.report.sent');

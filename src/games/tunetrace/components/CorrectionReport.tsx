@@ -8,7 +8,8 @@ import GitHubIcon from '@mui/icons-material/GitHub';
 import { useTranslation } from 'react-i18next';
 import { GitHubKeySetup } from '../../../features/settings/components/GitHubKeySetup';
 import { hasGitHubPAT, resolveGitHubConfig } from '../../../lib/github';
-import { NothingToChangeError } from '../../../lib/githubForkPr';
+import { githubErrorText } from '../../../lib/githubErrorText';
+import { forkFailureOf, NothingToChangeError } from '../../../lib/githubForkPr';
 import { sendCorrection } from '../logic/correctionPr';
 import { reportUrl } from '../logic/corrections';
 import type { Deck, Song } from '../logic/types';
@@ -48,7 +49,7 @@ export const CorrectionReport: React.FC<CorrectionReportProps> = ({ song, decks,
         error instanceof NothingToChangeError
           ? t('games.tunetrace.report.nothing')
           : t('games.tunetrace.report.failed', {
-              reason: error instanceof Error ? error.message : String(error),
+              reason: githubErrorText(t, forkFailureOf(error)),
             });
       setSending({ step: 'failed', reason });
     }

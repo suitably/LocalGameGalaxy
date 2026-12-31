@@ -1,7 +1,6 @@
 /**
  * Floating TTS-style player seat selector [ID: GAME-TABLETOP-SEAT-SELECTOR]
  */
-import { defaultPlayerName } from '../../../../lib/defaultPlayerName';
 import React from 'react';
 import { alpha, Box, Tooltip, IconButton, Typography } from '@mui/material';
 import DashboardCustomizeIcon from '@mui/icons-material/DashboardCustomizeRounded';
@@ -34,6 +33,14 @@ export const PlayerSeatSelector: React.FC<PlayerSeatSelectorProps> = ({
 
   if (seats.length === 0) return null;
 
+  /** Tooltip of a chip, which is also its name for a screen reader. */
+  const chipName = (seat: SeatWidget): string => {
+    const name = seat.label || t('games.tabletop.playerN', { n: seatNumber(seat.index) });
+    if (seat.player) return t('games.tabletop.seat_taken', { seat: name, name: seat.player });
+    if (seat.id === currentSeatId) return t('games.tabletop.seat_you', { seat: name });
+    return onSelectSeat ? t('games.tabletop.seat_free', { seat: name }) : name;
+  };
+
   return (
     <Box
       sx={{
@@ -63,10 +70,7 @@ export const PlayerSeatSelector: React.FC<PlayerSeatSelectorProps> = ({
         const label = seat.player || seat.label || `P${seatNumber(seat.index)}`;
 
         return (
-          <Tooltip
-            key={seat.id}
-            title={`${seat.label || defaultPlayerName(seatNumber(seat.index))} ${seat.player ? `(${seat.player})` : isCurrent ? '(Du)' : onSelectSeat ? '- Klick zum Hinsetzen' : ''}`}
-          >
+          <Tooltip key={seat.id} title={chipName(seat)}>
             <Box
               {...(onSelectSeat ? clickableProps(() => onSelectSeat(seat.id)) : {})}
               sx={{

@@ -43,7 +43,7 @@ export function TabletopGame() {
   const saveKey = sessionKey(roomId, gameId);
 
   const [gameState, dispatch] = useReducer(tabletopReducer, {
-    game: validateAndSanitizeGame({ id: gameId, name: 'Lade Spiel...' }),
+    game: validateAndSanitizeGame({ id: gameId, name: t('games.tabletop.loading') }),
     flyingCards: [],
   });
 

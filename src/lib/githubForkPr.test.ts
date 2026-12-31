@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { NothingToChangeError, openForkPullRequest, type ForkPullRequest } from './githubForkPr';
+import {
+  forkFailureOf,
+  NothingToChangeError,
+  openForkPullRequest,
+  type ForkPullRequest,
+} from './githubForkPr';
 
 const REPO = '/repos/owner/list';
 const FORK = '/repos/me/list';
@@ -114,5 +119,6 @@ it('writes nothing when there is nothing to change or the key is refused', async
   ).rejects.toBeInstanceOf(NothingToChangeError);
   expect(calls.some(({ call }) => /^(PUT|PATCH|POST)|refs/.test(call))).toBe(false);
   answers['GET /user'] = [401, { message: 'Bad credentials' }];
-  await expect(openForkPullRequest(request)).rejects.toThrow('Bad credentials');
+  const refused = await openForkPullRequest(request).catch(forkFailureOf);
+  expect(refused).toEqual({ code: 'denied', error: 'Bad credentials' });
 });
