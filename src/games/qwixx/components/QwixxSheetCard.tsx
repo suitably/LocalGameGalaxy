@@ -207,7 +207,7 @@ export const QwixxSheetCard: React.FC<QwixxSheetCardProps> = ({
           color="primary"
           fullWidth
           size="small"
-          sx={{ mt: 'auto', borderRadius: 2, ...hideOnPhone }}
+          sx={{ mt: 'auto', ...hideOnPhone }}
         >
           {isCurrent ? t('games.qwixx.active_badge') : t('games.qwixx.apply_sheet')}
         </Button>

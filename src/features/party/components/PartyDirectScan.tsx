@@ -43,7 +43,7 @@ export const PartyDirectScan: React.FC<Props> = ({ guests, acceptScan, onScanSta
           onScanStart();
           setScannerOpen(true);
         }}
-        sx={{ fontWeight: 'bold', borderRadius: 2 }}
+        sx={{ fontWeight: 'bold' }}
       >
         {t('party.direct.scanGuest')}
       </Button>

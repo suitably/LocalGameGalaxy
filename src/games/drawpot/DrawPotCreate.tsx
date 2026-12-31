@@ -71,7 +71,7 @@ export const DrawPotCreate: React.FC = () => {
           variant="contained"
           disabled={form.submitting}
           startIcon={form.submitting ? <CircularProgress size={20} color="inherit" /> : undefined}
-          sx={{ py: 1.5, fontWeight: 800, borderRadius: 3 }}
+          sx={{ py: 1.5, fontWeight: 800 }}
         >
           {t('drawpot.create.submit')}
         </Button>

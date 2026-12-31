@@ -78,7 +78,6 @@ export const QwixxSheetSelector: React.FC<QwixxSheetSelectorProps> = ({
               aria-label={t('games.qwixx.random_block_button')}
               sx={{
                 fontWeight: 'bold',
-                borderRadius: 2,
                 flexShrink: 0,
                 minWidth: { xs: 48, sm: 64 },
                 minHeight: { xs: 48, sm: 'auto' },

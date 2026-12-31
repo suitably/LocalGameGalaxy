@@ -1,11 +1,11 @@
 import React from 'react';
 import { Box, Chip, Paper, Typography } from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
+import { alpha } from '@mui/material/styles';
 import ShieldIcon from '@mui/icons-material/ShieldRounded';
 import AddCircleIcon from '@mui/icons-material/AddCircleRounded';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesomeRounded';
 import { useTranslation } from 'react-i18next';
-import { KEEP_COLORS } from '../../../lib/themeForcedColors';
+import { PieceDot } from './PieceDot';
 
 interface LegendItemProps {
   icon: React.ReactNode;
@@ -42,33 +42,18 @@ const LegendItem: React.FC<LegendItemProps> = ({ icon, title, description }) => 
   </Box>
 );
 
-const PartnerDots: React.FC = () => {
-  const { palette } = useTheme();
-  const dot = (color: string) => (
-    <Box
-      sx={{
-        width: 10,
-        height: 10,
-        borderRadius: '50%',
-        bgcolor: color,
-        border: `1px solid ${palette.text.primary}`,
-        ...KEEP_COLORS,
-      }}
-    />
-  );
-  return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.3 }}>
-      <Box sx={{ display: 'flex', gap: 0.4 }}>
-        {dot(palette.piece.yellow)}
-        {dot(palette.piece.blue)}
-      </Box>
-      <Box sx={{ display: 'flex', gap: 0.4 }}>
-        {dot(palette.piece.red)}
-        {dot(palette.piece.green)}
-      </Box>
+const PartnerDots: React.FC = () => (
+  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.3 }}>
+    <Box sx={{ display: 'flex', gap: 0.4 }}>
+      <PieceDot color="yellow" />
+      <PieceDot color="blue" />
     </Box>
-  );
-};
+    <Box sx={{ display: 'flex', gap: 0.4 }}>
+      <PieceDot color="red" />
+      <PieceDot color="green" />
+    </Box>
+  </Box>
+);
 
 /** Legend of the bonus-icon effects plus the active-shield counter (bonus sheet only). */
 export const QwixxBonusLegend: React.FC<{ shields?: number }> = ({ shields }) => {
@@ -111,14 +96,15 @@ export const QwixxBonusLegend: React.FC<{ shields?: number }> = ({ shields }) =>
         </Typography>
         {shields !== undefined && (
           <Chip
-            icon={<ShieldIcon sx={{ color: 'primary.main !important' }} />}
+            icon={<ShieldIcon />}
             label={`${t('games.qwixx.active_shields')}: ${shields}`}
             size="small"
             variant="outlined"
             sx={{
-              color: shields > 0 ? 'primary.main' : 'text.secondary',
-              borderColor: shields > 0 ? 'primary.main' : 'divider',
+              color: shields > 0 ? 'primary.text' : 'text.secondary',
+              borderColor: shields > 0 ? 'primary.text' : 'divider',
               fontWeight: 'bold',
+              '& .MuiChip-icon': { color: shields > 0 ? 'primary.text' : 'text.secondary' },
             }}
           />
         )}

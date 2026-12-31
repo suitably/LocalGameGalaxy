@@ -35,7 +35,7 @@ export const ZoneRevealToggle: React.FC<ToggleProps> = ({ revealed, onToggle }) 
         e.stopPropagation();
         onToggle();
       }}
-      sx={{ minHeight: HANDLE_HIT, minWidth: HANDLE_HIT, borderRadius: 5, pointerEvents: 'auto' }}
+      sx={{ minHeight: HANDLE_HIT, minWidth: HANDLE_HIT, pointerEvents: 'auto' }}
     >
       {label}
     </Button>

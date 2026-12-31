@@ -193,11 +193,10 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        opacity: 0.85,
                       }}
                     >
                       <StarIcon
-                        sx={{ fontSize: { xs: '1.1rem', sm: '1.4rem' }, color: 'primary.main' }}
+                        sx={{ fontSize: { xs: '1.1rem', sm: '1.4rem' }, color: 'primary.text' }}
                       />
                     </Box>
                   )}
