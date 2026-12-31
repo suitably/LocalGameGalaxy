@@ -15,7 +15,8 @@ export interface MqttEnvelope<T> {
   timestamp: number;
   /**
    * Counts the messages of `senderClientId` on this channel (`messageNumbers.ts`, #2194). Missing on
-   * a retained state, which a broker delivers again on purpose, and from versions before #2194.
+   * a retained state, which a broker delivers again on purpose; any other message needs it (#2225,
+   * exception: `takesUnnumbered`).
    */
   number?: number;
   payload: T;
