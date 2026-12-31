@@ -3,10 +3,20 @@
     "more_one": "+{{count}} weitere Meldung",
     "more_other": "+{{count}} weitere Meldungen"
   },
+  "app_version": {
+    "title": "App-Version",
+    "installed": "Installiert: {{version}}.",
+    "desc": "Gibt es eine neuere Version, lädt die App sie herunter und fragt vor dem Neuladen.",
+    "idle": "Nach Updates suchen",
+    "checking": "Wird gesucht …",
+    "downloading": "Wird heruntergeladen …",
+    "newest": "Du hast schon die neueste Version.",
+    "failed": "Die neue Version konnte nicht geladen werden. Prüfe deine Internetverbindung und versuche es noch einmal."
+  },
   "whats_new": {
     "title": "Neuigkeiten",
     "show": "Änderungen ansehen",
-    "settings_desc": "Was sich in der App geändert hat. Installierte Version: {{version}}.",
+    "settings_desc": "Was sich in der App geändert hat.",
     "updated": "Aktualisiert auf {{version}}",
     "version": "Version {{version}}",
     "more_one": "{{count}} weitere Verbesserung oder Korrektur",

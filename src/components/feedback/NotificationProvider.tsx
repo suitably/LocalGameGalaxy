@@ -19,14 +19,19 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const { t } = useTranslation();
 
   const notify = useCallback<Notify>((message, severity = 'info', action, options) => {
-    if (!message) return;
-    const notice = { id: ++lastId.current, message, severity, action, ...options };
-    setQueue((prev) => enqueueNotice(prev, notice));
+    const { signal, ...rest } = options ?? {};
+    if (!message || signal?.aborted) return;
+    const id = ++lastId.current;
+    setQueue((prev) => enqueueNotice(prev, { id, message, severity, action, ...rest }));
+    signal?.addEventListener('abort', () => setQueue((prev) => closeNotice(prev, id)));
   }, []);
 
   const current = queue[0];
   const urgent = current?.severity === 'warning' || current?.severity === 'error';
-  const close = () => setQueue((prev) => closeNotice(prev, current.id));
+  const close = () => {
+    current.onClosed?.();
+    setQueue((prev) => closeNotice(prev, current.id));
+  };
   const text = current?.folded
     ? t('notify.more', { count: current.folded.length })
     : current?.message;
