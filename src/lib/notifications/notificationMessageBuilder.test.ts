@@ -26,7 +26,7 @@ vi.mock('../i18n', () => ({
 const storyCopy: NotificationCopy = {
   turnBody: (actor) =>
     actor
-      ? `${actor} hat den Abschnitt beendet. Du bist jetzt am Zug!`
+      ? `${actor} hat den Abschnitt beendet. Du bist dran!`
       : 'Die Geschichte geht weiter – schreibe deinen Teil!',
 };
 
@@ -85,8 +85,8 @@ describe('notificationMessageBuilder', () => {
         origin: 'https://example.com',
       });
 
-      expect(msg.title).toBe('GuessArt: Du bist am Zeichnen');
-      expect(msg.body).toBe('Bob hat das Wort erraten. Du bist jetzt am Zeichnen.');
+      expect(msg.title).toBe('GuessArt: Du bist dran mit Zeichnen');
+      expect(msg.body).toBe('Bob hat das Wort erraten. Jetzt zeichnest du.');
       expect(msg.tag).toBe('guessart-game-123');
       expect(msg.icon).toBe('/pwa/icon_full.png');
       expect(msg.url).toBe('https://example.com#/games/guessart?gameId=game-123&player=player-1');
@@ -104,8 +104,8 @@ describe('notificationMessageBuilder', () => {
         origin: 'https://example.com',
       });
 
-      expect(msg.title).toBe('GuessArt: Du bist am Zeichnen');
-      expect(msg.body).toBe('Das Wort wurde erraten. Du bist jetzt am Zeichnen.');
+      expect(msg.title).toBe('GuessArt: Du bist dran mit Zeichnen');
+      expect(msg.body).toBe('Das Wort wurde erraten. Jetzt zeichnest du.');
     });
 
     it('formats guess notification with actor name', () => {
@@ -120,8 +120,8 @@ describe('notificationMessageBuilder', () => {
         origin: 'https://example.com',
       });
 
-      expect(msg.title).toBe('GuessArt: Du bist am Raten');
-      expect(msg.body).toBe('Alice hat das Bild fertig gezeichnet. Du bist jetzt dran mit Raten.');
+      expect(msg.title).toBe('GuessArt: Du bist dran mit Raten');
+      expect(msg.body).toBe('Alice hat fertig gezeichnet. Was ist es?');
       expect(msg.tag).toBe('guessart-game-123');
       expect(msg.url).toBe('https://example.com#/games/guessart?gameId=game-123&player=player-2');
       expect(msg.action).toBe('guess');
@@ -136,9 +136,14 @@ describe('notificationMessageBuilder', () => {
         origin: 'https://example.com',
       });
 
-      expect(msg.title).toBe('GuessArt: Du bist am Raten');
-      expect(msg.body).toBe('Ein neues Bild wartet auf dich. Du bist am Raten.');
+      expect(msg.title).toBe('GuessArt: Du bist dran mit Raten');
+      expect(msg.body).toBe('Ein neues Bild wartet auf dich. Was ist es?');
     });
+  });
+
+  it('never tells a player in German that they are already drawing or guessing (#2450)', () => {
+    const texts = Object.entries(deLocale.notifications);
+    expect(texts.filter(([, text]) => /\bam (Zeichnen|Raten)\b/.test(String(text)))).toEqual([]);
   });
 
   describe('buildTurnNotificationMessage for Storyteller', () => {
@@ -156,7 +161,7 @@ describe('notificationMessageBuilder', () => {
       });
 
       expect(msg.title).toBe('Geschichtenschreiber: Du bist dran');
-      expect(msg.body).toBe('Charlie hat den Abschnitt beendet. Du bist jetzt am Zug!');
+      expect(msg.body).toBe('Charlie hat den Abschnitt beendet. Du bist dran!');
       expect(msg.tag).toBe('storyteller-story-123');
       expect(msg.url).toBe(
         'https://example.com#/games/storyteller?gameId=story-123&player=player-dave',
