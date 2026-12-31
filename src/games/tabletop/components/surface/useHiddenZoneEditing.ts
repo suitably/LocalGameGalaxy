@@ -1,32 +1,20 @@
 /**
- * Owner-only drag/resize of hidden zones in edit mode [ID: GAME-TABLETOP-HIDDEN-ZONE-EDITING]
+ * Drag/resize of the hidden zones the viewer may change [ID: GAME-TABLETOP-HIDDEN-ZONE-EDITING]
  * Keeps a live preview rect while dragging; commits once on pointer-up.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import type { HiddenZone } from '../../logic/types';
-import { resizeZone } from '../../logic/hiddenZoneLogic';
-
-const CANVAS_ID = 'tabletop-board-canvas';
+import { resizeZone, type ZoneRect } from '../../logic/hiddenZoneLogic';
+import { startBoardDrag, type BoardDrag } from '../../hooks/boardDrag';
 
 export type ZoneCorner = 'nw' | 'ne' | 'sw' | 'se';
-export type ZoneRect = { x: number; y: number; width: number; height: number };
 
 interface Options {
   table: { width: number; height: number };
-  editMode: boolean;
-  currentSeatIndex?: number;
+  canEdit: (zone: HiddenZone) => boolean;
   onMove: (id: string, dx: number, dy: number) => void;
   onResize: (id: string, rect: ZoneRect) => void;
-}
-
-interface Session {
-  id: string;
-  corner: ZoneCorner | null;
-  startX: number;
-  startY: number;
-  origin: ZoneRect;
-  scale: number;
 }
 
 export function computeZoneRect(
@@ -56,13 +44,7 @@ export function computeZoneRect(
   return resizeZone(table, out);
 }
 
-export function useHiddenZoneEditing({
-  table,
-  editMode,
-  currentSeatIndex,
-  onMove,
-  onResize,
-}: Options) {
+export function useHiddenZoneEditing({ table, canEdit, onMove, onResize }: Options) {
   const [preview, setPreview] = useState<{ id: string; rect: ZoneRect } | null>(null);
   const cleanup = useRef<(() => void) | null>(null);
   const latest = useRef({ table, onMove, onResize });
@@ -72,62 +54,37 @@ export function useHiddenZoneEditing({
 
   useEffect(() => () => cleanup.current?.(), []);
 
-  const canEdit = useCallback(
-    (zone: HiddenZone) =>
-      editMode && currentSeatIndex !== undefined && zone.ownerSeat === currentSeatIndex,
-    [editMode, currentSeatIndex],
-  );
-
-  const begin = useCallback(
-    (e: React.PointerEvent, zone: HiddenZone, corner: ZoneCorner | null) => {
-      if (!canEdit(zone) || e.button > 0) return;
-      e.stopPropagation();
-      e.preventDefault();
-      const canvas = document.getElementById(CANVAS_ID);
-      const width = canvas?.offsetWidth || 0;
-      const shown = canvas?.getBoundingClientRect().width || 0;
-      const session: Session = {
-        id: zone.id,
+  const begin = (e: React.PointerEvent, zone: HiddenZone, corner: ZoneCorner | null) => {
+    if (!canEdit(zone) || e.button > 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const { id, x, y, width, height } = zone;
+    const origin = { x, y, width, height };
+    const rectAt = ({ from, to }: BoardDrag) =>
+      computeZoneRect(
+        latest.current.table,
+        origin,
         corner,
-        startX: e.clientX,
-        startY: e.clientY,
-        origin: { x: zone.x, y: zone.y, width: zone.width, height: zone.height },
-        scale: width && shown ? width / shown : 1,
-      };
-      const rectAt = (ev: PointerEvent) =>
-        computeZoneRect(
-          latest.current.table,
-          session.origin,
-          corner,
-          (ev.clientX - session.startX) * session.scale,
-          (ev.clientY - session.startY) * session.scale,
-        );
-      const stop = () => {
-        window.removeEventListener('pointermove', move);
-        window.removeEventListener('pointerup', up);
-        window.removeEventListener('pointercancel', cancel);
-        cleanup.current = null;
-        setPreview(null);
-      };
-      const move = (ev: PointerEvent) => setPreview({ id: session.id, rect: rectAt(ev) });
-      const up = (ev: PointerEvent) => {
-        const rect = rectAt(ev);
-        stop();
-        const o = session.origin;
-        if (rect.x === o.x && rect.y === o.y && rect.width === o.width && rect.height === o.height)
-          return;
-        if (corner) latest.current.onResize(session.id, rect);
-        else latest.current.onMove(session.id, rect.x - o.x, rect.y - o.y);
-      };
-      const cancel = () => stop();
-      cleanup.current?.();
-      cleanup.current = stop;
-      window.addEventListener('pointermove', move);
-      window.addEventListener('pointerup', up);
-      window.addEventListener('pointercancel', cancel);
-    },
-    [canEdit],
-  );
+        Math.round(to.x - from.x),
+        Math.round(to.y - from.y),
+      );
+    const done = () => {
+      cleanup.current = null;
+      setPreview(null);
+    };
+    cleanup.current?.();
+    cleanup.current = startBoardDrag(e, {
+      onMove: (drag) => drag.moved && setPreview({ id, rect: rectAt(drag) }),
+      onEnd: (drag) => {
+        done();
+        if (!drag.moved) return;
+        const rect = rectAt(drag);
+        if (corner) latest.current.onResize(id, rect);
+        else latest.current.onMove(id, rect.x - x, rect.y - y);
+      },
+      onCancel: done,
+    });
+  };
 
   /** Live rect to render for a zone (preview while dragging, stored rect otherwise). */
   const getRect = useCallback(
@@ -139,9 +96,7 @@ export function useHiddenZoneEditing({
   );
 
   return {
-    canEdit,
     getRect,
-    previewZoneId: preview?.id ?? null,
     onBodyPointerDown: (e: React.PointerEvent, zone: HiddenZone) => begin(e, zone, null),
     onCornerPointerDown: (e: React.PointerEvent, zone: HiddenZone, corner: ZoneCorner) =>
       begin(e, zone, corner),
