@@ -21,7 +21,7 @@ sources:
 
 # Game catalog
 
-Games live in `src/games/<id>/`; each declares its catalogue entry in `src/games/<id>/definition.tsx` (lazy page, route, area, modes, listing, party launch, i18n keys), the Spieltisch presets and rule scripts in `src/games/tabletop/catalog.ts`. [`src/lib/catalog/entries.ts`](../../src/lib/catalog/entries.ts) collects them in display order and [`src/lib/catalog/views.ts`](../../src/lib/catalog/views.ts) derives the hub tiles, the Spieltisch sections and the party picker tabs ([ADR-0011](../adr/0011-one-game-catalogue.md)); `src/lib/gameRegistry.tsx` only registers the routes. A game sets `party.route` (type `PartyRouteContext` in `src/lib/catalog/partyTypes.ts`) when its running party room's URL differs from `<launch.route>?room=<id>`; `partyGameRoute` in `views.ts` resolves it, so the party feature's `getGameRoute` no longer names games. `src/lib/catalog/catalog.test.ts` pins what each screen lists. New games start from `node scripts/scaffold-game.mjs` ([scripts/README.md](../../scripts/README.md)), which writes `definition.tsx` and patches `entries.ts`, `STORAGE_KEYS` and both locale files.
+Games live in `src/games/<id>/`; each declares its catalogue entry in `src/games/<id>/definition.tsx` (lazy page, route, area, modes, listing, party launch, i18n keys), the Spieltisch presets and rule scripts in `src/games/tabletop/catalog.ts`. [`src/lib/catalog/entries.ts`](../../src/lib/catalog/entries.ts) collects them in display order and [`src/lib/catalog/views.ts`](../../src/lib/catalog/views.ts) derives the hub tiles and the party picker tabs ([ADR-0011](../adr/0011-one-game-catalogue.md)); `src/lib/gameRegistry.tsx` only registers the routes. A game sets `party.route` (type `PartyRouteContext` in `src/lib/catalog/partyTypes.ts`) when its running party room's URL differs from `<launch.route>?room=<id>`; `partyGameRoute` in `views.ts` resolves it, so the party feature's `getGameRoute` no longer names games. `src/lib/catalog/catalog.test.ts` pins what each screen lists. New games start from `node scripts/scaffold-game.mjs` ([scripts/README.md](../../scripts/README.md)), which writes `definition.tsx` and patches `entries.ts`, `STORAGE_KEYS` and both locale files.
 
 ### Adding a party game
 
@@ -49,7 +49,7 @@ Catalogue order = display order.
 - On phones a tile leaves out the area label below its area's heading, and its description takes at most two lines.
 - Tools (`kind: 'tool'`: Darts, the card score tracker, Drawpot) have their own section.
 - Filters: all games, by area, and last "Mit gemeinsamem Raum" (`party_room` in `modes`), which combines with the area.
-- Entries in a Spieltisch section (dice games, presets, card scripts, score tracker) are on the Spieltisch too (`useHubOpen`): they open directly when `directModeOf` gives a mode (a single mode, or the shared device for the dice games), otherwise `PlayModeSheet` asks ("Auf diesem Gerät" or "Gemeinsamer Raum").
+- Table games (`TABLE_LISTINGS`: presets, card scripts, dice games, score tracker; `useHubOpen`) open directly when `directModeOf` gives a mode (a single mode, or the shared device for the dice games), otherwise `PlayModeSheet` asks ("Auf diesem Gerät" or "Gemeinsamer Raum").
 - Local Kniffel, Knister, Qwixx, Werewolf and Imposter have "Invite players" in their header menu (`useInvitePlayers`, opens `/party?launch=<id>`).
 - Gartic Phone's tile opens `/party?launch=garticphone` (`opens` in its definition).
 
@@ -59,7 +59,7 @@ Catalogue order = display order.
 - Kniffel (`logic/kniffelRoom.ts`): shared dice and sheet, only the active player acts.
 - Qwixx (`logic/qwixxRoom.ts`): own sheet per device, shared dice, "done" per roll and the scoreboard; a row one player closes is locked on every sheet (`rowsToLock`), on each device once its player is done with the running roll, so several players can close the same row with one white sum (#1673), and opens there again when they take it back (`rowsToRelease`; a row the player locked by hand stays locked). The end of the game follows the reported sheets when everyone is done with the roll, so a fourth miss or second closed row taken back lets the game go on (#1385).
 - A device without a seat shows the table: scoreboard and dice.
-- Their own routes (`games/kniffel`, `games/knister`, `games/qwixx`) stay; the Spieltisch lobby lists them too.
+- Their own routes (`games/kniffel`, `games/knister`, `games/qwixx`) stay.
 
 **Dice games on one device** (`modules/pass-and-play`, #467 slice 4; players are set in each game's "Spieler" dialog)
 
@@ -70,7 +70,7 @@ Catalogue order = display order.
 **Card games**
 
 - The card games with enforced rules (Schwimmen, Durak, Arschloch, Skat, Mau-Mau, Schwarzer Peter, Golf, Cabo) are rule scripts of the Spieltisch (`CARD_GAMES`, [tabletop-scripted-games](tabletop-scripted-games.md)).
-- The `cards` score tracker ("Kartenspiel-Zähler": scores, lives, bids for games played with real cards) is listed on the Spieltisch under "Punktezähler" (`SCORE_TRACKERS`); its registry entry and route stay ([migration plan](../tasks/CARD-GAMES-TO-SPIELTISCH.md)).
+- The `cards` score tracker ("Kartenspiel-Zähler": scores, lives, bids for games played with real cards) is a tool tile of the hub (`listing: 'trackers'`); its registry entry and route stay ([migration plan](../tasks/CARD-GAMES-TO-SPIELTISCH.md)).
 
 | id              | Route                                                                                                                                               | Area · listing   | Folder                                                                              | LOC (non-test) | Test files |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------- | -------------- | ---------- |

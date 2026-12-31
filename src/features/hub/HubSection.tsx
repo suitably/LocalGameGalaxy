@@ -3,10 +3,11 @@
  */
 import React from 'react';
 import { Box, Typography } from '@mui/material';
-import { areaById } from '../../lib/areas';
+import { useTranslation } from 'react-i18next';
+import { GameTile } from '../../components/games/GameTile';
+import { GameTileGrid } from '../../components/games/GameTileGrid';
 import type { CatalogEntry } from '../../lib/catalog/types';
-import { HubGameCard } from './HubGameCard';
-import type { HubGame } from './HubGameIcon';
+import type { HubGame } from './hubSections';
 
 export const HubSection: React.FC<{
   title?: string;
@@ -16,33 +17,31 @@ export const HubSection: React.FC<{
   onOpen: (entry: CatalogEntry) => void;
   /** Second actions by entry id. */
   footers?: Record<string, React.ReactNode>;
-}> = ({ title, titleIsArea = false, entries, onOpen, footers }) =>
-  entries.length === 0 ? null : (
+}> = ({ title, titleIsArea = false, entries, onOpen, footers }) => {
+  const { t } = useTranslation();
+  if (entries.length === 0) return null;
+  return (
     <Box component="section" sx={{ mb: { xs: 4, sm: 6 } }}>
       {title && (
         <Typography variant="h4" component="h2" sx={{ mb: 2 }}>
           {title}
         </Typography>
       )}
-      <Box
-        sx={{
-          display: 'grid',
-          // As many columns as fit, so wide screens fill the row instead of growing three tiles (#923).
-          gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
-          gap: { xs: 2, sm: 3 },
-        }}
-      >
+      <GameTileGrid>
         {entries.map((entry) => (
-          <HubGameCard
+          <GameTile
             key={entry.id}
-            game={entry}
-            area={areaById(entry.area)}
-            underAreaHeading={titleIsArea}
+            title={t(entry.titleKey, entry.title)}
+            desc={t(entry.descKey)}
+            area={entry.area}
+            icon={entry.icon}
+            areaLabel={titleIsArea ? 'wide' : 'always'}
             titleLevel={title ? 'h3' : 'h2'}
             onOpen={() => onOpen(entry)}
             footer={footers?.[entry.id]}
           />
         ))}
-      </Box>
+      </GameTileGrid>
     </Box>
   );
+};

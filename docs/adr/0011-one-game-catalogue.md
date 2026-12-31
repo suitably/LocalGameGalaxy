@@ -26,7 +26,7 @@ sources:
 
 ## Status
 
-Accepted 2026-11-22; item 6 (navigation) amended 2026-12-21; item 8 (strings) added 2026-12-22 (#1161, decided by the implementing agent on the maintainer's authorisation). The maintainer asked for the restructuring in [GAME-CATALOG-RESTRUCTURE](../tasks/GAME-CATALOG-RESTRUCTURE.md) to be carried out by agents end to end.
+Accepted 2026-11-22; item 6 (navigation) amended 2026-12-21 and 2026-12-31; item 8 (strings) added 2026-12-22 (#1161, decided by the implementing agent on the maintainer's authorisation). The maintainer asked for the restructuring in [GAME-CATALOG-RESTRUCTURE](../tasks/GAME-CATALOG-RESTRUCTURE.md) to be carried out by agents end to end.
 
 ## Context
 
@@ -35,15 +35,15 @@ Five hand-kept lists described the same games: the hub registry (plus `extraGame
 ## Decision
 
 1. **One entry per game, next to its code.** `src/games/<id>/definition.tsx` exports `definition` (built with `defineGame`); the Spieltisch presets and rule scripts, which have no page of their own, are data in `src/games/tabletop/catalog.ts`; the party room's entry is `src/features/party/definition.tsx`. `src/lib/catalog/entries.ts` is the only file that lists them; its order is display order.
-2. **Separate axes.** `kind` (game, tool, place), `area` (symbol and colour), `modes` (solo, pass and play, party room, async), `listing` (hub, a Spieltisch section, hidden) and `launch` (own route or Spieltisch id) are independent fields; `category` and `AREA_BY_CATEGORY` are gone.
-3. **Views, not lists.** Hub tiles, Spieltisch sections, party picker tabs, party titles and the `launch=` allow-list are functions in `src/lib/catalog/views.ts`. `gameRegistry` only registers routes and finds a game by path.
+2. **Separate axes.** `kind` (game, tool, place), `area` (symbol and colour), `modes` (solo, pass and play, party room, async), `listing` (hub, a kind of table game, hidden) and `launch` (own route or Spieltisch id) are independent fields; `category` and `AREA_BY_CATEGORY` are gone.
+3. **Views, not lists.** Hub tiles, party picker tabs, party titles and the `launch=` allow-list are functions in `src/lib/catalog/views.ts`. `gameRegistry` only registers routes and finds a game by path.
 4. **Wire contract stays explicit.** `PartyGameType` and `ROOM_DICE_GAMES` are protocol values stored in rooms and links, so they stay hand-written; `catalog.test.ts` fails unless every `PartyGameType` has exactly one way to start and the room dice games equal the catalogue's dice entries with a party mode.
 5. **Guards.** `catalog.test.ts` checks unique ids, translated keys, party launch and script ids, and pins what each screen lists (a change to a screen updates the test on purpose). `check:architecture` rule 11 fails on a string array naming two or more catalogue ids outside `src/lib/catalog/` and `src/games/`.
 6. **Navigation** (amended 2026-12-21, maintainer decision): the game comes first, the party room on demand.
    - The hub shows saved rooms, then every game grouped by area (including the Spieltisch card, dice and board games and Gartic Phone), with an area filter and a "with shared room" filter; tools in their own section at the end.
    - The party room is an ordinary tile in the Party area, not a card above the games. Guests join by QR code or link (ADR-0009: typed room codes need the link's key); a game that needs a room opens the lobby from its own tile.
    - A tile opens the game on this device. Only games of the tabletop engine ask how to play (play-mode sheet: "Auf diesem Gerät" or "Gemeinsamer Raum"), because hidden hands depend on it; the dice games open directly on this device. A local game with a room mode offers "Invite players" in its header menu.
-   - The Spieltisch stays reachable as the place for imported and own games. Old routes and `/party?launch=` links keep working; storage keys never change.
+   - The Spieltisch stays reachable as the place for imported and own games. Amended 2026-12-31 (#2485, proposed by the maintainer in the issue): it lists only those, on the tiles of the hub; its sections of catalogue entries are gone. `starters`, `cards`, `dice` and `trackers` stay as listings of the hub's opening rule and the party picker's table tab. Old routes and `/party?launch=` links keep working; storage keys never change.
 7. **Sync.** Live games use `useRoomReducer` / `useRoomEvents` of `src/modules/room-game`. The transport is chosen per game through their `transport` option: `getRoomTransport` (MQTT, BroadcastChannel on the same device) by default, `peerTransport.ts` over the game's WebRTC connection for Melodiq (host stamps `from`, `to` addresses one phone, no relay between phones; #813). WebRTC media (microphones) and the song/helper proxy stay direct data channels; Melodiq's own live logic (feedback, host settings, queue, library search, remote commands) is room events and state. Details: [melodiq-architecture §2.16](../tech/melodiq-architecture.md#216-room-protocol-at-a-glance-813).
 8. **One place for strings** (added 2026-12-22, #1161). All strings of the app and of every game are in `public/locales/{de,en}/translation.json`; the per-game bundles (`src/games/<id>/i18n/index.ts`, `addResourceBundle`) of cards, kniffel, knister, melodiq and qwixx are moved there and gone.
    - Reasons: most games, the hub and the scaffolder already used it; one parity check covers everything; a hub title can no longer differ between hub and game. Both files are precached by the service worker, so offline use does not change.

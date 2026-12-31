@@ -1,17 +1,23 @@
 import React from 'react';
 import { Box, Card, CardActionArea, Typography, useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { AreaSymbol } from '../../components/brand/AreaSymbol';
-import type { AreaDefinition } from '../../lib/areas';
+import { AreaSymbol } from '../brand/AreaSymbol';
+import { areaById, type AreaId } from '../../lib/areas';
 import { onHover } from '../../lib/hover';
-import { HubGameIcon, type HubGame } from './HubGameIcon';
+import { GameTileIcon } from './GameTileIcon';
 import { transitionOf } from '../../lib/motion';
 
-interface HubGameCardProps {
-  game: HubGame;
-  area: AreaDefinition;
-  /** The section's heading already names the area: phones leave the label out (#1378). */
-  underAreaHeading?: boolean;
+interface GameTileProps {
+  title: string;
+  desc: string;
+  /** Gives the tile its colour, and its symbol when there is no `icon`. */
+  area: AreaId;
+  icon?: React.ReactNode;
+  /**
+   * Where the tile names its area: `wide` leaves the label out on phones, below a heading that
+   * already names it (#1378); `never` is for games whose area nobody knows (own games).
+   */
+  areaLabel?: 'always' | 'wide' | 'never';
   onOpen: () => void;
   /** Level of the tile title: one below the section heading, `h2` where a section has none. */
   titleLevel?: 'h2' | 'h3';
@@ -19,17 +25,23 @@ interface HubGameCardProps {
   footer?: React.ReactNode;
 }
 
-/** Game tile (DESIGN.md §6): flat card, solid icon plate in the area colour, area label, title, one line of text. */
-export const HubGameCard: React.FC<HubGameCardProps> = ({
-  game,
-  area,
-  underAreaHeading = false,
+/**
+ * Game tile of the hub and the Spieltisch (DESIGN.md §6): flat card, solid icon plate in the area
+ * colour, area label, title, one line of text [ID: COMP-GAME-TILE]
+ */
+export const GameTile: React.FC<GameTileProps> = ({
+  title,
+  desc,
+  area: areaId,
+  icon,
+  areaLabel = 'always',
   titleLevel = 'h3',
   onOpen,
   footer,
 }) => {
   const { t } = useTranslation();
   const theme = useTheme();
+  const area = areaById(areaId);
   const fill = theme.palette.piece[area.color];
 
   return (
@@ -53,33 +65,35 @@ export const HubGameCard: React.FC<HubGameCardProps> = ({
             height: '100%',
           }}
         >
-          <HubGameIcon game={game} />
+          <GameTileIcon area={areaId} icon={icon} />
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 0.5, sm: 1.5 } }}>
-            <Box
-              sx={{
-                display: { xs: underAreaHeading ? 'none' : 'inline-flex', sm: 'inline-flex' },
-                alignItems: 'center',
-                gap: 0.75,
-                color: fill,
-              }}
-            >
-              <AreaSymbol
-                area={area.id}
-                color={fill}
-                cut={theme.palette.background.paper}
-                size={16}
-              />
-              {/* Piece colours are under 4.5:1 on paper: the label text goes neutral in light mode. */}
-              <Typography
-                variant="caption"
-                component="span"
-                sx={{ color: theme.palette.mode === 'light' ? 'text.primary' : fill }}
+            {areaLabel !== 'never' && (
+              <Box
+                sx={{
+                  display: { xs: areaLabel === 'wide' ? 'none' : 'inline-flex', sm: 'inline-flex' },
+                  alignItems: 'center',
+                  gap: 0.75,
+                  color: fill,
+                }}
               >
-                {t(area.labelKey)}
-              </Typography>
-            </Box>
+                <AreaSymbol
+                  area={area.id}
+                  color={fill}
+                  cut={theme.palette.background.paper}
+                  size={16}
+                />
+                {/* Piece colours are under 4.5:1 on paper: the label text goes neutral in light mode. */}
+                <Typography
+                  variant="caption"
+                  component="span"
+                  sx={{ color: theme.palette.mode === 'light' ? 'text.primary' : fill }}
+                >
+                  {t(area.labelKey)}
+                </Typography>
+              </Box>
+            )}
             <Typography variant="h5" component={titleLevel}>
-              {t(game.titleKey, game.title)}
+              {title}
             </Typography>
             <Typography
               variant="body2"
@@ -91,7 +105,7 @@ export const HubGameCard: React.FC<HubGameCardProps> = ({
                 overflow: 'hidden',
               }}
             >
-              {t(game.descKey)}
+              {desc}
             </Typography>
           </Box>
         </Box>
