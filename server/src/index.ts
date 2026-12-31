@@ -1,6 +1,7 @@
 import { serve } from '@hono/node-server';
 import type { Server as HttpServer } from 'node:http';
 import { createGalaxyServer } from './core/app';
+import { exitOnListenError } from './core/listenError';
 import { destroyPlugins } from './core/pluginLoader';
 import { stopOnSignal } from './core/shutdown';
 import { attachSignaling, SIGNALING_PATH } from './core/signaling';
@@ -34,6 +35,7 @@ async function main(): Promise<void> {
   const app = await createGalaxyServer(config);
 
   const server = serve({ fetch: app.fetch, port }, async (info) => {
+    roomListener?.start(); // not before the port is ours: another server may run its own
     const localIp = getLocalIp();
     console.log(`\n======================================================`);
     console.log(`🚀 NEXUMIA SERVER RUNNING (HONO)`);
@@ -88,7 +90,7 @@ async function main(): Promise<void> {
     }
   });
 
-  roomListener?.start();
+  exitOnListenError(server as HttpServer, port, serverConfig.portSetting, stopRunningPrograms);
 
   // WebRTC signaling tracker on the same port, so one public URL covers API and signaling.
   attachSignaling(server as HttpServer);
