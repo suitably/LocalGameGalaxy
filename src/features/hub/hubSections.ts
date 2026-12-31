@@ -1,9 +1,13 @@
 /**
  * The hub's tiles: the games played recently, then one section per area, tools last [ID: LOGIC-HUB-SECTIONS]
  */
+import type { ReactNode } from 'react';
 import { AREAS, type AreaDefinition } from '../../lib/areas';
 import type { CatalogEntry } from '../../lib/catalog/types';
 import type { AreaFilter } from './HubAreaFilter';
+
+/** A catalogue entry; entries with a page bring their own icon, Spieltisch games show the area symbol. */
+export type HubGame = CatalogEntry & { icon?: ReactNode };
 
 export interface HubSectionModel<E extends CatalogEntry> {
   /** `area` heads a game section; `tools` is the helpers section. */

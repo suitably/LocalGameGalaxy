@@ -5,6 +5,8 @@
  * `role=screen` is a read-only table for a TV, `role=spectator` a seatless phone, `seat=N` a
  * phone controller.
  */
+import { findEntry } from '../../../lib/catalog/views';
+
 export interface TabletopRoute {
   roomId: string | null;
   gameId: string;
@@ -38,6 +40,10 @@ export function parseTabletopRoute(params: URLSearchParams): TabletopRoute {
     seat: isSpectator ? null : parseSeat(params.get('seat')),
   };
 }
+
+/** The page that lists a game: the hub for the app's games, the Spieltisch for the user's own. */
+export const gameListRoute = (gameId: string): string =>
+  findEntry(gameId) ? '/' : '/games/tabletop';
 
 /** Route a TV opens to show the shared table of a room. */
 export function buildScreenRoute(roomId: string, gameId: string): string {
