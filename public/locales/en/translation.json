@@ -655,6 +655,8 @@
       "room_waiting": "Waiting for: {{names}}",
       "room_done": "Done",
       "room_game_over": "Game over",
+      "local_last_roll": "The game ends with this roll. Everyone may still cross it.",
+      "local_show_result": "Show result",
       "room": {
         "help": {
           "rules": [
