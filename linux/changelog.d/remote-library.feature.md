@@ -1,1 +1,1 @@
-The songs on your other devices appear in your karaoke library and can be sung without copying them; a switch for each remembered device turns this off.
+Sing the songs of your other devices without copying them; a switch per remembered device turns this off.
