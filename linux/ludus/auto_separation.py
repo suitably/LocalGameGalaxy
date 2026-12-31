@@ -9,7 +9,10 @@ _BLOCKED = {
     "no_device": N_("First let a computer remember this phone under “Get Songs”"),
     "choose_device": N_("Several devices can separate: choose one"),
     "busy": N_("The other device is busy. Waiting for room"),
-    "unreachable": N_("The other device cannot be reached. The songs wait"),
+    "unreachable": N_("The other device is away. The songs wait"),
+    "not_paired": N_(
+        "Pair again for the encrypted connection, or confirm the check code on the other device"
+    ),
     "not_allowed": N_(
         "The other device does not allow this phone to separate vocals there. "
         "Allow it there under “My devices”"

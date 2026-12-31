@@ -636,8 +636,8 @@ msgid "“{name}” has no song folder."
 msgstr "„{name}“ hat keinen Songordner."
 
 #: ludus/separation.py
-msgid "“{name}” cannot be reached in the network."
-msgstr "„{name}“ ist im Netzwerk nicht erreichbar."
+msgid "“{name}” is away."
+msgstr "„{name}“ ist nicht da."
 
 #: ludus/separation.py
 msgid "“{name}” no longer remembers this phone."
@@ -748,8 +748,8 @@ msgstr "Mehrere Geräte können trennen: wähle eines"
 msgid "The other device is busy. Waiting for room"
 msgstr "Das andere Gerät ist ausgelastet. Es wird gewartet"
 
-msgid "The other device cannot be reached. The songs wait"
-msgstr "Das andere Gerät ist nicht erreichbar. Die Songs warten"
+msgid "The other device is away. The songs wait"
+msgstr "Das andere Gerät ist nicht da. Die Songs warten"
 
 msgid "The other device does not allow this phone to separate vocals there. Allow it there under “My devices”"
 msgstr "Das andere Gerät erlaubt diesem Telefon keine Stimmentrennung. Erlaube sie dort unter „Meine Geräte“"
@@ -811,3 +811,31 @@ msgid "And {count} more"
 msgid_plural "And {count} more"
 msgstr[0] "Und {count} weiterer"
 msgstr[1] "Und {count} weitere"
+
+#: ludus/share_device_rows.py
+msgid "Pair Again"
+msgstr "Neu koppeln"
+
+#: ludus/share_device_rows.py
+msgid "Away"
+msgstr "Nicht da"
+
+#: ludus/separation.py
+msgid "Pair again with “{name}” for the encrypted connection, or confirm the check code there."
+msgstr "Koppele neu mit „{name}“ für die verschlüsselte Verbindung oder bestätige dort den Prüfcode."
+
+#: ludus/auto_separation.py
+msgid "Pair again for the encrypted connection, or confirm the check code on the other device"
+msgstr "Koppele neu für die verschlüsselte Verbindung oder bestätige den Prüfcode auf dem anderen Gerät"
+
+#: ludus/share_errors.py
+msgid "Pair the other device again for the encrypted connection"
+msgstr "Kopple das andere Gerät neu für die verschlüsselte Verbindung"
+
+#: ludus/share_errors.py
+msgid "Confirm the check code on the other device first"
+msgstr "Bestätige zuerst den Prüfcode auf dem anderen Gerät"
+
+#: ludus/share_errors.py
+msgid "The other device is away"
+msgstr "Das andere Gerät ist nicht da"

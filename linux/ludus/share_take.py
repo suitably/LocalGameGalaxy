@@ -57,7 +57,10 @@ class TakeSession(Session):
         self.status = status
         self.items = None
         self.selected = frozenset()
-        self.load_items()
+        if status.connected:
+            self.load_items()
+        else:
+            self.refresh()  # the host is away: its row says so
 
     def forget(self, host_id):
         def forgotten(hosts):

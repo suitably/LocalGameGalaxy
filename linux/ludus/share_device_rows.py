@@ -35,6 +35,8 @@ def _details(device):
         parts.append(_("Not used yet"))
     if _link_text(device):
         parts.append(_link_text(device))
+    if device.away:
+        parts.append(_("Away"))
     return " · ".join(parts)
 
 
@@ -44,11 +46,19 @@ class DeviceGroup(Adw.PreferencesGroup):
     tap on a row calls `activated(device_id)`. With `confirmed`, a pending
     pairing asks to compare its check code, once by itself and again from
     its row: `confirmed(device_id, check)` when the codes are the same,
-    else `removed`. `songs` is (label, `changed(device_id, shown)`): a
+    else `removed`. With `pair_again`, a host without a fingerprint offers
+    it. `songs` is (label, `changed(device_id, shown)`): a
     switch below each device that has that choice."""
 
     def __init__(
-        self, title, removal, removed, activated=None, confirmed=None, songs=None
+        self,
+        title,
+        removal,
+        removed,
+        activated=None,
+        confirmed=None,
+        songs=None,
+        pair_again=None,
     ):
         super().__init__(title=title, visible=False)
         self._removal = removal
@@ -57,6 +67,7 @@ class DeviceGroup(Adw.PreferencesGroup):
         self._confirmed = confirmed
         self._shown_checks = set()
         self._songs = songs
+        self._pair_again = pair_again
         self._devices = ()
         self._shown = {}  # what the server last said, per device
         self.rows = []
@@ -109,6 +120,10 @@ class DeviceGroup(Adw.PreferencesGroup):
             )
             compare.connect("clicked", lambda *_: self._compare(device))
             row.add_suffix(compare)
+        if self._pair_again and device.link == "none":
+            again = Gtk.Button(label=_("Pair Again"), valign=Gtk.Align.CENTER)
+            again.connect("clicked", lambda *_: self._pair_again())
+            row.add_suffix(again)
         row.add_suffix(button)
         if self._activated:
             row.set_activatable(True)

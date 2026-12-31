@@ -13,7 +13,7 @@ class Device:
     "pending" (then `check` is the code to compare), "none", or "" from a
     server that has no such connection. `show_songs`: its songs appear in
     this phone's library; None where there is no such choice (a grant, an
-    older server)."""
+    older server). `away`: no address of the host answered the last time."""
 
     device_id: str
     name: str
@@ -23,6 +23,7 @@ class Device:
     link: str = ""
     check: str = ""
     show_songs: bool | None = None
+    away: bool = False
 
 
 def _number(value):
@@ -61,6 +62,7 @@ def _parse(body, key):
             show_songs=item["showSongs"]
             if isinstance(item.get("showSongs"), bool)
             else None,
+            away=item.get("away") is True,
         )
         for item in items
         if isinstance(item, dict) and _text(item.get("id"))

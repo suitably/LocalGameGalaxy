@@ -168,6 +168,26 @@ def test_a_remembered_host_connects_without_a_code_and_is_forgotten(running):
     spin_until(lambda: not page.hosts.get_visible())
 
 
+def test_a_host_without_a_fingerprint_asks_to_be_paired_again(running):
+    from ludus import share_devices
+
+    window, _supervisor, _shown = running
+    window._share.get.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: len(page.hosts.rows) == 1)
+    old = share_devices.Device(
+        "h1", "Desktop", "192.168.1.30:47801", 0, 0, "none", away=True
+    )
+
+    page.session.hosts = (old,)
+    page.hosts.show_devices((old,))
+
+    subtitle = page.hosts.rows[0].get_subtitle()
+    assert "Needs pairing again" in subtitle and "Away" in subtitle
+    page.hosts.rows[0].emit("activated")
+    assert page.session.busy is False  # no attempt to connect
+
+
 def test_a_row_names_the_files_that_were_left_out(running):
     from ludus import share
     from ludus.share_items import ItemRow

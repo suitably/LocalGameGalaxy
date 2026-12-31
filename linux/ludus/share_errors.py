@@ -1,6 +1,6 @@
 """The server's English sharing errors in plain words. The messages come
-from server/src/plugins/share/{pullClient,pullManager,pullPlan}.ts; an
-unknown one is shown as it is."""
+from server/src/plugins/share/{pullClient,pairedShare,pullManager,
+pullPlan}.ts; an unknown one is shown as it is."""
 import re
 
 from ludus.i18n import N_, _
@@ -37,6 +37,13 @@ _KNOWN = {
     "The other device no longer remembers this one.": N_(
         "The other device no longer remembers this one. Connect with a code"
     ),
+    "Pair this device again for the encrypted connection.": N_(
+        "Pair the other device again for the encrypted connection"
+    ),
+    "Confirm the check code on the other device first.": N_(
+        "Confirm the check code on the other device first"
+    ),
+    "The other device cannot be reached.": N_("The other device is away"),
     "This device is not remembered.": N_("This device is not remembered any more"),
     "Device not found": N_("This device was removed already"),
     "This check code is no longer waiting. Pair the device again.": N_(

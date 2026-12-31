@@ -51,7 +51,8 @@ class GetPage(SessionPage):
             ),
             self.session.forget,
             self._on_host,
-            (_("Show its songs in my library"), self.session.show_songs),
+            songs=(_("Show its songs in my library"), self.session.show_songs),
+            pair_again=self._on_pair_again,
         )
         self.hosts.set_description(
             _("Tap to connect. If an address has changed, enter the new one above first")
@@ -107,7 +108,15 @@ class GetPage(SessionPage):
             self.session.connect_to(address, code)
 
     def _on_host(self, host_id):
-        self.session.connect_remembered(host_id, self.address.get_text())
+        host = next((h for h in self.session.hosts if h.device_id == host_id), None)
+        if host and host.link == "none":
+            self._on_pair_again()
+        else:
+            self.session.connect_remembered(host_id, self.address.get_text())
+
+    def _on_pair_again(self):
+        # a new code with "Remember this device" on the other one
+        self.code.grab_focus()
 
     def _on_copy(self):
         share_note.guard(self, self.session.start)
