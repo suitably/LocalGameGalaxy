@@ -79,6 +79,13 @@ def test_download_counts_are_translated_with_their_plural(german):
     assert summary_text([]) == "Keine Downloads"
 
 
+def test_the_states_of_a_copied_item_differ_in_german(german):
+    from ludus import share
+
+    states = ("pending", "running", "done", "present", "error", "cancelled")
+    assert len({share.status_label(state) for state in states}) == len(states)
+
+
 def test_the_toolkit_follows_the_app_and_english_stays_without_a_catalogue(german, tmp_path):
     from phosh_toolkit.i18n import _ as toolkit_text
 
