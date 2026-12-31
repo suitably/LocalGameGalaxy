@@ -1,6 +1,7 @@
 """Stands in for the Nexumia server in tests: prints its start lines and
 answers /health, /api/pair/code, /api/usdb/jobs and /api/room-listener
-(available when FAKE_ROOM_LISTENER is set). FAKE_MODE=crash exits at once,
+(available when FAKE_ROOM_LISTENER is set) and library sharing
+(fake_share.py). FAKE_MODE=crash exits at once,
 FAKE_MODE=hang never listens."""
 import json
 import os
@@ -8,6 +9,9 @@ import sys
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+import fake_share
+
+SHARE = fake_share.Share()
 TOKEN = os.environ.get("SECURITY_TOKEN", "")
 JOBS = [
     {
@@ -53,7 +57,10 @@ class Handler(BaseHTTPRequestHandler):
         return False
 
     def do_GET(self):
-        if self.path == "/health":
+        if self.path.startswith("/api/share/"):
+            if self._authorized():
+                self._send(*SHARE.handle(self.path, None))
+        elif self.path == "/health":
             self._send(200, {"status": "ok"})
         elif self.path not in ("/api/usdb/jobs", "/api/room-listener"):
             self._send(404, {})
@@ -76,7 +83,12 @@ class Handler(BaseHTTPRequestHandler):
             )
 
     def do_POST(self):
-        if self.path != "/api/pair/code":
+        if self.path.startswith("/api/share/"):
+            length = int(self.headers.get("Content-Length") or 0)
+            body = json.loads(self.rfile.read(length) or b"{}")
+            if self._authorized():
+                self._send(*SHARE.handle(self.path, body))
+        elif self.path != "/api/pair/code":
             self._send(404, {})
         elif self._authorized():
             self._send(200, {"code": "c0ffee", "expiresAt": 0})
