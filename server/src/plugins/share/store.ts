@@ -107,11 +107,20 @@ export class ShareStore {
     return { ok: true, token, expiresAt: share.expiresAt, remember: share.remember };
   }
 
-  /** A token for the remembered device of `grantId`; replaces its earlier one. */
+  /**
+   * A token for the remembered device of `grantId`. The device connects for several things at once
+   * (a copy, separations, the question who can separate), so while its session lives it gets the
+   * same token again; from another address a new one, which ends the old.
+   */
   openSession(grantId: string, address: string): { token: string; expiresAt: number } {
-    const token = crypto.randomBytes(32).toString('hex');
     const expiresAt = this.now() + this.shareTtlMs;
-    this.sessions.set(grantId, { token, address: normalizeAddress(address), expiresAt });
+    const from = normalizeAddress(address);
+    const open = this.sessions.get(grantId);
+    const token =
+      open && open.address === from && open.expiresAt > this.now()
+        ? open.token
+        : crypto.randomBytes(32).toString('hex');
+    this.sessions.set(grantId, { token, address: from, expiresAt });
     return { token, expiresAt };
   }
 

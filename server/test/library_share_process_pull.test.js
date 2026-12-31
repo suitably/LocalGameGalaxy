@@ -244,4 +244,58 @@ test('separation asked from another server over localhost', async (t) => {
     assert.ok(!jobs.some((job) => job.status === 'running' || job.status === 'pending'));
     assert.strictEqual(songOf('Four').hasSeparation, false);
   });
+
+  /** Lets `change` replace one answer of B, the first for which it returns something. */
+  const intercept = (t, change) => {
+    const original = globalThis.fetch;
+    t.after(() => (globalThis.fetch = original));
+    globalThis.fetch = async (url, init) => {
+      const res = await original(url, init);
+      const changed = await change(String(url), init, res);
+      if (changed) globalThis.fetch = original;
+      return changed ?? res;
+    };
+  };
+
+  await t.test('cancelled before the answer came: nothing stays open over there', async (t) => {
+    addSong('Five');
+    await scanner.refreshSongFolder(path.join(dirs.aSongs, 'Band - Five'));
+    const current = runners.at(-1);
+    const { id } = songOf('Five');
+    let request;
+    intercept(t, async (url, init, res) => {
+      if (!url.endsWith('/process/requests') || init.method !== 'POST') return null;
+      request = (await res.clone().json()).id;
+      assert.strictEqual(current.cancel(id).state, 'cancelled');
+      return res;
+    });
+    await current.start(id, hostId);
+    const file = path.join(dirs.bConfig, 'share-process.json');
+    await waitFor(
+      () =>
+        request &&
+        JSON.parse(fs.readFileSync(file, 'utf-8')).requests.find((r) => r.id === request).cancelled,
+      'the request to end on B',
+    );
+    assert.strictEqual(taskOf('Five').state, 'cancelled');
+  });
+
+  await t.test('a connection lost while the stems arrive is tried again', async (t) => {
+    addSong('Six');
+    await scanner.refreshSongFolder(path.join(dirs.aSongs, 'Band - Six'));
+    fake.setMode('ok');
+    let lost = false;
+    intercept(t, (url) => {
+      if (!url.includes('/file?name=')) return null;
+      lost = true;
+      const broken = new ReadableStream({
+        pull: (controller) => controller.error(new TypeError('terminated')),
+      });
+      return new Response(broken, { status: 200 });
+    });
+    await runners.at(-1).start(songOf('Six').id, hostId);
+    await ended('Six', 'done');
+    assert.ok(lost);
+    assert.strictEqual(songOf('Six').hasSeparation, true);
+  });
 });

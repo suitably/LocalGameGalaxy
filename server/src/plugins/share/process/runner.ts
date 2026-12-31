@@ -54,7 +54,9 @@ export class ProcessRunner {
 
   /** Follows up what was open when the server stopped. */
   resume(): void {
-    for (const task of this.store.list()) if (!isEnded(task)) this.follow(task);
+    for (const task of this.store.list()) {
+      if (!isEnded(task) && !this.running.has(task.songId)) this.follow(task);
+    }
   }
 
   async start(songId: string, hostId: string): Promise<ProcessTask> {
@@ -181,7 +183,13 @@ export class ProcessRunner {
     const { song, recording } = await separableSong(run.task.songId);
     const { body } = await songUpload(song, recording);
     const recordingHash = body.files.find((f) => f.name === recording.name)?.sha256 ?? null;
+    run.abort.signal.throwIfAborted();
     const view = await createRequest(share, body);
+    // cancelled while the answer was on its way: nobody else knows this request
+    if (this.store.list().find((t) => t.songId === run.task.songId)?.state === 'cancelled') {
+      await cancelRequest(share, view.id);
+    }
+    run.abort.signal.throwIfAborted();
     this.update(run, { requestId: view.id, recordingHash });
     return view;
   }

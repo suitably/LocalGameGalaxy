@@ -14,13 +14,15 @@ const POLL_MS = 3000;
 /**
  * Separation of one song on another device: which devices take it, the state of a request and
  * the two actions. `view` is null while unknown, without a server, and for a server or key that
- * cannot ask. `onDone` runs when an open request of this song ends with its stems.
+ * cannot ask. `onDone` runs when an open request of this song ends with its stems; `finished` is
+ * that request, so that the menu, which still holds the song without stems, does not offer it again.
  */
 export function useRemoteSeparation(songId: string, onDone: () => void) {
   const { t } = useTranslation();
   const [hosts, setHosts] = useState<RemoteSeparationHost[] | null>(null);
   const [tasks, setTasks] = useState<RemoteSeparationTask[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [finished, setFinished] = useState<RemoteSeparationTask | null>(null);
 
   useEffect(() => {
     if (!isHelperActive()) return;
@@ -47,7 +49,10 @@ export function useRemoteSeparation(songId: string, onDone: () => void) {
       void remoteSeparationApi.tasks().then(
         (list) => {
           setTasks(list);
-          if (list.some((task) => task.songId === songId && task.state === 'done')) onDone();
+          const done = list.find((task) => task.songId === songId && task.state === 'done');
+          if (!done) return;
+          setFinished(done);
+          onDone();
         },
         () => undefined,
       );
@@ -70,6 +75,7 @@ export function useRemoteSeparation(songId: string, onDone: () => void) {
 
   return {
     view,
+    finished,
     error,
     start: (hostId: string) => run(() => remoteSeparationApi.start(songId, hostId)),
     cancel: () => run(() => remoteSeparationApi.cancel(songId)),

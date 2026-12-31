@@ -14,13 +14,25 @@ interface RemoteSeparationEntryProps {
 /** "Separate vocals on <device>" in the song menu, its progress, or what is missing for it. */
 export const RemoteSeparationEntry: React.FC<RemoteSeparationEntryProps> = ({ songId, onDone }) => {
   const { t } = useTranslation();
-  const { view, error, start, cancel } = useRemoteSeparation(songId, onDone);
+  const { view, finished, error, start, cancel } = useRemoteSeparation(songId, onDone);
   if (!view) return null;
   const icon = (
     <ListItemIcon>
       <DevicesIcon />
     </ListItemIcon>
   );
+
+  if (finished) {
+    return (
+      <ListItem>
+        {icon}
+        <ListItemText
+          primary={t('melodiq.remote_separation.title', { name: finished.hostName })}
+          secondary={t('melodiq.remote_separation.state.done')}
+        />
+      </ListItem>
+    );
+  }
 
   if (view.kind === 'open') {
     const { task } = view;

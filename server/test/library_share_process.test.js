@@ -171,6 +171,27 @@ test('separation for a remembered device: routes of the processing server', asyn
     store.close();
   });
 
+  await t.test('a device that connects again does not end what it has running', async () => {
+    const connect = async (address) => {
+      const res = await call('/api/share/session', {
+        method: 'POST',
+        body: { id: phone.grant.id, secret: phone.grant.secret },
+        address,
+      });
+      return { Authorization: `Bearer ${(await res.json()).token}` };
+    };
+    const ask = async (headers, address) =>
+      (await call('/api/share/process', { headers, address })).status;
+    const second = await connect(PEER);
+    assert.strictEqual(await ask(phone.bearer), 200);
+    assert.strictEqual(await ask(second), 200);
+    // at a new address the old session is over
+    const moved = await connect('192.168.1.6');
+    assert.strictEqual(await ask(moved, '192.168.1.6'), 200);
+    assert.strictEqual(await ask(phone.bearer), 401);
+    phone.bearer = await connect(PEER);
+  });
+
   await t.test('refuses files that are no song, and a request above the limit', async () => {
     const { body } = song('One');
     const bad = { ...body, files: [...body.files, { name: 'x.sh', size: 1, sha256: sha('x') }] };

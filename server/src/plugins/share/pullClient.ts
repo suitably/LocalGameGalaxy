@@ -222,7 +222,13 @@ export async function stageFile(
         written += chunk.length;
         onProgress?.(Math.min(written, file.size));
       });
-      await pipeline(body, fs.createWriteStream(part, { flags: append ? 'a' : 'w' }));
+      await pipeline(body, fs.createWriteStream(part, { flags: append ? 'a' : 'w' })).catch(
+        (e: unknown) => {
+          // `fetch` reports a connection lost in the middle as a TypeError; a full disk is none
+          if (signal?.aborted || !(e instanceof TypeError)) throw e;
+          throw new UnreachableError('The other server did not answer.');
+        },
+      );
     }
     if (await matches(part, file)) {
       onProgress?.(file.size);
