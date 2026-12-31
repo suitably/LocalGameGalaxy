@@ -53,6 +53,7 @@ class SharePage(SessionPage):
                 _("“{name}” can no longer read this library without a new code"),
             ),
             session.revoke,
+            confirmed=session.confirm,
         )
         self.content = Adw.PreferencesPage()
         for group in (intro, self.enter, state, self.devices):

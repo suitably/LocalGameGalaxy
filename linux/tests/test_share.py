@@ -146,3 +146,25 @@ def test_no_answer_is_an_error_without_a_server_text():
     with pytest.raises(share_client.ShareError) as error:
         share_client.share_status(1, "token")
     assert str(error.value) == ""
+
+
+def test_the_state_of_a_pairing_is_read_with_each_device():
+    link = {"state": "pending", "check": "AAAA-BBBB-CCCC"}
+    grants = share_devices.parse_grants(
+        {
+            "grants": [
+                {"id": "a", "link": link},
+                {"id": "b", "link": {"state": "confirmed"}},
+                {"id": "c", "link": {"state": "none"}},
+                {"id": "d", "link": {"state": "pending"}},
+                {"id": "e"},
+            ]
+        }
+    )
+    assert [(g.link, g.check) for g in grants] == [
+        ("pending", "AAAA-BBBB-CCCC"),
+        ("confirmed", ""),
+        ("none", ""),
+        ("", ""),
+        ("", ""),
+    ]

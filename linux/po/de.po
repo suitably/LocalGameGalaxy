@@ -690,3 +690,47 @@ msgstr "Dieser Song hat keine Aufnahme zum Senden"
 #: ludus/share_errors.py
 msgid "The recording of this song was changed meanwhile"
 msgstr "Die Aufnahme dieses Songs wurde inzwischen geändert"
+
+#: ludus/share_errors.py
+msgid "This check code has expired. Pair the device again"
+msgstr "Dieser Prüfcode ist abgelaufen. Kopple das Gerät erneut"
+
+#: ludus/share_device_rows.py
+msgid "Paired for the encrypted connection"
+msgstr "Für die verschlüsselte Verbindung gekoppelt"
+
+#: ludus/share_device_rows.py
+msgid "Needs pairing again for the encrypted connection"
+msgstr "Muss für die verschlüsselte Verbindung neu gekoppelt werden"
+
+#: ludus/share_device_rows.py
+msgid "Check code {code}: compare it and answer on that device"
+msgstr "Prüfcode {code}: vergleiche ihn und antworte auf jenem Gerät"
+
+#: ludus/share_device_rows.py
+msgid "Waiting for the check code"
+msgstr "Wartet auf den Prüfcode"
+
+#: ludus/share_device_rows.py
+msgid "Compare"
+msgstr "Vergleichen"
+
+#: ludus/share_device_rows.py
+msgid "Compare the Check Code"
+msgstr "Prüfcode vergleichen"
+
+#: ludus/share_device_rows.py
+msgid "“{name}” now shows a check code. Choose “Matches” only if all twelve characters are the same there"
+msgstr "„{name}“ zeigt jetzt einen Prüfcode. Wähle „Stimmt überein“ nur, wenn dort alle zwölf Zeichen gleich sind"
+
+#: ludus/share_device_rows.py
+msgid "Matches"
+msgstr "Stimmt überein"
+
+#: ludus/share_device_rows.py
+msgid "Does Not Match"
+msgstr "Stimmt nicht überein"
+
+#: ludus/get_page.py
+msgid "Compare this check code with the one on “{name}” and answer there"
+msgstr "Vergleiche diesen Prüfcode mit dem auf „{name}“ und antworte dort"

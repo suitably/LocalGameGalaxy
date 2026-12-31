@@ -68,6 +68,17 @@ def give_overview(port, token):
     return share_status(port, token), grants
 
 
+def confirm_grant(port, token, grant_id, check):
+    """The check code is the same on both devices."""
+    return _call(
+        port,
+        token,
+        f"/api/share/grants/{quote(grant_id, safe='')}/confirm",
+        {"check": check},
+        parse=share_devices.parse_grants,
+    )
+
+
 def revoke_grant(port, token, grant_id):
     return _call(
         port,

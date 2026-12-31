@@ -39,6 +39,9 @@ _KNOWN = {
     ),
     "This device is not remembered.": N_("This device is not remembered any more"),
     "Device not found": N_("This device was removed already"),
+    "This check code is no longer waiting. Pair the device again.": N_(
+        "This check code has expired. Pair the device again"
+    ),
     "This device may not ask for vocal separation here. Its owner can allow it under "
     '"My devices".': N_("The other device does not allow this phone to separate vocals there"),
     "The other device is busy: try again later.": N_(

@@ -205,3 +205,26 @@ def test_a_share_opened_elsewhere_does_not_show_the_old_code(running):
     spin_until(lambda: not page.session.code)
     assert not page.enter.get_visible()
     assert page.state.get_title() == "Waiting for the other device"
+
+
+def test_a_pairing_asks_for_the_check_code_and_defaults_to_no(running):
+    from ludus import share_devices
+
+    window, _supervisor, shown = running
+    window._share.share.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: len(page.devices.rows) == 1)
+    waiting = share_devices.Device(
+        "g1", "Laptop", "", 0, 0, "pending", "AAAA-BBBB-CCCC"
+    )
+
+    page.devices.show_devices((waiting,))
+    assert shown[0].get_heading() == "Compare the Check Code"
+    assert shown[0].get_extra_child().get_label() == "AAAA-BBBB-CCCC"
+    assert shown[0].get_default_response() == "mismatch"
+    assert page.devices.rows[0].get_subtitle().endswith("Waiting for the check code")
+    page.devices.show_devices((waiting,))
+    assert len(shown) == 1  # asked once by itself
+
+    shown[0].emit("response::match", "match")
+    spin_until(lambda: not page.session.busy and len(page.session.devices) == 1)

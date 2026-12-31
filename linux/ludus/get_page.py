@@ -70,10 +70,19 @@ class GetPage(SessionPage):
         for child in (self.source, self.bar, self.summary, self.search):
             box.append(child)
         top.add(box)
+        # The check code of a pairing made just now: the list of devices is
+        # not on screen while connected.
+        self.pairing = Adw.PreferencesGroup(visible=False)
+        self.pairing_row = Adw.ActionRow(
+            use_markup=False, title_lines=0, subtitle_lines=0, css_classes=["property"]
+        )
+        self.pairing_row.set_subtitle_selectable(True)
+        self.pairing.add(self.pairing_row)
         self.items = ItemList(self.session.toggle)
         items = Adw.PreferencesGroup()
         items.add(self.items)
         self.list_view = Adw.PreferencesPage()
+        self.list_view.add(self.pairing)
         self.list_view.add(top)
         self.list_view.add(items)
         self.stack.add_child(self.list_view)
@@ -136,6 +145,17 @@ class GetPage(SessionPage):
         self.all_button.set_sensitive(bool(self._listed()))
         self.disconnect_button.set_sensitive(not session.busy)
 
+    def _refresh_pairing(self):
+        host = next((h for h in self.session.hosts if h.link == "pending"), None)
+        self.pairing.set_visible(host is not None)
+        if host:
+            self.pairing_row.set_title(
+                _("Compare this check code with the one on “{name}” and answer there").format(
+                    name=host.name
+                )
+            )
+            self.pairing_row.set_subtitle(host.check)
+
     def _refresh(self):
         session = self.session
         status = session.status
@@ -156,6 +176,7 @@ class GetPage(SessionPage):
             self.code.set_text("")  # a code works once
         if self.address.get_text():
             self.address.set_text("")  # else it replaced a remembered host's
+        self._refresh_pairing()
         self.source.set_label(_("Connected to {url}").format(url=status.url))
         started = status.running or progress.finished
         self.bar.set_visible(started)
