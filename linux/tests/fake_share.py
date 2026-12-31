@@ -11,6 +11,10 @@ ITEMS = [
     {"kind": "song", "id": "s2", "title": "Halo", "creator": "Beyoncé", "bytes": 6_000_000,
      "folderExists": True, "files": 3, "folder": "Beyonce - Halo"},
 ]
+AUTO_ITEMS = [
+    {"songId": "a1", "title": "Waterloo", "artist": "ABBA", "state": "waiting", "error": None},
+    {"songId": "a2", "title": "Halo", "artist": "Beyoncé", "state": "failed", "error": "no"},
+]
 DAMAGED = '"song.mp3" arrived damaged (size or hash differs).'
 
 
@@ -27,6 +31,26 @@ class Share:
                        "createdAt": 1_800_000_000_000, "lastUsedAt": 1_800_000_000_000, "showSongs": True}]
         self.list_failures = 0
         self.requests = []
+        self.auto = {"enabled": False, "paused": False, "hostId": None, "blocked": None,
+                     "runningOn": None, "items": []}
+
+    def _auto_queue(self, path, body):
+        if path.endswith("/backlog"):
+            return 200, {"count": 2}
+        items = self.auto["items"]
+        if path == "/api/share/pull/auto":
+            if body:
+                self.auto.update(body)
+                if body.get("enabled") and not items:
+                    items.extend(AUTO_ITEMS)
+        elif path.endswith("/retry"):
+            for item in items:
+                if path.endswith(f"/{item['songId']}/retry"):
+                    item.update(state="waiting", error=None)
+        else:
+            self.auto["items"] = [i for i in items if not path.endswith("/" + i["songId"])]
+        waiting = sum(i["state"] == "waiting" for i in self.auto["items"])
+        return 200, {**self.auto, "waiting": waiting}
 
     def _process(self, path, body):
         if path == "/api/share/pull/process/hosts":
@@ -79,6 +103,8 @@ class Share:
     def handle(self, path, body):
         """(status, answer) of a request; `body` is None for a GET."""
         now = int(time.time() * 1000)
+        if path.startswith("/api/share/pull/auto"):
+            return self._auto_queue(path, body)
         if path.startswith("/api/share/pull/process"):
             return self._process(path, body)
         if path == "/api/share/grants":
