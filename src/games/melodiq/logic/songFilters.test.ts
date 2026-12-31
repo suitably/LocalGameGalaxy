@@ -33,6 +33,16 @@ describe('applyFacetFilters', () => {
       edition: [],
     });
   });
+  it('sorts the values as people do: capitals and umlauts beside their letter (#2444)', () => {
+    const genres = ['Zouk', 'pop', 'Rock', 'Ärzte-Punk', 'Disco'];
+    expect(facetOptions(genres.map((genre) => ({ genre }))).genre).toEqual([
+      'Ärzte-Punk',
+      'Disco',
+      'pop',
+      'Rock',
+      'Zouk',
+    ]);
+  });
   describe('songs with several languages or genres (#2387)', () => {
     const mixed = [
       { title: 'A', genre: 'Pop', language: 'German' },

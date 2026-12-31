@@ -47,9 +47,10 @@ export interface ArtistGroup<S extends LibrarySong = LibrarySong> {
   songCount: number;
 }
 
-const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+/** Order of names in the library: case and accents do not matter, numbers count as numbers. */
+export const libraryCollator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
-const byTitle = (a: LibrarySong, b: LibrarySong) => collator.compare(a.title, b.title);
+const byTitle = (a: LibrarySong, b: LibrarySong) => libraryCollator.compare(a.title, b.title);
 
 /** Trimmed album name; '' means "Unknown album". */
 const albumOf = (song: LibrarySong): string => song.album?.trim() ?? '';
@@ -60,7 +61,7 @@ const artistOf = (song: LibrarySong): string => song.artist.trim();
 /** Named entries sorted by name, the empty name ("Unknown …") last. */
 const compareNames = (a: string, b: string): number => {
   if (!a || !b) return a ? -1 : b ? 1 : 0;
-  return collator.compare(a, b);
+  return libraryCollator.compare(a, b);
 };
 
 /** Albums (per artist) sorted by album name (unknown album last), then artist; songs inside sorted by title. */
@@ -166,4 +167,6 @@ export function changeSongIds(
 
 /** Own playlists first (by name), then the ones others share (by name). */
 export const sortPlaylists = (lists: readonly LibraryPlaylist[]): LibraryPlaylist[] =>
-  [...lists].sort((a, b) => Number(b.mine) - Number(a.mine) || collator.compare(a.name, b.name));
+  [...lists].sort(
+    (a, b) => Number(b.mine) - Number(a.mine) || libraryCollator.compare(a.name, b.name),
+  );

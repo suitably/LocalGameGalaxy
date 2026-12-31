@@ -1,4 +1,4 @@
-import { songTags } from '../../../modules/song-library';
+import { libraryCollator, songTags } from '../../../modules/song-library';
 import type { SongMeta } from '../db';
 import type { DownloadJob } from '../hooks/useDownloads';
 
@@ -48,7 +48,7 @@ export function applyFacetFilters<T extends FilterableSong>(
 /** The values the songs have for each facet, sorted. */
 export function facetOptions(songs: FilterableSong[]): ActiveFilters {
   const values = (facet: (typeof FACETS)[number]) =>
-    [...new Set(songs.flatMap((song) => facetValues(song, facet)))].sort();
+    [...new Set(songs.flatMap((song) => facetValues(song, facet)))].sort(libraryCollator.compare);
   return { genre: values('genre'), language: values('language'), edition: values('edition') };
 }
 

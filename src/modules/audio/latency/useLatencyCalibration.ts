@@ -20,7 +20,8 @@ export function useLatencyCalibration(
   onComplete: (latencyMs: number) => void,
   measureOneSample: (mic: MicrophoneManager, threshold: number) => Promise<BeepSample>,
 ) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
   const k = useCallback(
     (key: string, opts?: Record<string, unknown>) => t(`latencyCalibrator.${key}`, opts ?? {}),
     [t],
@@ -63,6 +64,11 @@ export function useLatencyCalibration(
       setStatus('idle');
       setMessage('');
     };
+    const percentOf = (level: number) =>
+      (level * 100).toLocaleString(language, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      });
     setStatus('running');
     setMessage(k('noise'));
     setDebugInfo('');
@@ -89,7 +95,7 @@ export function useLatencyCalibration(
       if (cancelled()) return abort();
 
       const threshold = Math.max(0.04, maxNoise * 4.0);
-      setMessage(k('threshold', { percent: (threshold * 100).toFixed(1) }));
+      setMessage(k('threshold', { percent: percentOf(threshold) }));
       await wait(500);
       if (cancelled()) return abort();
 
@@ -119,8 +125,8 @@ export function useLatencyCalibration(
         setMessage(k('missed', { count: failures, total: SAMPLES }));
         setDebugInfo(
           k('missed_hint', {
-            peak: (lastPeak * 100).toFixed(1),
-            threshold: (threshold * 100).toFixed(1),
+            peak: percentOf(lastPeak),
+            threshold: percentOf(threshold),
           }),
         );
         return;
@@ -148,7 +154,7 @@ export function useLatencyCalibration(
       micRef.current?.stop();
       micRef.current = null;
     }
-  }, [deviceId, onComplete, measureOneSample, k, t]);
+  }, [deviceId, onComplete, measureOneSample, k, t, language]);
 
   return { status, message, volume, debugInfo, startCalibration };
 }
