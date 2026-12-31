@@ -3157,8 +3157,11 @@
     "playersTitle": "Mitspieler",
     "playerNamePlaceholder": "Name eingeben …",
     "optionsTitle": "Optionen",
-    "hintFailed": "Hinweis konnte nicht geladen werden",
-    "guessFailed": "Tipp konnte nicht gesendet werden",
+    "turnError": {
+      "game_gone": "Dieses Spiel gibt es auf diesem Gerät nicht mehr.",
+      "turn_over": "Dieser Zug ist schon gespielt. Das Spiel ist weiter.",
+      "failed": "Das ließ sich nicht speichern. Versuch es noch einmal."
+    },
     "publishFailed": "Katalog konnte nicht veröffentlicht werden",
     "manualWordModeDesc": "Spieler geben eigene Begriffe ein, anstatt aus dem Katalog zu wählen.",
     "startGame": "Spiel starten",
@@ -3245,7 +3248,6 @@
     "step3Title": "3. Tipps nutzen",
     "step3Desc": "Wenn man nicht weiterweiß, schaltet der Tipp-Button zuerst die Wortlänge frei und beim zweiten Klick einen Buchstaben-Pool.",
     "yourName": "Dein Spielername",
-    "genericError": "Ein Fehler ist aufgetreten",
     "historyTitle": "Rundenverlauf",
     "historySubtitle": "Vergangene Zeichnungen & Runden dieses Spiels",
     "viewHistory": "Verlauf ansehen",
@@ -3568,6 +3570,7 @@
       "desc": "Scanne den QR-Code auf dem Gerät des Hosts oder füge den Einladungslink ein, den du bekommen hast.",
       "scan": "QR-Code scannen",
       "scanDesc": "Richte die Kamera auf den QR-Code auf dem Gerät des Hosts.",
+      "withoutCamera": "Du kannst stattdessen den Einladungslink einfügen.",
       "linkLabel": "Einladungslink",
       "submit": "Beitreten",
       "code": "Ein Raum-Code allein öffnet keinen Raum, weil Räume verschlüsselt sind. Scanne den QR-Code des Hosts oder füge den ganzen Einladungslink ein.",
@@ -3927,7 +3930,7 @@
     "missed_hint": "Letzter Pegel: {{peak}} % bei Schwelle {{threshold}} %. Lautsprecher lauter stellen.",
     "inconsistent": "Ungleichmäßige Ergebnisse (Abweichung {{ms}} ms). Bitte erneut versuchen.",
     "done": "Kalibrierung abgeschlossen: {{ms}} ms",
-    "error": "Fehler: {{error}}"
+    "error": "Die Kalibrierung hat nicht geklappt. Bitte erneut versuchen."
   },
   "drawpot": {
     "home": {
@@ -4104,6 +4107,7 @@
     "tvAppDesc": "Öffne die Nexumia-App auf dem Android-TV. Gib den Code ein, den sie zeigt, oder scanne ihren QR-Code.",
     "tvAppCode": "Code auf dem TV",
     "tvAppScan": "Code auf dem TV scannen",
+    "tvAppWithoutCamera": "Du kannst den Code vom TV stattdessen eintippen.",
     "tvAppConnect": "Verbinden",
     "tvAppInvalid": "6 Buchstaben und Ziffern, wie auf dem TV",
     "tvAppStatus": {
@@ -4681,6 +4685,7 @@
     "description": "Richte die Kamera auf den QR-Code auf dem Bildschirm des Hosts, um beizutreten.",
     "starting": "Kamera startet …",
     "denied": "Der Kamerazugriff wurde abgelehnt. Erlaube ihn und versuche es noch einmal.",
-    "failed": "Die Kamera konnte nicht gestartet werden: {{error}}"
+    "failed": "Die Kamera konnte nicht gestartet werden. Vielleicht benutzt sie gerade eine andere App.",
+    "missing": "Auf diesem Gerät wurde keine Kamera gefunden."
   }
 }

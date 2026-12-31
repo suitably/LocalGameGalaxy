@@ -66,7 +66,8 @@ describe('a repeated guess', () => {
     submit.mockRejectedValueOnce(new Error('no storage'));
     await show(round());
     await send('Dog');
-    expect(host.textContent).toContain('no storage');
+    expect(host.textContent).toContain('guessart.turnError.failed');
+    expect(host.textContent).not.toContain('no storage');
     await send('Dog');
     expect(submit).toHaveBeenCalledTimes(2);
   });

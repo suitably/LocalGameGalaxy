@@ -105,4 +105,16 @@ describe('DrawingCanvas: tools (#1282)', () => {
     expect(sent.files).toEqual({ f: 'image' });
     expect(sent.appState.guessArtDrawOrder).toEqual(['a', 'b']); // as drawn, not as stacked
   });
+
+  it.each([
+    ['the text of its game', () => 'The game has moved on.', 'The game has moved on.'],
+    ['that nothing was saved', undefined, 'guessart.turnError.failed'],
+  ])('says after a failed submit %s, never the error message', async (_, submitErrorText, text) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    onSubmit.mockRejectedValueOnce(new Error('Local game not found'));
+    act(() => root.render(<DrawingCanvas onSubmit={onSubmit} submitErrorText={submitErrorText} />));
+    act(() => excalidraw.onChange([{ id: 'e1' }], appState('freedraw'), {}));
+    await act(async () => [...host.querySelectorAll('button')].at(-1)!.click());
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe(text);
+  });
 });

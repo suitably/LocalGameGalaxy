@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { gameNameOverride } from '../logic/gameNameOverride';
+import { turnErrorText } from '../logic/turnError';
 import type { GuessArtGameRecord } from '../logic/types';
 
 export interface EditablePlayer {
@@ -103,7 +104,7 @@ export const useEditGameState = ({
       onClose();
     } catch (err) {
       console.error('Failed to update game details', err);
-      setFeedback(err instanceof Error ? err.message : t('guessart.genericError'));
+      setFeedback(turnErrorText(t, err));
     } finally {
       setSaving(false);
     }

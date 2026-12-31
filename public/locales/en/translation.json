@@ -3157,8 +3157,11 @@
     "playersTitle": "Players",
     "playerNamePlaceholder": "Enter name…",
     "optionsTitle": "Options",
-    "hintFailed": "Hint failed",
-    "guessFailed": "Guess failed",
+    "turnError": {
+      "game_gone": "This game is no longer on this device.",
+      "turn_over": "This turn has already been played. The game has moved on.",
+      "failed": "That could not be saved. Try again."
+    },
     "publishFailed": "Failed to publish catalogue",
     "manualWordModeDesc": "Players enter their own custom words instead of picking from the catalogue.",
     "startGame": "Start game",
@@ -3245,7 +3248,6 @@
     "step3Title": "3. Use hints",
     "step3Desc": "When stuck, the hint button reveals word structure and letter pools to assist guessing.",
     "yourName": "Your player name",
-    "genericError": "An error occurred",
     "historyTitle": "Round history",
     "historySubtitle": "Past drawings & rounds of this game",
     "viewHistory": "View history",
@@ -3568,6 +3570,7 @@
       "desc": "Scan the QR code on the host's device, or paste the invite link they sent you.",
       "scan": "Scan QR code",
       "scanDesc": "Point the camera at the QR code on the host's device.",
+      "withoutCamera": "You can paste the invite link instead.",
       "linkLabel": "Invite link",
       "submit": "Join",
       "code": "A room code alone does not open a room, because rooms are encrypted. Scan the host's QR code or paste the whole invite link.",
@@ -3927,7 +3930,7 @@
     "missed_hint": "Last peak: {{peak}} % vs threshold {{threshold}} %. Try a louder speaker volume.",
     "inconsistent": "Inconsistent results (variance {{ms}} ms). Try again.",
     "done": "Calibration complete: {{ms}} ms",
-    "error": "Error: {{error}}"
+    "error": "The calibration did not work. Try again."
   },
   "drawpot": {
     "home": {
@@ -4104,6 +4107,7 @@
     "tvAppDesc": "Open the Nexumia app on the Android TV. Enter the code it shows, or scan its QR code.",
     "tvAppCode": "Code on the TV",
     "tvAppScan": "Scan the code on the TV",
+    "tvAppWithoutCamera": "You can type the code from the TV instead.",
     "tvAppConnect": "Connect",
     "tvAppInvalid": "6 letters and digits, as on the TV",
     "tvAppStatus": {
@@ -4681,6 +4685,7 @@
     "description": "Point the camera at the QR code on the host's screen to join.",
     "starting": "Starting camera…",
     "denied": "Camera access was denied. Allow it and try again.",
-    "failed": "The camera could not be started: {{error}}"
+    "failed": "The camera could not be started. Another app may be using it.",
+    "missing": "No camera was found on this device."
   }
 }
