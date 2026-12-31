@@ -125,3 +125,49 @@ it('keeps an untilClosed toast until it is closed, also after another toast', as
     vi.useRealTimers();
   }
 });
+
+it('takes a toast away on its signal; onClosed is only for the user (#2500)', async () => {
+  vi.useFakeTimers();
+  let notify: Notify = () => {};
+  function Shell() {
+    const current = useNotify();
+    useEffect(() => void (notify = current), [current]);
+    return null;
+  }
+  const container = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(container);
+  const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  const shown = () => document.querySelector('.MuiAlert-message')?.textContent;
+  const onClosed = vi.fn();
+  const ask = async (signal: AbortSignal) => {
+    await act(async () =>
+      notify('Reload?', 'info', undefined, { untilClosed: true, signal, onClosed }),
+    );
+    expect(shown()).toBe('Reload?');
+  };
+  try {
+    await act(async () =>
+      root.render(
+        <NotificationProvider>
+          <Shell />
+        </NotificationProvider>,
+      ),
+    );
+    const left = new AbortController();
+    await ask(left.signal);
+    await act(async () => left.abort());
+    await wait(1_000);
+    expect(shown()).toBeUndefined();
+    expect(onClosed).not.toHaveBeenCalled();
+
+    await ask(new AbortController().signal);
+    await act(async () => document.querySelector<HTMLElement>('.MuiAlert-action button')?.click());
+    await wait(1_000);
+    expect(shown()).toBeUndefined();
+    expect(onClosed).toHaveBeenCalledOnce();
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+    vi.useRealTimers();
+  }
+});

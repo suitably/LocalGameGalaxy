@@ -66,32 +66,66 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
+/** The options of the toast asked for as number `n`. */
+const toast = (n: number) => notify.mock.calls[n][3];
+
 it('asks on the hub until it is answered and does not reload by itself (#2500)', async () => {
   await open('/');
   await deploy();
+  expect(notify).toHaveBeenCalledOnce();
+  expect(toast(0).untilClosed).toBe(true);
+  expect(toast(0).signal.aborted).toBe(false);
+  toast(0).onClosed();
   await navigate('/games/kniffel');
   await navigate('/');
-  expect(load).not.toHaveBeenCalled();
   expect(notify).toHaveBeenCalledOnce();
-  expect(notify.mock.calls[0][3]).toEqual({ untilClosed: true });
+  expect(load).not.toHaveBeenCalled();
 });
 
-it('asks once in a game, for a moment, and once more back on the hub (#1456)', async () => {
-  await open('/games/kniffel');
+it('makes way for a game and asks again on the next return to the hub (#2500)', async () => {
+  await open('/');
   await deploy();
-  await navigate('/games/qwixx');
+  await navigate('/games/kniffel');
+  expect(toast(0).signal.aborted).toBe(true);
   expect(notify).toHaveBeenCalledOnce();
-  expect(notify.mock.calls[0][3]).toEqual({ untilClosed: false });
-  await navigate('/');
-  await navigate('/games/qwixx');
   await navigate('/');
   expect(notify).toHaveBeenCalledTimes(2);
-  expect(notify.mock.calls[1][3]).toEqual({ untilClosed: true });
+  expect(toast(1).untilClosed).toBe(true);
   expect(load).not.toHaveBeenCalled();
+});
+
+it('does not ask in a running game or a party room, but on the hub afterwards (#2500)', async () => {
+  await open('/games/kniffel');
+  await deploy();
+  await navigate('/party');
+  expect(notify).not.toHaveBeenCalled();
+  await navigate('/');
+  expect(notify).toHaveBeenCalledOnce();
+});
+
+it('asks once in the settings, for a moment, and once more on the hub', async () => {
+  await open('/settings');
+  await deploy();
+  expect(toast(0).untilClosed).toBe(false);
+  await navigate('/settings/games/kniffel');
+  expect(toast(0).signal.aborted).toBe(false);
+  toast(0).onClosed();
+  await navigate('/');
+  expect(toast(1).untilClosed).toBe(true);
+  await navigate('/settings');
+  expect(notify).toHaveBeenCalledTimes(2);
+});
+
+it('leaves the offer to the card on Settings → About (#2500)', async () => {
+  await open('/settings/about');
+  await deploy();
+  expect(notify).not.toHaveBeenCalled();
+  await navigate('/');
+  expect(notify).toHaveBeenCalledOnce();
 });
 
 it('the button of the toast loads it', async () => {
-  await open('/games/kniffel');
+  await open('/');
   await deploy();
   notify.mock.calls[0][2].onClick();
   expect(load).toHaveBeenCalledOnce();

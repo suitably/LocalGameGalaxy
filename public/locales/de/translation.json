@@ -6,8 +6,8 @@
   "app_version": {
     "title": "App-Version",
     "installed": "Installiert: {{version}}.",
-    "desc": "Gibt es eine neuere Version, lädt die App sie und startet neu.",
-    "idle": "Nach neuer Version suchen",
+    "desc": "Gibt es eine neuere Version, lädt die App sie herunter und fragt vor dem Neuladen.",
+    "idle": "Nach Updates suchen",
     "checking": "Wird gesucht …",
     "downloading": "Wird heruntergeladen …",
     "newest": "Du hast schon die neueste Version.",

@@ -1,20 +1,23 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button } from '@mui/material';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import { Capacitor } from '@capacitor/core';
 import { useTranslation } from 'react-i18next';
 import { SettingsSection } from '../../../components/settings';
 import { useNotify } from '../../../hooks/notifyContextCore';
-import { findAppUpdate } from '../../../lib/appUpdate';
+import { findAppUpdate, onAppUpdate, readyAppUpdate, type AppUpdate } from '../../../lib/appUpdate';
 
 /**
- * About page: installed version and the button that fetches the newest one (#2500). The Android
- * app brings its web build along, so there is nothing to fetch there.
+ * About page: installed version and the button that looks for a newer one, then offers to load it
+ * (#2500). The Android app brings its web build along, so there is nothing to look for there.
  */
 export const AppVersionSection: React.FC = () => {
   const { t } = useTranslation();
   const notify = useNotify();
   const [step, setStep] = useState<'idle' | 'checking' | 'downloading'>('idle');
+  const [found, setFound] = useState<AppUpdate | null>(null);
+  // The page's own word comes first: another tab may have activated the build meanwhile.
+  const available = useSyncExternalStore(onAppUpdate, readyAppUpdate) ?? found;
   const open = useRef(false);
   useEffect(() => {
     open.current = true;
@@ -23,14 +26,14 @@ export const AppVersionSection: React.FC = () => {
     };
   }, []);
 
-  const update = async () => {
+  const look = async () => {
     setStep('checking');
     try {
-      const found = await findAppUpdate(() => setStep('downloading'));
-      // Whoever went on to a game meanwhile is asked there instead (`useAppUpdate`).
+      const newer = await findAppUpdate(() => setStep('downloading'));
+      // Whoever left meanwhile is asked on the hub (`useAppUpdate`).
       if (!open.current) return;
-      if (found) found.load();
-      else notify(t('app_version.newest'), 'success');
+      setFound(newer);
+      if (!newer) notify(t('app_version.newest'), 'success');
     } catch {
       if (open.current) notify(t('app_version.failed'), 'error');
     }
@@ -39,22 +42,24 @@ export const AppVersionSection: React.FC = () => {
 
   const installed = t('app_version.installed', { version: __APP_VERSION__ });
   const isNative = Capacitor.isNativePlatform();
+  const hint = available ? t('common.updateReady') : !isNative && t('app_version.desc');
+  const busy = !available && step !== 'idle';
   return (
     <SettingsSection
       id="app-version"
       title={t('app_version.title')}
-      description={isNative ? installed : `${installed} ${t('app_version.desc')}`}
+      description={hint ? `${installed} ${hint}` : installed}
       icon={<RefreshRoundedIcon color="primary" />}
     >
-      {!isNative && (
+      {(available || !isNative) && (
         <Button
-          variant="outlined"
+          variant={available ? 'contained' : 'outlined'}
           startIcon={<RefreshRoundedIcon />}
-          loading={step !== 'idle'}
+          loading={busy}
           loadingPosition="start"
-          onClick={() => void update()}
+          onClick={() => (available ? available.load() : void look())}
         >
-          {t(`app_version.${step}`)}
+          {available ? t('common.reloadPage') : t(`app_version.${step}`)}
         </Button>
       )}
     </SettingsSection>

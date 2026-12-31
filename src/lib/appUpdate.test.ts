@@ -171,19 +171,63 @@ describe('looking for a new build on request (#2500)', () => {
       await expect(page.findAppUpdate()).rejects.toThrow('offline');
     },
   );
+
+  it('a page without a worker knows its own build by the entry script', async () => {
+    const page = await openPage({ registered: false });
+    const script = document.head.appendChild(document.createElement('script'));
+    script.type = 'module';
+    script.setAttribute('src', '/assets/index-one.js');
+    const html = (name: string) => new Response(`<script src="/assets/${name}.js"></script>`);
+    const fetch = vi.fn(async () => html('index-one'));
+    vi.stubGlobal('fetch', fetch);
+    try {
+      expect(await page.findAppUpdate()).toBeNull();
+      fetch.mockResolvedValueOnce(html('index-two'));
+      expect(await page.findAppUpdate()).not.toBeNull();
+    } finally {
+      script.remove();
+    }
+  });
 });
 
-it('a page that comes back into view looks for a new build, at most once an hour (#2500)', async () => {
-  vi.useFakeTimers();
-  const page = await openPage();
-  const comeBack = async () => {
+describe('looking by itself while the page stays open (#2500)', () => {
+  let visibility: DocumentVisibilityState = 'visible';
+  const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+  const show = async (state: DocumentVisibilityState) => {
+    visibility = state;
     document.dispatchEvent(new Event('visibilitychange'));
-    await vi.advanceTimersByTimeAsync(0);
+    await pass(0);
   };
-  await comeBack();
-  expect(page.registration.update).not.toHaveBeenCalled();
-  vi.advanceTimersByTime(page.RETURN_CHECK_MS);
-  await comeBack();
-  await comeBack();
-  expect(page.registration.update).toHaveBeenCalledOnce();
+  beforeEach(() => {
+    vi.useFakeTimers();
+    visibility = 'visible';
+    vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('looks when the page comes back into view, not twice within a minute', async () => {
+    const page = await openPage();
+    await show('hidden');
+    await show('visible');
+    expect(page.registration.update).not.toHaveBeenCalled();
+    await pass(page.RETURN_CHECK_MS);
+    await show('hidden');
+    expect(page.registration.update).not.toHaveBeenCalled();
+    await show('visible');
+    await show('visible');
+    expect(page.registration.update).toHaveBeenCalledOnce();
+  });
+
+  it('looks once an hour while the page is in view', async () => {
+    const page = await openPage();
+    await pass(page.OPEN_CHECK_MS - 1);
+    expect(page.registration.update).not.toHaveBeenCalled();
+    await pass(1);
+    expect(page.registration.update).toHaveBeenCalledOnce();
+    await pass(page.OPEN_CHECK_MS);
+    expect(page.registration.update).toHaveBeenCalledTimes(2);
+    await show('hidden');
+    await pass(page.OPEN_CHECK_MS);
+    expect(page.registration.update).toHaveBeenCalledTimes(2);
+  });
 });

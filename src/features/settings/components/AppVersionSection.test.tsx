@@ -12,10 +12,15 @@ vi.mock('react-i18next', () => ({
 }));
 const app = vi.hoisted(() => ({
   native: false,
+  ready: null as AppUpdate | null,
   find: vi.fn<(onDownload: () => void) => Promise<AppUpdate | null>>(),
 }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => app.native } }));
-vi.mock('../../../lib/appUpdate', () => ({ findAppUpdate: app.find }));
+vi.mock('../../../lib/appUpdate', () => ({
+  findAppUpdate: app.find,
+  readyAppUpdate: () => app.ready,
+  onAppUpdate: () => () => {},
+}));
 
 const notify = vi.fn();
 const load = vi.fn();
@@ -38,13 +43,18 @@ afterEach(() => {
   act(() => root.unmount());
   document.body.innerHTML = '';
   app.native = false;
+  app.ready = null;
   vi.clearAllMocks();
 });
 
-it('loads the new version (#2500)', async () => {
+it('offers the new version and loads it on the next tap (#2500)', async () => {
   app.find.mockResolvedValue({ load });
   mount();
   await press();
+  expect(load).not.toHaveBeenCalled();
+  expect(button()?.textContent).toContain('common.reloadPage');
+  await press();
+  expect(app.find).toHaveBeenCalledOnce();
   expect(load).toHaveBeenCalledOnce();
   expect(notify).not.toHaveBeenCalled();
 });
@@ -58,6 +68,15 @@ it('says that this is the newest version, or that it could not look', async () =
   await press();
   expect(notify).toHaveBeenLastCalledWith('app_version.failed', 'error');
   expect(button()?.disabled).toBe(false);
+});
+
+it('offers a version that is ready already without looking again', async () => {
+  app.ready = { load };
+  mount();
+  expect(document.body.textContent).toContain('common.updateReady');
+  await press();
+  expect(app.find).not.toHaveBeenCalled();
+  expect(load).toHaveBeenCalledOnce();
 });
 
 it('does not reload a page that was left during the download', async () => {

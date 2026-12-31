@@ -9,23 +9,37 @@ import { onAppUpdate, readyAppUpdate } from '../../lib/appUpdate';
 import { isScreenRoute } from '../tv/screenRoute';
 
 /**
- * On the hub the question stays until it is answered. In a game it goes away by itself, and the
- * hub asks once more. A TV view, which nobody operates, says nothing: its next start has the build.
+ * Where the page is: a running game, a party room and a TV view (nobody operates it) stay quiet,
+ * and so does Settings → About, whose card offers the build itself (`AppVersionSection`).
+ */
+function placeOf(pathname: string, search: string): 'hub' | 'quiet' | 'elsewhere' {
+  if (pathname === '/') return 'hub';
+  const playing = pathname.startsWith('/games/') || pathname.startsWith('/party');
+  const offersItself = pathname === '/settings/about';
+  return playing || offersItself || isScreenRoute(pathname, search) ? 'quiet' : 'elsewhere';
+}
+
+/**
+ * On the hub the question stays until it is answered; it makes way for a game and is back on the
+ * next return. Elsewhere, for example in the settings, it shows once and goes away by itself.
  */
 export function useAppUpdate(): void {
-  const update = useSyncExternalStore(onAppUpdate, readyAppUpdate);
+  const available = useSyncExternalStore(onAppUpdate, readyAppUpdate) !== null;
   const { pathname, search } = useLocation();
-  const onScreen = isScreenRoute(pathname, search);
-  const onHub = pathname === '/';
+  const place = placeOf(pathname, search);
   const notify = useNotify();
   // the texts load after the first render; without them the toast would show its key
   const { t, ready } = useTranslation();
-  const asked = useRef<'no' | 'elsewhere' | 'hub'>('no');
+  const answered = useRef(false);
+  const askedElsewhere = useRef(false);
 
   useEffect(() => {
-    if (!update || !ready || onScreen) return;
-    if (asked.current === 'hub' || (asked.current === 'elsewhere' && !onHub)) return;
-    asked.current = onHub ? 'hub' : 'elsewhere';
+    if (!available || !ready || place === 'quiet' || answered.current) return;
+    if (place === 'elsewhere') {
+      if (askedElsewhere.current) return;
+      askedElsewhere.current = true;
+    }
+    const left = new AbortController();
     notify(
       t('common.updateReady'),
       'info',
@@ -34,7 +48,14 @@ export function useAppUpdate(): void {
         // The latest step: another tab may have activated the build meanwhile.
         onClick: () => readyAppUpdate()?.load(),
       },
-      { untilClosed: onHub },
+      {
+        untilClosed: place === 'hub',
+        signal: left.signal,
+        onClosed: () => {
+          if (place === 'hub') answered.current = true;
+        },
+      },
     );
-  }, [update, onHub, onScreen, notify, ready, t]);
+    return () => left.abort();
+  }, [available, place, notify, ready, t]);
 }

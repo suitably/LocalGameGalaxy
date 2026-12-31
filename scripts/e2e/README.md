@@ -19,7 +19,7 @@ npm run build
 npm run e2e:app-update
 ```
 
-A game and the hub are not reloaded and get a toast, "Reload" and the button in Settings → About load the new build, and a hub in one tab does not reload a game in another. `DIST=<folder>` tests another build, `SHOTS=<folder>` saves a screenshot, `CHROME` sets the browser. Not covered: a deploy that changes chunk names, iOS and the Android app.
+No page is reloaded by itself; the hub asks with a toast, a game shows none, "Reload" in the toast and in Settings → About loads the new build, and a hub in one tab does not reload a game in another. `DIST=<folder>` tests another build, `SHOTS=<folder>` saves a screenshot, `CHROME` sets the browser. Not covered: a deploy that changes chunk names, iOS and the Android app.
 
 ## Offline host
 
