@@ -75,7 +75,7 @@ export class MqttMailboxService<T> {
   private readonly topicPrefix: string;
   private readonly brokerUrls: string[];
   private readonly useCompression: boolean;
-  /** Drops the copy a second broker delivers of a message without a number. */
+  /** Drops the copy a second broker delivers of a kept state, which has no number. */
   private readonly recent = new RecentMessages();
   private readonly numbers: MessageNumbers;
   private readonly keyFor: (channelId: string) => string | null;
@@ -186,11 +186,11 @@ export class MqttMailboxService<T> {
         if (!this.listeners.isNeeded(channelId)) return;
 
         // The same message arrives once per shared broker, again as retained on reconnect, and
-        // whenever a stranger repeats it. Without a number (a kept state, whose receivers refuse
-        // an older one, or an app version before #2194) only the last ones are compared.
+        // whenever a stranger repeats it. Only a kept state may come without a number: its receivers
+        // refuse an older one, so comparing the last ones is enough (#2225).
         const isNew =
           envelope.number === undefined
-            ? !this.recent.seenBefore(channelId, decompressed)
+            ? this.retainFor(envelope.payload) && !this.recent.seenBefore(channelId, decompressed)
             : this.numbers.isNew(channelId, envelope.senderClientId, envelope.number);
         if (!isNew) return;
 

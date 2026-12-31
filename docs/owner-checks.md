@@ -103,7 +103,6 @@ Envelope, keys, retain policy and link handling are in code with fake-broker tes
 - [ ] Run `npm run e2e:multiplayer` once against the public brokers (blocked from the cloud sessions).
 - [ ] On real phones: the invite link / QR carries `#…key=…`, a guest joins and plays a room game; `/party?room=<CODE>` without the key shows the encrypted-room hint; a Melodiq phone QR from the lobby still connects; a GuessArt/Storyteller "play over days" link (full and short QR) loads the game.
 - [ ] Review the new privacy text in `public/datenschutz.html` / `public/privacy.html`.
-- [ ] Decide when to drop the plaintext fallback for key-less rooms (planned for a later release in ADR-0009).
 
 ## #557 — view requests and card offers between hands
 
