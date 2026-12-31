@@ -3616,6 +3616,32 @@
     "keyHint": "To submit, the app needs a GitHub key that is allowed for GuessArt words."
   },
   "party": {
+    "libraryOffer": {
+      "share": "Share my library with {{name}}",
+      "noKey": "Your library cannot be offered to {{name}}: their device has no key (a plain http page or an older app).",
+      "openElsewhere": "A share of your library is open. Offering it to a guest ends that share.",
+      "state": {
+        "sent": "Offer sent to {{name}}.",
+        "seen": "{{name}} has the offer.",
+        "opened": "{{name}} opened the offer.",
+        "joined": "{{name}} opened the offer and can read your library. A new offer ends this.",
+        "declined": "{{name}} said not now.",
+        "codeExpired": "The code ran out before {{name}} connected. Offer again if they still want it.",
+        "ended": "The share has ended."
+      },
+      "title": "{{name}} offers you their library",
+      "body": "Your own host connects, and you choose what to copy. Nothing is copied by itself.",
+      "look": "Look",
+      "retry": "Try again",
+      "connecting": "Connecting…",
+      "notNow": "Not now",
+      "ok": "OK",
+      "ownHostDown": "Your host is not running. Start it on this device and try again.",
+      "unreachable": "The two hosts cannot reach each other. Both devices must be in the same network.",
+      "codeExpired": "The code ran out. Ask for a new offer.",
+      "codeGone": "The code ran out. Ask for a new offer.",
+      "withdrawn": "The offer was withdrawn."
+    },
     "playedTonight": {
       "title": "Played tonight",
       "add": "Add to my library",

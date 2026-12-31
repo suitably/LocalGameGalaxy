@@ -3616,6 +3616,32 @@
     "keyHint": "Zum Einreichen braucht die App einen GitHub-Schlüssel, der für GuessArt-Wörter erlaubt ist."
   },
   "party": {
+    "libraryOffer": {
+      "share": "Meine Bibliothek mit {{name}} teilen",
+      "noKey": "{{name}} kann die Bibliothek nicht angeboten werden: Das Gerät hat keinen Schlüssel (Seite ohne https oder ältere App).",
+      "openElsewhere": "Eine Freigabe deiner Bibliothek ist offen. Ein Angebot an einen Gast beendet sie.",
+      "state": {
+        "sent": "Angebot an {{name}} gesendet.",
+        "seen": "{{name}} hat das Angebot.",
+        "opened": "{{name}} hat das Angebot geöffnet.",
+        "joined": "{{name}} hat das Angebot geöffnet und kann deine Bibliothek lesen. Ein neues Angebot beendet das.",
+        "declined": "{{name}} möchte gerade nicht.",
+        "codeExpired": "Der Code ist abgelaufen, bevor sich {{name}} verbunden hat. Biete sie bei Bedarf erneut an.",
+        "ended": "Die Freigabe ist beendet."
+      },
+      "title": "{{name}} bietet dir die eigene Bibliothek an",
+      "body": "Dein eigener Host verbindet sich, und du wählst, was kopiert wird. Von selbst wird nichts kopiert.",
+      "look": "Ansehen",
+      "retry": "Erneut versuchen",
+      "connecting": "Verbinde …",
+      "notNow": "Nicht jetzt",
+      "ok": "OK",
+      "ownHostDown": "Dein Host läuft nicht. Starte ihn auf diesem Gerät und versuche es erneut.",
+      "unreachable": "Die beiden Hosts erreichen sich nicht. Beide Geräte müssen im selben Netzwerk sein.",
+      "codeExpired": "Der Code ist abgelaufen. Bitte um ein neues Angebot.",
+      "codeGone": "Der Code ist abgelaufen. Bitte um ein neues Angebot.",
+      "withdrawn": "Das Angebot wurde zurückgezogen."
+    },
     "playedTonight": {
       "title": "Heute Abend gespielt",
       "add": "Zu meiner Bibliothek",

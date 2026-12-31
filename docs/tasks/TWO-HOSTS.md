@@ -42,6 +42,13 @@ Decisions: [ADR-0015](../adr/0015-two-host-devices.md). No GitHub issues exist f
 9. **Remembered devices** (ADR-0015 decision 4, amendment of 2026-12-31): lasting, revocable grants for the owner's own hosts, in the server, the web app and Ludus. **Built:** [server-security §3b](../tech/server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7). Not tried between two devices. Open: finding a host whose address changed.
 10. **Separation on another of the owner's hosts** (grant scope `process`): server, web app (switch in "My devices", action in the song menu) and Ludus (finished downloads). **Built:** [server-security §3b](../tech/server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7). Open: AI lyrics sync as a second request type; a run with the real ML stack between two devices.
 
+11. **The host offers its library to a guest** (maintainer decision 2026-12-31): for a guest who announces a host of their own (`hostJoin`), "Share my library with <name>" in the lobby and in "Played tonight". It opens an ordinary one-time share and sends address and code sealed to that guest; the guest's notice hands them to the guest's own host and opens the pull page. Nothing is pulled by itself; the reverse direction stays manual. **Built:** `logic/libraryOffer.ts`, `libraryOfferRoom.ts`, `PartyLibraryOffer*` in `src/features/party/components/`, [sync-protocol](../tech/sync-protocol.md). No server change. Limits:
+    - The server has one share at a time: a new offer (or a new code in Settings) ends the earlier one, also for a device that is copying.
+    - The guest's notice shows in the lobby, not over a running game.
+    - "Announces a host" is the room listener. The Android app has one but no library server, so its "Look" says that the host is not running.
+    - A host page that reloads forgets the offer; the card still shows the open share and can stop it.
+    - Not tried between two devices.
+
 ## Later
 
 - _(done, #1147: [HOST-STATE-MIRROR](HOST-STATE-MIRROR.md))_ Mirroring a running game's host state to the standby host.

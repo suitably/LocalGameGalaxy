@@ -68,6 +68,8 @@ While both are in the room, hosts keep one small shared list of what was used: s
 - **Manifest first.** The sharing server lists items with file counts and sizes; an item's files with content hashes (SHA-256) come from a route per item, because hashing a whole library for one list would read every media file. The puller chooses items, downloads with resume, verifies the hash, and skips what it already has.
 - **Copyright stays with the user.** The app copies only what a user picked; it never copies foreign media automatically, and the UI says once that sharing recordings is the user's responsibility.
 
+**Offer in the party** (maintainer decision 2026-12-31): the host can send a share's address and one-time code to one guest who has a host of their own, so nobody types them. Sharing stays deliberate on both sides: the owner taps to offer, the guest taps to look and picks what to pull. The share mechanism is unchanged. Code and address travel only sealed for the guest's known device (decision 5); without a key the action is not offered. [TWO-HOSTS](../tasks/TWO-HOSTS.md) slice 11.
+
 #### Amendment 2026-12-31 (by maintainer instruction): "My devices"
 
 The one-time code stays the default, and is the only way for other people's hosts. In addition, the owner can mark the redeeming host as one of their own devices ("Remember this device", off by default). This serves the product direction without a central server: every host has its own library, and one person's phone and computer pull from each other without a new code each time.
