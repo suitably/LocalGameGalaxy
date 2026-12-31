@@ -140,7 +140,7 @@ describe('Tabletop pcioParser', () => {
       },
     });
 
-    expect(sanitized.name).toBe('Unbenanntes Spiel');
+    expect(sanitized.name).toBe('Untitled game');
     expect(sanitized.minPlayers).toBe(1);
     expect(sanitized.table.width).toBeGreaterThanOrEqual(1600);
     expect(sanitized.widgets.w1.id).toBe('w1');

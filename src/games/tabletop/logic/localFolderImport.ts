@@ -63,7 +63,9 @@ async function addAsset(assetFiles: Record<string, string>, name: string, file: 
 }
 
 /** Opens a directory picker and imports a game folder: its JSON file and the images next to it. */
-export async function pickAndLoadGameFolder(): Promise<TabletopGameDefinition> {
+export async function pickAndLoadGameFolder(
+  fallbackName?: string,
+): Promise<TabletopGameDefinition> {
   const windowWithPicker = window as unknown as {
     showDirectoryPicker: (opts?: Record<string, unknown>) => Promise<FileSystemDirectoryHandleLike>;
   };
@@ -101,5 +103,5 @@ export async function pickAndLoadGameFolder(): Promise<TabletopGameDefinition> {
     throw new TabletopError('folder_no_json');
   }
 
-  return parsePcioFile(jsonText, { assetFiles, defaultName: folderName });
+  return parsePcioFile(jsonText, { assetFiles, defaultName: folderName, fallbackName });
 }
