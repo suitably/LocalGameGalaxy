@@ -17,7 +17,9 @@ function clientSong({ hostId, hostName, song }: VisibleSong, token: string): Cli
     const query = new URLSearchParams({ remote: hostId, song: id, path: name, token });
     return `/media?${query}`;
   };
-  const { media, txt: _txt, videoUrl, hasNotes, ...fields } = meta;
+  const { media, txt, videoUrl, hasNotes, ...fields } = meta;
+  // the file name is this server's business: the text itself comes as `txtContent`
+  void txt;
   return {
     ...fields,
     id,

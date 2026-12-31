@@ -7,6 +7,7 @@ import { useSongLibrary } from '../hooks/useSongLibrary';
 import { YouTubeSearchDialog } from './YouTubeSearchDialog';
 import { SongActionMenu } from './SongActionMenu';
 import { RemoteSeparationEntry } from './RemoteSeparationEntry';
+import { RemoteDownloadEntry } from './RemoteDownloadEntry';
 import { SongPlaylistDialogs } from './SongPlaylistDialogs';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { songArchiveUrl } from '../../../lib/companion/notesLibraryApi';
@@ -90,14 +91,29 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
         onFullSync={mayEdit ? a.handleFullSync : undefined}
         remoteSeparation={
           // the host asks its own server, for a song on it that has no stems yet
-          queueDialogOpen && song && !isClient && !hasStems && !isOnThisDevice(song) ? (
+          queueDialogOpen &&
+          song &&
+          !isClient &&
+          !hasStems &&
+          !isOnThisDevice(song) &&
+          !song.origin ? (
             <RemoteSeparationEntry key={song.id} songId={song.id} onDone={reload} />
           ) : undefined
+        }
+        download={
+          song?.origin && !isClient ? (
+            <RemoteDownloadEntry key={song.id} songId={song.id} name={song.origin.name} />
+          ) : (
+            // a phone gets no action, and neither the ones that would change the song
+            song?.origin && <></>
+          )
         }
         onDelete={a.handleDeleteSong}
         // a phone reaches the server only through the host, so only the host gets the plain link
         archiveUrl={
-          song && !isClient && !isOnThisDevice(song) ? songArchiveUrl(song.id) : undefined
+          song && !isClient && !isOnThisDevice(song) && !song.origin
+            ? songArchiveUrl(song.id)
+            : undefined
         }
       />
 
