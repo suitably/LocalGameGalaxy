@@ -196,7 +196,6 @@ test('remembered devices: routes', async (t) => {
       'createdAt',
       'id',
       'lastUsedAt',
-      'link',
       'name',
       'scopes',
     ]);

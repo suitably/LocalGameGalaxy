@@ -51,12 +51,16 @@ export function registerSharePullRoutes(
     return guarded(c, () => manager.connect(address, code, pairing));
   });
 
-  const devices = () => ({
-    hosts: manager.hosts
-      .list()
-      .map((host) => ({ ...host, link: pairing.status('host', host.id) })),
-    linkAvailable: !!pairing.ownFingerprint(),
-  });
+  // no state while this host cannot be paired: pairing again would not help
+  const devices = () => {
+    const available = !!pairing.ownFingerprint();
+    return {
+      hosts: manager.hosts.list().map((host) => ({
+        ...host,
+        link: available ? pairing.status('host', host.id) : undefined,
+      })),
+    };
+  };
 
   app.get('/api/share/pull/hosts', async (c) => {
     // a pairing that waits here may have been confirmed or refused on the other device

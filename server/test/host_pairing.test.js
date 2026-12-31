@@ -212,8 +212,8 @@ test('pairing: a device remembered before has no fingerprint; the plain port is 
   const [a, b] = [await startServer(t), await startServer(t, { HOST_LINK: 'off' })];
   await pair(a, b);
   assert.deepEqual((await a.devices())[0].link, { state: 'none' });
-  assert.deepEqual((await b.hosts())[0].link, { state: 'none' });
-  assert.equal((await b.owner('/api/share/pull/hosts')).body.linkAvailable, false);
+  // a host without the port shows no state at all
+  assert.equal((await b.hosts())[0].link, undefined);
   assert.equal(fs.existsSync(path.join(a.dir, 'host-link-trust.json')), false);
 
   // the bearer secret opens the library, paired or not

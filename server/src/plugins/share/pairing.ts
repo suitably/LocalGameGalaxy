@@ -97,14 +97,18 @@ export class HostPairing {
       : { state: 'confirmed' };
   }
 
-  /** "My devices": the grants with the state of their fingerprint. */
+  /**
+   * "My devices": the grants with the state of their fingerprint. No state while this host has no
+   * port for paired hosts: pairing again would not help.
+   */
   devices() {
+    const available = !!this.ownFingerprint();
     return this.grants.list().map((grant) => {
       const used = this.trust.byRef('caller', grant.id)?.lastUsedAt ?? null;
       return {
         ...grant,
         lastUsedAt: used === null ? grant.lastUsedAt : Math.max(used, grant.lastUsedAt ?? 0),
-        link: this.status('caller', grant.id),
+        link: available ? this.status('caller', grant.id) : undefined,
       };
     });
   }
@@ -146,4 +150,3 @@ export class HostPairing {
     await this.trust.removeByRef('host', hostId);
   }
 }
-

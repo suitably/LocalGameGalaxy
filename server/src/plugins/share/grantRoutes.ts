@@ -29,7 +29,7 @@ export function registerGrantRoutes(
 ): void {
   const limiter = new FailureLimiter();
   const { grants } = pairing;
-  const devices = () => ({ grants: pairing.devices(), linkAvailable: !!pairing.ownFingerprint() });
+  const devices = () => ({ grants: pairing.devices() });
 
   app.get('/api/share/grants', requireAuth, requireMasterToken, (c) => c.json(devices()));
 
