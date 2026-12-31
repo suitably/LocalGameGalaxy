@@ -33,7 +33,7 @@ export const LoadDecksDialog: React.FC<LoadDecksDialogProps> = ({ decks, onClose
   const input = useRef<HTMLInputElement>(null);
 
   const ownRegion = i18n.language.slice(0, 2).toLowerCase();
-  const present = new Set(decks.map((deck) => deck.id));
+  const present = new Set(decks.filter((deck) => !deck.isOwn).map((deck) => deck.id));
   const chosen = ticked ?? suggestedDecks(offers, ownRegion, present);
 
   const finish = async (importing: Promise<Deck[]>) => {

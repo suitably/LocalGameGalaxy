@@ -1,5 +1,5 @@
 /**
- * Finds another video for a song: a search in the app, or YouTube's page and a pasted link
+ * Finds a video for a song: a search in the app, or YouTube's page and a pasted link
  * [ID: GAME-TUNETRACE-VIDEO-PICKER]
  */
 import React, { useState } from 'react';
@@ -33,7 +33,7 @@ const Preview: React.FC<{ videoId: string }> = ({ videoId }) => {
 interface VideoPickerProps {
   /** Searched for by title and artist. */
   song: Song;
-  /** The video the song has now; only another one is played. */
+  /** The video the song has now, or an empty text; only another one is played. */
   current: string;
   videoId: string;
   onChange: (videoId: string) => void;
@@ -45,6 +45,9 @@ export const VideoPicker: React.FC<VideoPickerProps> = ({ song, current, videoId
   const [found, setFound] = useState<YouTubeResult[] | null>(null);
   const [state, setState] = useState<'idle' | 'searching' | 'failed'>('idle');
   const searchesHere = canSearchVideos();
+  const hints = current ? 'games.tunetrace.correct' : 'games.tunetrace.add';
+  /** Nothing typed yet that could be searched for. */
+  const isUnnamed = !searchText(song);
   const isWrongLink = link.trim() !== '' && !getYouTubeVideoId(link);
 
   const search = async () => {
@@ -60,12 +63,13 @@ export const VideoPicker: React.FC<VideoPickerProps> = ({ song, current, videoId
   return (
     <Stack spacing={2}>
       <Typography variant="body2" color="text.secondary">
-        {t(searchesHere ? 'games.tunetrace.correct.hint_search' : 'games.tunetrace.correct.hint')}
+        {t(searchesHere ? `${hints}.hint_search` : `${hints}.hint`)}
       </Typography>
       {searchesHere && (
         <Button
           variant="outlined"
           startIcon={<SearchIcon />}
+          disabled={isUnnamed}
           loading={state === 'searching'}
           loadingPosition="start"
           onClick={() => void search()}
@@ -92,6 +96,7 @@ export const VideoPicker: React.FC<VideoPickerProps> = ({ song, current, videoId
       <Button
         variant={searchesHere ? 'text' : 'outlined'}
         startIcon={<OpenInNewIcon />}
+        disabled={isUnnamed}
         href={youtubeSearchUrl(song)}
         target="_blank"
         rel="noopener noreferrer"

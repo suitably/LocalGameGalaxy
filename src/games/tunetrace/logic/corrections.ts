@@ -55,12 +55,12 @@ export function applyCorrections(
 
 export const youtubeUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 
-/** The decks with the song, as the list has it, and its cards there. */
+/** The decks whose list has the song, and its cards there. */
 export function decksOfSong(song: Song, decks: readonly Deck[]) {
   const id = correctionId(listedSong(song));
   return decks.flatMap((deck) => {
     const cards = Object.entries(deck.cards)
-      .filter(([, other]) => correctionId(listedSong(other)) === id)
+      .filter(([, other]) => !other.added && correctionId(listedSong(other)) === id)
       .map(([number]) => Number(number));
     return cards.length ? [{ deck, cards }] : [];
   });

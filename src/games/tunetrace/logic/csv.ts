@@ -28,7 +28,7 @@ function readCells(text: string): Cell[][] {
 export const parseCsv = (text: string): string[][] =>
   readCells(text).map((row) => row.map(({ value }) => value));
 
-type CsvRecord = Record<string, string>;
+export type CsvRecord = Record<string, string>;
 
 const toRecord = (header: readonly string[], row: readonly string[]): CsvRecord =>
   Object.fromEntries(header.map((name, i) => [name.trim(), (row[i] ?? '').trim()]));
@@ -62,4 +62,20 @@ export function editCsv(text: string, change: (record: CsvRecord) => CsvRecord |
       (now, { start, end, value }) => now.slice(0, start) + quoted(value) + now.slice(end),
       text,
     );
+}
+
+/** A row for `header`, with `values` by column; columns without a value stay empty. */
+const csvRow = (header: readonly string[], values: CsvRecord): string =>
+  header.map((name) => quoted(values[name] ?? '')).join(',');
+
+/** A new file with only the header line. */
+export const emptyCsv = (header: readonly string[]): string => `${header.join(',')}\n`;
+
+/** Adds a row below the last one, in the column order and with the line ends of the file. */
+export function appendCsvRow(text: string, values: CsvRecord): string {
+  const rows = readCells(text);
+  const header = rows[0].map(({ value }) => value.trim());
+  const end = rows.at(-1)!.at(-1)!.end;
+  const newline = text.includes('\r\n') ? '\r\n' : '\n';
+  return text.slice(0, end) + newline + csvRow(header, values) + text.slice(end);
 }

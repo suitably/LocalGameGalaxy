@@ -2,10 +2,11 @@ import { useCallback, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { randomInt } from '../../../lib/secureRandom';
 import { lookUpCard } from '../logic/cards';
+import { songOfCard } from '../logic/additions';
 import { listedSong } from '../logic/corrections';
-import { loadDecks, saveCorrection } from '../logic/library';
+import { changeAddedCard, loadDecks, saveAddedCard, saveCorrection } from '../logic/library';
 import { cardRound, drawFromPlaylist, replaceSong, reveal } from '../logic/round';
-import type { CardLookup, Deck, Round, Song } from '../logic/types';
+import type { AddedCard, CardLookup, Deck, Round, Song } from '../logic/types';
 
 const NO_DECKS: Deck[] = [];
 
@@ -39,11 +40,22 @@ export function useTuneTrace() {
     },
     [decks],
   );
+  /** Keeps a card no list has and starts its round. */
+  const addCard = useCallback(async (card: AddedCard) => {
+    await saveAddedCard(card);
+    setRound(cardRound(songOfCard(card)));
+  }, []);
   const showSolution = useCallback(() => setRound((now) => now && reveal(now)), []);
   /** Keeps `fixed` as the song of this round, now and later; null takes a correction back. */
   const correct = useCallback(
     async (fixed: Song | null) => {
       if (!round) return;
+      const { added } = round.song;
+      if (added && fixed) {
+        await changeAddedCard(added, fixed);
+        setRound((now) => now && replaceSong(now, fixed));
+        return;
+      }
       const listed = listedSong(round.song);
       await saveCorrection(round.song, fixed);
       const song = fixed ? { ...fixed, original: listed } : listed;
@@ -60,6 +72,7 @@ export function useTuneTrace() {
     playPlaylist,
     nextSong,
     playCard,
+    addCard,
     showSolution,
     correct,
     leave,
