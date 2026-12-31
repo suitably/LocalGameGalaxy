@@ -655,6 +655,8 @@
       "room_waiting": "Warte auf: {{names}}",
       "room_done": "Fertig",
       "room_game_over": "Spiel vorbei",
+      "local_last_roll": "Mit diesem Wurf endet das Spiel. Alle dürfen ihn noch ankreuzen.",
+      "local_show_result": "Ergebnis zeigen",
       "room": {
         "help": {
           "rules": [
@@ -1051,7 +1053,7 @@
         "detected": "{{count}} Noten · erkannt als {{inst}}",
         "keys_keyboard": "A S D F G H J K = weiße Tasten · W E T Z U = schwarze",
         "keys_strings": "1 bis {{count}} = Saiten von oben",
-        "keys_drums": "D Becken · F Hi-Hat · J Snare · K L Ö Ä Toms (von links) · G Percussion · Leertaste Kick",
+        "keys_drums": "{{cymbal}} Becken · {{hihat}} Hi-Hat · {{snare}} Snare · {{toms}} Toms (von links) · {{percussion}} Percussion · Leertaste Kick",
         "keys_pitch": "Maus hoch/runter = Tonhöhe, gedrückt halten = singen · auch Pfeiltasten und Leertaste",
         "keys_switch": "Tab gibt die Tastatur an den nächsten Spieler",
         "touch_keys": "Tippe auf die Tasten auf dem Bildschirm",

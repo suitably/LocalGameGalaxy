@@ -70,15 +70,15 @@ describe('drum kit lanes (#571)', () => {
 
   it('keeps D F J and Space, and gives the shown toms K L ; in order', () => {
     const pads = [0, 1, 2, 3, 5, 6];
-    expect([0, 1, 2, 3, 5, 6, 8].map((l) => drumKeyOf(l, pads)?.key)).toEqual([
-      'D',
-      'F',
-      'J',
-      'K',
-      'L',
-      ';',
-      '␣',
+    expect([0, 1, 2, 3, 5, 6, 8].map((l) => drumKeyOf(l, pads))).toEqual([
+      'KeyD',
+      'KeyF',
+      'KeyJ',
+      'KeyK',
+      'KeyL',
+      'Semicolon',
+      'Space',
     ]);
-    expect(drumKeyOf(7, pads)?.key).toBe('G');
+    expect(drumKeyOf(7, pads)).toBe('KeyG');
   });
 });

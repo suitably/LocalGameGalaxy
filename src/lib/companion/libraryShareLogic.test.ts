@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ACCENT_QUERIES, ACCENT_SONGS } from '../utils/searchText.fixture';
 import type { PullItemState, PullManifestItem } from './libraryShareApi';
 import {
   filterItems,
@@ -79,9 +80,16 @@ describe('selection', () => {
 
   it('filters by title or creator', () => {
     expect(filterItems(items, '  ')).toHaveLength(3);
-    expect(filterItems(items, 'title B').map((i) => i.id)).toEqual(['b']);
+    const named = [item('x', { title: 'Blue Moon' }), item('y', { title: 'Red Moon' })];
+    expect(filterItems(named, 'BLUE').map((i) => i.id)).toEqual(['x']);
+    expect(filterItems(named, 'band red').map((i) => i.id)).toEqual(['y']);
     expect(filterItems(items, 'band')).toHaveLength(3);
     expect(filterItems([item('x', { creator: null })], 'null')).toHaveLength(0);
+  });
+
+  it.each(ACCENT_QUERIES)('finds "%s" with or without its accents (#2437)', (query, id) => {
+    const accented = ACCENT_SONGS.map((s) => item(s.id, { title: s.title, creator: s.artist }));
+    expect(filterItems(accented, query).map((i) => i.id)).toEqual([id]);
   });
 });
 

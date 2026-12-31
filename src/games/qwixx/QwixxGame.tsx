@@ -15,6 +15,7 @@ import { useQwixxState } from './useQwixxState';
 import { useQwixxHeaderActions } from './useQwixxHeaderActions';
 import { useQwixxLocalTable } from './useQwixxLocalTable';
 import { QwixxTableBar, QwixxTableSwitch } from './components/QwixxTableBar';
+import { QwixxTableEnd } from './components/QwixxTableEnd';
 import { LocalPlayersDialog } from '../../modules/pass-and-play';
 import { useIsShortLandscape } from '../../hooks/useBreakpoint';
 
@@ -61,6 +62,7 @@ export const QwixxGame: React.FC = () => {
 
   return (
     <GameLayout dense maxWidth="md">
+      <QwixxTableEnd table={table} />
       <QwixxTableBar table={table} />
       {!sideBySide && dice}
 
