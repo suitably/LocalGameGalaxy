@@ -11,7 +11,7 @@ export {
   type WebRTCHostManagerCallbacks,
 } from './WebRTCHostManager';
 export { useTrackerConfig } from './useTrackerConfig';
-export { useWebRTCClient } from './useWebRTCClient';
+export { useWebRTCClient, type HostLinkStatus } from './useWebRTCClient';
 export { HOST_DEVICE_ID, linkProof } from './logic/deviceSecrets';
 export { partyCertificate } from './partyCertificate';
 export { followMovedHost } from './hostForwarding';

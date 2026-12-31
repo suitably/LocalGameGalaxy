@@ -75,6 +75,27 @@ describe('useWebRTCClient', () => {
     act(() => root.unmount());
   });
 
+  it('reports a search that cannot start as failed until the next one (#2454)', async () => {
+    let client!: ReturnType<typeof useWebRTCClient>;
+    const Phone = () => {
+      client = useWebRTCClient('party-1', TRACKERS);
+      return null;
+    };
+    const root = createRoot(document.createElement('div'));
+    act(() => root.render(<Phone />));
+    expect(client.status).toBe('connecting');
+    const start = vi.spyOn(FakeTracker.prototype, 'start').mockImplementation(() => {
+      throw new Error('no WebRTC');
+    });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(client.status).toBe('failed');
+
+    start.mockRestore();
+    await act(() => client.reconnect());
+    expect(client.status).toBe('connecting');
+    act(() => root.unmount());
+  });
+
   describe('when a tracker peer is gone (#2174)', () => {
     let root: ReturnType<typeof createRoot>;
     const Phone = () => {

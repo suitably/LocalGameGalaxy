@@ -21,7 +21,7 @@ import { followStarGuestLines } from '../../../modules/room-game';
 import {
   initialPhonePath,
   isInStarGrace,
-  isPhoneConnected,
+  phoneLinkStatus,
   phonePathReducer,
   STAR_GRACE_MS,
 } from '../logic/phonePath';
@@ -117,9 +117,10 @@ export function usePhoneConnection(
     };
   }, []);
 
+  const status = phoneLinkStatus(path, tracker.status);
   return {
-    isConnected: isPhoneConnected(path, tracker.isConnected),
-    statusMessage: tracker.statusMessage,
+    isConnected: status === 'connected',
+    status,
     sendData,
     addMessageListener,
     resendIdentity,
