@@ -5,7 +5,7 @@ import type { TabletopWidget, HiddenZone, TabletopGameDefinition } from './types
 
 export const MIN_ZONE_SIZE = 80;
 
-type Rect = { x: number; y: number; width: number; height: number };
+export type ZoneRect = { x: number; y: number; width: number; height: number };
 
 /** A widget is locked when pinned or explicitly not movable. */
 export function isWidgetLocked(widget: Pick<TabletopWidget, 'pinned' | 'movable'>): boolean {
@@ -47,7 +47,7 @@ export function moveZoneWithContents(
 }
 
 /** Clamps a requested zone rectangle to the minimum size and the table bounds. */
-export function resizeZone(table: { width: number; height: number }, rect: Rect): Rect {
+export function resizeZone(table: { width: number; height: number }, rect: ZoneRect): ZoneRect {
   const width = clamp(rect.width, MIN_ZONE_SIZE, Math.max(MIN_ZONE_SIZE, table.width));
   const height = clamp(rect.height, MIN_ZONE_SIZE, Math.max(MIN_ZONE_SIZE, table.height));
   return {
@@ -56,6 +56,56 @@ export function resizeZone(table: { width: number; height: number }, rect: Rect)
     x: clamp(rect.x, 0, Math.max(0, table.width - width)),
     y: clamp(rect.y, 0, Math.max(0, table.height - height)),
   };
+}
+
+type Size = { width: number; height: number };
+type Point = { x: number; y: number };
+
+/** The zone drawn by dragging from `from` to `to`, in any direction: the pressed corner stays. */
+export function zoneRectBetween(table: Size, from: Point, to: Point): ZoneRect {
+  const ax = clamp(Math.round(from.x), 0, table.width);
+  const ay = clamp(Math.round(from.y), 0, table.height);
+  const width = Math.max(MIN_ZONE_SIZE, Math.abs(clamp(Math.round(to.x), 0, table.width) - ax));
+  const height = Math.max(MIN_ZONE_SIZE, Math.abs(clamp(Math.round(to.y), 0, table.height) - ay));
+  return resizeZone(table, {
+    x: to.x < from.x ? ax - width : ax,
+    y: to.y < from.y ? ay - height : ay,
+    width,
+    height,
+  });
+}
+
+/** A zone of the default size around a tapped point. */
+export function zoneRectAround(table: Size, center: Point): ZoneRect {
+  const size = {
+    width: Math.min(500, Math.round(table.width * 0.3)),
+    height: Math.min(350, Math.round(table.height * 0.3)),
+  };
+  return resizeZone(table, {
+    x: Math.round(center.x - size.width / 2),
+    y: Math.round(center.y - size.height / 2),
+    ...size,
+  });
+}
+
+export interface ZoneEditor {
+  /** Seat of this device (0-based like `ownerSeat`). */
+  seat?: number;
+  /** This device holds the table (host or local play) and is not a spectator. */
+  ownsTable: boolean;
+  editMode: boolean;
+  /** The shared big screen shows no grips while playing. */
+  isTvMode: boolean;
+}
+
+/**
+ * Who may move and resize a zone. While playing: a seat its own zones, the table's device also
+ * zones without an owner. In edit mode the table's device edits every zone, like every widget.
+ */
+export function canEditZone(zone: Pick<HiddenZone, 'ownerSeat'>, editor: ZoneEditor): boolean {
+  if (editor.editMode && editor.ownsTable) return true;
+  if (editor.isTvMode) return false;
+  return zone.ownerSeat === undefined ? editor.ownsTable : zone.ownerSeat === editor.seat;
 }
 
 /**
@@ -135,32 +185,15 @@ export function getHiddenWidgetIds(
   return ids;
 }
 
-/**
- * Generates a default hidden zone at an appropriate table coordinate.
- */
-export function createDefaultHiddenZone(
+/** A new, not yet revealed zone; without a label it is named in the viewer's language. */
+export function createHiddenZone(
   id: string,
-  tableWidth: number,
-  tableHeight: number,
-  options?: {
-    ownerSeat?: number;
-    color?: string;
-    label?: string;
-    x?: number;
-    y?: number;
-    width?: number;
-    height?: number;
-  },
+  rect: ZoneRect,
+  options?: Pick<HiddenZone, 'ownerSeat' | 'color' | 'label'>,
 ): HiddenZone {
-  const defaultW = Math.min(500, Math.round(tableWidth * 0.3));
-  const defaultH = Math.min(350, Math.round(tableHeight * 0.3));
-
   return {
     id,
-    x: options?.x ?? Math.round((tableWidth - defaultW) / 2),
-    y: options?.y ?? Math.round((tableHeight - defaultH) / 2),
-    width: options?.width ?? defaultW,
-    height: options?.height ?? defaultH,
+    ...rect,
     color: options?.color || '#212121',
     ownerSeat: options?.ownerSeat,
     revealed: false,
