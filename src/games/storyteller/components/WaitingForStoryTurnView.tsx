@@ -107,10 +107,10 @@ export const WaitingForStoryTurnView: React.FC<WaitingForStoryTurnViewProps> = (
               </Box>
             )}
             <Typography variant="h6" fontWeight={700} sx={{ color: 'text.primary' }}>
-              {t('storyteller.waitingTitle')} {activePlayer.name}...
+              {t('storyteller.waitingTitle', { name: activePlayer.name })}
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-              {t('storyteller.waitingSubtitle')}
+              {t('storyteller.waitingSubtitle', { name: activePlayer.name })}
             </Typography>
           </Box>
 

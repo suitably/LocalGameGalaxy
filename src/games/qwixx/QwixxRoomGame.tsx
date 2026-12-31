@@ -6,10 +6,11 @@
  * (`QwixxRoomPlayer`); a device without one is the table screen: scoreboard and dice only.
  */
 import React from 'react';
-import { Box, Button, Typography } from '@mui/material';
+import { Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { GameLayout } from '../../components/Layout/GameLayout';
+import { FinalRanking } from '../../components/games/FinalRanking';
 import {
   type RoomPlayer,
   usePartyRoomGame,
@@ -68,6 +69,11 @@ export const QwixxRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
       </GameLayout>
     );
 
+  const scores = state.players.map((p) => ({
+    id: p.id,
+    name: p.name,
+    score: state.boards[p.id]?.total ?? 0,
+  }));
   const isPlayer = state.players.some((p) => p.id === room.myId);
   return (
     <GameLayout dense maxWidth="md">
@@ -85,18 +91,33 @@ export const QwixxRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
       )}
       <PartyHelpNotice roomId={roomId} myId={room.myId} players={room.players} />
       <RoomMarkers roomId={roomId} myId={room.myId} to={actingFor ?? 'all'} />
-      <PartyRoomScoreboard
-        myId={room.myId}
-        entries={state.players.map((p) => ({
-          id: p.id,
-          name: p.name,
-          score: state.boards[p.id]?.total ?? 0,
-          pending: state.rolled && !state.done.includes(p.id),
-        }))}
-      />
-      <Typography textAlign="center" fontWeight={700} color="primary.text" mb={1}>
-        {status}
-      </Typography>
+      {state.isGameOver ? (
+        <FinalRanking title={t('games.qwixx.room_game_over')} players={scores}>
+          {room.isHost && (
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={() => dispatch({ type: 'NEW_GAME', gameId: generateUUID() })}
+              sx={{ mt: 1 }}
+            >
+              {t('games.qwixx.new_game')}
+            </Button>
+          )}
+        </FinalRanking>
+      ) : (
+        <>
+          <PartyRoomScoreboard
+            myId={room.myId}
+            entries={scores.map((s) => ({
+              ...s,
+              pending: state.rolled && !state.done.includes(s.id),
+            }))}
+          />
+          <Typography textAlign="center" fontWeight={700} color="primary.text" mb={1}>
+            {status}
+          </Typography>
+        </>
+      )}
 
       {isPlayer ? (
         <QwixxRoomPlayer
@@ -115,18 +136,6 @@ export const QwixxRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
           disabled
           removedDice={closedRows(state)}
         />
-      )}
-
-      {state.isGameOver && room.isHost && (
-        <Box sx={{ mt: 3, textAlign: 'center' }}>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={() => dispatch({ type: 'NEW_GAME', gameId: generateUUID() })}
-          >
-            {t('games.qwixx.new_game')}
-          </Button>
-        </Box>
       )}
     </GameLayout>
   );

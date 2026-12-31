@@ -108,20 +108,23 @@ t('games.werewolf.narrator.died_night', { names, count: names.length });
 
 The same thing has the same name on every screen (#2379), also in the Linux host app (`linux/po/de.po`, #2408). New texts take these words:
 
-| Thing                                     | English      | German                              | Not                                                |
-| ----------------------------------------- | ------------ | ----------------------------------- | -------------------------------------------------- |
-| A piece of music, its words               | song, lyrics | Song (der), Songtext                | Lied, Liedtext                                     |
-| Title of the rules (`common.how_to_play`) | How to play  | So wird gespielt                    | So funktioniert es, Spielanleitung                 |
-| End of a game                             | Game over    | Spiel vorbei                        | Spiel beendet, Game Over                           |
-| What was played before                    | History      | Verlauf, Rundenverlauf, Songverlauf | Historie                                           |
-| Go on after a pause                       | Resume       | Weiter                              | Weiterspielen                                      |
-| Go on with a saved or running game        | Continue     | Fortsetzen                          | Weiterspielen                                      |
-| Go back into a song that was left         | Resume song  | Song fortsetzen                     | Fortsetzen (_Weiter_ next to it leaves the scores) |
-| Turn a question down for this time        | Not now      | Nicht jetzt                         | Jetzt nicht                                        |
-| What is playing                           | Now playing  | Läuft gerade                        | Wird abgespielt                                    |
-| Start again                               | Restart      | neu starten (two words)             | neustarten                                         |
-| Button for another attempt                | Try again    | Erneut versuchen                    | Retry                                              |
-| Who runs the room, or their device        | Host         | Host (der)                          | Gastgeber                                          |
+| Thing                                                            | English                           | German                              | Not                                                |
+| ---------------------------------------------------------------- | --------------------------------- | ----------------------------------- | -------------------------------------------------- |
+| A piece of music, its words                                      | song, lyrics                      | Song (der), Songtext                | Lied, Liedtext                                     |
+| Title of the rules (`common.how_to_play`)                        | How to play                       | So wird gespielt                    | So funktioniert es, Spielanleitung                 |
+| End of a game                                                    | Game over                         | Spiel vorbei                        | Spiel beendet, Game Over                           |
+| What was played before                                           | History                           | Verlauf, Rundenverlauf, Songverlauf | Historie                                           |
+| Go on after a pause                                              | Resume                            | Weiter                              | Weiterspielen                                      |
+| Go on with a saved or running game                               | Continue                          | Fortsetzen                          | Weiterspielen                                      |
+| Go back into a song that was left                                | Resume song                       | Song fortsetzen                     | Fortsetzen (_Weiter_ next to it leaves the scores) |
+| Turn a question down for this time                               | Not now                           | Nicht jetzt                         | Jetzt nicht                                        |
+| What is playing                                                  | Now playing                       | Läuft gerade                        | Wird abgespielt                                    |
+| Start again                                                      | Restart                           | neu starten (two words)             | neustarten                                         |
+| Button for another attempt                                       | Try again                         | Erneut versuchen                    | Retry                                              |
+| Hand a turn to the player's own phone (`common.playsOnOwnPhone`) | {{name}} plays on their own phone | {{name}} spielt am eigenen Handy    | Mark as remote, Als Remote markieren               |
+| Play that turn here (`common.playHereAs`)                        | Play here as {{name}}             | Hier als {{name}} spielen           | Play locally, lokal spielen                        |
+| Where that player plays (`common.remotePlayer`)                  | Another device                    | Anderes Gerät                       | Remote device, Remote Gerät, Fernspieler           |
+| Who runs the room, or their device                               | Host                              | Host (der)                          | Gastgeber                                          |
 
 `src/lib/i18nWording.test.ts` fails on most of the words of the last column, and when a short English text (up to 25 characters) gets a German text that differs from the one it already has. Where the difference is right (_Draw_ is "Ziehen", "Zeichnen" or "Unentschieden"), add the German text to the list in that test. _Gastgeber_ stays where it means somebody's real host at home (a role text in Werewolf), and in the store text of the Linux host app.
 

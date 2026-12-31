@@ -23,6 +23,7 @@ const RETIRED_GERMAN: [RegExp, string][] = [
   [/\bGame Over\b|\bSpiel beendet\b/i, 'Spiel vorbei'],
   [/\bJetzt nicht\b/, 'Nicht jetzt'],
   [/\bneustarten\b/i, 'neu starten'],
+  [/\bRemote\b|\bAsync|Fernspieler/i, 'eigenes Handy, anderes Gerät'],
   [/\bist\/sind\b|\bsind\/ist\b/, 'the plural forms _one and _other'],
   [/^(So funktioniert es|Spielanleitung)$/, 'So wird gespielt'],
   [/Gastgeber/, 'Host'],
@@ -112,6 +113,11 @@ describe('wording of the locale files', () => {
 
   it('calls the button for another attempt "Try again", not "Retry"', () => {
     expect(english.filter(([, text]) => text === 'Retry')).toEqual([]);
+  });
+
+  it('says "their own phone" or "another device", not "remote" (#2448)', () => {
+    const technical = english.filter(([, text]) => /\bremote\b|\basync/i.test(text));
+    expect(technical).toEqual([['melodiq.remote', 'Remote']]); // the remote control of the TV
   });
 
   it('gives a short English text one German text, except those listed', () => {

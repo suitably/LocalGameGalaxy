@@ -55,6 +55,7 @@ export const KniffelRoomTable: React.FC<Props> = ({ state, dispatch, canAct }) =
         }}
         onSwitchPlayer={noop}
         disabled={!canAct || moves.leaving}
+        gameOver={state.isGameOver}
         showDice
       />
     </>
