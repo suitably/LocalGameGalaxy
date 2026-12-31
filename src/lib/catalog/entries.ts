@@ -1,7 +1,7 @@
 /**
  * Collects every catalogue entry; the only place that lists games (ADR-0011) [ID: LIB-CATALOG-ENTRIES]
  *
- * Order here is display order in the hub, the Spieltisch sections and the party picker.
+ * Order here is display order in the hub and the party picker.
  * Adding a game: create `src/games/<id>/definition.tsx` and add one line below.
  */
 import { definition as darts } from '../../games/darts/definition';

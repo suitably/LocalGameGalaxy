@@ -17,7 +17,7 @@ import { useTabletopAutosave } from './hooks/useTabletopAutosave';
 import { AssetUrlContext, useAssetUrls } from './hooks/useAssetUrls';
 import { TabletopPassAndPlay } from './components/views/TabletopPassAndPlay';
 import { TableGameMenu } from './components/views/TableGameMenu';
-import { parseTabletopRoute, tableLoadView } from './logic/tabletopRoute';
+import { gameListRoute, parseTabletopRoute, tableLoadView } from './logic/tabletopRoute';
 import { TabletopHostView } from './components/views/TabletopHostView';
 import { TabletopScreenView } from './components/views/TabletopScreenView';
 import { TableLoadScreen } from './components/views/TableLoadScreen';
@@ -34,6 +34,8 @@ export function TabletopGame() {
 
   const route = parseTabletopRoute(searchParams);
   const { roomId, gameId, isLocal, isScreen, isSpectator, seat, isHost: routeIsHost } = route;
+
+  const toGameList = () => navigate(gameListRoute(gameId));
 
   usePageTitle(t('games.tabletop.title'));
 
@@ -112,9 +114,7 @@ export function TabletopGame() {
     failed: Boolean(error),
   });
   if (loadView !== 'table') {
-    return withAssets(
-      <TableLoadScreen view={loadView} error={error} onBack={() => navigate('/games/tabletop')} />,
-    );
+    return withAssets(<TableLoadScreen view={loadView} error={error} onBack={toGameList} />);
   }
 
   // Owner views (host, local play): full header menu; the table settings dialog sits in the editor
@@ -181,7 +181,7 @@ export function TabletopGame() {
     return withAssets(
       <Box display="flex" flexDirection="column" width="100%" height="100%" overflow="hidden">
         <Box flex={1} position="relative" minHeight={0}>
-          <TableGameMenu {...ownerMenu} onBack={() => navigate('/games/tabletop')} />
+          <TableGameMenu {...ownerMenu} onBack={toGameList} />
           <TabletopEditor
             state={gameState}
             dispatch={syncedDispatch}

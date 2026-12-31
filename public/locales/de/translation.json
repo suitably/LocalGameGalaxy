@@ -1693,11 +1693,10 @@
     },
     "tabletop": {
       "title": "Spieltisch",
-      "description": "Eigene und importierte Spiele, der freie Tisch und alle Karten-, Brett- und Würfelspiele an einem Ort.",
-      "subtitle": "Karten-, Brett- und Würfelspiele – auf einem Gerät für alle oder jeder am eigenen.",
+      "description": "Deine eigenen und importierten Karten-, Brett- und Würfelspiele.",
+      "subtitle": "Deine eigenen und importierten Spiele. Die Spiele der App stehen auf der Startseite.",
+      "no_own_games": "Noch keine eigenen Spiele. Unter „Spiele verwalten“ importierst du welche aus dem Steam Workshop, aus einem Ordner oder vom Companion-Server.",
       "manage_games": "Spiele verwalten",
-      "starter_games": "Klassiker & Vorlagen",
-      "custom_games": "Eigene & Importierte Spiele",
       "imported_game": "Importiertes Spiel",
       "my_hand": "Meine Handkarten",
       "play_card": "Auf Tisch legen",
@@ -1712,6 +1711,7 @@
       "image_holder": "Ablage",
       "edit_title": "Spiel bearbeiten",
       "game_name": "Spielname",
+      "game_description": "Beschreibung",
       "author": "Autor / Urheber",
       "min_players": "Min. Spieler",
       "max_players": "Max. Spieler",
@@ -2083,8 +2083,6 @@
       "mode_shared_device_hint": "Ohne Verbindung. Beim Herumreichen bleiben Hände verdeckt.",
       "mode_own_devices": "Gemeinsamer Raum",
       "mode_own_devices_hint": "Jeder am eigenen Gerät – Beitritt per QR-Code oder Link.",
-      "dice_games": "Würfelspiele",
-      "score_trackers": "Punktezähler",
       "custom_game_meta": "{{min}}–{{max}} Spieler",
       "save_to_server": "Auf Server speichern",
       "local_games_title": "Auf diesem Gerät ({{count}})",
@@ -2173,7 +2171,6 @@
       "timerReset": "Timer zurücksetzen",
       "cardBack": "Kartenrückseite",
       "cardFront": "Karte",
-      "card_games": "Kartenspiele",
       "scripted": {
         "games": {
           "schwimmen": {
@@ -2901,7 +2898,7 @@
         "party_games": {
           "get": "Füge auf dem Handy die App-Quelle flatpak.nexumia.de hinzu und installiere daraus „Party Games“.",
           "start": "Öffne Party Games. Die App startet den Server und beendet ihn, wenn du sie schließt.",
-          "pair": "Tippe in der App auf „Open Game“. Nexumia öffnet sich im Browser und ist gekoppelt."
+          "pair": "Tippe in der App auf „Spiel öffnen“. Nexumia öffnet sich im Browser und ist gekoppelt."
         },
         "rooms_only": {
           "get": "Hast du schon: Partyräume laufen direkt hier in Nexumia.",
@@ -2947,7 +2944,7 @@
         "status_checking": "Suche einen Server auf diesem Gerät…",
         "status_found": "Auf diesem Gerät läuft ein Server",
         "status_not_found": "Auf diesem Gerät läuft noch kein Server.",
-        "status_unpaired": "Auf diesem Gerät läuft ein Server, aber dieser Browser ist nicht mit ihm gekoppelt. Öffne den Kopplungslink, den der Server beim Start anzeigt (in Party Games: „Open Game“).",
+        "status_unpaired": "Auf diesem Gerät läuft ein Server, aber dieser Browser ist nicht mit ihm gekoppelt. Öffne den Kopplungslink, den der Server beim Start anzeigt (in Party Games: „Spiel öffnen“).",
         "connect_btn": "Verbinden",
         "connected_btn": "Verbunden",
         "rescan": "Erneut suchen"

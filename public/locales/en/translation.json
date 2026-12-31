@@ -1693,11 +1693,10 @@
     },
     "tabletop": {
       "title": "Game Table",
-      "description": "Your own and imported games, the free table and every card, board and dice game in one place.",
-      "subtitle": "Card, board and dice games – one device for everyone or everyone on their own.",
+      "description": "Your own and imported card, board and dice games.",
+      "subtitle": "Your own and imported games. The games of the app are on the home page.",
+      "no_own_games": "No games of your own yet. Under \"Manage games\" you import them from the Steam Workshop, a folder or the companion server.",
       "manage_games": "Manage games",
-      "starter_games": "Classics & templates",
-      "custom_games": "Custom & imported games",
       "imported_game": "Imported game",
       "my_hand": "My hand",
       "play_card": "Play to table",
@@ -1712,6 +1711,7 @@
       "image_holder": "Card spot",
       "edit_title": "Edit game",
       "game_name": "Game name",
+      "game_description": "Description",
       "author": "Author / creator",
       "min_players": "Min. players",
       "max_players": "Max. players",
@@ -2083,8 +2083,6 @@
       "mode_shared_device_hint": "No connection. Hands stay hidden when you pass it on.",
       "mode_own_devices": "Shared room",
       "mode_own_devices_hint": "Everyone on their own device – join by QR code or link.",
-      "dice_games": "Dice games",
-      "score_trackers": "Score trackers",
       "custom_game_meta": "{{min}}–{{max}} players",
       "save_to_server": "Save to server",
       "local_games_title": "On this device ({{count}})",
@@ -2173,7 +2171,6 @@
       "timerReset": "Reset timer",
       "cardBack": "Card back",
       "cardFront": "Card",
-      "card_games": "Card games",
       "scripted": {
         "games": {
           "schwimmen": {
