@@ -6,17 +6,24 @@ import { alpha, Box, Typography, Menu, MenuItem, ListItemIcon, ListItemText } fr
 import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOffRounded';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineRounded';
-import type { HiddenZone } from '../../logic/types';
+import type { HiddenZone, TabletopWidget } from '../../logic/types';
+import { gripSide } from '../../logic/zoneGrip';
 import type { TabletopAction } from '../../logic/tabletopReducer';
 import { useTranslation } from 'react-i18next';
 import { useHiddenZoneEditing } from './useHiddenZoneEditing';
-import { ZoneResizeHandles, ZoneRevealToggle } from './HiddenZoneControls';
+import { HANDLE_HIT, ZoneEditFrame, ZoneRevealToggle } from './HiddenZoneControls';
+import { ZoneDrawLayer } from './ZoneDrawLayer';
+import type { HiddenZoneTool } from '../../hooks/useHiddenZoneTool';
 
 interface HiddenZoneLayerProps {
   hiddenZones?: Record<string, HiddenZone>;
   currentSeatIndex?: number;
   table: { width: number; height: number };
-  editMode: boolean;
+  /** Pieces on the table near the view: the move grips keep off them. */
+  widgets: readonly TabletopWidget[];
+  /** Zoom of the table. */
+  scale: number;
+  tool: HiddenZoneTool;
   dispatch: React.Dispatch<TabletopAction>;
 }
 
@@ -24,7 +31,9 @@ export const HiddenZoneLayer: React.FC<HiddenZoneLayerProps> = ({
   hiddenZones,
   currentSeatIndex,
   table,
-  editMode,
+  widgets,
+  scale,
+  tool,
   dispatch,
 }) => {
   const { t } = useTranslation();
@@ -32,8 +41,7 @@ export const HiddenZoneLayer: React.FC<HiddenZoneLayerProps> = ({
   const onRemoveZone = (id: string) => dispatch({ type: 'REMOVE_HIDDEN_ZONE', payload: { id } });
   const editing = useHiddenZoneEditing({
     table,
-    editMode,
-    currentSeatIndex,
+    canEdit: tool.canEdit,
     onMove: (id, dx, dy) => dispatch({ type: 'MOVE_HIDDEN_ZONE', payload: { id, dx, dy } }),
     onResize: (id, rect) => dispatch({ type: 'RESIZE_HIDDEN_ZONE', payload: { id, ...rect } }),
   });
@@ -43,7 +51,7 @@ export const HiddenZoneLayer: React.FC<HiddenZoneLayerProps> = ({
     zoneId: string;
   } | null>(null);
 
-  if (!hiddenZones || Object.keys(hiddenZones).length === 0) return null;
+  const zones = Object.values(hiddenZones ?? {});
 
   const handleContextMenu = (e: React.MouseEvent, zoneId: string) => {
     e.preventDefault();
@@ -55,11 +63,11 @@ export const HiddenZoneLayer: React.FC<HiddenZoneLayerProps> = ({
     });
   };
 
-  const activeZone = menuAnchor ? hiddenZones[menuAnchor.zoneId] : null;
+  const activeZone = menuAnchor ? hiddenZones?.[menuAnchor.zoneId] : null;
 
   return (
     <>
-      {Object.values(hiddenZones).map((zone) => {
+      {zones.map((zone) => {
         const isOwner =
           zone.ownerSeat !== undefined &&
           currentSeatIndex !== undefined &&
@@ -67,7 +75,7 @@ export const HiddenZoneLayer: React.FC<HiddenZoneLayerProps> = ({
 
         const isRevealed = Boolean(zone.revealed);
         const zoneColor = zone.color || '#212121';
-        const canEdit = editing.canEdit(zone);
+        const canDragBody = tool.canDragBody(zone);
         const rect = editing.getRect(zone);
         // A zone you can see into must not cover its pieces: labels go to the top edge and
         // clicks pass through to the widgets (except in edit mode, where the zone is dragged).
@@ -82,7 +90,7 @@ export const HiddenZoneLayer: React.FC<HiddenZoneLayerProps> = ({
           <Box
             key={zone.id}
             onContextMenu={(e) => handleContextMenu(e, zone.id)}
-            onPointerDown={canEdit ? (e) => editing.onBodyPointerDown(e, zone) : undefined}
+            onPointerDown={canDragBody ? (e) => editing.onBodyPointerDown(e, zone) : undefined}
             sx={{
               position: 'absolute',
               left: rect.x,
@@ -101,9 +109,9 @@ export const HiddenZoneLayer: React.FC<HiddenZoneLayerProps> = ({
               justifyContent: 'center',
               gap: 1,
               pt: seeThrough ? 0.5 : 0,
-              pointerEvents: canEdit || !seeThrough ? 'auto' : 'none',
-              cursor: canEdit ? 'move' : 'context-menu',
-              touchAction: canEdit ? 'none' : undefined,
+              pointerEvents: canDragBody || !seeThrough ? 'auto' : 'none',
+              cursor: canDragBody ? 'move' : 'context-menu',
+              touchAction: canDragBody ? 'none' : undefined,
               userSelect: 'none',
               transition: 'background-color 0.2s, border-color 0.2s',
             }}
@@ -148,14 +156,26 @@ export const HiddenZoneLayer: React.FC<HiddenZoneLayerProps> = ({
             {isOwner && (
               <ZoneRevealToggle revealed={isRevealed} onToggle={() => onToggleReveal(zone.id)} />
             )}
-            {canEdit && (
-              <ZoneResizeHandles
-                onPointerDown={(e, c) => editing.onCornerPointerDown(e, zone, c)}
-              />
-            )}
           </Box>
         );
       })}
+
+      {zones.filter(tool.canEdit).map((zone) => (
+        <ZoneEditFrame
+          key={zone.id}
+          zoneId={zone.id}
+          rect={editing.getRect(zone)}
+          scale={scale}
+          // From the stored zone, so the grip stays at its side while it is dragged.
+          side={gripSide(table, zone, HANDLE_HIT / scale, widgets)}
+          resizable={tool.isResizable(zone)}
+          onGripPointerDown={(e) => editing.onBodyPointerDown(e, zone)}
+          onCornerPointerDown={(e, corner) => editing.onCornerPointerDown(e, zone, corner)}
+          onSelect={() => tool.select(zone.id)}
+          onContextMenu={(e) => handleContextMenu(e, zone.id)}
+        />
+      ))}
+      {tool.drawing && <ZoneDrawLayer table={table} scale={scale} onDraw={tool.addZone} />}
 
       <Menu
         open={menuAnchor !== null}

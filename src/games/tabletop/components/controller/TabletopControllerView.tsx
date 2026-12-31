@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Box, Paper, Typography, ToggleButtonGroup, ToggleButton, Chip } from '@mui/material';
 import PanToolIcon from '@mui/icons-material/PanToolRounded';
 import MapIcon from '@mui/icons-material/MapRounded';
@@ -11,7 +11,7 @@ import { ControllerActionToolbar } from './ControllerActionToolbar';
 import { TargetSelectionDialog } from './TargetSelectionDialog';
 import { TableCardPreview } from './TableCardPreview';
 import { TabletopSurface } from '../surface/TabletopSurface';
-import { myAreaBounds } from '../../logic/myArea';
+import { myAreaFocus } from '../../logic/myArea';
 import { HandRequestsLayer } from '../requests/HandRequestsLayer';
 
 interface TabletopControllerViewProps {
@@ -45,9 +45,7 @@ export const TabletopControllerView: React.FC<TabletopControllerViewProps> = ({
     topDiscardCard,
   } = useDynamicControllerState(state.game, mySeat);
   const isSpectator = readOnly || mySeat === null;
-  // Keyed by value: moving a piece must not re-centre the view.
-  const areaKey = JSON.stringify(isSpectator ? null : myAreaBounds(state.game, mySeat));
-  const myArea = useMemo(() => JSON.parse(areaKey) as ReturnType<typeof myAreaBounds>, [areaKey]);
+  const myArea = isSpectator ? null : myAreaFocus(state.game, mySeat);
   // #928: "My area" is always there for a seated player; without an area it says how to get one.
   const mode = viewMode === 'area' && isSpectator ? 'board' : viewMode;
   // Header line: the card's text, else its label; never an image URL (#926).
