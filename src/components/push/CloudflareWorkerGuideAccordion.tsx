@@ -92,11 +92,11 @@ npx wrangler deploy --config wrangler.toml`;
             sx={{
               p: 1.5,
               borderRadius: 2,
-              bgcolor: 'rgba(0, 0, 0, 0.4)',
+              bgcolor: (theme) => alpha(theme.palette.text.primary, 0.06),
               fontSize: '0.75rem',
               overflowX: 'auto',
               m: 0,
-              color: 'success.main',
+              color: 'text.primary',
             }}
           >
             {workerDeployCommands}
