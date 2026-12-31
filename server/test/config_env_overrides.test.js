@@ -263,3 +263,10 @@ test('ConfigManager never persists env overrides (#409)', async (t) => {
     });
   });
 });
+
+// #2480: the server looks at the port itself before it opens it, and null is no port to look at.
+test('an empty port in config.json means the default port', () => {
+  const file = tempConfigPath({ token: 'port-test', port: null });
+  const manager = withEnv({ CONFIG_PATH: file }, freshManager);
+  assert.strictEqual(manager.port, 3000);
+});
