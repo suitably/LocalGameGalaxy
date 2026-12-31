@@ -2,6 +2,7 @@ package com.localgamegalaxy.melodiq;
 
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
@@ -13,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RoomListenerPlugin.class);
         registerPlugin(LocalNetworkPlugin.class);
         registerPlugin(SongStorePlugin.class);
+        CapturedPhotos.deleteAll(getExternalFilesDir(Environment.DIRECTORY_PICTURES));
         super.onCreate(savedInstanceState);
         // Android 15+ enforces edge-to-edge anyway. Older versions stay as they were, so that the
         // StatusBar colour and `overlaysWebView: false` (capacitor.config.ts) are not overridden.

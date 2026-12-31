@@ -83,6 +83,9 @@
     "@mui/icons-material": "7.3.11",
     "@mui/material": "7.3.11",
     "@noble/hashes": "2.5.1",
+    "@tesseract.js-data/deu": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/fra": "1.0.0",
     "@thaunknown/simple-peer": "10.1.2",
     "bittorrent-tracker": "11.2.3",
     "bson": "8.0.0",
@@ -104,6 +107,8 @@
     "react-i18next": "18.0.4",
     "react-router-dom": "7.18.8",
     "react-virtuoso": "4.18.27",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0",
     "uuid": "14.0.3",
     "wasmoon": "1.16.0"
   },

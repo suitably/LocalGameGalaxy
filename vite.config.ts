@@ -26,6 +26,24 @@ const excalidrawFonts = () => ({
 });
 
 /**
+ * Tesseract's language data, which TuneTrace loads to read a card: copied into `public/` (gitignored) as
+ * the fonts above, because the library asks for files with these names (`src/games/tunetrace/cardPhoto.ts`).
+ */
+const tesseractLanguages = () => ({
+  name: 'tesseract-languages',
+  config() {
+    const version = '4.0.0_best_int';
+    for (const language of ['eng', 'deu', 'fra']) {
+      const file = `${version}/${language}.traineddata`;
+      const from = `node_modules/@tesseract.js-data/${language}/${file}.gz`;
+      // Still compressed, but the Android build would unpack and rename a file that ends with .gz
+      const to = `public/tesseract/${file}`;
+      if (existsSync(from) && !existsSync(to)) cpSync(from, to);
+    }
+  },
+});
+
+/**
  * `/.well-known/security.txt` (RFC 9116), where finders look for the private contact; the policy is `SECURITY.md`.
  * Written by the build because `Expires` is mandatory and less than a year ahead: every deploy renews it.
  */
@@ -82,6 +100,7 @@ export default defineConfig({
   },
   plugins: [
     excalidrawFonts(),
+    tesseractLanguages(),
     securityTxt(),
     unreleasedChanges(),
     react(),
@@ -140,9 +159,24 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff,woff2,wasm}'],
-        // Excalidraw's fonts (13 MB, mostly CJK) are cached on first use, not precached
-        globIgnores: ['**/excalidraw/fonts/**'],
+        // Cached on first use, not precached: Excalidraw's fonts (13 MB, mostly CJK) and Tesseract, which
+        // TuneTrace loads to read a card (its language data is not in `globPatterns`)
+        globIgnores: [
+          '**/excalidraw/fonts/**',
+          '**/assets/tesseract-core-*.js',
+          '**/assets/worker.min-*.js',
+        ],
         runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin &&
+              /\/(assets\/(tesseract-core-|worker\.min-)|tesseract\/)/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'text-recognition',
+              expiration: { maxEntries: 10 },
+            },
+          },
           {
             urlPattern: ({ url }) => url.pathname.includes('/excalidraw/fonts/'),
             handler: 'CacheFirst',
