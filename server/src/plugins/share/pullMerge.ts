@@ -5,6 +5,8 @@ import type { ShareFileWithHash } from './manifest';
 import { PullError, sizeOf } from './pullClient';
 import { targetPath } from './pullPlan';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
+import { getSongCache } from '../../plugins/melodiq/services/scanner';
+import { isLibraryRoot } from '../../plugins/melodiq/services/songArchive';
 import { isStemFile, namedAudio } from '../../plugins/melodiq/services/songAudio';
 import { inSongFolder } from '../../plugins/melodiq/services/songFolder';
 import { updateSongTxt, writeSongTxt } from '../../plugins/melodiq/services/songTxtFile';
@@ -20,9 +22,13 @@ export interface MergePlan {
   missing: ShareFileWithHash[];
   same: ShareFileWithHash[];
   differs: ShareFileWithHash[];
+  /** The other side's stems fit the recording here; false also when nothing needed the answer. */
+  stemsFit: boolean;
 }
 
 export const isSongTxt = (name: string): boolean => /^[^/]+\.txt$/i.test(name);
+
+const isGameDefinition = (name: string): boolean => /^[^/]+\.json$/i.test(name);
 
 const readText = (file: string): Promise<string> => fs.promises.readFile(file, 'utf-8');
 
@@ -32,12 +38,15 @@ const recordingOf = (txt: string): string =>
 
 /**
  * False when a song of the folder has a recording the other side does not have: its stems belong
- * to another cut and would play out of sync. A link instead of a file cannot be compared.
+ * to another cut and would play out of sync. A link instead of a file cannot be compared. In a
+ * library folder itself, only the songs that both sides have count: the others are not this one.
  */
 async function sameRecordings(folder: string, remote: ShareFileWithHash[]): Promise<boolean> {
   const hashes = new Set(remote.map((f) => f.sha256));
   const names = await fs.promises.readdir(folder).catch(() => [] as string[]);
-  for (const name of names.filter((n) => isSongTxt(n) && !n.startsWith('.'))) {
+  const loose = isLibraryRoot(folder);
+  const own = (name: string) => !loose || remote.some((f) => f.name === name);
+  for (const name of names.filter((n) => isSongTxt(n) && !n.startsWith('.') && own(n))) {
     const recording = recordingOf(await readText(path.join(folder, name)));
     if (!recording) continue;
     const file = path.resolve(folder, recording);
@@ -52,7 +61,7 @@ export async function planMerge(
   files: ShareFileWithHash[],
   isSong: boolean,
 ): Promise<MergePlan> {
-  const plan: MergePlan = { missing: [], same: [], differs: [] };
+  const plan: MergePlan = { missing: [], same: [], differs: [], stemsFit: false };
   for (const file of files) {
     const target = targetPath(folder, file.name);
     const size = await sizeOf(target);
@@ -60,12 +69,35 @@ export async function planMerge(
     else if (size === file.size && (await hashFile(target)) === file.sha256) plan.same.push(file);
     else plan.differs.push(file);
   }
+  if (!isSong) {
+    // another version of the game, or another game: its images are of no use to the one here
+    if (plan.differs.some((f) => isGameDefinition(f.name))) plan.missing = [];
+    return plan;
+  }
   const isStem = (file: ShareFileWithHash) => isStemFile(path.posix.basename(file.name));
-  if (isSong && plan.missing.some(isStem) && !(await sameRecordings(folder, files))) {
-    plan.differs.push(...plan.missing.filter(isStem));
-    plan.missing = plan.missing.filter((f) => !isStem(f));
+  if (plan.missing.some(isStem) || plan.differs.some((f) => isSongTxt(f.name))) {
+    plan.stemsFit = await sameRecordings(folder, files);
+    if (!plan.stemsFit) {
+      plan.differs.push(...plan.missing.filter(isStem));
+      plan.missing = plan.missing.filter((f) => !isStem(f));
+    }
   }
   return plan;
+}
+
+/**
+ * False when the other side's `song.json` (downloaded to `metaFile`) would give a song that is
+ * already in `folder` another id: its favourites, playlists and scores would no longer find it.
+ */
+export async function keepsSongIds(folder: string, metaFile: string): Promise<boolean> {
+  const here = getSongCache().filter((s) => path.resolve(s.folder) === path.resolve(folder));
+  if (here.length === 0) return true;
+  try {
+    const id = (JSON.parse(await readText(metaFile)) as { id?: unknown } | null)?.id;
+    return !id || here.some((s) => s.id === id || s.legacyId === id);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -95,7 +127,6 @@ export function stemHeaders(
 
 export interface TxtPatch {
   path: string;
-  before: string;
   headers: Record<string, string | null>;
 }
 
@@ -114,7 +145,7 @@ export async function applyMerge(
   patches: TxtPatch[],
 ): Promise<void> {
   const added: string[] = [];
-  const patched: TxtPatch[] = [];
+  const patched: { path: string; before: string }[] = [];
   try {
     await inSongFolder(folder, async () => {
       for (const { part, target } of staged) {
@@ -127,11 +158,13 @@ export async function applyMerge(
       }
     });
     for (const patch of patches) {
+      let before = '';
       await updateSongTxt(patch.path, (current) => {
         if (current === null) throw new PullError('The song file is gone.');
+        before = current;
         return setHeaders(current, patch.headers);
       });
-      patched.push(patch);
+      patched.push({ path: patch.path, before });
     }
   } catch (e: unknown) {
     for (const patch of patched) await writeSongTxt(patch.path, patch.before);

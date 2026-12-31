@@ -11,12 +11,19 @@ import {
   stageFile,
   type RemoteShare,
 } from './pullClient';
-import { applyMerge, isSongTxt, planMerge, stemHeaders, type TxtPatch } from './pullMerge';
+import {
+  applyMerge,
+  isSongTxt,
+  keepsSongIds,
+  planMerge,
+  stemHeaders,
+  type StagedFile,
+  type TxtPatch,
+} from './pullMerge';
 import { targetFolderName, targetPath } from './pullPlan';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
 import { getSongCache, refreshSongFolder } from '../../plugins/melodiq/services/scanner';
-import { findSongById } from '../../plugins/melodiq/services/songIds';
-import { songCreationRoot } from '../../plugins/melodiq/services/songFolder';
+import { SONG_META_FILE, songCreationRoot } from '../../plugins/melodiq/services/songFolder';
 import { ensureScanned } from '../../plugins/tabletop/routes/library';
 import {
   parseGameFile,
@@ -70,10 +77,11 @@ function targetRoot(kind: ShareItemKind): string | null {
 
 /**
  * The folder an item goes to: that of the song with the same id, else one named like the other
- * side's. Null when this server has no place for that kind.
+ * side's. Null when this server has no place for that kind. Only the exact id counts: different
+ * songs can share a former one (`findSongById`), and files would be added to the wrong song.
  */
 function targetFolder(item: ShareItem): string | null {
-  const song = item.kind === 'song' ? findSongById(getSongCache(), item.id) : undefined;
+  const song = item.kind === 'song' ? getSongCache().find((s) => s.id === item.id) : undefined;
   if (song && fs.existsSync(song.folder)) return song.folder;
   const root = targetRoot(item.kind);
   return root ? path.join(root, targetFolderName(item)) : null;
@@ -229,15 +237,19 @@ export class PullManager {
       });
 
     // everything is downloaded next to its place first: a failed copy changes nothing
-    const staged = [];
+    const staged: StagedFile[] = [];
     for (const file of plan.missing) {
-      staged.push({ part: await stage(file), target: targetPath(folder, file.name) });
+      const part = await stage(file);
       before += file.size;
+      if (isSong && file.name === SONG_META_FILE && !(await keepsSongIds(folder, part))) {
+        await fs.promises.rm(part, { force: true });
+        state.differs.push(file.name);
+      } else staged.push({ part, target: targetPath(folder, file.name) });
     }
 
     const patches: TxtPatch[] = [];
     const usable = new Set([...plan.same, ...plan.missing].map((f) => f.name));
-    for (const file of isSong ? plan.differs.filter((f) => isSongTxt(f.name)) : []) {
+    for (const file of plan.stemsFit ? plan.differs.filter((f) => isSongTxt(f.name)) : []) {
       const target = targetPath(folder, file.name);
       const part = await stageFile(share, detail, file, target, { signal });
       const theirs = await fs.promises.readFile(part, 'utf-8');
@@ -249,12 +261,12 @@ export class PullManager {
         usable,
         (name) => fs.existsSync(path.resolve(folder, name)) || usable.has(name),
       );
-      if (headers) patches.push({ path: target, before: ours, headers });
+      if (headers) patches.push({ path: target, headers });
     }
 
     signal.throwIfAborted();
     if (staged.length === 0 && patches.length === 0) {
-      return plan.differs.length > 0 ? 'differs' : 'present';
+      return state.differs.length > 0 ? 'differs' : 'present';
     }
     await applyMerge(folder, staged, patches);
     await indexItem(item.kind, folder);

@@ -412,6 +412,89 @@ test('Library share pull between two server processes on localhost', async (t) =
     fs.writeFileSync(path.join(bSong, 'Song.mp3'), audio);
   });
 
+  await t.test('does not link stems that are here when the recording is another cut', async () => {
+    // B replaced its recording: old stems stayed in the folder, the empty headers say "none"
+    const own = txt.replace('#BPM:120', '#BPM:120\n#VOCALS:\n#INSTRUMENTAL:');
+    fs.writeFileSync(path.join(bSong, 'Song.txt'), own);
+    fs.writeFileSync(path.join(bSong, 'Song.mp3'), 'another cut');
+    for (const stem of ['Song_(Vocals).mp3', 'Song_(Instrumental).mp3']) {
+      fs.copyFileSync(path.join(aSong, stem), path.join(bSong, stem));
+    }
+    const [state] = await pull([song]);
+    assert.strictEqual(state.status, 'differs');
+    assert.strictEqual(fs.readFileSync(path.join(bSong, 'Song.txt'), 'utf-8'), own);
+    fs.writeFileSync(path.join(bSong, 'Song.txt'), txt);
+    fs.writeFileSync(path.join(bSong, 'Song.mp3'), audio);
+  });
+
+  await t.test('never completes another song that only shares the former id', async () => {
+    const other = path.join(dirs.bSongs, 'Band - Songs of old');
+    fs.mkdirSync(other);
+    const former = { id: 'other', legacyId: song.id, title: 'Songs of old', artist: 'Band' };
+    const cache = getSongCache();
+    const at = cache.findIndex((s) => s.id === song.id);
+    const [local] = cache.splice(at, 1, { ...cache[at], ...former, folder: other, txtPath: '' });
+    try {
+      await pull([song]);
+      assert.deepStrictEqual(fs.readdirSync(other), []);
+    } finally {
+      const now = getSongCache();
+      now.splice(0, now.length, ...now.filter((s) => s.id !== 'other' && s.id !== song.id), local);
+      fs.rmSync(other, { recursive: true });
+    }
+  });
+
+  await t.test('leaves out a song.json that would change the id of the song here', async () => {
+    const meta = path.join(aSong, 'song.json');
+    fs.writeFileSync(meta, JSON.stringify({ version: 1, id: 'id-of-the-other-side' }));
+    const [state] = await pull([song]);
+    assert.deepStrictEqual([state.status, state.differs], ['differs', ['Song.txt', 'song.json']]);
+    assert.strictEqual(fs.existsSync(path.join(bSong, 'song.json')), false);
+
+    fs.writeFileSync(meta, JSON.stringify({ version: 1, id: song.id, labels: { a: 'b' } }));
+    assert.strictEqual((await pull([song]))[0].status, 'done');
+    assert.ok(fs.existsSync(path.join(bSong, 'song.json')));
+    assert.ok(getSongCache().some((s) => s.id === song.id && s.folder === bSong));
+  });
+
+  await t.test('adds stems to a loose song in the library folder', async () => {
+    const { planMerge } = require('../dist/plugins/share/pullMerge.js');
+    const loose = path.join(dirs.bSongs, 'Loose.txt');
+    const otherTxt = path.join(dirs.bSongs, 'Neighbour.txt');
+    fs.writeFileSync(loose, txt.replace('Song.mp3', 'Loose.mp3'));
+    fs.writeFileSync(path.join(dirs.bSongs, 'Loose.mp3'), 'loose');
+    fs.writeFileSync(otherTxt, txt.replace('Song.mp3', 'Neighbour.mp3'));
+    fs.writeFileSync(path.join(dirs.bSongs, 'Neighbour.mp3'), 'neighbour');
+    const file = (name, content) => ({
+      name,
+      size: content.length,
+      mtimeMs: 0,
+      sha256: crypto.createHash('sha256').update(content).digest('hex'),
+    });
+    const files = [
+      file('Loose.txt', 'x'),
+      file('Loose.mp3', 'loose'),
+      file('Loose_(Vocals).mp3', 'v'),
+    ];
+    const plan = await planMerge(dirs.bSongs, files, true);
+    assert.deepStrictEqual(
+      plan.missing.map((f) => f.name),
+      ['Loose_(Vocals).mp3'],
+    );
+    for (const name of ['Loose.txt', 'Loose.mp3', 'Neighbour.txt', 'Neighbour.mp3']) {
+      fs.rmSync(path.join(dirs.bSongs, name));
+    }
+  });
+
+  await t.test('adds no images to a tabletop game with another definition', async () => {
+    fs.writeFileSync(path.join(bGame, 'game.json'), '{"name":"Mine","widgets":{}}');
+    fs.rmSync(path.join(bGame, 'assets', 'board.png'));
+    const [state] = await pull([own]);
+    assert.deepStrictEqual([state.status, state.differs], ['differs', ['game.json']]);
+    assert.strictEqual(fs.existsSync(path.join(bGame, 'assets', 'board.png')), false);
+    fs.writeFileSync(path.join(bGame, 'game.json'), game);
+  });
+
   await t.test('ends with the share', async () => {
     await fetch(`${A}/api/share/close`, { method: 'POST', headers: aMaster });
     const res = await b('manifest');
