@@ -23,6 +23,7 @@ const RETIRED_GERMAN: [RegExp, string][] = [
   [/\bGame Over\b|\bSpiel beendet\b/i, 'Spiel vorbei'],
   [/\bJetzt nicht\b/, 'Nicht jetzt'],
   [/\bneustarten\b/i, 'neu starten'],
+  [/\bist\/sind\b|\bsind\/ist\b/, 'the plural forms _one and _other'],
   [/^(So funktioniert es|Spielanleitung)$/, 'So wird gespielt'],
   [/Gastgeber/, 'Host'],
 ];

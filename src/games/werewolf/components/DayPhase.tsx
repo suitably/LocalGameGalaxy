@@ -45,7 +45,7 @@ export const DayPhase: React.FC<DayPhaseProps> = ({
     // Announce deaths
     const message =
       killedPlayers.length > 0
-        ? `${t('games.werewolf.narrator.day_intro')} ${t('games.werewolf.narrator.died_night', { names: killedPlayers.map((p) => p.name).join(', ') })}`
+        ? `${t('games.werewolf.narrator.day_intro')} ${t('games.werewolf.narrator.died_night', { names: killedPlayers.map((p) => p.name), count: killedPlayers.length })}`
         : `${t('games.werewolf.narrator.day_intro')} ${t('games.werewolf.narrator.noone_died')}`;
 
     speak(message);
