@@ -13,7 +13,9 @@ import type { StoryEntry } from './types';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 vi.mock('react-i18next', () => {
-  const translation = { t: (key: string) => key, i18n: { language: 'en' } }; // the same `t` every time
+  const t = (key: string, options?: { returnObjects?: boolean }) =>
+    options?.returnObjects ? ['Line A.', 'Line B.', 'Line C.'] : key;
+  const translation = { t, i18n: { language: 'en' } }; // the same `t` every time
   return { useTranslation: () => translation };
 });
 vi.mock('../../hooks/useBreakpoint', () => ({ useIsPhone: () => true, useIsDesktop: () => false }));
@@ -158,7 +160,7 @@ it('every turn that runs out is followed by one with the full time', async () =>
   expect([writer(), timeLeft()]).toEqual(['Ben', LIMIT]);
   await seconds(LIMIT);
   expect([writer(), timeLeft()]).toEqual(['Anna', LIMIT]);
-  expect(texts()).toEqual(['storyteller.timeoutFallback', 'storyteller.timeoutFallback']);
+  expect(texts()).toEqual(['Line B.', 'Line C.']); // never the same sentence twice in a row (#2452)
 });
 
 it('a turn that runs out passes on without the roulette words, with what was written', async () => {
@@ -168,7 +170,7 @@ it('a turn that runs out passes on without the roulette words, with what was wri
   await write('Half a sent');
   await seconds(LIMIT);
   expect([writer(), timeLeft()]).toEqual(['Anna', LIMIT]);
-  expect(texts()).toEqual(['storyteller.timeoutFallback', 'Half a sent']);
+  expect(texts()).toEqual(['Line B.', 'Half a sent']);
 });
 
 it('the time of a finished story does not run on', async () => {
