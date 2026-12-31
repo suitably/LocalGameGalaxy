@@ -56,6 +56,8 @@ export interface ServerConfig {
   processService?: ProcessService;
   /** Separation asked of another server; defaults to the process-wide one. */
   processRunner?: ProcessRunner;
+  /** Port and fingerprint of the host link, while it is open. */
+  hostLinkInfo?: () => import('./hostLink/listener').HostLinkInfo | null;
   /** Room listener state (ADR-0014 path A); absent when no helper runs. */
   roomListenerInfo?: () => RoomListenerInfo | null;
 }

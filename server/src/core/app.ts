@@ -97,6 +97,8 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
       activePlugins: config.activePlugins,
       // Path of the built-in WebRTC signaling tracker (WebSocket) on this server.
       signaling: SIGNALING_PATH,
+      // Port and key fingerprint for paired hosts (ADR-0015), while that port is open.
+      hostLink: config.hostLinkInfo?.() ?? undefined,
     }),
   );
 

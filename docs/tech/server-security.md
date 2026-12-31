@@ -59,7 +59,8 @@ The Melodiq Helper Server implements a multi-layer security model designed for t
 The companion server runs an HTTP listener on a single port (`PORT`, default 3000) and offloads TLS termination to external reverse proxies or tunnels:
 
 1. **Production / Remote Access**: Terminated via Reverse Proxy (Nginx, Traefik, Caddy, Pangolin) or the built-in Cloudflare Quick Tunnel (`server/src/core/tunnel.ts`).
-2. **Local Browser Access & PNA**: When accessed over local IP networks from an HTTPS client, Chrome and modern browsers require **Private Network Access (PNA)** preflight headers. The Hono server automatically responds with `Access-Control-Allow-Private-Network: true`.
+2. **Between paired hosts**: a second port with mutual TLS, ended in the server itself (§3c).
+3. **Local Browser Access & PNA**: When accessed over local IP networks from an HTTPS client, Chrome and modern browsers require **Private Network Access (PNA)** preflight headers. The Hono server automatically responds with `Access-Control-Allow-Private-Network: true`.
 
 ---
 
@@ -178,6 +179,19 @@ Each API key contains:
 API keys are passed via the standard `Authorization: Bearer <token>` header and validated in `requireAuth` and `requireMasterToken`. The master token and keys with `allowManagement` hold every capability (`hasPermission`). `GET /api/tabletop/status` and `GET /api/tabletop/saves` report the caller's tabletop rights as `permissions: { saveStates, saveTemplates }`.
 
 ---
+
+## 3c. Host link: the TLS port for paired hosts (ADR-0015, amendment)
+
+Code: `server/src/core/hostLink/`, tests: `server/test/host_link.test.js`. Slice 1 of [TWO-HOSTS §D](../tasks/TWO-HOSTS.md#d-mutual-tls-between-paired-hosts): no client uses the port yet and nothing adds a trusted host.
+
+- **Port:** TCP `47801` on all interfaces (`HOST_LINK_PORT`; `HOST_LINK=off` opens none and creates no identity). TLS 1.3 only. If it cannot be opened, the server logs why and runs without it.
+- **Identity:** `host-link-identity.json` in the state folder (next to `CONFIG_PATH`): an EC P-256 key and a self-signed certificate, mode 0600, never logged, not `config.json`. Created at the first start. The certificate lasts 825 days and is renewed with the same key at a start with less than 365 days left, or when it is unreadable or not yet valid. A damaged file or key is not replaced (that would end every pairing): the port stays closed until the owner deletes the file.
+- **Fingerprint:** SHA-256 over the public key (SPKI), 64 hex characters.
+- **Who gets in:** the port asks every caller for a certificate and no authority checks it (`rejectUnauthorized: false`); TLS still proves that the caller holds its key. The app then decides by fingerprint: no certificate → `401`, unknown → `403`, known → the entry is attached to the request. Address, proxy headers, names and dates of the certificate play no part, so the port works over a VPN or a pass-through (raw TCP) proxy. A proxy that ends TLS cannot be used.
+- **Trust store:** `host-link-trust.json` (fingerprint, name, scopes, created, last used), written in one step, mode 0600, read on every request: revoking acts at the next request, also on an open or resumed TLS session.
+- **Routes:** only `GET /api/host-link/whoami` (the caller's entry; this host's version and whether it has the AI tools for separation). The share routes stay on the plain port (§3b).
+- **Public:** `GET /api/info` on the plain port names `hostLink: { port, fingerprint }` while the port is open.
+- **Exposure:** anybody who reaches the port can complete a handshake and gets `401`/`403`; there is no rate limit.
 
 ## 5. CORS and Private Network Access
 

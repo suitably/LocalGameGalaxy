@@ -15,6 +15,8 @@ import { buildPairingUrl, DEFAULT_APP_URL, pairingStore } from './core/pairing';
 import { canOpenBrowser, openBrowser } from './utils/openBrowser';
 import { warnReadOnlyDataFolders, warnUnmountedDataFolders } from './core/dataFolders';
 import { RoomListener, roomListenerSettings } from './core/roomListener';
+import type { HostLink } from './core/hostLink/listener';
+import { startConfiguredHostLink } from './core/hostLink/start';
 
 const port = serverConfig.port;
 const activePlugins = (process.env.PLUGINS || 'relay,melodiq,tabletop,notes,drawpot')
@@ -26,7 +28,11 @@ const enableTunnel = process.env.ENABLE_TUNNEL === 'true' || process.argv.includ
 const listenerSettings = roomListenerSettings();
 const roomListener = listenerSettings ? new RoomListener(listenerSettings) : null;
 
+// Port for paired hosts (ADR-0015 decision 4); null until it is open.
+let hostLink: HostLink | null = null;
+
 const config: ServerConfig = {
+  hostLinkInfo: () => hostLink && { port: hostLink.port, fingerprint: hostLink.fingerprint },
   roomListenerInfo: () => roomListener?.info ?? null,
   activePlugins,
   allowedOrigins: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : undefined,
@@ -69,6 +75,9 @@ async function main(): Promise<void> {
     );
     console.log(`🧩 Active Plugins:  ${config.activePlugins.join(', ')}`);
     console.log(`🛰️  Signaling:       ws://${localIp}:${info.port}${SIGNALING_PATH}`);
+    if (hostLink) {
+      console.log(`🔐 Paired hosts:    TCP ${hostLink.port} (TLS)`);
+    }
     if (listenerSettings) {
       console.log(`📡 Room listener:   UDP ${listenerSettings.udpPort} (direct party rooms)`);
     }
@@ -117,6 +126,9 @@ async function main(): Promise<void> {
     cloudflareTunnel.stop();
   });
   roomListener?.start();
+  // after the main port: a second server on the same files must not write an identity
+  await opened;
+  hostLink = await startConfiguredHostLink(config.activePlugins);
   await announce(await opened);
 }
 
