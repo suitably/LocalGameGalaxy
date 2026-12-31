@@ -126,7 +126,7 @@ describe('game catalogue', { timeout: 30000 }, () => {
     expect(hubTools().map((e) => e.id)).toEqual(['darts', 'cards', 'drawpot']);
   });
 
-  it('lists the Spieltisch sections', async () => {
+  it('sorts the table games into their listings', async () => {
     const { entriesIn } = await load();
     const ids = (s: Parameters<typeof entriesIn>[0]) => entriesIn(s).map((e) => e.id);
     expect(ids('starters')).toEqual(['standard-cards', 'liars-dice', 'checkers']);
