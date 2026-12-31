@@ -154,7 +154,7 @@ The Nexumia app on an Android TV has no browser to open a screen URL in, so it g
 | `tvpair.open` `{route}`       | phone → TV | open this screen route                                                                                                    |
 | `tvpair.opened` / `.rejected` | TV → phone | the TV opens the route (after 400 ms, so the answer leaves first) / refused it: only `/games/…` routes with `role=screen` |
 
-The phone gives up after 30 s without an answer (wrong code, TV app closed, trackers blocked). When the link drops before the answer, it reconnects within that time and sends `tvpair.open` again (#1461). The QR code on the TV holds the text `nexumia-tv:<CODE>` for the in-app scanner (`QRScannerDialog`), not a URL. Closing the scanner turns the camera off in any state, also while it is still starting (#1303).
+The phone gives up after 30 s without an answer (wrong code, TV app closed, trackers blocked). When the link drops before the answer, it reconnects within that time and sends `tvpair.open` again (#1461). The QR code on the TV holds the text `nexumia-tv:<CODE>` for the in-app scanner (`QRScannerDialog`), not a URL. Closing the scanner turns the camera off in any state, also while it is still starting (#1303). When the camera does not open, `cameraFailureOf` (`src/components/connection/cameraFailure.ts`) reads the browser's error name: `denied`, `missing` or `failed`, one sentence each, the raw error only in the console; the caller names another way with `withoutCamera` (invite link, TV code), and _Try again_ is offered unless there is no camera (#2455).
 
 ---
 
