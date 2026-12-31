@@ -82,6 +82,7 @@ class SharePage(SessionPage):
             self.show_status("" if session.message else _("Loading…"))
             return
         active = status.active
+        self.remember.set_active(session.remember)  # off again after a server restart
         if active and status.remember != session.remember:
             note = _("Applies from the next code")
         else:

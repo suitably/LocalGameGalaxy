@@ -16,8 +16,8 @@ class TakeSession(Session):
         self.status = None
         self.items = None
         self.selected = frozenset()
-        self.items_error = ""  # until the manifest is read
         self.hosts = ()
+        self.items_error = ""  # until the manifest is read
         self._loading = False
 
     def _dropped(self):

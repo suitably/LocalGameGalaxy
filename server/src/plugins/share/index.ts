@@ -96,8 +96,10 @@ export function registerShareRoutes(
       result.remember && deviceId
         ? { ...grants.issue(device, deviceId), name: os.hostname().slice(0, 60) }
         : undefined;
+    // also a device remembered earlier: revoking it ends this share too
+    const held = grant?.id ?? (deviceId ? grants.idOf(deviceId) : null);
+    if (held) store.notePeerGrant(held);
     if (grant) {
-      store.notePeerGrant(grant.id);
       audit('share.remembered', c, { device, grant: grant.id });
     }
     return c.json({ token: result.token, expiresAt: result.expiresAt, grant });

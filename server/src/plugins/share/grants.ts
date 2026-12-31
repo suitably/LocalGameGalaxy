@@ -84,9 +84,17 @@ export class GrantStore {
 
   /** This server's stable id, so that a device can tell it from another one at the same address. */
   serverId(): string {
+    const raw = readStateFile(this.file());
+    // written once: the route that tells it is open to every device on the LAN
+    if (typeof raw.serverId === 'string') return raw.serverId;
     const state = this.read();
     writeStateFile(this.file(), state);
     return state.serverId;
+  }
+
+  /** The grant the server `deviceId` holds, if it is remembered. */
+  idOf(deviceId: string): string | null {
+    return this.read().grants.find((g) => g.deviceId === deviceId)?.id ?? null;
   }
 
   issue(name: string, deviceId: string): IssuedGrant {
