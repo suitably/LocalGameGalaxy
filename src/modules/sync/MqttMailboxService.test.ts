@@ -109,6 +109,7 @@ describe('MqttMailboxService', () => {
       channelId: 'channel-123',
       senderClientId: otherClientId,
       timestamp: Date.now(),
+      number: 1,
       payload: validPayload,
     };
 
@@ -135,7 +136,7 @@ describe('MqttMailboxService', () => {
     // 5. LZString decompressed message
     const compressedEnvelope = {
       ...validEnvelope,
-      timestamp: Date.now() + 100, // Different timestamp to bypass deduplication
+      number: 2, // The next message, else it is dropped as a copy
     };
     const compressedString = `LZ:${LZString.compressToUTF16(JSON.stringify(compressedEnvelope))}`;
     await messageCallback('lgg/test/v1/channel-123', Buffer.from(compressedString));
@@ -160,6 +161,7 @@ describe('MqttMailboxService', () => {
       channelId: 'channel-a',
       senderClientId: 'other_client',
       timestamp: Date.now(),
+      number: 1,
       payload: { text: 'a' },
     };
 
@@ -200,6 +202,7 @@ describe('MqttMailboxService', () => {
       channelId: 'channel-err',
       senderClientId: 'other_client',
       timestamp: Date.now(),
+      number: 1,
       payload: { text: 'error-test' },
     };
 
