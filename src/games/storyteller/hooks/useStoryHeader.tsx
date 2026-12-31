@@ -57,7 +57,10 @@ export function useStoryHeader(options: StoryHeaderOptions): void {
   }, [title, setCustomHeaderTitle]);
 
   const readable = !isStorySoFarHidden(game);
-  const writer = game.players[game.currentPlayerIndex]?.name || t('storyteller.defaultPlayer');
+  const activePlayer = game.players[game.currentPlayerIndex];
+  const writer = activePlayer?.name || t('storyteller.defaultPlayer');
+  // Joined through their link: this is their own phone, there is nothing to hand over.
+  const onOwnPhone = isCurrentTurnLocal && Boolean(activePlayer?.seat?.joinedAt);
   useEffect(() => {
     const reader = {
       label: t('storyteller.readStory'),
@@ -65,20 +68,21 @@ export function useStoryHeader(options: StoryHeaderOptions): void {
       action: () => callbacks.current.onOpenReader(),
       showAlways: true,
     };
+    const moveTurn = {
+      label: t(isCurrentTurnLocal ? 'common.playsOnOwnPhone' : 'common.playHereAs', {
+        name: writer,
+      }),
+      icon: isCurrentTurnLocal ? (
+        <PhonelinkRingRoundedIcon />
+      ) : (
+        <TransferWithinAStationRoundedIcon color="warning" />
+      ),
+      action: () => callbacks.current.onToggleLocalRemote(),
+      showAlways: !isCurrentTurnLocal,
+    };
     setMenuItems([
       ...(readable ? [reader] : []),
-      {
-        label: t(isCurrentTurnLocal ? 'common.playsOnOwnPhone' : 'common.playHereAs', {
-          name: writer,
-        }),
-        icon: isCurrentTurnLocal ? (
-          <PhonelinkRingRoundedIcon />
-        ) : (
-          <TransferWithinAStationRoundedIcon color="warning" />
-        ),
-        action: () => callbacks.current.onToggleLocalRemote(),
-        showAlways: !isCurrentTurnLocal,
-      },
+      ...(onOwnPhone ? [] : [moveTurn]),
       {
         label: t('storyteller.shareLinksTitle'),
         icon: <ShareRoundedIcon />,
@@ -92,5 +96,5 @@ export function useStoryHeader(options: StoryHeaderOptions): void {
       },
       howToPlayItem(t, () => callbacks.current.onOpenHelp()),
     ]);
-  }, [t, readable, writer, isCurrentTurnLocal, setMenuItems]);
+  }, [t, readable, writer, isCurrentTurnLocal, onOwnPhone, setMenuItems]);
 }

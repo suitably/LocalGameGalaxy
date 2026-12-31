@@ -39,12 +39,12 @@ const game: StoryGameRecord = {
 const noop = () => {};
 
 /** The page and the header menu while it is Ben's turn. */
-function show(lang: 'de' | 'en', isCurrentTurnLocal: boolean) {
+function show(lang: 'de' | 'en', isCurrentTurnLocal: boolean, story = game) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   translation.t = localeT(lang);
   const Story = () => {
     useStoryHeader({
-      game,
+      game: story,
       isCurrentTurnLocal,
       onExit: noop,
       onOpenReader: noop,
@@ -55,8 +55,8 @@ function show(lang: 'de' | 'en', isCurrentTurnLocal: boolean) {
     });
     return (
       <>
-        <StoryHeaderTitle game={game} isCurrentTurnLocal={isCurrentTurnLocal} />
-        <WaitingForStoryTurnView game={game} onClaimPlayer={noop} />
+        <StoryHeaderTitle game={story} isCurrentTurnLocal={isCurrentTurnLocal} />
+        <WaitingForStoryTurnView game={story} onClaimPlayer={noop} />
       </>
     );
   };
@@ -88,4 +88,11 @@ it('says in the menu whose turn moves where', () => {
   expect(show('de', false).menu).toContain('Hier als Ben spielen');
   expect(show('en', true).menu).toContain('Ben plays on their own phone');
   expect(show('en', false).menu).toContain('Play here as Ben');
+});
+
+it('does not offer to hand the turn over on the phone that joined through the link', () => {
+  const seat = { deviceId: 'bens-phone', updatedAt: '', joinedAt: '2026-12-31T06:00:00.000Z' };
+  const joined = { ...game, players: [game.players[0], { ...game.players[1], seat }] };
+  expect(show('en', true, joined).menu).not.toContain('Ben plays on their own phone');
+  expect(show('en', false, joined).menu).toContain('Play here as Ben');
 });
