@@ -2516,6 +2516,8 @@
     "cancel": "Cancel",
     "all": "All",
     "planned": "Planned",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
     "playerJoined": "{{names}} joined",
     "passAndPlay": {
       "switch": "Switch player",
