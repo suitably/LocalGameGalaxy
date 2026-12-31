@@ -33,7 +33,7 @@ export function buildTurnNotificationMessage(
   const { gameType, gameId, actionType, actorName, targetPlayerId, relayUrl, origin } = params;
 
   // Resolve default display name for game
-  const defaultGameName = params.gameName || params.copy?.gameName?.() || 'LocalGameGalaxy';
+  const defaultGameName = params.gameName || params.copy?.gameName?.() || 'Nexumia';
 
   let title = '';
   let body = '';

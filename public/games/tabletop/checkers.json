@@ -2,7 +2,7 @@
   "id": "checkers",
   "name": "Dame / Checkers",
   "description": "Strategisches Traditionsspiel für zwei Spieler auf einem 8x8 Schachbrett mit allen 24 Spielsteinen.",
-  "author": "LocalGameGalaxy",
+  "author": "Nexumia",
   "version": "1.0.0",
   "minPlayers": 2,
   "maxPlayers": 2,
