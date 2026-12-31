@@ -1,4 +1,0 @@
-en: **Notifications:** The settings ask only once how to notify you, and always show what is really set.
-de: **Benachrichtigungen:** Die Einstellungen fragen nur noch einmal nach dem Weg und zeigen, was wirklich gilt.
-
-- **Settings → Notifications asks once** (#2363): a drop-down and a list of options asked for the same channel and could show different answers. Now there is one list (_On this device_, _Via the ntfy app_, _Both_) that shows the stored value; stored choices stay as they are. The ntfy topic and its test only show when ntfy is chosen, _Subscribe in ntfy_ is there once, and the ntfy server, the push server and the Cloudflare Worker guide are in the collapsed _Advanced: servers_. When ntfy is chosen on a device that allows notifications, the question in a game no longer says that this device is notified.

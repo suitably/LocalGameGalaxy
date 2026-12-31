@@ -1,4 +1,0 @@
-en: **Game Table:** what you save on the server no longer gives your access key to others.
-de: **Spieltisch:** Was du auf dem Server speicherst, gibt deinen Zugangsschlüssel nicht mehr an andere weiter.
-
-- **Game Table: no key in games on the server** (#2291): when the app used another address than the server's own (`localhost`, a host name, an older tunnel address), a saved game, table state or default template kept the images' addresses with the key of whoever saved it, and everyone who loaded it got that key. The images are now stored in the save as they always should have been. The server also removes such keys from saves made before, and their images show again after the server's address changed. Update both the app and the server. If others could load your saves, consider replacing your key: one that was handed out stays valid until you delete it.
