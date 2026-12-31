@@ -100,7 +100,8 @@ export function normalizeCard(ctx: PcioWidgetContext): void {
   const backRaw = raw.backImage || raw.back || deckObj?.backImage || deckObj?.image;
   const backImg = resolveAssetUrl(backRaw, assetFiles);
 
-  const cardLabel = label || (cardTypeObj?.text as string) || cardTypeKey || 'Karte';
+  // Without a label it stays empty: each device names the card in its own language.
+  const cardLabel = label || (cardTypeObj?.text as string) || cardTypeKey || undefined;
 
   const templates = deckObj?.faceTemplates as unknown[] | undefined;
   const numTemplates = Array.isArray(templates) ? templates.length : 0;
@@ -163,7 +164,7 @@ export function normalizeCard(ctx: PcioWidgetContext): void {
       ? { type: 'image', value: frontImg }
       : {
           type: typeof raw.frontImage === 'string' ? 'image' : 'text',
-          value: String(frontRaw || cardLabel),
+          value: String(frontRaw || cardLabel || ''),
         },
     backContent: effectiveBackImg
       ? { type: 'image', value: effectiveBackImg }

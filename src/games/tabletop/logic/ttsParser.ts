@@ -66,6 +66,8 @@ export function isTtsSaveFile(json: unknown): json is TTSSaveFile {
 
 export interface TtsParserOptions {
   defaultName?: string;
+  /** Name when the save's own is blank, in the app language. */
+  fallbackName?: string;
 }
 
 /**
@@ -336,26 +338,29 @@ export function parseTtsSaveFile(
     project: (x, z) => topLeft(projectWorldPos({ x, z }, bounds, margin), CARD_W, CARD_H),
   });
 
-  return validateAndSanitizeGame({
-    name: save.SaveName || options?.defaultName || 'TTS Import',
-    description: save.Note || '',
-    author: 'Steam Workshop',
-    version: save.VersionNumber || '1.0.0',
-    minPlayers: save.PlayerCounts?.[0] ?? 1,
-    maxPlayers,
-    table: {
-      width: Math.max(1600, tableWidth),
-      height: Math.max(1000, tableHeight),
-      backgroundColor: '#1a472a',
+  return validateAndSanitizeGame(
+    {
+      name: save.SaveName || options?.defaultName || 'TTS Import',
+      description: save.Note || '',
+      author: 'Steam Workshop',
+      version: save.VersionNumber || '1.0.0',
+      minPlayers: save.PlayerCounts?.[0] ?? 1,
+      maxPlayers,
+      table: {
+        width: Math.max(1600, tableWidth),
+        height: Math.max(1000, tableHeight),
+        backgroundColor: '#1a472a',
+      },
+      widgets,
+      ruleText,
+      ...(Object.keys(hiddenZones).length > 0 ? { hiddenZones } : {}),
+      ...(Object.keys(scriptZones).length > 0 ? { scriptZones } : {}),
+      importReport: { ...buildImportReport(save, sanitizeTtsUrl), ...luaReport },
+      scripts,
+      format: 'tts-workshop',
     },
-    widgets,
-    ruleText,
-    ...(Object.keys(hiddenZones).length > 0 ? { hiddenZones } : {}),
-    ...(Object.keys(scriptZones).length > 0 ? { scriptZones } : {}),
-    importReport: { ...buildImportReport(save, sanitizeTtsUrl), ...luaReport },
-    scripts,
-    format: 'tts-workshop',
-  });
+    options?.fallbackName,
+  );
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────

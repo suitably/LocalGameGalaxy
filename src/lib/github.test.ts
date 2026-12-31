@@ -106,46 +106,24 @@ describe('GitHub Client Service (src/lib/github.ts)', () => {
       expect(result).toEqual({ valid: true, repoName: 'test-owner/test-repo' });
     });
 
-    it('returns valid: false and error message when API responds with non-ok status and message JSON', async () => {
-      const mockResponse = {
-        ok: false,
-        status: 401,
-        json: async () => ({ message: 'Bad credentials' }),
-      };
-      vi.spyOn(globalThis, 'fetch').mockResolvedValue(mockResponse as Response);
-
-      const result = await testGitHubToken(dummyConfig);
-
-      expect(result).toEqual({ valid: false, error: 'Bad credentials' });
+    it.each([
+      [401, { message: 'Bad credentials' }, 'denied', 'Bad credentials'],
+      [403, { message: 'Forbidden' }, 'denied', 'Forbidden'],
+      [404, {}, 'not_found', 'HTTP 404'],
+      [500, {}, 'failed', 'HTTP 500'],
+    ])('gives the answer %i a code and keeps the reason', async (status, body, code, error) => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        new Response(JSON.stringify(body), { status }),
+      );
+      expect(await testGitHubToken(dummyConfig)).toEqual({ valid: false, code, error });
     });
 
-    it('returns valid: false and HTTP status fallback when API responds with non-ok status without error message in JSON', async () => {
-      const mockResponse = {
-        ok: false,
-        status: 404,
-        json: async () => ({}),
-      };
-      vi.spyOn(globalThis, 'fetch').mockResolvedValue(mockResponse as Response);
-
-      const result = await testGitHubToken(dummyConfig);
-
-      expect(result).toEqual({ valid: false, error: 'HTTP 404' });
-    });
-
-    it('returns valid: false and error string when fetch throws an Error instance (network error)', async () => {
-      vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Failed to fetch'));
-
-      const result = await testGitHubToken(dummyConfig);
-
-      expect(result).toEqual({ valid: false, error: 'Failed to fetch' });
-    });
-
-    it('returns valid: false and "Unknown error" when fetch throws a non-Error throw object', async () => {
-      vi.spyOn(globalThis, 'fetch').mockRejectedValue('String exception');
-
-      const result = await testGitHubToken(dummyConfig);
-
-      expect(result).toEqual({ valid: false, error: 'Unknown error' });
+    it.each([
+      [new Error('Failed to fetch'), 'offline', 'Failed to fetch'],
+      ['String exception', 'failed', 'String exception'],
+    ])('gives the exception %s a code', async (thrown, code, error) => {
+      vi.spyOn(globalThis, 'fetch').mockRejectedValue(thrown);
+      expect(await testGitHubToken(dummyConfig)).toEqual({ valid: false, code, error });
     });
   });
 
@@ -188,6 +166,7 @@ describe('GitHub Client Service (src/lib/github.ts)', () => {
 
       expect(result).toEqual({
         success: false,
+        code: 'failed',
         error: 'Validation Failed',
       });
     });
@@ -202,6 +181,7 @@ describe('GitHub Client Service (src/lib/github.ts)', () => {
 
       expect(result).toEqual({
         success: false,
+        code: 'failed',
         error: 'Connection error',
       });
     });
@@ -259,10 +239,12 @@ describe('GitHub Client Service (src/lib/github.ts)', () => {
         prBody: 'PR details',
       });
 
-      expect(result.success).toBe(true);
-      expect(result.prUrl).toBe('https://github.com/pr/1');
-      expect(result.prNumber).toBe(101);
-      expect(result.updated).toBe(false);
+      expect(result).toMatchObject({
+        success: true,
+        prUrl: 'https://github.com/pr/1',
+        prNumber: 101,
+        updated: false,
+      });
       expect(fetchSpy).toHaveBeenCalled();
     });
 
@@ -319,6 +301,7 @@ describe('GitHub Client Service (src/lib/github.ts)', () => {
     it('returns failure when default branch fetch fails', async () => {
       vi.spyOn(globalThis, 'fetch').mockResolvedValue({
         ok: false,
+        status: 404,
         json: async () => ({ message: 'Repository not found' }),
       } as Response);
 
@@ -333,12 +316,13 @@ describe('GitHub Client Service (src/lib/github.ts)', () => {
 
       expect(result).toEqual({
         success: false,
+        code: 'not_found',
         error: 'Repository not found',
       });
     });
 
     it('returns failure on network exception', async () => {
-      vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Network offline'));
+      vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Load failed'));
 
       const result = await createGitHubPR(dummyConfig, {
         filePath: 'test.txt',
@@ -351,7 +335,8 @@ describe('GitHub Client Service (src/lib/github.ts)', () => {
 
       expect(result).toEqual({
         success: false,
-        error: 'Network offline',
+        code: 'offline',
+        error: 'Load failed',
       });
     });
   });

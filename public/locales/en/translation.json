@@ -1697,6 +1697,7 @@
       "subtitle": "Your own and imported games. The games of the app are on the home page.",
       "no_own_games": "No games of your own yet. Under \"Manage games\" you import them from the Steam Workshop, a folder or the companion server.",
       "manage_games": "Manage games",
+      "imported_game": "Imported game",
       "my_hand": "My hand",
       "play_card": "Play to table",
       "no_cards_in_hand": "No cards in hand. Draw one from the deck.",
@@ -1881,6 +1882,9 @@
       "rulesDialogTitle": "Game rules",
       "noRulesAvailable": "No rules available for this game.",
       "seat": "Seat",
+      "seat_you": "{{seat}} (you)",
+      "seat_taken": "{{seat}} ({{name}})",
+      "seat_free": "{{seat}} – tap to sit down",
       "playerHud": "Player overview",
       "playerOverview": "Player overview",
       "seats": "Seats",
@@ -3224,6 +3228,14 @@
     "test_success": "Connected to {{repo}}",
     "clear": "Clear",
     "no_token": "Please enter a GitHub token.",
+    "error": {
+      "no_token": "No GitHub token is saved on this device yet.",
+      "denied": "GitHub rejects the token, or the token lacks permissions.",
+      "not_found": "GitHub cannot find the repository, or the token has no access to it.",
+      "offline": "GitHub cannot be reached. Check your internet connection.",
+      "failed": "Something went wrong at GitHub."
+    },
+    "open_settings": "Open settings",
     "create_token_button": "Create personal access token (PAT) on GitHub"
   },
   "guessart": {
@@ -3241,7 +3253,6 @@
       "turn_over": "This turn has already been played. The game has moved on.",
       "failed": "That could not be saved. Try again."
     },
-    "publishFailed": "Failed to publish catalogue",
     "manualWordModeDesc": "Players enter their own custom words instead of picking from the catalogue.",
     "startGame": "Start game",
     "resumeGame": "Continue",
