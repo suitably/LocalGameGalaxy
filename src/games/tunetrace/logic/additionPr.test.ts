@@ -110,6 +110,22 @@ it('adds the next cards of the edition to the open pull request', async () => {
   expect(fork!['playlists.csv'].match(/zzzz0009/g)).toHaveLength(1);
 });
 
+it('opens a new pull request for the same cards only once the first one is closed', async () => {
+  await sendAdditions([known, edition('00012')], 'key');
+  const sent = { ...fork };
+  await expect(sendAdditions([known, edition('00012')], 'key')).rejects.toBeInstanceOf(
+    NothingToChangeError,
+  );
+  expect(pulls).toHaveLength(1);
+
+  // Closed without being merged: GitHub no longer lists it, and the collection is as before.
+  pulls = [];
+  const { cards } = await sendAdditions([known, edition('00012')], 'key');
+  expect(cards).toHaveLength(2);
+  expect(pulls).toMatchObject([{ title: 'Add cards to 2 decks' }]);
+  expect(fork).toEqual(sent);
+});
+
 it('sends nothing the collection has already, or cannot take', async () => {
   const there = { ...known, cards: [card('zzzz0001', '00001')] };
   await expect(sendAdditions([there], 'key')).rejects.toBeInstanceOf(NothingToChangeError);
