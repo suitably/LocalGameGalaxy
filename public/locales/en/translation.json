@@ -3850,6 +3850,16 @@
     "liveDesc": "Everyone writes in turn the same evening: invite players to the lobby, the host starts.",
     "overDaysDesc": "Play over days: add the players below and send each one their own link.",
     "timeoutFallback": "…and suddenly an unexpected twist occurred!",
+    "timeoutLines": [
+      "…when the lights went out.",
+      "…but nobody had noticed the door.",
+      "…and then the phone rang.",
+      "…until someone knocked three times.",
+      "…while a strange smell filled the air.",
+      "…but the key was no longer there.",
+      "…and from far away came music.",
+      "…when an old letter fell to the floor."
+    ],
     "startFailed": "The story could not be saved, so it did not start. This device's storage may be full or blocked.",
     "turnFailed": "Your text could not be saved, so it was not sent. This device's storage may be full or blocked. Your text is still here.",
     "finishFailed": "The story could not be finished: this device's storage may be full or blocked.",
