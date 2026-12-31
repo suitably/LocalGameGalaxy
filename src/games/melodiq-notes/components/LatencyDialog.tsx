@@ -33,7 +33,7 @@ function stateText(s: TapAlongState, k: (key: string, o?: Record<string, unknown
     case 'waiting':
       return k('tap_waiting');
     case 'running':
-      return k('tap_running', { taps: s.taps });
+      return k('tap_running', { count: s.taps });
     case 'no_clicks':
       return k('tap_no_clicks');
     case 'done':
