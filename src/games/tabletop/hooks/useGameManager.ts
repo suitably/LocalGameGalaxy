@@ -13,6 +13,8 @@ import {
   saveTabletopGame,
 } from '../logic/tabletopStorage';
 import { TabletopError, tabletopErrorText } from '../logic/tabletopErrors';
+import { exportGameFile, type GameFileFormat } from '../logic/tabletopExporter';
+import { ShareBlockedError } from '../logic/shareRules';
 import { replaceLegacyCopy } from '../logic/legacyGameId';
 import { moveToServerId } from '../logic/moveToServerId';
 import {
@@ -39,7 +41,7 @@ interface EditedGame {
 }
 
 /** `error`: saving on the server failed; `store_failed`: saving on this device. */
-type FailureKind = 'error' | 'store_failed' | 'import_failed' | 'delete_failed';
+type FailureKind = 'error' | 'store_failed' | 'import_failed' | 'delete_failed' | 'export_failed';
 
 export type ManagerNotice =
   | { kind: 'saved'; name: string }
@@ -59,7 +61,7 @@ export function useGameManager(open: boolean) {
   const { t } = useTranslation();
   const tellMissing = useMissingImagesNotice();
   const server = useTabletopGames();
-  const { serverConnected, games: serverGames, refresh, loadGameFromServer } = server;
+  const { serverConnected, games: serverGames, reload, loadGameFromServer } = server;
   const [localGames, setLocalGames] = useState<TabletopGameSummary[]>([]);
   const [editing, setEditing] = useState<EditedGame | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -148,7 +150,7 @@ export function useGameManager(open: boolean) {
         console.warn('[Tabletop] Server saves keep the old game id:', err),
       );
       reloadLocal();
-      await refresh();
+      await reload();
       return { kind: 'saved', name: entry.name };
     });
 
@@ -175,7 +177,7 @@ export function useGameManager(open: boolean) {
       const entry = await saveGameOnServer(game, summary?.serverSaved ? current.id : undefined);
       tellMissing(entry);
       closeEditor();
-      await refresh();
+      await reload();
       return { kind: summary?.serverSaved ? 'saved' : 'saved_copy', name: entry.name };
     };
     return withBusy(current.id, upload, 'error', current);
@@ -193,10 +195,26 @@ export function useGameManager(open: boolean) {
       const copy = await getTabletopGame(id);
       if (copy) await saveTabletopGame(copy, false);
       reloadLocal();
-      await refresh();
+      await reload();
       return null;
     };
     return withBusy(id, task, 'delete_failed');
+  };
+
+  /** Downloads a game as a file; its images are loaded into it first, which takes a moment. */
+  const exportGame = (id: string, source: GameSource, format: GameFileFormat) => {
+    const task = async (): Promise<ManagerNotice | null> => {
+      const full = await fetchFull(id, source);
+      if (!full) throw new TabletopError('game_not_found');
+      try {
+        tellMissing(await exportGameFile(full, format), 'file');
+        return null;
+      } catch (e) {
+        if (e instanceof ShareBlockedError) return { kind: 'share_blocked' };
+        throw e;
+      }
+    };
+    return withBusy(id, task, 'export_failed');
   };
 
   const startEdit = (id: string, source: GameSource) =>
@@ -259,14 +277,13 @@ export function useGameManager(open: boolean) {
     notice: editFailed ? null : notice,
     editNotice: editFailed ? notice : null,
     clearNotice: () => setNotice(null),
-    showNotice: setNotice,
-    fetchFull,
     reloadLocal,
     saveToServer,
     saveEdit,
     cancelEdit,
     startEdit,
     remove,
+    exportGame,
     prepareToPlay,
     importLocalFolder,
   };

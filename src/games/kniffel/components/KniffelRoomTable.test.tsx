@@ -217,9 +217,9 @@ describe('a guest plays Five Dice over a slow connection', () => {
     tapRoll();
     wait(1000);
     offline = false;
-    expect(rollButton().disabled).toBe(true);
+    expect(rollButton().getAttribute('aria-disabled')).toBe('true');
     wait(5000);
-    expect(rollButton().disabled).toBe(false);
+    expect(rollButton().getAttribute('aria-disabled')).toBe('false');
     tapRoll();
     wait(1000);
     expect(table().rollCount).toBe(1);

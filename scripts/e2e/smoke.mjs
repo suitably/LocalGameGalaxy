@@ -7,16 +7,34 @@
  * Serves `dist/` with `vite preview`, checks the hub, plays one move of a local game, then goes
  * offline and loads that game and one never opened before from the service worker's precache.
  * Then it imports a game file with hostile rules text (`importedRules.mjs`), opens the app with slow
- * and with missing texts (`firstVisit.mjs`) and moves a finger over the sliders of a settings page
- * (`sliderTouch.mjs`).
+ * and with missing texts (`firstVisit.mjs`), moves a finger over the sliders of a settings page
+ * (`sliderTouch.mjs`), measures the row that adds a game folder, the tunnel chip and the lists of
+ * game and song folders (`gameFolders.mjs`), plays with the keyboard only (`keyboardFocus.mjs`),
+ * looks for the scores of four darts players on a phone (`dartsScores.mjs`), measures the boards of
+ * Sudoku and Word Guess in windows of many sizes (`boardSize.mjs`), looks for what is chosen in a
+ * contrast theme of the system (`forcedColors.mjs`), asks for the colour scheme of the parts the
+ * browser draws (`colorScheme.mjs`), prints the score sheet of Five Dice (`printSheet.mjs`), reads
+ * the fonts of what one taps in the games (`gameFonts.mjs`), measures the start screens of the
+ * games and the settings (`setupScreens.mjs`) and looks for the shadow of the Start bar on setup
+ * screens that do and do not go on behind it (`startBarShadow.mjs`).
  */
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkBoardSize } from './boardSize.mjs';
+import { checkColorScheme } from './colorScheme.mjs';
+import { checkDartsScores } from './dartsScores.mjs';
 import { checkFirstVisit } from './firstVisit.mjs';
+import { checkForcedColors } from './forcedColors.mjs';
+import { checkGameFolders } from './gameFolders.mjs';
+import { checkGameFonts } from './gameFonts.mjs';
 import { checkImportedRules } from './importedRules.mjs';
+import { checkKeyboardFocus } from './keyboardFocus.mjs';
+import { checkPrintSheet } from './printSheet.mjs';
+import { checkSetupScreens } from './setupScreens.mjs';
 import { checkSliderTouch } from './sliderTouch.mjs';
+import { checkStartBarShadow } from './startBarShadow.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -117,6 +135,16 @@ async function main() {
     await checkImportedRules(browser, URL_BASE, record);
     await checkFirstVisit(browser, URL_BASE, record);
     await checkSliderTouch(browser, URL_BASE, record);
+    await checkGameFolders(browser, URL_BASE, record);
+    await checkKeyboardFocus(browser, URL_BASE, record);
+    await checkDartsScores(browser, URL_BASE, record);
+    await checkBoardSize(browser, URL_BASE, record);
+    await checkForcedColors(browser, URL_BASE, record);
+    await checkColorScheme(browser, URL_BASE, record);
+    await checkPrintSheet(browser, URL_BASE, record);
+    await checkGameFonts(browser, URL_BASE, record);
+    await checkSetupScreens(browser, URL_BASE, record);
+    await checkStartBarShadow(browser, URL_BASE, record);
   } catch (error) {
     record('harness', false, error.message);
   } finally {

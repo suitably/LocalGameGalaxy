@@ -51,7 +51,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
   const enoughPlayers = players.length >= MIN_PLAYERS;
 
   return (
-    <Box maxWidth="sm" mx="auto">
+    <>
       <PlayerManagerCard
         // The list starts empty, so every name in it was typed.
         players={players.map((p) => ({ name: p.name, typed: true }))}
@@ -64,12 +64,11 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         onRenamePlayer={(index, name) => onRenamePlayer(players[index].id, name)}
         minPlayers={MIN_PLAYERS}
         maxPlayers={30}
-        sx={{ mb: 3 }}
       />
 
-      <Card variant="outlined" sx={{ p: SETUP_CARD_PADDING, mb: 3 }}>
+      <Card variant="outlined" sx={{ p: SETUP_CARD_PADDING }}>
         <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-          <Typography variant="h6">{t('games.werewolf.role_reveal')}</Typography>
+          <Typography variant="h6">{t('games.werewolf.ui.roles_title')}</Typography>
           <Button startIcon={<SettingsIcon />} size="small" onClick={() => setIsEditorOpen(true)}>
             {t('games.werewolf.editor.title')}
           </Button>
@@ -99,6 +98,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         <WerewolfCountStepper
           value={numWerewolves}
           playerCount={players.length}
+          customRoles={customRoles}
           onChange={setNumWerewolves}
           onShowInfo={setSelectedRoleForDesc}
         />
@@ -135,6 +135,6 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         disabled={!enoughPlayers || tooManyRoles || tooManyWerewolves || packMatchesOthers}
         onClick={handleStart}
       />
-    </Box>
+    </>
   );
 };

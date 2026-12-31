@@ -11,16 +11,18 @@ interface LibraryScanSteps<T> {
 }
 
 interface LibraryScan {
+  /** True until the last scan asked for has ended, without a pause between two of them. */
   isScanning: () => boolean;
   /** Call it with every change of the current list, so that a running scan does not undo it. */
   noteChange: (path: string) => void;
-  /** One scan; rejects when it fails (the current list stays). Asked for during a scan: runs after it. */
+  /**
+   * Resolves once a scan that began after this call is done; rejects when it fails (the current list
+   * stays). All calls during a scan share the one that follows it (#2272).
+   */
   run: () => Promise<void>;
   /** Like `run`, but logs a failure: for scans nobody waits for. */
   runLogged: () => Promise<void>;
 }
-
-const FOLLOW_UP_DELAY_MS = 500;
 
 /**
  * A library scan that never undoes a newer change (#1298). Reading takes many awaits, and requests
@@ -33,16 +35,12 @@ export function createLibraryScan<T>({
   commit,
 }: LibraryScanSteps<T>): LibraryScan {
   let scanning = false;
-  let requestedWhileBusy = false;
+  let current: Promise<void> = Promise.resolve();
+  /** The scan after the running one, once somebody asked for it. */
+  let next: Promise<void> | null = null;
   const changed = new Set<string>();
 
-  const run = async (): Promise<void> => {
-    if (scanning) {
-      requestedWhileBusy = true;
-      return;
-    }
-    scanning = true;
-    changed.clear();
+  const readAndCommit = async (): Promise<void> => {
     try {
       let items = await read();
       while (changed.size > 0) {
@@ -54,11 +52,27 @@ export function createLibraryScan<T>({
       commit(items);
     } finally {
       scanning = false;
-      if (requestedWhileBusy) {
-        requestedWhileBusy = false;
-        setTimeout(runLogged, FOLLOW_UP_DELAY_MS);
-      }
     }
+  };
+
+  const start = (): Promise<void> => {
+    scanning = true;
+    changed.clear();
+    // in a later step, so that `current` is this scan when `read` starts
+    current = Promise.resolve().then(readAndCommit);
+    return current;
+  };
+
+  const startNext = (): Promise<void> => {
+    next = null;
+    return start();
+  };
+
+  const run = (): Promise<void> => {
+    if (next) return next;
+    if (!scanning) return start();
+    next = current.then(startNext, startNext);
+    return next;
   };
 
   const runLogged = (): Promise<void> =>
@@ -67,7 +81,7 @@ export function createLibraryScan<T>({
     );
 
   return {
-    isScanning: () => scanning,
+    isScanning: () => scanning || next !== null,
     noteChange: (path) => {
       if (scanning) changed.add(path);
     },

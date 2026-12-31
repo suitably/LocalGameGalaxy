@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { companionRequest } from './companionHttp';
 import { CompanionRequestError, SILENCE_LIMIT_MS } from './companionRequest';
 import { setHelperToken, setHelperUrl } from './companionSettings';
-import { silentServer } from './testing/silentServer';
+import { silentServer, tricklingServer } from './testing/silentServer';
 
 const fetchMock = vi.fn();
 const answer = (status: number, text: string) =>
@@ -53,21 +53,6 @@ describe('a server that goes silent (#2267)', () => {
   const settled = vi.fn();
   const watch = (request: Promise<unknown>) => void request.then(settled, settled);
   const timeout = new Error('API Request Timeout');
-  /** Sends `pieces`, one per `everyMs`, and then nothing more unless it `ends`. */
-  const trickle = (pieces: string[], everyMs: number, ends: boolean) =>
-    vi.fn<typeof fetch>(async (_url, init) => {
-      const body = new ReadableStream<Uint8Array>({
-        async start(controller) {
-          init?.signal?.addEventListener('abort', () => controller.error(init.signal?.reason));
-          for (const piece of pieces) {
-            await new Promise((resolve) => setTimeout(resolve, everyMs));
-            controller.enqueue(new TextEncoder().encode(piece));
-          }
-          if (ends) controller.close();
-        },
-      });
-      return new Response(body);
-    });
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -89,14 +74,14 @@ describe('a server that goes silent (#2267)', () => {
 
   it('lets a long answer come in slowly', async () => {
     const step = SILENCE_LIMIT_MS * 0.75;
-    vi.stubGlobal('fetch', trickle(['{"a"', ':', '1}'], step, true));
+    vi.stubGlobal('fetch', tricklingServer(['{"a"', ':', '1}'], step, true));
     watch(companionRequest('/api/x'));
     await vi.advanceTimersByTimeAsync(3 * step);
     expect(settled).toHaveBeenCalledWith({ a: 1 });
   });
 
   it('ends an answer that stops in the middle', async () => {
-    vi.stubGlobal('fetch', trickle(['{"a"'], 1000, false));
+    vi.stubGlobal('fetch', tricklingServer(['{"a"'], 1000, false));
     watch(companionRequest('/api/x'));
     await vi.advanceTimersByTimeAsync(1000 + SILENCE_LIMIT_MS - 1);
     expect(settled).not.toHaveBeenCalled();

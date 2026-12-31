@@ -67,7 +67,7 @@ export const EditGameDialog: React.FC<EditGameDialogProps> = ({
             <Typography variant="h6" fontWeight={800} component="div">
               {isHost ? t('guessart.editGameTitle') : t('guessart.editProfileTitle')}
             </Typography>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="body2" color="text.secondary">
               {isHost ? t('guessart.editGameSubtitle') : t('guessart.editProfileSubtitle')}
             </Typography>
           </Box>

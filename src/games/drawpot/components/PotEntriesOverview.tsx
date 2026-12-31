@@ -23,7 +23,7 @@ export const PotEntriesOverview: React.FC<PotEntriesOverviewProps> = ({ pot, tit
   )
     return null;
   return (
-    <Card variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
+    <Card variant="outlined" sx={{ p: 2 }}>
       <Typography variant="subtitle2" fontWeight={700} gutterBottom>
         {title ?? t('drawpot.participant.inThePot')}
       </Typography>

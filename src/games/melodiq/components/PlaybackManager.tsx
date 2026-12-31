@@ -3,6 +3,8 @@ import { type Song, type SongMeta } from '../db';
 import { type MelodiqSessionHandle } from '../gameplay/MelodiqSession';
 import { PersistentSessionLayer } from './PersistentSessionLayer';
 import { useNotify } from '../../../hooks/notifyContextCore';
+import { isSongStarting } from '../hooks/startingSongStore';
+import type { SelectSong } from '../hooks/useSongSelection';
 import { useRestoredResume } from '../hooks/useRestoredResume';
 import type { RestoredSong } from '../logic/savedPlayback';
 import { MiniPlayer } from './MiniPlayer';
@@ -29,7 +31,7 @@ interface PlaybackManagerProps {
   onExitSession: (forceHome?: boolean) => void;
   onMinimizeSession: () => void;
   onRestoreSession: () => void;
-  onSelectSong: (song: SongMeta, forcePlay?: boolean, participants?: MelodiqParticipant[]) => void;
+  onSelectSong: (...args: Parameters<SelectSong>) => void;
   sendRemoteCommand: (command: TvRemoteCommand) => void;
   setRemoteSong: (song: SongMeta | null) => void;
   onShowQueue: () => void;
@@ -192,6 +194,7 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
             song={selectedSong}
             initialTime={initialTime}
             onExit={(forceHome = false) => {
+              if (!forceHome && isSongStarting()) return; // a second tap would skip that song
               setNowPlaying(null);
               resetResume();
               playNextOrExit(nextArgs, forceHome);

@@ -22,7 +22,7 @@ export const FallbackBackgroundField: React.FC<FallbackBackgroundFieldProps> = (
           label={t('melodiq.settings_panel.fallback_background_url')}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="e.g. https://example.com/loop.mp4"
+          placeholder="https://example.com/loop.mp4"
         />
         <Button variant="outlined" component="label" sx={{ whiteSpace: 'nowrap' }}>
           {t('melodiq.settings_panel.browse')}
@@ -43,7 +43,7 @@ export const FallbackBackgroundField: React.FC<FallbackBackgroundFieldProps> = (
           />
         </Button>
       </Box>
-      <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
         {t('melodiq.settings_panel.fallback_background_desc')}
       </Typography>
     </Box>

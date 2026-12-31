@@ -1,7 +1,9 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setHelperToken } from '../../../../lib/companion/companionSettings';
+import { SILENCE_LIMIT_MS } from '../../../../lib/companion/companionRequest';
+import { silentServer, slowServer } from '../../../../lib/companion/testing/silentServer';
 import { idbAssetStore } from '../assetCacheStore';
 import { blobToDataUrl, classifyAssetUrl, prepareGameForServer } from '../serverGameSnapshot';
 import {
@@ -28,11 +30,11 @@ const game = (widgets: Record<string, unknown>, assetFiles?: Record<string, stri
 
 describe('classifyAssetUrl', () => {
   it('inlines device-only and token URLs, unwraps the image proxy, keeps the rest', () => {
-    expect(classifyAssetUrl('blob:http://x/abc', BASE)).toBe('inline');
-    expect(classifyAssetUrl(`${BASE}/tabletop/media?path=%2Fa.png&token=t`, BASE)).toBe('inline');
-    expect(classifyAssetUrl(`${BASE}/tabletop/proxy-image?url=x&token=t`, BASE)).toBe('unproxy');
-    expect(classifyAssetUrl('https://steamusercontent.com/a.png', BASE)).toBeNull();
-    expect(classifyAssetUrl('data:image/png;base64,AA==', BASE)).toBeNull();
+    expect(classifyAssetUrl('blob:http://x/abc')).toBe('inline');
+    expect(classifyAssetUrl(`${BASE}/tabletop/media?path=%2Fa.png&token=t`)).toBe('inline');
+    expect(classifyAssetUrl(`${BASE}/tabletop/proxy-image?url=x&token=t`)).toBe('unproxy');
+    expect(classifyAssetUrl('https://steamusercontent.com/a.png')).toBeNull();
+    expect(classifyAssetUrl('data:image/png;base64,AA==')).toBeNull();
   });
 });
 
@@ -148,7 +150,10 @@ describe('images that cannot be loaded (#2268)', () => {
     const left = game({ a: image(media('/games/x/gone.png', '')) });
     const fetchSpy = serve(403);
     const still = await prepareGameForServer(left, BASE);
-    expect(fetchSpy).toHaveBeenCalledWith(media('/games/x/gone.png', 'my%20key'));
+    expect(fetchSpy).toHaveBeenCalledWith(
+      media('/games/x/gone.png', 'my%20key'),
+      expect.anything(),
+    );
     expect(still.missingImages).toEqual(['gone.png']);
     expect(imageOf(still.game, 'a')).toBe(media('/games/x/gone.png', ''));
 
@@ -233,5 +238,44 @@ describe('storeWorkshopGameOnServer (#702)', () => {
     expect(init?.method).toBe('POST');
     expect(JSON.parse(String(init?.body)).game.companionPrivate).toBe(true);
     fetchSpy.mockRestore();
+  });
+});
+
+describe('a table with many images (#2290)', () => {
+  const COUNT = 30;
+  const images = Object.fromEntries(
+    Array.from({ length: COUNT }, (_, i) => [
+      `w${i}`,
+      { type: 'token', image: `${BASE}/tabletop/media?path=%2F${i}.png&token=t` },
+    ]),
+  );
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('stops when the server never answers, and asks for no further image', async () => {
+    const server = silentServer();
+    vi.stubGlobal('fetch', server);
+    const save = expect(prepareGameForServer(game(images), BASE)).rejects.toThrow(
+      'API Request Timeout',
+    );
+    await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS);
+    await save;
+    await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS);
+    expect(server).toHaveBeenCalledTimes(4);
+  });
+
+  it('is saved over a slow connection, on which a browser loads six files at a time', async () => {
+    vi.stubGlobal('fetch', slowServer(SILENCE_LIMIT_MS / 2));
+    const saved = prepareGameForServer(game(images), BASE);
+    saved.catch(() => {});
+    await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS * COUNT);
+    const { game: out, missingImages } = await saved;
+    expect(missingImages).toEqual([]);
+    expect(JSON.stringify(out).match(/base64,AQID/g)).toHaveLength(COUNT);
   });
 });

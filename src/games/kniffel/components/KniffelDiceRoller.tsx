@@ -1,8 +1,8 @@
 import React from 'react';
-import { alpha, Box, Paper, Button } from '@mui/material';
-import CasinoIcon from '@mui/icons-material/CasinoRounded';
+import { alpha, Box, Paper } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { Die3D } from '../../../components/games/Die3D';
+import { RollButton } from '../../../components/games/RollButton';
 import { useDiceRollAnimation } from '../../../components/games/useDiceRollAnimation';
 
 interface KniffelDiceRollerProps {
@@ -41,8 +41,6 @@ export const KniffelDiceRoller: React.FC<KniffelDiceRollerProps> = ({
   const isRollDisabled = disabled || rollLocked || isRolling || rollCount >= 3;
 
   const handleRollClick = () => {
-    if (isRollDisabled) return;
-
     onRollStart?.();
     startRoll(() => {
       const newDice = dice.map((d, i) => {
@@ -109,15 +107,12 @@ export const KniffelDiceRoller: React.FC<KniffelDiceRollerProps> = ({
           </Box>
         ))}
       </Box>
-      <Button
-        variant="contained"
-        color="primary"
-        startIcon={<CasinoIcon />}
+      <RollButton
         onClick={handleRollClick}
-        disabled={isRollDisabled}
+        inactive={isRollDisabled}
         data-room-target="kniffel.roll"
         aria-label={rollLabel}
-        sx={{ fontWeight: 'bold', px: { xs: 1.5, sm: 3 }, py: 1, minHeight: 48, borderRadius: 2 }}
+        sx={{ px: { xs: 1.5, sm: 3 }, py: 1 }}
       >
         {isRolling ? (
           t('games.kniffel.rolling')
@@ -134,7 +129,7 @@ export const KniffelDiceRoller: React.FC<KniffelDiceRollerProps> = ({
             </Box>
           </>
         )}
-      </Button>
+      </RollButton>
     </Paper>
   );
 };

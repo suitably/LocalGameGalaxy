@@ -11,8 +11,14 @@ import { asTabletopError, TabletopError } from './tabletopErrors';
 
 export interface ParsePcioOptions {
   assetFiles?: Record<string, string>;
+  /** Name of a file that has none: the name of the file or folder. */
   defaultName?: string;
+  /** Name when there is no `defaultName` either, in the app language. */
+  fallbackName?: string;
 }
+
+/** Id of an import without any name. Stored games have it: never change or translate it. */
+const UNNAMED_IMPORT_ID = 'importiertes-spiel';
 
 interface PcioRawState {
   version?: number | string;
@@ -77,11 +83,12 @@ export async function parsePcioFile(
       if (isTtsSaveFile(parsed)) {
         return parseTtsSaveFile(parsed as unknown as TTSSaveFile, {
           defaultName: options?.defaultName,
+          fallbackName: options?.fallbackName,
         });
       }
 
       // A game exported by this app is already in our schema.
-      if (isNativeGameFile(parsed)) return parseNativeGameFile(parsed);
+      if (isNativeGameFile(parsed)) return parseNativeGameFile(parsed, options?.fallbackName);
 
       const isFlatWidgets =
         !parsed.widgets &&
@@ -130,8 +137,9 @@ export async function parsePcioFile(
         }
       }
 
-      return validateAndSanitizeGame({
-        name: parsed.name || meta.name || options?.defaultName || 'Importiertes Spiel',
+      const name = parsed.name || meta.name || options?.defaultName;
+      const game = {
+        ...(name ? { name } : { id: UNNAMED_IMPORT_ID }),
         minPlayers: meta.minPlayers,
         maxPlayers: meta.maxPlayers,
         author: parsed.author,
@@ -141,7 +149,8 @@ export async function parsePcioFile(
         widgets: normalizedWidgets,
         assetFiles,
         ruleText,
-      });
+      };
+      return validateAndSanitizeGame(game, options?.fallbackName);
     } catch (err) {
       throw asTabletopError('invalid_game_file', err);
     }
@@ -172,7 +181,7 @@ export async function parsePcioFile(
       throw new TabletopError('archive_no_game');
     }
 
-    return parsePcioFile(stateJsonContent, { assetFiles, defaultName: options?.defaultName });
+    return parsePcioFile(stateJsonContent, { ...options, assetFiles });
   } catch (err) {
     throw asTabletopError('archive_broken', err);
   }

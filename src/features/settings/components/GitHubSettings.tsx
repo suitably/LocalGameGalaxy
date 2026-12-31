@@ -13,12 +13,13 @@ import {
   CircularProgress,
 } from '@mui/material';
 import GitHubIcon from '@mui/icons-material/GitHub';
-import CheckCircleIcon from '@mui/icons-material/CheckCircleRounded';
 import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOffRounded';
 import OpenInNewIcon from '@mui/icons-material/OpenInNewRounded';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { testGitHubToken } from '../../../lib/github';
+import { GitHubUseSwitches } from './GitHubUseSwitches';
+import { githubErrorText } from '../../../lib/githubErrorText';
 import { getPrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import { settingsCardSx } from '../../../components/settings/settingsStyles';
 
@@ -33,12 +34,18 @@ import { settingsCardSx } from '../../../components/settings/settingsStyles';
 interface GitHubSettingsProps {
   autoFocusPat?: boolean;
   onConfigChange?: () => void;
+  /** Without the repository of feedback and word catalogue, for a dialog that only needs the key. */
+  keyOnly?: boolean;
 }
 
 type TestStatus = 'idle' | 'testing' | 'success' | 'error';
 
 const [DEFAULT_OWNER, DEFAULT_REPO] = ['suitably', 'LocalGameGalaxy'];
-export const GitHubSettings: React.FC<GitHubSettingsProps> = ({ autoFocusPat, onConfigChange }) => {
+export const GitHubSettings: React.FC<GitHubSettingsProps> = ({
+  autoFocusPat,
+  onConfigChange,
+  keyOnly = false,
+}) => {
   const { t } = useTranslation();
   const [token, setToken] = useState(() => storage.get(STORAGE_KEYS.GITHUB_TOKEN));
   const [owner, setOwner] = useState(() => storage.get(STORAGE_KEYS.GITHUB_OWNER, DEFAULT_OWNER));
@@ -90,17 +97,20 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({ autoFocusPat, on
       setTestMsg(t('github.test_success', { repo: result.repoName }));
     } else {
       setTestStatus('error');
-      setTestMsg(result.error || 'Unknown error');
+      setTestMsg(githubErrorText(t, result));
     }
   };
 
   const handleClear = () => {
     setToken('');
-    setOwner(DEFAULT_OWNER);
-    setRepo(DEFAULT_REPO);
     storage.remove(STORAGE_KEYS.GITHUB_TOKEN);
-    storage.remove(STORAGE_KEYS.GITHUB_OWNER);
-    storage.remove(STORAGE_KEYS.GITHUB_REPO);
+    // The repository is not shown there, so it stays.
+    if (!keyOnly) {
+      setOwner(DEFAULT_OWNER);
+      setRepo(DEFAULT_REPO);
+      storage.remove(STORAGE_KEYS.GITHUB_OWNER);
+      storage.remove(STORAGE_KEYS.GITHUB_REPO);
+    }
     setTestStatus('idle');
     setTestMsg('');
     onConfigChange?.();
@@ -121,10 +131,10 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({ autoFocusPat, on
           size="small"
           startIcon={<OpenInNewIcon fontSize="small" />}
           component="a"
-          href="https://github.com/settings/tokens/new?description=LocalGameGalaxy&scopes=repo"
+          href="https://github.com/settings/tokens/new?description=Nexumia&scopes=public_repo"
           target="_blank"
           rel="noopener noreferrer"
-          sx={{ textTransform: 'none', borderRadius: 2 }}
+          sx={{ textTransform: 'none' }}
         >
           {t('github.create_token_button')}
         </Button>
@@ -167,48 +177,38 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({ autoFocusPat, on
           }}
         />
 
-        <Box sx={{ display: 'flex', gap: 2 }}>
-          <TextField
-            label={t('github.owner')}
-            variant="outlined"
-            value={owner}
-            onChange={(e) => setOwner(e.target.value)}
-            onBlur={handleSave}
-            size="small"
-            sx={{ flex: 1 }}
-          />
-          <TextField
-            label={t('github.repo')}
-            variant="outlined"
-            value={repo}
-            onChange={(e) => setRepo(e.target.value)}
-            onBlur={handleSave}
-            size="small"
-            sx={{ flex: 1 }}
-          />
-        </Box>
+        <GitHubUseSwitches onChange={onConfigChange} />
 
-        {testStatus === 'success' && (
-          <Alert
-            severity="success"
-            icon={<CheckCircleIcon fontSize="inherit" />}
-            sx={{
-              bgcolor: (theme) => alpha(theme.palette.success.main, 0.15),
-              color: 'text.primary',
-              border: (theme) => `1px solid ${theme.palette.success.main}`,
-            }}
-          >
-            {testMsg}
-          </Alert>
+        {!keyOnly && (
+          <Box sx={{ display: 'flex', gap: 2 }}>
+            <TextField
+              label={t('github.owner')}
+              variant="outlined"
+              value={owner}
+              onChange={(e) => setOwner(e.target.value)}
+              onBlur={handleSave}
+              size="small"
+              sx={{ flex: 1 }}
+            />
+            <TextField
+              label={t('github.repo')}
+              variant="outlined"
+              value={repo}
+              onChange={(e) => setRepo(e.target.value)}
+              onBlur={handleSave}
+              size="small"
+              sx={{ flex: 1 }}
+            />
+          </Box>
         )}
 
-        {testStatus === 'error' && (
+        {(testStatus === 'success' || testStatus === 'error') && (
           <Alert
-            severity="error"
+            severity={testStatus}
             sx={{
-              bgcolor: (theme) => alpha(theme.palette.error.main, 0.15),
+              bgcolor: (theme) => alpha(theme.palette[testStatus].main, 0.15),
               color: 'text.primary',
-              border: (theme) => `1px solid ${theme.palette.error.main}`,
+              border: (theme) => `1px solid ${theme.palette[testStatus].main}`,
             }}
           >
             {testMsg}
@@ -227,17 +227,11 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({ autoFocusPat, on
                 <GitHubIcon />
               )
             }
-            sx={{ borderRadius: 2 }}
           >
             {t('github.test')}
           </Button>
           {token && (
-            <Button
-              variant="outlined"
-              color="warning"
-              onClick={handleClear}
-              sx={{ borderRadius: 2 }}
-            >
+            <Button variant="outlined" color="warning" onClick={handleClear}>
               {t('github.clear')}
             </Button>
           )}

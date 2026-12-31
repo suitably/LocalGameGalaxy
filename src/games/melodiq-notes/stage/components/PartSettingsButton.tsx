@@ -112,7 +112,7 @@ export function PartSettingsButton({ song, parts }: PartSettingsButtonProps) {
             <Stack spacing={1}>
               <ErrorAlert error={parts.error} />
               {song.parts.map(row)}
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="body2" color="text.secondary">
                 {k(parts.persistent ? 'parts_stored' : 'parts_session')}
               </Typography>
             </Stack>

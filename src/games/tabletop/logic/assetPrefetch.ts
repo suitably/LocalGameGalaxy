@@ -5,6 +5,12 @@
  * the summary are testable without IndexedDB or network (#693).
  */
 import {
+  fetchWhole,
+  isTimeout,
+  RELAYED_LIMIT_MS,
+  SILENCE_LIMIT_MS,
+} from '../../../lib/companion/companionRequest';
+import {
   fetchCandidates,
   hostOf,
   isCacheableImage,
@@ -13,6 +19,7 @@ import {
   summarizeAssets,
   type AssetCacheSummary,
   type CachedAsset,
+  type FetchCandidate,
   type ProxyConfig,
 } from './assetCache';
 
@@ -21,7 +28,7 @@ export interface AssetStore {
   put: (entry: CachedAsset) => Promise<void>;
 }
 
-type AssetFetch = (url: string) => Promise<Response>;
+type AssetFetch = (url: string, via: FetchCandidate['via']) => Promise<Response>;
 
 export interface CacheAssetsOptions {
   store: AssetStore;
@@ -35,6 +42,15 @@ export interface CacheAssetsOptions {
   onCached?: (url: string, blob: Blob) => void;
 }
 
+/** The Worker and the companion's proxy first load the image themselves. */
+const fetchImage: AssetFetch = (url, via) =>
+  fetchWhole(url, {
+    timeoutMs: via === 'worker' || via === 'companion' ? RELAYED_LIMIT_MS : SILENCE_LIMIT_MS,
+  });
+
+const asksCompanion = (via: FetchCandidate['via']) => via === 'stored' || via === 'companion';
+
+/** `proxy` loses its companion once that stayed silent: not every image waits for it (#2290). */
 async function download(
   url: string,
   proxy: ProxyConfig,
@@ -43,8 +59,9 @@ async function download(
   let reason = 'unreachable';
   let final = false;
   for (const candidate of fetchCandidates(url, proxy)) {
+    if (asksCompanion(candidate.via) && !proxy.companion) continue;
     try {
-      const res = await fetcher(candidate.url);
+      const res = await fetcher(candidate.url, candidate.via);
       if (!res.ok) {
         reason = `${candidate.via}: HTTP ${res.status}`;
         final ||= isFinalAnswer(candidate.via, res.status);
@@ -58,8 +75,9 @@ async function download(
         continue;
       }
       return { blob };
-    } catch {
+    } catch (e) {
       reason = `${candidate.via}: network`;
+      if (asksCompanion(candidate.via) && isTimeout(e)) delete proxy.companion;
     }
   }
   return { reason, final };
@@ -70,7 +88,8 @@ export async function cacheAssets(
   urls: readonly string[],
   opts: CacheAssetsOptions,
 ): Promise<AssetCacheSummary> {
-  const { store, proxy, fetcher = (u) => fetch(u), now = Date.now, concurrency = 4 } = opts;
+  const { store, fetcher = fetchImage, now = Date.now, concurrency = 4 } = opts;
+  const proxy = { ...opts.proxy };
   const unique = [...new Set(urls)];
   const results: CachedAsset[] = [];
   let next = 0;

@@ -27,6 +27,7 @@ export const HostPartToggle: React.FC<HostPartToggleProps> = ({
         <Button
           key={tIdx}
           variant={value === tIdx ? 'contained' : 'text'}
+          aria-pressed={value === tIdx}
           size="small"
           sx={{
             minWidth: 30,

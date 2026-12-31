@@ -11,6 +11,8 @@ export interface StageTexts {
   keyboardFocus: string;
   instrument: (kind: string) => string;
   drum: (id: string) => string;
+  /** What is printed on the computer key `code` (`KeyboardEvent.code`) that plays a drum pad. */
+  drumKey: (code: string) => string;
   nextGrip: string;
   fromFret: (fret: number) => string;
   judgement: Record<'perfect' | 'good' | 'miss' | 'learn' | 'wrong', string>;

@@ -140,7 +140,7 @@ export function YouTubeRecordingDialog({
             </Stack>
           )}
           {blocker && !busy && (
-            <Typography variant="caption" color="text.secondary" role="status">
+            <Typography variant="body2" color="text.secondary" role="status">
               {k(blocker)}
             </Typography>
           )}

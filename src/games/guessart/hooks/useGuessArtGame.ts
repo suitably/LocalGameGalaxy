@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
+import { useNotify } from '../../../hooks/notifyContextCore';
 import { LocalGameEngine } from '../logic/engine';
 import { guessArtMailbox, guessArtPublisher } from '../logic/guessArtMailbox';
 import { parseGameUrlParams } from '../../../modules/sharing';
@@ -8,6 +10,7 @@ import { playerAssignment } from '../logic/playerAssignment';
 import { getTurnPlayers } from '../logic/turnUtils';
 import { guessArtNotificationService } from '../logic/notificationService';
 import { shareMove } from '../logic/shareMove';
+import { turnErrorCode, turnErrorText } from '../logic/turnError';
 import { guessArtTurnPushes } from '../logic/turnPushes';
 import { useGuessArtSeats } from './useGuessArtSeats';
 import type {
@@ -35,6 +38,8 @@ export interface UseGuessArtGameResult {
 }
 
 export const useGuessArtGame = (gameId: string | null, language: string): UseGuessArtGameResult => {
+  const { t } = useTranslation();
+  const notify = useNotify();
   const loadGame = useMemo(
     () => (gameId ? () => LocalGameEngine.getGameSnapshot(gameId, language) : null),
     [gameId, language],
@@ -134,6 +139,21 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
     };
   }, [gameId, language, loadSnapshot, setSnapshot]);
 
+  /**
+   * Keeps why an action failed. When the turn was already played elsewhere, the state as it is now
+   * replaces the screen, so the reason comes as a toast that outlives it.
+   */
+  const noteFailure = useCallback(
+    async (err: unknown, fallback: string) => {
+      console.error(`[useGuessArtGame] ${fallback}:`, err);
+      setError(err instanceof Error ? err : new Error(fallback));
+      if (turnErrorCode(err) !== 'turn_over') return;
+      notify(turnErrorText(t, err), 'info');
+      await loadSnapshot();
+    },
+    [loadSnapshot, notify, t],
+  );
+
   const selectWord = useCallback(
     async (payload: SelectWordPayload) => {
       if (!gameId) return;
@@ -144,13 +164,13 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         setSnapshot({ game: result.game, round: result.round });
         shareMove(result);
       } catch (err) {
-        setError(err instanceof Error ? err : new Error('Failed to select word'));
+        await noteFailure(err, 'Failed to select word');
         throw err;
       } finally {
         setLoading(false);
       }
     },
-    [gameId, language, setSnapshot],
+    [gameId, language, noteFailure, setSnapshot],
   );
 
   const submitDrawing = useCallback(
@@ -192,13 +212,13 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
             : undefined,
         );
       } catch (err) {
-        setError(err instanceof Error ? err : new Error('Failed to submit drawing'));
+        await noteFailure(err, 'Failed to submit drawing');
         throw err;
       } finally {
         setLoading(false);
       }
     },
-    [gameId, language, round?.drawnById, setSnapshot],
+    [gameId, language, noteFailure, round?.drawnById, setSnapshot],
   );
 
   const submitGuess = useCallback(
@@ -241,11 +261,11 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         return { correct };
       } catch (err) {
         setLoading(false);
-        setError(err instanceof Error ? err : new Error('Failed to submit guess'));
+        await noteFailure(err, 'Failed to submit guess');
         throw err;
       }
     },
-    [gameId, language, game, round, setSnapshot],
+    [gameId, language, game, noteFailure, round, setSnapshot],
   );
 
   const requestHint = useCallback(async () => {
@@ -257,10 +277,10 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
       shareMove(snap);
       return { hint, exhausted };
     } catch (err) {
-      setError(err instanceof Error ? err : new Error('Failed to request hint'));
+      await noteFailure(err, 'Failed to request hint');
       throw err;
     }
-  }, [gameId, language, setSnapshot]);
+  }, [gameId, language, noteFailure, setSnapshot]);
 
   const updateGameDetails = useCallback(
     async (payload: { name?: string; players?: { id: string; name: string }[] }) => {
@@ -274,11 +294,11 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         guessArtPublisher.request(gameId);
       } catch (err) {
         setLoading(false);
-        setError(err instanceof Error ? err : new Error('Failed to update game details'));
+        await noteFailure(err, 'Failed to update game details');
         throw err;
       }
     },
-    [gameId, language, setSnapshot],
+    [gameId, language, noteFailure, setSnapshot],
   );
 
   return {

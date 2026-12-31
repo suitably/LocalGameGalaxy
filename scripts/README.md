@@ -21,7 +21,7 @@ Starts a local BitTorrent-based WebRTC signaling tracker on port 8000. Used for 
 
 ### `check-architecture.mjs`
 
-Enforces game boundary isolation, zero cross-game imports, no imports from `src/games` in shared code (no exceptions), the layer order and module entry points (rules 14-15: logic in `scripts/lib/layer-rules.mjs`, import extraction in `scripts/lib/import-specifiers.mjs`), and prohibits raw `localStorage` or blocking `window.confirm`, and ratchets hard-coded colours in `src/**/*.tsx` per file via `hardcoded-color-baselines.json` (`--update-colors` lowers it), plus a hard ban on `vh` sizes (use `dvh`) and a hard ban on unnamed `IconButton`s. Further baselines: `media-query-baselines.json` (raw `useMediaQuery(`) and `back-icon-baselines.json` (back-arrow icons); `--update-ratchets` lowers both. `npm run check:architecture` scans everything; `check:architecture:strict` passes `--strict` (exit 1 on any violation).
+Enforces game boundary isolation, zero cross-game imports, no imports from `src/games` in shared code (no exceptions), the layer order and module entry points (rules 14-15: logic in `scripts/lib/layer-rules.mjs`, import extraction in `scripts/lib/import-specifiers.mjs`), and prohibits raw `localStorage` or blocking `window.confirm`, and ratchets hard-coded colours in `src/**/*.tsx` per file via `hardcoded-color-baselines.json` (`--update-colors` lowers it), plus a hard ban on `vh` sizes (use `dvh`) and hard bans on unnamed `IconButton`s, on dropdowns without a name (`scripts/lib/select-names.mjs`) and on buttons with a `borderRadius` of their own (`scripts/lib/button-shape.mjs`, which names the keypad exempt from it). Further baselines: `media-query-baselines.json` (raw `useMediaQuery(`) and `back-icon-baselines.json` (back-arrow icons); `--update-ratchets` lowers both. `npm run check:architecture` scans everything; `check:architecture:strict` passes `--strict` (exit 1 on any violation).
 
 - **Execution**:
   ```bash
@@ -112,6 +112,10 @@ Changelog and docs-log fragments (#593): `check`, `next-version`, `collect`, `co
   npm run check:changelog
   npm run changelog -- next-version --bump auto
   ```
+
+### `macos-arm64.mjs`
+
+Release files for macOS arm64, which come later than the rest of a release (#2297): `stand-in <tag>` (`release.yml`), `attach <tag> <dir>` and `retry` (`macos-arm64.yml`). Needs `gh` with `GH_TOKEN` and `GITHUB_REPOSITORY`, and changes releases. Pure logic in `lib/macos-arm64.mjs`. See [ci-cd-pipelines.md](../docs/workflows/ci-cd-pipelines.md#macos-arm64-files-macos-arm64yml).
 
 ### `check-audit.mjs`
 

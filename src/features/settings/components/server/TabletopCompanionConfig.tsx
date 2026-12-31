@@ -10,7 +10,6 @@ import {
   List,
   ListItem,
   ListItemText,
-  ListItemSecondaryAction,
   Chip,
   CircularProgress,
   Alert,
@@ -22,7 +21,7 @@ import RefreshIcon from '@mui/icons-material/RefreshRounded';
 import VpnLockIcon from '@mui/icons-material/VpnLockRounded';
 import PublicOffIcon from '@mui/icons-material/PublicOffRounded';
 import { useTranslation } from 'react-i18next';
-import { settingsCardSx } from '../../../../components/settings/settingsStyles';
+import { settingsCardSx, settingsChipWrapSx } from '../../../../components/settings/settingsStyles';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
 import { useTabletopCompanion } from './useTabletopCompanion';
 import { LoadingState } from '../../../../components/common/LoadingState';
@@ -96,6 +95,7 @@ export const TabletopCompanionConfig: React.FC = () => {
               color={tunnelActive ? 'info' : 'default'}
               size="small"
               variant="outlined"
+              sx={settingsChipWrapSx}
             />
           </Box>
 
@@ -120,7 +120,7 @@ export const TabletopCompanionConfig: React.FC = () => {
           {t('settings.companion_tabletop_dir_title')}
         </Typography>
 
-        <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1, mb: 2 }}>
           <TextField
             size="small"
             fullWidth
@@ -132,12 +132,12 @@ export const TabletopCompanionConfig: React.FC = () => {
             disabled={actionLoading || !isServerActive}
           />
           <Button
-            variant="contained"
+            variant="outlined"
             size="small"
             startIcon={<AddIcon />}
             onClick={handleAdd}
             disabled={!newDir.trim() || actionLoading || !isServerActive}
-            sx={{ textTransform: 'none', px: 2, whiteSpace: 'nowrap' }}
+            sx={{ textTransform: 'none', px: 2, whiteSpace: 'nowrap', flexShrink: 0 }}
           >
             {t('settings.companion_tabletop_dir_add')}
           </Button>
@@ -160,19 +160,23 @@ export const TabletopCompanionConfig: React.FC = () => {
                 <FolderIcon sx={{ color: 'piece.red', mr: 1.5, fontSize: 20 }} />
                 <ListItemText
                   primary={dir}
-                  primaryTypographyProps={{ variant: 'body2', fontFamily: 'monospace' }}
+                  primaryTypographyProps={{
+                    variant: 'body2',
+                    fontFamily: 'monospace',
+                    sx: { overflowWrap: 'anywhere' },
+                  }}
                 />
-                <ListItemSecondaryAction>
-                  <IconButton
-                    edge="end"
-                    size="small"
-                    onClick={() => setDirToDelete(dir)}
-                    disabled={actionLoading}
-                    aria-label={t('settings.companion_tabletop_dir_remove')}
-                  >
-                    <DeleteIcon fontSize="small" />
-                  </IconButton>
-                </ListItemSecondaryAction>
+                {/* In the row, not a `secondaryAction`, which lies on top of the path (#2318). */}
+                <IconButton
+                  edge="end"
+                  size="small"
+                  onClick={() => setDirToDelete(dir)}
+                  disabled={actionLoading}
+                  aria-label={t('settings.companion_tabletop_dir_remove')}
+                  sx={{ ml: 1, flexShrink: 0 }}
+                >
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
               </ListItem>
             ))}
           </List>

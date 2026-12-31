@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
+import { dropdownNames } from '../../../lib/testing/dropdownNames';
 import { DEFAULT_ROLES } from '../logic/defaultRoles';
 import type { RoleDefinition } from '../logic/types';
 import { RoleEditDialog } from './RoleEditDialog';
@@ -90,4 +91,16 @@ it('shows and changes how often an ability can be used per game (#1416)', () => 
   type(heal, '3');
   type(kill, '');
   expect(save().map((a) => a.usesPerGame)).toEqual([3, undefined]);
+});
+
+it('says what each dropdown is for, also in every ability (#2432)', () => {
+  openWitch();
+  expect(dropdownNames()).toEqual([
+    'inherits_from',
+    'alignment',
+    'ability_type',
+    'timing',
+    'ability_type',
+    'timing',
+  ]);
 });

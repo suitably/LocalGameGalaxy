@@ -6,6 +6,7 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { afterEach, expect, it, vi } from 'vitest';
 import de from '../../../../public/locales/de/translation.json';
 import en from '../../../../public/locales/en/translation.json';
+import { dialogButtons } from '../../../lib/testing/dialogButtons';
 import type { StoryEntry, StoryGameRecord } from '../types';
 import { StoryReaderModal } from './StoryReaderModal';
 
@@ -40,6 +41,7 @@ it.each([
   );
   const label = i18n.t('storyteller.copyStory');
   const button = [...document.querySelectorAll('button')].find((b) => b.textContent === label)!;
+  expect(dialogButtons()).toEqual([`${i18n.t('common.close')}: text`, `${label}: outlined`]); // #2376
   await act(async () => button.click());
   expect(writeText.mock.calls[0][0]).toBe(`📖 Tale\n=======\n\n${chapter}`);
   act(() => root.unmount());

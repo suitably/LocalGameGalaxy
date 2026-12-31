@@ -5,6 +5,7 @@ import path from 'node:path';
 import { serverConfig } from '../../../config';
 import { audit } from '../../../core/audit';
 import { readJsonObject } from '../../../utils/body';
+import { queryMatcher } from '../../../utils/searchText';
 import { clampInt, isInsideDir, resolveSecurePath } from '../../../utils/helpers';
 import {
   getScanState,
@@ -93,12 +94,13 @@ const withoutTxt = ({ txtContent, ...song }: ClientSong) => ({
 songsRouter.get('/api/songs', async (c) => {
   const page = clampInt(c.req.query('page'), 1, 1, Number.MAX_SAFE_INTEGER);
   const limit = clampInt(c.req.query('limit'), 10000, 1, 10000);
-  const search = (c.req.query('search') || '').trim().toLowerCase();
+  const search = (c.req.query('search') || '').trim();
   const all = c.req.query('all') === '1';
 
   let results = all ? getSongCache() : getSongCache().filter((s) => s.karaoke);
   if (search) {
-    results = results.filter((s) => s.searchString.includes(search));
+    const matches = queryMatcher(search);
+    results = results.filter((s) => matches(s.searchString));
   }
 
   const startIndex = (page - 1) * limit;

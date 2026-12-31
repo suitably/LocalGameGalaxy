@@ -47,8 +47,8 @@ const allVote = (state: WerewolfRoomState, pick: (voter: string) => string) =>
 const voteOut = (state: WerewolfRoomState, id: string) =>
   allVote(state, (voter) => (voter === id ? 'a' : id));
 
-const t = ((key: string, o?: Record<string, string>) =>
-  [key.split('.').pop(), ...Object.values(o ?? {}).filter(Boolean)].join(
+const t = ((key: string, o?: Record<string, unknown>) =>
+  [key.split('.').pop(), ...Object.values(o ?? {}).filter((v) => v && typeof v !== 'number')].join(
     ' ',
   )) as unknown as TFunction;
 const says = (state: WerewolfRoomState) => narration(werewolfRoomView(state, null), t);

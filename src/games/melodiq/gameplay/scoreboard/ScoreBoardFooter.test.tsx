@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
+import type { SongMeta } from '../../db';
+import { markSongStarting } from '../../hooks/startingSongStore';
 import { ScoreBoardFooter } from './ScoreBoardFooter';
 
 vi.mock('react-i18next', () => ({
@@ -31,5 +33,15 @@ describe('ScoreBoardFooter', () => {
   it('lets the host continue to the next song', () => {
     const html = renderToString(<ScoreBoardFooter {...base} />);
     expect(html).toContain('melodiq.scoreboard_next_song');
+    expect(html).not.toContain('disabled=""');
+  });
+
+  it('waits while the next song is starting, so a second tap skips nothing (#2257)', () => {
+    const unmark = markSongStarting({ id: 'b', title: 'B', artist: 'X' } as SongMeta);
+    const html = renderToString(<ScoreBoardFooter {...base} />);
+    unmark();
+    expect(html).toContain('melodiq.song_starting');
+    expect(html).toContain('disabled=""');
+    expect(html).not.toContain('melodiq.scoreboard_next_song');
   });
 });

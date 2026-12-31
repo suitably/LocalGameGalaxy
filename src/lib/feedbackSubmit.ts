@@ -20,7 +20,7 @@ const SERVER_TYPES: Record<ReportKind, string> = { problem: 'bug', idea: 'featur
 export function canSendFeedback(): boolean {
   // the address default with a token somebody stored elsewhere is a guess, not a server
   const paired = isHelperActive() && hasStoredServer() && getHelperToken() !== '';
-  return hasFeedbackRelay() || hasGitHubPAT() || paired;
+  return hasFeedbackRelay() || hasGitHubPAT('feedback') || paired;
 }
 
 /**
@@ -31,7 +31,7 @@ export async function submitFeedbackWithLocalPat(
   title: string,
   body: string,
 ): Promise<FeedbackResult> {
-  const { config, source } = resolveGitHubConfig();
+  const { config, source } = resolveGitHubConfig('feedback');
   if (source !== 'local' || !config) {
     return {
       success: false,
@@ -68,7 +68,7 @@ export async function submitFeedback(
       relayed = { success: false, error: e instanceof Error ? e.message : 'Unknown error' };
     }
     if (relayed.success) return relayed;
-    if (!hasGitHubPAT()) {
+    if (!hasGitHubPAT('feedback')) {
       return relayed.code === 'no_token'
         ? {
             success: false,
@@ -79,7 +79,7 @@ export async function submitFeedback(
     }
     // Fall through to this device's own PAT.
   }
-  const { config: ghConfig, source } = resolveGitHubConfig();
+  const { config: ghConfig, source } = resolveGitHubConfig('feedback');
 
   if (source === 'local' && ghConfig) {
     // Direct GitHub API call with local PAT

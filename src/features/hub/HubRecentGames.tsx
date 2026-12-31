@@ -4,8 +4,8 @@
 import React from 'react';
 import { Box, Card, CardActionArea, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { HubGameIcon, type HubGame } from './HubGameIcon';
-import type { RecentGame } from './hubSections';
+import { GameTileIcon } from '../../components/games/GameTileIcon';
+import type { HubGame, RecentGame } from './hubSections';
 
 export const HubRecentGames: React.FC<{
   games: RecentGame<HubGame>[];
@@ -45,7 +45,7 @@ export const HubRecentGames: React.FC<{
                 textAlign: 'center',
               }}
             >
-              <HubGameIcon game={entry} compact />
+              <GameTileIcon area={entry.area} icon={entry.icon} compact />
               <Typography
                 variant="caption"
                 component="h3"

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useId, useState } from 'react';
 import {
   Box,
   Button,
@@ -18,6 +18,7 @@ import { RemoteLatencyCalibrator } from './RemoteLatencyCalibrator';
 import { LiveMicTest } from './LiveMicTest';
 import { MIC_GAIN_DEFAULT } from '../logic/clientProfile';
 import { singerColor } from '../logic/singerColor';
+import { KEEP_COLORS } from '../../../lib/themeForcedColors';
 
 type DisplayMode = 'lyrics' | 'self' | 'all';
 
@@ -30,6 +31,8 @@ interface ClientSettingsProps {
 
 export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabel }) => {
   const { t } = useTranslation();
+  const microphoneLabelId = useId();
+  const displayModeLabelId = useId();
   const { clientProfile, updateClientProfile, sendClientCommand, activeSongId } = useClientEngine();
 
   const [name, setName] = useState(clientProfile.name);
@@ -68,10 +71,6 @@ export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabe
       <Paper
         sx={{ p: { xs: 2, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 2.5, flex: 1 }}
       >
-        <Typography variant="h5" sx={{ fontWeight: 'bold' }}>
-          {t('melodiq.client_settings')}
-        </Typography>
-
         <TextField
           label={t('melodiq.name')}
           value={name}
@@ -101,6 +100,7 @@ export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabe
               borderRadius: 2,
               // The piece colour the host and the TV show for this hue
               bgcolor: singerColor(hue),
+              ...KEEP_COLORS,
             }}
           />
         </Box>
@@ -108,8 +108,9 @@ export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabe
         {access === 'ask' && <MicrophoneAccessRequest onAllow={allow} />}
         {access === 'open' && (
           <FormControl fullWidth sx={{ mt: 2 }}>
-            <InputLabel>{t('melodiq.microphone')}</InputLabel>
+            <InputLabel id={microphoneLabelId}>{t('melodiq.microphone')}</InputLabel>
             <Select
+              labelId={microphoneLabelId}
               value={deviceId}
               onChange={(e) => setDeviceId(e.target.value)}
               label={t('melodiq.microphone')}
@@ -127,8 +128,9 @@ export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabe
         )}
 
         <FormControl fullWidth sx={{ mt: 2 }}>
-          <InputLabel>{t('melodiq.display_mode')}</InputLabel>
+          <InputLabel id={displayModeLabelId}>{t('melodiq.display_mode')}</InputLabel>
           <Select
+            labelId={displayModeLabelId}
             value={displayMode}
             onChange={(e) => setDisplayMode(e.target.value as DisplayMode)}
             label={t('melodiq.display_mode')}
@@ -153,7 +155,7 @@ export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabe
             })}
           </Typography>
           {activeSongId ? (
-            <Typography variant="caption" color="error">
+            <Typography variant="body2" color="error">
               {t('melodiq.settings_panel.calibrate_blocked')}
             </Typography>
           ) : (

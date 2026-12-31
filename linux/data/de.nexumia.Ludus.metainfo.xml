@@ -53,10 +53,11 @@
     </screenshot>
   </screenshots>
   <releases>
-    <release version="1.3.2" date="2026-12-28">
+    <release version="1.3.2" date="2026-12-31">
       <description>
         <ul>
           <li>The built-in Nexumia server is updated to version 1.7.0.</li>
+          <li>The German texts say "Song" instead of "Lied", like the games in the browser.</li>
         </ul>
       </description>
     </release>

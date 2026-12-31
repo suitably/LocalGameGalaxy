@@ -41,7 +41,7 @@ export const ActiveGamesList: React.FC<ActiveGamesListProps> = ({
         <Typography variant="subtitle2" color="text.secondary" fontWeight={700}>
           {t('guessart.activeGamesTitle')} ({games.length})
         </Typography>
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="body2" color="text.secondary">
           {t('guessart.asyncMultiplayerHint')}
         </Typography>
       </Box>
@@ -58,9 +58,7 @@ export const ActiveGamesList: React.FC<ActiveGamesListProps> = ({
         const drawerName = game.players[drawerIdx]?.name || defaultPlayerName(1);
         const guesserName =
           game.players[(drawerIdx + 1) % (game.players.length || 1)]?.name || defaultPlayerName(2);
-        const isGameHost = game.players[0]
-          ? playerAssignment.isLocal(game, game.players[0].id)
-          : false;
+        const isGameHost = playerAssignment.isHost(game);
 
         return (
           <Card

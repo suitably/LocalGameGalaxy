@@ -6,6 +6,7 @@
  * another sheet is opened, so `mySheet` stays the only source for the open sheet.
  */
 import { calculateTotalScore, createInitialSheet } from './qwixxReducer';
+import { gameOver, summarizeSheet } from './qwixxRoom';
 import type { PlayerSheet } from './types';
 
 export interface QwixxTable {
@@ -53,6 +54,15 @@ export function resetTable(table: QwixxTable, template: PlayerSheet): QwixxTable
       i === table.activeIndex ? template : freshSheet(s.name, template),
     ),
   };
+}
+
+/**
+ * The sheets end the game, by the rule of the party room. Derived every time, so an entry taken
+ * back lets the game go on.
+ */
+export function isTableOver(table: QwixxTable, mySheet: PlayerSheet): boolean {
+  const { sheets } = withOpenSheet(table, mySheet);
+  return gameOver(Object.fromEntries(sheets.map((s, i) => [i, summarizeSheet(s)])));
 }
 
 /** Name and total of every sheet, the open one read from `mySheet`. */

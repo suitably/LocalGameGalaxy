@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildScreenRoute,
+  gameListRoute,
   hostSeatFromRoster,
   parseTabletopRoute,
   rolePageQuery,
@@ -9,6 +10,14 @@ import {
 } from './tabletopRoute';
 
 const parse = (q: string) => parseTabletopRoute(new URLSearchParams(q));
+
+describe('gameListRoute (#2485)', () => {
+  it("leads from the app's games to the hub, from own ones to the Spieltisch", () => {
+    expect(gameListRoute('standard-cards')).toBe('/');
+    expect(gameListRoute('skat')).toBe('/');
+    expect(gameListRoute('my-own-game')).toBe('/games/tabletop');
+  });
+});
 
 describe('parseTabletopRoute', () => {
   it('table-only host has no seat', () => {

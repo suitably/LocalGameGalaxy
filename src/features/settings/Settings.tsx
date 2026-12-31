@@ -55,7 +55,7 @@ export const Settings: React.FC = () => {
     shown.kind === 'app' ? (
       <AppSettingsDetail section={shown.section} highlight={shown.highlight} />
     ) : shown.kind === 'game' && game ? (
-      <GameSettingsDetail game={game} focusId={gameFocus} />
+      <GameSettingsDetail key={game.id} game={game} focusId={gameFocus} />
     ) : null;
 
   if (unknown) {

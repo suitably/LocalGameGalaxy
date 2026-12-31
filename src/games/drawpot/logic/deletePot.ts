@@ -5,7 +5,7 @@
  * A pot the server no longer has counts as deleted. Any other failure throws and keeps the entry,
  * which may hold the only host key.
  */
-import { drawPotApi, DrawPotApiError, type DrawPotBackend } from './api';
+import { drawPotApi, DrawPotApiError, serverOf, type DrawPotBackend } from './api';
 import { removeHosted, type HostedPot } from './localStore';
 
 export async function deletePot(
@@ -18,5 +18,5 @@ export async function deletePot(
   } catch (e) {
     if (!(e instanceof DrawPotApiError && e.code === 'not_found')) throw e;
   }
-  return removeHosted(potId);
+  return removeHosted(potId, serverOf(backend));
 }

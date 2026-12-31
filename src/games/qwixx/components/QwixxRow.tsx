@@ -11,6 +11,7 @@ import { QwixxCell } from './QwixxCell';
 import { QwixxLockButton } from './QwixxLockButton';
 import { getRowTone } from './rowTone';
 import { useIsPhone, useIsShortLandscape } from '../../../hooks/useBreakpoint';
+import { KEEP_COLORS } from '../../../lib/themeForcedColors';
 
 interface QwixxRowProps {
   color: RowColor;
@@ -112,6 +113,7 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
         opacity: rowState.isLocked ? 0.75 : 1,
         overflow: 'visible',
         position: 'relative',
+        ...KEEP_COLORS,
       }}
     >
       <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', gap: { xs: '3px', sm: 0 } }}>
@@ -191,11 +193,10 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        opacity: 0.85,
                       }}
                     >
                       <StarIcon
-                        sx={{ fontSize: { xs: '1.1rem', sm: '1.4rem' }, color: 'primary.main' }}
+                        sx={{ fontSize: { xs: '1.1rem', sm: '1.4rem' }, color: 'primary.text' }}
                       />
                     </Box>
                   )}

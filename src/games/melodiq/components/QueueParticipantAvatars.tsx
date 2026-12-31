@@ -8,7 +8,7 @@ import { singerColor } from '../logic/singerColor';
 interface QueueParticipantAvatarsProps {
   participants: MelodiqParticipant[];
   size: number;
-  /** Negative spacing (theme units) between avatars; 0.5 adds a gap, 'stack' overlaps them. */
+  /** Gap (theme units) between avatars, which wrap to more lines; 'stack' overlaps them in one. */
   overlap: number | 'stack';
 }
 
@@ -18,7 +18,7 @@ export const QueueParticipantAvatars: React.FC<QueueParticipantAvatarsProps> = (
   size,
   overlap,
 }) => (
-  <Box sx={{ display: 'flex', gap: overlap === 'stack' ? 0 : overlap }}>
+  <Box sx={{ display: 'flex', ...(overlap !== 'stack' && { flexWrap: 'wrap', gap: overlap }) }}>
     {participants.map((p, i) => (
       <PlayerAvatar
         key={i}

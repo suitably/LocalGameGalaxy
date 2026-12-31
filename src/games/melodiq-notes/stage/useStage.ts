@@ -4,6 +4,7 @@ import { StageEngine } from './engine/StageEngine';
 import { loadDrumOptions } from './drumSettings';
 import { BrowserStageSound } from './engine/browserSound';
 import type { StageTexts } from './render/common';
+import { useDrumKeyLabel } from '../hooks/useDrumKeyLabel';
 
 const MAX_FRAME_SEC = 0.05;
 /** How strongly the smooth frame clock is pulled towards the audio clock each frame. */
@@ -88,12 +89,14 @@ function cached<K, V>(make: (key: K) => V): (key: K) => V {
 /** Localised words for the canvas renderer. */
 export function useStageTexts(): StageTexts {
   const { t, i18n } = useTranslation();
+  const drumKey = useDrumKeyLabel();
   return useMemo(
     () => ({
       player: cached((no) => t('games.melodiq_notes.stage.player', { no })),
       keyboardFocus: t('games.melodiq_notes.stage.keyboard_focus'),
       instrument: cached((kind) => t(`games.melodiq_notes.stage.instruments.${kind}`)),
       drum: cached((id) => t(`games.melodiq_notes.stage.drums.${id}`)),
+      drumKey: cached(drumKey),
       nextGrip: t('games.melodiq_notes.stage.next_grip'),
       fromFret: cached((fret) => t('games.melodiq_notes.stage.from_fret', { fret })),
       judgement: {
@@ -108,6 +111,6 @@ export function useStageTexts(): StageTexts {
       score: (value) => value.toLocaleString(i18n.language),
     }),
 
-    [t, i18n.language],
+    [t, i18n.language, drumKey],
   );
 }

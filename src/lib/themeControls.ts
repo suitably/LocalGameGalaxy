@@ -106,6 +106,8 @@ export const controlOverrides: Components<Theme> = {
   },
   MuiFormLabel: { variants: [{ props: PRIMARY, style: focusedLabel }] },
   MuiInputLabel: { variants: [{ props: PRIMARY, style: focusedLabel }] },
+  // Explains a field, so it is not as heavy as a label in `caption` (DESIGN.md §6).
+  MuiFormHelperText: { styleOverrides: { root: { fontWeight: 400, letterSpacing: 'normal' } } },
   MuiInput: {
     variants: [
       {

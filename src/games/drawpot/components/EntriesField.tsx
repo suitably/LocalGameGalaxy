@@ -64,7 +64,7 @@ export const EntriesField: React.FC<{ form: CreatePotForm }> = ({ form }) => {
         )}
       </Stack>
       <Collapse in={helper && !santa} unmountOnExit>
-        <Card variant="outlined" sx={{ p: 2, mt: 1.5, borderRadius: 3 }}>
+        <Card variant="outlined" sx={{ p: 2, mt: 1.5 }}>
           <Typography variant="body2" color="text.secondary" mb={1.5}>
             {t('drawpot.groups.hint')}
           </Typography>

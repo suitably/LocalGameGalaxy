@@ -79,15 +79,8 @@ export const PWAInstallDialog: React.FC<PWAInstallDialogProps> = ({ open, onClos
           </ListItem>
         </List>
       </DialogContent>
-      <DialogActions sx={{ justifyContent: 'center', pb: 2 }}>
-        <Button
-          onClick={onClose}
-          variant="contained"
-          color="primary"
-          sx={{ px: 4, borderRadius: 2 }}
-        >
-          {t('common.close')}
-        </Button>
+      <DialogActions>
+        <Button onClick={onClose}>{t('common.close')}</Button>
       </DialogActions>
     </Dialog>
   );

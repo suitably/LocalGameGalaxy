@@ -11,6 +11,7 @@ import { Box } from '@mui/material';
 import type { TabletopWidget } from '../../logic/types';
 import type { WidgetPatch } from '../../logic/widgetEdits';
 import { resizeBy, rotationFromPointer } from '../../logic/handleMath';
+import { BOARD_CANVAS_ID, startBoardDrag } from '../../hooks/boardDrag';
 
 interface SelectionHandlesProps {
   widget: TabletopWidget;
@@ -19,7 +20,6 @@ interface SelectionHandlesProps {
 
 type Preview = { width: number; height: number; rotation: number };
 
-const CANVAS_ID = 'tabletop-board-canvas';
 const HANDLE = 16;
 
 const rotationOf = (w: TabletopWidget) =>
@@ -27,63 +27,40 @@ const rotationOf = (w: TabletopWidget) =>
 
 export const SelectionHandles: React.FC<SelectionHandlesProps> = ({ widget, onCommit }) => {
   // The surface is mounted before edit mode can select anything, so the canvas exists here.
-  const [canvas] = useState(() => document.getElementById(CANVAS_ID));
+  const [canvas] = useState(() => document.getElementById(BOARD_CANVAS_ID));
   const [preview, setPreview] = useState<Preview | null>(null);
 
   if (!canvas) return null;
-  const tableWidth = canvas.offsetWidth || 1;
   const view = preview ?? {
     width: widget.width,
     height: widget.height,
     rotation: rotationOf(widget),
   };
 
-  /** Table units per screen pixel for the current zoom. */
-  const unitsPerPx = () => tableWidth / (canvas.getBoundingClientRect().width || tableWidth);
-
   const startDrag = (e: React.PointerEvent, kind: 'resize' | 'rotate') => {
     e.stopPropagation();
     e.preventDefault();
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const scale = unitsPerPx();
-    const rect = canvas.getBoundingClientRect();
-    const center = {
-      x: rect.left + (widget.x + widget.width / 2) / scale,
-      y: rect.top + (widget.y + widget.height / 2) / scale,
-    };
+    const center = { x: widget.x + widget.width / 2, y: widget.y + widget.height / 2 };
     let latest: Preview = view;
 
-    const onMove = (ev: PointerEvent) => {
-      latest =
-        kind === 'resize'
-          ? {
-              ...view,
-              ...resizeBy(
-                widget,
-                (ev.clientX - startX) * scale,
-                (ev.clientY - startY) * scale,
-                ev.shiftKey,
-              ),
-            }
-          : {
-              ...view,
-              rotation: rotationFromPointer(center, { x: ev.clientX, y: ev.clientY }, !ev.altKey),
-            };
-      setPreview(latest);
-    };
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      setPreview(null);
-      onCommit(
-        kind === 'resize'
-          ? { width: latest.width, height: latest.height }
-          : ({ rotation: latest.rotation } as WidgetPatch),
-      );
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+    startBoardDrag(e, {
+      onMove: ({ from, to }, ev) => {
+        latest =
+          kind === 'resize'
+            ? { ...view, ...resizeBy(widget, to.x - from.x, to.y - from.y, ev.shiftKey) }
+            : { ...view, rotation: rotationFromPointer(center, to, !ev.altKey) };
+        setPreview(latest);
+      },
+      onEnd: () => {
+        setPreview(null);
+        onCommit(
+          kind === 'resize'
+            ? { width: latest.width, height: latest.height }
+            : ({ rotation: latest.rotation } as WidgetPatch),
+        );
+      },
+      onCancel: () => setPreview(null),
+    });
   };
 
   const handleSx = {

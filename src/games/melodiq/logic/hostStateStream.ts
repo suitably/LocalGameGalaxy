@@ -1,5 +1,5 @@
 import type { SungSegment } from '../gameplay/PitchVisualizer';
-import type { YouTubeConsent } from '../gameplay/youtubeConsent';
+import type { YouTubeConsent } from '../../../modules/youtube';
 import type { PassiveGameState, PassivePlayerState } from '../types';
 
 /**

@@ -11,7 +11,7 @@ export function roomNewsText(news: RoomNews, view: WerewolfRoomView, t: TFunctio
   return [
     target ? t(key, { name: target, hunter }) : t(`${key}_nobody`, { hunter }),
     ...(lovers.length > 0
-      ? [t('games.werewolf.room.news_lovers', { names: lovers.join(', ') })]
+      ? [t('games.werewolf.room.news_lovers', { names: lovers, count: lovers.length })]
       : []),
   ].join(' ');
 }

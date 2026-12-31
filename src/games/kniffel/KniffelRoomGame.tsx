@@ -6,11 +6,11 @@
  * screen (read-only).
  */
 import React from 'react';
-import { Box, Button, Typography } from '@mui/material';
+import { Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
-import { GameHelp } from '../../components/common/GameHelp';
 import { GameLayout } from '../../components/Layout/GameLayout';
+import { FinalRanking } from '../../components/games/FinalRanking';
 import {
   type RoomPlayer,
   usePartyRoomGame,
@@ -67,17 +67,19 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
 
   const active = state.players[state.activePlayerIndex];
   const rules = state.rules ?? 'kniffel';
-  const status = state.isGameOver
-    ? t('games.kniffel.game_over')
-    : actingFor
-      ? t('games.kniffel.room_playing_for', { name: active?.name ?? '' })
-      : canAct
-        ? t('games.kniffel.room_your_turn')
-        : t('games.kniffel.room_turn_of', { name: active?.name ?? '' });
+  const status = actingFor
+    ? t('games.kniffel.room_playing_for', { name: active?.name ?? '' })
+    : canAct
+      ? t('games.kniffel.room_your_turn')
+      : t('games.kniffel.room_turn_of', { name: active?.name ?? '' });
+  const scores = state.players.map((p) => ({
+    id: p.id,
+    name: p.name,
+    score: getTotalScore({ ...p.scores }, rules),
+  }));
 
   return (
     <GameLayout dense maxWidth="md">
-      <GameHelp i18nKey="games.kniffel.help" />
       {room.isHost && active && !state.isGameOver && (
         <SkipAwayPlayers
           roomId={roomId}
@@ -93,36 +95,36 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         myId={room.myId}
         to={active && active.id !== room.myId && !state.isGameOver ? active.id : 'all'}
       />
-      <PartyRoomScoreboard
-        myId={room.myId}
-        entries={state.players.map((p) => ({
-          id: p.id,
-          name: p.name,
-          score: getTotalScore({ ...p.scores }, rules),
-          pending: p.id === active?.id && !state.isGameOver,
-        }))}
-      />
-      <Typography textAlign="center" fontWeight={700} color="primary.text" mb={1}>
-        {status}
-      </Typography>
+      {state.isGameOver ? (
+        <FinalRanking title={t('games.kniffel.game_over')} players={scores}>
+          {room.isHost && (
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={() => dispatch({ type: 'NEW_GAME' })}
+              sx={{ mt: 1 }}
+            >
+              {t('games.kniffel.play_again')}
+            </Button>
+          )}
+        </FinalRanking>
+      ) : (
+        <>
+          <PartyRoomScoreboard
+            myId={room.myId}
+            entries={scores.map((s) => ({ ...s, pending: s.id === active?.id }))}
+          />
+          <Typography textAlign="center" fontWeight={700} color="primary.text" mb={1}>
+            {status}
+          </Typography>
+        </>
+      )}
 
       {room.isHost && rulesChangeable(state) && (
         <KniffelRulesPicker rules={rules} onChange={(r) => dispatch({ type: 'RULES', rules: r })} />
       )}
 
       <KniffelRoomTable state={state} dispatch={dispatch} canAct={canAct} />
-
-      {state.isGameOver && room.isHost && (
-        <Box sx={{ mt: 3, textAlign: 'center' }}>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={() => dispatch({ type: 'NEW_GAME' })}
-          >
-            {t('games.kniffel.play_again')}
-          </Button>
-        </Box>
-      )}
     </GameLayout>
   );
 };

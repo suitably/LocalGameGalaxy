@@ -77,12 +77,7 @@ export const ServerAdminPanel: React.FC = () => {
           </Typography>
         </Box>
         {loadStatus === 'loaded' && (
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => setCreateOpen(true)}
-            sx={{ borderRadius: 999, px: 3 }}
-          >
+          <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
             {t('server.admin.create')}
           </Button>
         )}
@@ -153,7 +148,7 @@ export const ServerAdminPanel: React.FC = () => {
             <Typography variant="subtitle2" gutterBottom>
               {t('server.admin.webapp_url')}
             </Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
               {t('server.admin.webapp_url_desc')}
             </Typography>
             <TextField

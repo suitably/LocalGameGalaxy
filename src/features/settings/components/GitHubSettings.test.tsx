@@ -52,4 +52,18 @@ describe('GitHubSettings', () => {
     await leave(owner);
     expect(storage.get(STORAGE_KEYS.GITHUB_OWNER)).toBe('suitably');
   });
+
+  it('keeps the repository when a dialog that shows only the key clears it', async () => {
+    storage.set(STORAGE_KEYS.GITHUB_TOKEN, 'key');
+    storage.set(STORAGE_KEYS.GITHUB_OWNER, 'someone');
+    act(() => root.unmount());
+    root = createRoot(document.body.appendChild(document.createElement('div')));
+    await act(async () => root.render(<GitHubSettings keyOnly />));
+    const clear = [...document.querySelectorAll('button')].find(
+      (button) => button.textContent === 'github.clear',
+    )!;
+    await act(async () => clear.click());
+    expect(storage.get(STORAGE_KEYS.GITHUB_TOKEN)).toBeFalsy();
+    expect(storage.get(STORAGE_KEYS.GITHUB_OWNER)).toBe('someone');
+  });
 });

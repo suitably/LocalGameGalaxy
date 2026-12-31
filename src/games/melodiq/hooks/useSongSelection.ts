@@ -11,6 +11,7 @@ import { useQueueRequestSender } from './usePhoneQueueRoom';
 import { useSongRequestFeedback } from './useSongRequestFeedback';
 import { can } from '../logic/permissions';
 import { isOnThisDevice } from '../logic/localSongMeta';
+import type { QueueItem } from './queueContext';
 import { markSongStarting } from './startingSongStore';
 import {
   outcomeOfPlay,
@@ -18,12 +19,14 @@ import {
   type SongRequestOutcome,
 } from '../logic/songRequestOutcome';
 
-type SelectSong = (
+/** `queueItem`: the entry taken off the queue for this start; it goes back when the start fails. */
+export type SelectSong = (
   songMeta: SongMeta,
   forcePlay?: boolean,
   participants?: MelodiqParticipant[],
   requester?: string,
   requesterId?: string,
+  queueItem?: QueueItem,
 ) => Promise<SongRequestOutcome | undefined>;
 
 interface UseSongSelectionArgs {
@@ -35,6 +38,8 @@ interface UseSongSelectionArgs {
   restoredSong: SongMeta | null;
   getSongById: (id: string) => Promise<Song | undefined>;
   addToQueue: (song: SongMeta, requester?: string, requesterId?: string) => void;
+  takeFromQueue: (itemId: string) => QueueItem | null;
+  returnToQueue: (item: QueueItem) => void;
   setNowPlaying: (song: SongMeta | null) => void;
   /** Resolves false when the TV did not get the song because of a newer one. */
   playSongOnTV: (
@@ -58,7 +63,8 @@ interface UseSongSelectionArgs {
  * song or starts it locally / on the TV. Also tracks whether playback is currently running.
  * Starting a song takes time (its details, its files for the TV); a song picked meanwhile wins,
  * and the older start ends without touching the host or the TV (#1301). Meanwhile the song is marked
- * in `startingSongStore`; a start that fails says so and offers another try (#2209).
+ * in `startingSongStore`; a start that fails says so and offers another try (#2209), and a queue
+ * entry is the head of the queue again (#2257).
  */
 export function useSongSelection(a: UseSongSelectionArgs) {
   const { t } = useTranslation();
@@ -121,12 +127,29 @@ export function useSongSelection(a: UseSongSelectionArgs) {
     }
   };
 
+  /** The start is through: a new session, also for the same song. Until then the old one stays. */
+  const openNewSession = () => a.setSessionInstanceId((prev) => prev + 1);
+
+  /** "Try again" of a failed start; the toast may be older than the last render. */
+  const retry = (...[song, force, participants, requester, id, entry]: Parameters<SelectSong>) => {
+    // The toast outlives the screen
+    if (!isMountedRef.current) return;
+    if (!entry) {
+      void selectRef.current?.(song, force, participants, requester, id);
+      return;
+    }
+    // Not in the queue any more: it was started or removed since
+    const item = a.takeFromQueue(entry.id);
+    if (item) void selectRef.current?.(item.song, true, item.participants, requester, id, item);
+  };
+
   const handleSelectSong: SelectSong = async (
     songMeta,
     forcePlay = false,
     participants,
     requester,
     requesterId,
+    queueItem,
   ) => {
     const start = Symbol(songMeta.id);
     const isNewest = () => startingRef.current === start;
@@ -184,7 +207,6 @@ export function useSongSelection(a: UseSongSelectionArgs) {
         storage.remove(STORAGE_KEYS.MELODIQ_SAVED_TIME);
       }
 
-      a.setSessionInstanceId((prev) => prev + 1);
       const singers = resolveStartingParticipants(participants, requesterId, requester);
       storage.setJson(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS, singers);
 
@@ -196,6 +218,7 @@ export function useSongSelection(a: UseSongSelectionArgs) {
           const isOnTv = await a.playSongOnTV(songMeta.id, fullSong, undefined, isNewest);
           if (!isOnTv || !isNewest()) return undefined;
           a.setRemoteSong(songMeta);
+          openNewSession();
           a.setSelectedSong(fullSong);
           a.setNowPlaying(songMeta);
           a.setActiveParticipants(singers);
@@ -205,6 +228,7 @@ export function useSongSelection(a: UseSongSelectionArgs) {
             value: { title: songMeta.title, artist: songMeta.artist },
           });
           a.setRemoteSong(songMeta);
+          openNewSession();
           a.setSelectedSong(songMeta);
           a.setNowPlaying(songMeta);
           a.setActiveParticipants(singers);
@@ -214,6 +238,7 @@ export function useSongSelection(a: UseSongSelectionArgs) {
           // (e.g. companion server); there is no host session, so no singers are set
           const isOnTv = await a.playSongOnTV(songMeta.id, songMeta, undefined, isNewest);
           if (!isOnTv || !isNewest()) return undefined;
+          openNewSession();
           a.setRemoteSong(songMeta);
           a.setNowPlaying(songMeta);
         }
@@ -222,6 +247,7 @@ export function useSongSelection(a: UseSongSelectionArgs) {
         const fullSong = await loadDetails(songMeta);
         if (!isNewest()) return undefined;
         if (fullSong) {
+          openNewSession();
           a.setSelectedSong(fullSong);
           if (actualForcePlay) {
             a.setCurrentView('Session');
@@ -229,6 +255,7 @@ export function useSongSelection(a: UseSongSelectionArgs) {
           a.setNowPlaying(songMeta);
           a.setActiveParticipants(singers);
         } else if (songMeta.isDownloading) {
+          openNewSession();
           a.setSelectedSong(songMeta);
           a.setNowPlaying(songMeta);
           a.setActiveParticipants(singers);
@@ -241,16 +268,14 @@ export function useSongSelection(a: UseSongSelectionArgs) {
       return outcomeOfPlay(true);
     } catch (e) {
       console.error('Failed to load song', e);
+      if (queueItem && isNewest()) a.returnToQueue(queueItem);
       if (isNewest() && isMountedRef.current) {
         // The mini player offers it again, as before the tap
         if (replacedRestoredRef.current) a.setRestoredSong(replacedRestoredRef.current);
         a.setFeedbackMessage(t('melodiq.song_load_failed', { title: songMeta.title }), 'error', {
           label: t('melodiq.song_load_retry'),
-          onClick: () => {
-            // The toast outlives the screen
-            if (!isMountedRef.current) return;
-            void selectRef.current?.(songMeta, forcePlay, participants, requester, requesterId);
-          },
+          onClick: () =>
+            retry(songMeta, forcePlay, participants, requester, requesterId, queueItem),
         });
       }
       return undefined;

@@ -8,6 +8,7 @@ import React, { useCallback } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import ReplayIcon from '@mui/icons-material/ReplayRounded';
 import { useTranslation } from 'react-i18next';
+import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { usePageTitle } from '../../context/titleContextCore';
 import { PartyRoomConnecting, PartyRoomNotices, SkipAwayPlayers } from '../../modules/party';
 import { GameSetup } from './components/GameSetup';
@@ -18,11 +19,13 @@ import { RoomCountdown } from './components/room/RoomCountdown';
 import { RoomVote } from './components/room/RoomVote';
 import { useImposterRoom } from './hooks/useImposterRoom';
 import { GameLayout } from '../../components/Layout/GameLayout';
+import { SetupLayout } from '../../components/Layout/SetupLayout';
 
 export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const { t } = useTranslation();
   usePageTitle(t('games.imposter.title'));
   const { view, dispatch, synced, retry, isHost, db, start, room } = useImposterRoom(roomId);
+  useScreenFocus(view?.phase);
   const startVote = useCallback(() => dispatch({ type: 'START_VOTE' }), [dispatch]);
 
   if (!synced || !view)
@@ -112,26 +115,30 @@ export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
     }
   };
 
+  const content = (
+    <>
+      <PartyRoomNotices roomId={roomId} hostId={view.hostId} />
+      {isHost && (view.phase === 'REVEAL' || view.phase === 'VOTING') && (
+        <SkipAwayPlayers
+          roomId={roomId}
+          players={view.players.filter((p) => view.waitingFor.includes(p.id))}
+          step={view.phase}
+          effect="imposter"
+          onSkip={(playerId) => dispatch({ type: 'SKIP', playerId })}
+        />
+      )}
+      {!me && view.phase !== 'SETUP' && (
+        <Typography variant="overline" color="text.secondary" display="block" textAlign="center">
+          {t('games.imposter.room.table_hint')}
+        </Typography>
+      )}
+      {body()}
+    </>
+  );
+  if (view.phase === 'SETUP') return <SetupLayout>{content}</SetupLayout>;
   return (
     <GameLayout maxWidth="sm">
-      <Box sx={{ py: 2 }}>
-        <PartyRoomNotices roomId={roomId} hostId={view.hostId} />
-        {isHost && (view.phase === 'REVEAL' || view.phase === 'VOTING') && (
-          <SkipAwayPlayers
-            roomId={roomId}
-            players={view.players.filter((p) => view.waitingFor.includes(p.id))}
-            step={view.phase}
-            effect="imposter"
-            onSkip={(playerId) => dispatch({ type: 'SKIP', playerId })}
-          />
-        )}
-        {!me && view.phase !== 'SETUP' && (
-          <Typography variant="overline" color="text.secondary" display="block" textAlign="center">
-            {t('games.imposter.room.table_hint')}
-          </Typography>
-        )}
-        {body()}
-      </Box>
+      <Box sx={{ py: 2 }}>{content}</Box>
     </GameLayout>
   );
 };

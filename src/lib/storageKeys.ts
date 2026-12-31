@@ -23,6 +23,10 @@ export const STORAGE_KEYS = {
   WEBRTC_TURN_SERVER: 'galaxy_turn_server',
   /** Use the Nexumia TURN relay (worker `/api/turn`) when no own TURN is set; boolean, default on. */
   WEBRTC_DEFAULT_RELAY: 'galaxy_default_relay',
+  /** Phone: its secret per party code, newest last (`lib/webrtc/logic/deviceSecrets.ts`, #2190). */
+  WEBRTC_PARTY_SECRETS: 'galaxy_party_secrets',
+  /** Host: secret hash and certificate of the phone each device id belongs to, newest last (same file). */
+  WEBRTC_KNOWN_DEVICES: 'galaxy_known_devices',
 
   // Client connection states
   CLIENT_PROFILE: 'melodiq_client_profile',
@@ -149,6 +153,10 @@ export const STORAGE_KEYS = {
   GITHUB_TOKEN: 'nexumia_github_token',
   GITHUB_OWNER: 'nexumia_github_owner',
   GITHUB_REPO: 'nexumia_github_repo',
+  /** What the key may be used for (`lib/githubUses.ts`): 'true' or 'false'. */
+  GITHUB_USE_FEEDBACK: 'nexumia_github_use_feedback',
+  GITHUB_USE_GUESSART: 'nexumia_github_use_guessart',
+  GITHUB_USE_SONGS: 'nexumia_github_use_songs',
 
   // Push notification relay for async games (GuessArt, etc.)
   PUSH_RELAY_URL: 'galaxy_push_relay_url',

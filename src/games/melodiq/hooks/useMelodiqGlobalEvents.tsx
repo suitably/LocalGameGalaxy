@@ -173,7 +173,8 @@ export const useMelodiqGlobalEvents = ({
           manager,
           peerId,
           role: getRoleForDevice(
-            manager.getConnectedPeers().find((p) => p.peerId === peerId)?.deviceId,
+            // Without an accepted device id a phone has its role by peer id, as in the roster
+            manager.getConnectedPeers().find((p) => p.peerId === peerId)?.deviceId ?? peerId,
           ),
           data,
           songs: songsRef.current,

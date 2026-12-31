@@ -16,7 +16,7 @@
       </p>
       <h1>Datenschutzerklärung</h1>
       <p class="meta">
-        für games.nexumia.de und die Nexumia-Android-App · Stand: 27. Dezember 2026
+        für games.nexumia.de und die Nexumia-Android-App · Stand: 31. Dezember 2026
       </p>
 
       <section class="summary" aria-labelledby="kurz">
@@ -63,7 +63,7 @@
       <h2 id="geraet">3. Daten auf deinem Gerät</h2>
       <p>
         Die Spiele speichern im Browser (Local Storage, IndexedDB, Service-Worker-Cache) bzw. in der
-        App: Einstellungen, Spielernamen, Spielstände, Raumcodes, heruntergeladene Lieder und Noten
+        App: Einstellungen, Spielernamen, Spielstände, Raumcodes, heruntergeladene Songs und Noten
         sowie die Dateien der App für die Offline-Nutzung. Diese Daten verlassen dein Gerät nicht,
         außer in den Fällen unten. Wir setzen keine Cookies.
       </p>
@@ -210,9 +210,10 @@
           <tbody>
             <tr>
               <td>
-                Melodiq, wenn ein Lied ein YouTube-Video als Hintergrund hat und du YouTube-Videos
-                erlaubt hast (einmalige Frage vor dem ersten solchen Lied; die Wahl wird auf deinem
-                Gerät gespeichert und ist in den Melodiq-Spieleinstellungen änderbar)
+                Melodiq, wenn ein Song ein YouTube-Video als Hintergrund hat und du YouTube-Videos
+                erlaubt hast (einmalige Frage vor dem ersten solchen Song; die Wahl wird auf deinem
+                Gerät gespeichert und ist in den Melodiq-Spieleinstellungen änderbar); TuneTrace bei
+                jedem Song, nach derselben Erlaubnis
               </td>
               <td>Google Ireland Ltd. / Google LLC (YouTube)</td>
               <td>
@@ -220,6 +221,15 @@
                 <code>youtube-nocookie.com</code>. Google kann dabei Daten auf deinem Gerät
                 speichern und deine Nutzung auswerten. Google ist unter dem EU-US Data Privacy
                 Framework zertifiziert.
+              </td>
+            </tr>
+            <tr>
+              <td>TuneTrace, wenn du Kartensets lädst</td>
+              <td>GitHub, Inc. (<code>raw.githubusercontent.com</code>), USA</td>
+              <td>
+                Nur wenn du das Fenster zum Laden von Playlists öffnest oder dem Laden des Sets
+                einer gescannten Karte zustimmst: lädt die Songlisten. GitHub erhält dabei deine
+                IP-Adresse.
               </td>
             </tr>
             <tr>
@@ -247,8 +257,16 @@
       <p>
         Freiwillige Zusatzfunktionen verbinden dein Gerät direkt mit Diensten, die du selbst
         einträgst: einen eigenen Companion-Server, einen eigenen Signal-Server, eigene ntfy-, STUN-
-        oder TURN-Server, ein USDB-Konto oder ein GitHub-Token für Feedback. Was dabei übertragen
-        wird, bestimmst du; für diese Dienste gelten deren Datenschutzbestimmungen.
+        oder TURN-Server, ein USDB-Konto oder ein GitHub-Token für Feedback, GuessArt-Wörter und
+        korrigierte Songs. Was dabei übertragen wird, bestimmst du; für diese Dienste gelten deren
+        Datenschutzbestimmungen.
+      </p>
+      <p>
+        Korrigierst du in TuneTrace einen Song, bleibt die Korrektur auf deinem Gerät. Erst wenn du
+        auf „Meldung öffnen“ oder „Als Pull Request einreichen“ tippst, gehen Titel, Interpret,
+        Jahr, YouTube-Link und Kartensets an GitHub (GitHub, Inc., USA), mit deinem GitHub-Konto und
+        öffentlich sichtbar. Für einen Pull Request legt die App in deinem Konto eine Kopie der
+        Kartensammlung an und fragt YouTube nach dem Titel des Videos.
       </p>
       <p>
         „Problem melden“ gibt deine Meldung erst dann an GitHub (GitHub, Inc., USA), wenn du auf

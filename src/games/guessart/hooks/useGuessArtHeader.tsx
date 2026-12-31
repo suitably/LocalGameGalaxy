@@ -12,6 +12,7 @@ import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import TransferWithinAStationRoundedIcon from '@mui/icons-material/TransferWithinAStationRounded';
 import PhonelinkRingRoundedIcon from '@mui/icons-material/PhonelinkRingRounded';
 import { useHeaderLayout, type MenuItem } from '../../../context/headerLayoutContextCore';
+import { howToPlayItem } from '../../../components/common/howToPlayItem';
 import { TemporaryTurnChip } from '../components/TemporaryTurnChip';
 import { gameNameOverride } from '../logic/gameNameOverride';
 import type { GuessArtGameRecord, GuessArtRound } from '../logic/types';
@@ -21,17 +22,20 @@ export interface GuessArtHeaderOptions {
   game: GuessArtGameRecord;
   round: GuessArtRound | null;
   isHost: boolean;
+  /** The current turn can be moved to or from this device (`useGuessArtTurnSeat`). */
+  canToggleTurn: boolean;
   isCurrentTurnLocal: boolean;
   isTemporaryTurn: boolean;
   onToggleLocalRemote: () => void;
   onExit: () => void;
   onOpenHistory: () => void;
   onEditGame: () => void;
+  onOpenRules: () => void;
   onOpenShareLinks: () => void;
 }
 
 export function useGuessArtHeader(options: GuessArtHeaderOptions): void {
-  const { game, round, isHost, isCurrentTurnLocal, isTemporaryTurn } = options;
+  const { game, round, isHost, canToggleTurn, isCurrentTurnLocal, isTemporaryTurn } = options;
   const { t } = useTranslation();
   const { setHomeAction, setCustomHeaderActions, setMenuItems } = useHeaderLayout();
 
@@ -58,17 +62,17 @@ export function useGuessArtHeader(options: GuessArtHeaderOptions): void {
   );
 
   useEffect(() => {
-    setCustomHeaderActions(isTemporaryTurn ? <TemporaryTurnChip /> : null);
-  }, [isTemporaryTurn, setCustomHeaderActions]);
+    setCustomHeaderActions(isTemporaryTurn ? <TemporaryTurnChip name={switchName} /> : null);
+  }, [isTemporaryTurn, switchName, setCustomHeaderActions]);
 
   const hasRound = Boolean(round);
   useEffect(() => {
     const items: MenuItem[] = [];
-    if (isHost && hasRound) {
+    if (canToggleTurn && hasRound) {
       items.push({
-        label: isCurrentTurnLocal
-          ? t('guessart.switchToRemote', { name: switchName })
-          : t('guessart.switchToLocal', { name: switchName }),
+        label: t(isCurrentTurnLocal ? 'common.playsOnOwnPhone' : 'common.playHereAs', {
+          name: switchName,
+        }),
         icon: isCurrentTurnLocal ? (
           <PhonelinkRingRoundedIcon />
         ) : (
@@ -77,10 +81,13 @@ export function useGuessArtHeader(options: GuessArtHeaderOptions): void {
         action: () => callbacks.current.onToggleLocalRemote(),
         showAlways: true,
       });
+    }
+    if (isHost && hasRound) {
       items.push({
         label: t('guessart.shareGameLink'),
         icon: <ShareRoundedIcon />,
         action: () => callbacks.current.onOpenShareLinks(),
+        place: 'players',
       });
     }
     items.push(
@@ -94,7 +101,8 @@ export function useGuessArtHeader(options: GuessArtHeaderOptions): void {
         icon: <HistoryRoundedIcon />,
         action: () => callbacks.current.onOpenHistory(),
       },
+      howToPlayItem(t, () => callbacks.current.onOpenRules()),
     );
     setMenuItems(items);
-  }, [t, isHost, hasRound, isCurrentTurnLocal, switchName, setMenuItems]);
+  }, [t, isHost, canToggleTurn, hasRound, isCurrentTurnLocal, switchName, setMenuItems]);
 }

@@ -6,6 +6,7 @@ import { MicrophoneManager, type PitchResult } from '../audio/MicrophoneManager'
 import { microphoneFailureOf, type MicrophoneFailure } from '../../../modules/audio';
 import { getNoteName } from '../gameplay/logic/pitchLayout';
 import { MIC_GAIN_MAX, MIC_GAIN_MIN, micGainFactor } from '../logic/clientProfile';
+import { KEEP_COLORS } from '../../../lib/themeForcedColors';
 
 interface LiveMicTestProps {
   deviceId: string;
@@ -114,6 +115,7 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({
               height: '100%',
               bgcolor: 'success.main',
               transition: 'width 0.1s',
+              ...KEEP_COLORS,
             }}
           />
         </Box>
@@ -145,7 +147,7 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({
         valueLabelDisplay="auto"
         valueLabelFormat={(v) => `${v} %`}
       />
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="body2" color="text.secondary">
         {t('melodiq.settings_panel.mic_gain_hint')}
       </Typography>
     </Box>

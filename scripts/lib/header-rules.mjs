@@ -120,7 +120,7 @@ export function isAppBarCheckedFile(relPath) {
  * the tag name). Tracks `{ }` depth and quotes so `=>` or `>` inside expressions do not end the tag.
  * @returns {string | null} attribute text, or null when the tag never closes
  */
-function readOpeningTagAttributes(code, from) {
+export function readOpeningTagAttributes(code, from) {
   let depth = 0;
   let quote = '';
   for (let i = from; i < code.length; i += 1) {
@@ -145,7 +145,7 @@ function readOpeningTagAttributes(code, from) {
  * Splits attribute text into the part outside every `{ }` (strings kept, expressions reduced to
  * `{}`) and whether one of the top-level braces is a `{...spread}` of the element itself.
  */
-function topLevelAttributes(attrs) {
+export function topLevelAttributes(attrs) {
   let depth = 0;
   let quote = '';
   let text = '';

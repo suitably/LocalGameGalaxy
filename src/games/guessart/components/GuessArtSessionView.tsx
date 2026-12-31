@@ -17,10 +17,11 @@ interface GuessArtSessionViewProps {
   language: string;
   seat: ReturnType<typeof useGuessArtTurnSeat>;
   completedRound: ReturnType<typeof useCompletedRound>;
-  actions: Pick<GameApi, 'selectWord' | 'submitDrawing' | 'requestHint' | 'refresh'>;
+  actions: Pick<GameApi, 'selectWord' | 'submitDrawing' | 'requestHint'>;
   onExit: () => void;
   onOpenHistory: () => void;
   onEditGame: () => void;
+  onOpenRules: () => void;
   onOpenCatalogue: () => void;
   onOpenShareLinks: () => void;
   /** Dialogs rendered inside the session container. */
@@ -39,6 +40,7 @@ export const GuessArtSessionView: React.FC<GuessArtSessionViewProps> = ({
   onExit,
   onOpenHistory,
   onEditGame,
+  onOpenRules,
   onOpenCatalogue,
   onOpenShareLinks,
   children,
@@ -49,12 +51,14 @@ export const GuessArtSessionView: React.FC<GuessArtSessionViewProps> = ({
     game,
     round,
     isHost: seat.isHost,
+    canToggleTurn: seat.canToggleTurn,
     isCurrentTurnLocal: seat.isCurrentTurnLocal,
     isTemporaryTurn: seat.isTemporaryTurn,
     onToggleLocalRemote: seat.handleToggleLocalRemote,
     onExit,
     onOpenHistory,
     onEditGame,
+    onOpenRules,
     onOpenShareLinks,
   });
   return (
@@ -89,8 +93,7 @@ export const GuessArtSessionView: React.FC<GuessArtSessionViewProps> = ({
           onRequestHint={actions.requestHint}
           onOpenCatalogue={onOpenCatalogue}
           onOpenShareLinks={shareHandler}
-          triggerLocalUpdate={seat.triggerLocalUpdate}
-          refresh={actions.refresh}
+          onClaimPlayer={seat.claimPlayer}
         />
       </Box>
 

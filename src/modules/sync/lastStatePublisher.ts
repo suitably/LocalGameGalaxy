@@ -10,6 +10,11 @@
  * state was imported (`received`) and nothing came for `SETTLE_MS` (brokers may hold different
  * states), or nothing arrived for `SILENT_MS` (the broker keeps none, or one already seen).
  * A request made while the game is not on screen waits until it is.
+ *
+ * A broker that was away when this device published gets the stored state too, never the one sent
+ * then: another player may have moved since (#2274). As that broker may keep a newer state, this
+ * device catches up again first, also when no screen shows the game (#2313): the publisher then
+ * hears the game itself until it has published, and imports what comes (`importReceived`).
  */
 import type { MqttMailboxService } from './MqttMailboxService';
 
@@ -28,21 +33,34 @@ interface Watch {
 }
 
 export interface LastStatePublisherOptions<T> {
-  mailbox: Pick<MqttMailboxService<T>, 'publish' | 'disconnectedSince'>;
+  mailbox: Pick<
+    MqttMailboxService<T>,
+    'publish' | 'disconnectedSince' | 'leaveMissedTo' | 'standIn'
+  >;
   /** The message with the game as it is stored now. */
   readStored: (channelId: string) => Promise<T>;
+  /**
+   * Stores a state that arrived while no screen heard the game, if it is newer. Must ignore a game
+   * that is not on this device: it was deleted here.
+   */
+  importReceived: (channelId: string, state: T) => Promise<unknown>;
 }
 
 export class LastStatePublisher<T> {
   private readonly mailbox: LastStatePublisherOptions<T>['mailbox'];
   private readonly readStored: LastStatePublisherOptions<T>['readStored'];
+  private readonly importReceived: LastStatePublisherOptions<T>['importReceived'];
   private readonly requested = new Set<string>();
   private readonly tasks = new Map<string, () => void>();
   private readonly watches = new Map<string, Watch>();
+  /** Ends the watch opened for a broker that is back; it outlasts the one of a screen. */
+  private readonly ownWatches = new Map<string, () => void>();
 
-  constructor({ mailbox, readStored }: LastStatePublisherOptions<T>) {
+  constructor({ mailbox, readStored, importReceived }: LastStatePublisherOptions<T>) {
     this.mailbox = mailbox;
     this.readStored = readStored;
+    this.importReceived = importReceived;
+    mailbox.leaveMissedTo((channelId) => this.brokerIsBack(channelId));
   }
 
   /**
@@ -83,6 +101,26 @@ export class LastStatePublisher<T> {
     this.proceed(channelId);
   }
 
+  /** A broker is back that did not get the last state published here. */
+  private brokerIsBack(channelId: string): void {
+    this.requested.add(channelId);
+    const watch = this.watches.get(channelId);
+    if (watch) {
+      this.stopTimer(watch);
+      this.catchUp(channelId, watch);
+    }
+    if (this.ownWatches.has(channelId)) return;
+    const endHearing = this.mailbox.standIn(channelId, async (state) => {
+      await this.importReceived(channelId, state);
+      this.received(channelId);
+    });
+    const endWatch = this.watch(channelId);
+    this.ownWatches.set(channelId, () => {
+      endWatch();
+      endHearing();
+    });
+  }
+
   private proceed(channelId: string): void {
     const watch = this.watches.get(channelId);
     if (!watch) return;
@@ -119,6 +157,9 @@ export class LastStatePublisher<T> {
     this.tasks.delete(channelId);
     // Checked by type: the game id may come from a link (CodeQL js/unvalidated-dynamic-method-call).
     if (typeof task === 'function') task();
+    const endOwnWatch = this.ownWatches.get(channelId);
+    this.ownWatches.delete(channelId);
+    if (typeof endOwnWatch === 'function') endOwnWatch();
   }
 
   private publishRequested(channelId: string): void {

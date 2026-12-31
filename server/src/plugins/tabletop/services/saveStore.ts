@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { serverConfig } from '../../../config';
 import { writeFileAtomic } from '../../../utils/atomicWrite';
+import { withoutMediaKeys } from './mediaAddresses';
 
 /**
  * Named table states (save games) and default templates on disk.
@@ -64,7 +65,9 @@ const reported = new Set<string>();
 
 async function readSaveFile(file: string): Promise<TabletopSaveFile | null> {
   try {
-    const data = JSON.parse(await fs.promises.readFile(file, 'utf-8')) as TabletopSaveFile;
+    // saves of older apps may hold the key of whoever stored them (#2291)
+    const text = withoutMediaKeys(await fs.promises.readFile(file, 'utf-8'));
+    const data = JSON.parse(text) as TabletopSaveFile;
     return data && typeof data.id === 'string' ? data : null;
   } catch (e: unknown) {
     if (!isMissing(e) && !reported.has(file)) {

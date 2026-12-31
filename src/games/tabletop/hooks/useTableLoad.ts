@@ -42,7 +42,7 @@ export function useTableLoad({ gameId, roomId, isLocal, ownsState, saveKey, disp
     async (owns: boolean, signal: AbortSignal) => {
       const resolved = await resolveTableGame(
         gameId,
-        createGameSourceLoaders(gameId, owns ? saveKey : null),
+        createGameSourceLoaders(gameId, owns ? saveKey : null, t('games.tabletop.imported_game')),
       );
       // what was stored here may name images by an address or token the server no longer has
       if (resolved && !resolved.freshFromServer) {

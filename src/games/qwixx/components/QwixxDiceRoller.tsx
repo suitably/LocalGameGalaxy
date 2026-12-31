@@ -1,8 +1,8 @@
 import React from 'react';
-import { alpha, Box, Paper, Typography, Button } from '@mui/material';
-import CasinoIcon from '@mui/icons-material/CasinoRounded';
+import { alpha, Box, Paper, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { Die3D } from '../../../components/games/Die3D';
+import { RollButton } from '../../../components/games/RollButton';
 import { PRESET_DIE_COLORS } from '../../../components/games/die3DCore';
 import { useIsShortLandscape } from '../../../hooks/useBreakpoint';
 import { useDiceRollAnimation } from '../../../components/games/useDiceRollAnimation';
@@ -49,7 +49,6 @@ export const QwixxDiceRoller: React.FC<QwixxDiceRollerProps> = ({
   const pick = <T,>(xs: T, sm: T) => (compact ? xs : { xs, sm });
 
   const handleRollClick = () => {
-    if (disabled || isRolling || animating) return;
     startRoll(() => {
       const limit = maxDieValue || 6;
       const roll = () => Math.floor(Math.random() * limit) + 1;
@@ -176,21 +175,15 @@ export const QwixxDiceRoller: React.FC<QwixxDiceRollerProps> = ({
             </Typography>
           </Box>
 
-          <Button
-            variant="contained"
-            color="primary"
-            startIcon={<CasinoIcon />}
+          <RollButton
             aria-label={t('games.qwixx.roll')}
             onClick={handleRollClick}
-            disabled={disabled || isRolling || animating}
+            inactive={disabled || isRolling || animating}
             data-room-target="qwixx.roll"
             sx={{
-              fontWeight: 'bold',
               px: pick(1, 3),
               py: pick(0.75, 1),
               minWidth: 48,
-              minHeight: 48,
-              borderRadius: 2,
               '& .MuiButton-startIcon': compact
                 ? { mx: 0 }
                 : { mx: { xs: 0 }, ml: { sm: -0.5 }, mr: { sm: 1 } },
@@ -199,7 +192,7 @@ export const QwixxDiceRoller: React.FC<QwixxDiceRollerProps> = ({
             <Box component="span" sx={{ display: compact ? 'none' : { xs: 'none', sm: 'inline' } }}>
               {animating ? t('games.qwixx.rolling') : t('games.qwixx.roll')}
             </Box>
-          </Button>
+          </RollButton>
         </Box>
       </Box>
     </Paper>

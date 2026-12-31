@@ -2,7 +2,7 @@ import { songEndSec } from './songRange';
 import { type Song } from '../db';
 import { parseUltraStarTxt, type UltraStarSong } from '../../../modules/music-score';
 import { isInstrumentalName } from '../gameplay/logic/mediaTargets';
-import { getYouTubeVideoId } from '../gameplay/youtubeApi';
+import { getYouTubeVideoId } from '../../../modules/youtube';
 import { createCoverThumbnail } from './coverThumbnail';
 
 /** Sources whose songs are read as files on this device. */
@@ -139,10 +139,17 @@ interface ScanOptions {
   source?: LocalSongSource;
   /** Gives the cover's address and thumbnail; without it a Blob URL, revoked by the next scan. */
   readCover?: (handle: FileSystemFileHandle) => Promise<LocalCover>;
+  /** Ends the scan before its next folder or song; it then rejects with the signal's reason. */
+  signal?: AbortSignal;
 }
 
-async function coverAsBlobUrl(handle: FileSystemFileHandle): Promise<LocalCover> {
+async function coverAsBlobUrl(
+  handle: FileSystemFileHandle,
+  signal?: AbortSignal,
+): Promise<LocalCover> {
   const file = await handle.getFile();
+  // The next scan has already revoked the addresses: one added now would stay in memory
+  if (signal?.aborted) return {};
   const url = URL.createObjectURL(file);
   activeCoverBlobUrls.add(url);
   return { url, thumbnail: await createCoverThumbnail(file) };
@@ -154,7 +161,7 @@ async function coverAsBlobUrl(handle: FileSystemFileHandle): Promise<LocalCover>
 export async function scanLocalDirectory(
   dirHandle: FileSystemDirectoryHandle,
   onProgress?: ScanProgressCallback,
-  { source = 'local', readCover }: ScanOptions = {},
+  { source = 'local', readCover, signal }: ScanOptions = {},
 ): Promise<LocalSong[]> {
   if (!readCover) revokeLocalCoverUrls();
 
@@ -169,6 +176,7 @@ export async function scanLocalDirectory(
     currentDir: FileSystemDirectoryHandle,
     currentPath: string,
   ): Promise<void> {
+    signal?.throwIfAborted();
     progress.scannedFolders++;
     progress.currentFolder = currentPath || currentDir.name;
     onProgress?.({ ...progress });
@@ -192,6 +200,7 @@ export async function scanLocalDirectory(
     // Look for .txt files in the current folder
     for (const [fileName, fileHandle] of files) {
       if (!fileName.toLowerCase().endsWith('.txt')) continue;
+      signal?.throwIfAborted();
 
       try {
         const file = await fileHandle.getFile();
@@ -250,7 +259,9 @@ export async function scanLocalDirectory(
         let cover: LocalCover = {};
         if (coverHandle) {
           try {
-            cover = await (readCover ?? coverAsBlobUrl)(coverHandle);
+            cover = await (readCover
+              ? readCover(coverHandle)
+              : coverAsBlobUrl(coverHandle, signal));
           } catch (e) {
             console.warn('[LocalLibrary] Failed to create cover URL:', e);
           }
@@ -293,7 +304,7 @@ export async function scanLocalDirectory(
 
         results.push(song);
         progress.foundSongs = results.length;
-        onProgress?.({ ...progress });
+        if (!signal?.aborted) onProgress?.({ ...progress });
       } catch (e) {
         console.warn(`[LocalLibrary] Failed to parse UltraStar file ${fileName}:`, e);
       }
@@ -307,5 +318,6 @@ export async function scanLocalDirectory(
   }
 
   await traverse(dirHandle, '');
+  signal?.throwIfAborted();
   return results;
 }

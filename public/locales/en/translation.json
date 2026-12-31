@@ -3,9 +3,20 @@
     "more_one": "+{{count}} more message",
     "more_other": "+{{count}} more messages"
   },
+  "app_version": {
+    "title": "App version",
+    "installed": "Installed: {{version}}.",
+    "desc": "If there is a newer version, the app downloads it and asks before it reloads.",
+    "idle": "Check for updates",
+    "checking": "Checking…",
+    "downloading": "Downloading…",
+    "newest": "You already have the newest version.",
+    "failed": "The new version could not be loaded. Check your internet connection and try again."
+  },
   "whats_new": {
     "title": "What's New",
-    "settings_desc": "What has changed in the app. Installed version: {{version}}.",
+    "show": "Show changes",
+    "settings_desc": "What has changed in the app.",
     "updated": "Updated to {{version}}",
     "version": "Version {{version}}",
     "more_one": "{{count}} more improvement or fix",
@@ -19,8 +30,8 @@
     "select_game": "Select a game to start playing with your friends.",
     "install_pwa": "Install app",
     "install_pwa_short": "Install",
-    "install_pwa_desc": "Install LocalGameGalaxy on your smartphone or desktop for a full-screen experience without the browser search bar.",
-    "install_pwa_hub_banner": "Install the app on your smartphone for a native, full-screen gaming experience without the browser address bar.",
+    "install_pwa_desc": "Nexumia then opens from your home screen in its own window, without the browser's address bar.",
+    "install_pwa_hub_banner": "Put Nexumia on your home screen: it opens full screen, without the address bar.",
     "install_pwa_settings": "The app then opens in its own window, without the browser's address bar.",
     "ios_install_title": "Install on iOS (iPhone / iPad)",
     "ios_install_step1": "1. Tap the Share button in Safari (at the bottom or top of your screen).",
@@ -88,11 +99,13 @@
       "restart_desc": "Are you sure you want to restart? All current scores and throws will be lost.",
       "score_label": "Score",
       "last_turn_label": "Last turn",
+      "last_turn_points": "Last turn: {{points}}",
+      "other_players": "Other players",
+      "restart": "Restart game",
       "new_game": "New game",
       "round": "Round {{current}}/{{total}}",
       "draw": "Draw",
       "help": {
-        "title": "How to play",
         "rules": [
           "Throw three darts per turn and enter each one: pick Single, Double or Triple, then the number.",
           "301 and 501: every throw is subtracted from your score. Whoever reaches exactly 0 first wins.",
@@ -167,7 +180,8 @@
       "ability_btn": "{{type}} (Targets: {{count}}){{status}}",
       "narrator": {
         "day_intro": "It is a new day.",
-        "died_night": "{{names}} died last night.",
+        "died_night_one": "{{names, list}} died last night.",
+        "died_night_other": "{{names, list}} died last night.",
         "noone_died": "No one died last night.",
         "morning_coming": "Morning is coming…",
         "dashboard_title": "Narrator dashboard (night {{round}})",
@@ -205,6 +219,7 @@
         "tap_to_act": "Tap to act",
         "player_name": "Player name",
         "add": "Add",
+        "roles_title": "Roles",
         "select_roles_hint": "Select roles to include:",
         "num_werewolves": "Number of werewolves",
         "role_info": "Role info",
@@ -272,9 +287,6 @@
         },
         "black_cat": {
           "instruction": "The night calls for misfortune. Choose a player to curse. Tomorrow, an invisible force will push the village to vote against them."
-        },
-        "lovers": {
-          "label": "Lovers"
         },
         "dorfmatratze": {
           "instruction": "Choose whose bed you want to sleep in tonight. If they die, you die. If you are attacked at home, you survive."
@@ -376,8 +388,14 @@
         "skip": "Skip vote / no elimination"
       },
       "game_over": "Game over",
-      "winner_nobody": "nobody",
-      "winner_label": "Winner: {{winner}}",
+      "all_roles": "All roles",
+      "wins": {
+        "werewolves": "The werewolves win!",
+        "village": "The village wins!",
+        "lovers": "The lovers win!",
+        "nobody": "Nobody survived.",
+        "role": "{{role}} wins!"
+      },
       "play_again": "Play again",
       "room": {
         "connecting": "Connecting to the party room…",
@@ -398,19 +416,20 @@
         "dead_hint": "You are dead – stay silent.",
         "narrate_night": "Night falls. Everyone close your eyes.",
         "narrate_call": "{{role}}, wake up.",
-        "narrate_day": "Morning. Tonight died: {{names}}.",
-        "narrate_day_none": "Morning. Nobody died tonight.",
+        "narrate_day_one": "Morning. {{names, list}} died last night.",
+        "narrate_day_other": "Morning. {{names, list}} died last night.",
+        "narrate_day_none": "Morning. Nobody died last night.",
         "narrate_vote": "Time to vote. Everyone votes on their phone.",
         "narrate_hunter": "{{name}} was the hunter and takes a last shot.",
         "news_vote": "{{name}} was voted out.",
         "news_vote_nobody": "No decision: nobody was voted out.",
         "news_shot": "{{hunter}} shot {{name}}.",
         "news_shot_nobody": "{{hunter}} did not shoot.",
-        "news_lovers": "{{names}} died of a broken heart.",
+        "news_lovers_one": "{{names, list}} died of a broken heart.",
+        "news_lovers_other": "{{names, list}} died of a broken heart.",
         "discuss_hint": "Discuss who the werewolves are, then tap “Ready to vote”.",
         "your_vote": "Your vote: {{name}}",
         "voted_waiting": "{{count}} of {{total}} have voted.",
-        "roles_title": "All roles",
         "table_hint": "This device shows the table",
         "pack_agree": "The kill happens once all wolves pick the same player. You can change your pick.",
         "pack_pick": "{{name}}: {{target}}",
@@ -429,7 +448,6 @@
         "skip_title": "Lost a phone?",
         "pack_time_left": "{{count}} s left – then the most picked player dies (a tie: nobody).",
         "help": {
-          "title": "How to play",
           "rules": [
             "Everyone plays on their own phone: look at your role card where nobody can read along, then tap “Got it”.",
             "Night: everyone closes their eyes. The host's device calls the roles one by one; whoever is called makes their choice on their own phone. The werewolves pick a victim together, special roles use their power.",
@@ -439,7 +457,6 @@
         }
       },
       "help": {
-        "title": "How to play",
         "rules": [
           "One device is passed around: each player secretly looks at their role card, then hands it on.",
           "Night: the narrator calls the roles one by one; werewolves pick a victim and special roles use their power.",
@@ -458,7 +475,6 @@
       "description": "Find the imposter before they blend in.",
       "rules": "Rules: Normal players get a word. Imposter gets a hint. Discuss and find the imposter.",
       "info": {
-        "title": "How to play",
         "rules": [
           "Every normal player sees a secret word.",
           "The Imposter only sees a general hint, not the word itself.",
@@ -526,7 +542,15 @@
         "votes_one": "{{count}} vote",
         "votes_other": "{{count}} votes",
         "new_round": "New round",
-        "table_hint": "This device shows the table"
+        "table_hint": "This device shows the table",
+        "help": {
+          "rules": [
+            "Everyone gets a secret card on their own device: look at it where nobody can read along. It shows the same word to all players, but an imposter only gets a hint.",
+            "Take turns naming something that fits the word: clear enough to show that you know it, vague enough not to give it away.",
+            "Discuss who the imposter is. When the time is up, or when the host starts the vote, everyone votes on their own device.",
+            "If an imposter gets the most votes, the others win. If somebody else does, or if there is a tie, the imposter wins."
+          ]
+        }
       }
     },
     "whisperword": {
@@ -591,7 +615,6 @@
         "play_again": "Play again"
       },
       "info": {
-        "title": "How to play",
         "rules": [
           "One player is the Archivist. They choose a secret word and answer the table's questions only by tapping Yes, No or Maybe.",
           "Everyone else looks at their role in secret. Readers do not know the word. The Forger knows it and tries to lead the table astray. The Confidant knows it too and helps quietly.",
@@ -599,6 +622,113 @@
           "Word guessed: the Forger shows themselves and names one player. If that is the Confidant, the Forgers win after all.",
           "Word not guessed: the table agrees on one player. If that is a Forger, the Readers win after all."
         ]
+      }
+    },
+    "tunetrace": {
+      "title": "TuneTrace",
+      "description": "Listen to a song and guess title, artist and year – from a playlist or from song cards with a QR code.",
+      "playlists": {
+        "title": "Playlists",
+        "hint": "Tap a playlist to hear random songs from it.",
+        "unnamed": "Card deck {{id}}",
+        "songs_one": "{{count}} song",
+        "songs_other": "{{count}} songs",
+        "delete": "Delete {{name}}",
+        "delete_question": "Delete “{{name}}” from this device?",
+        "empty": "No playlists on this device yet. Load the card decks you own or want to hear."
+      },
+      "scan": {
+        "title": "Song cards",
+        "hint": "Scan the QR code on a card to hear its song. If its deck is not here yet, one tap loads it.",
+        "button": "Scan card",
+        "camera": "Point the camera at the QR code on the card.",
+        "no_card": "This is not a song card.",
+        "unknown_song": "There is no song for card {{number}}.",
+        "no_song": "There is no song for this card.",
+        "missing_title": "Load card deck?",
+        "missing_body": "The deck of this card is not on this device yet. It is loaded from GitHub, which sends GitHub your IP address.",
+        "missing_load": "Load and play",
+        "not_offered": "Sorry, the online collection does not have this deck.",
+        "loading": "Loading the card deck…"
+      },
+      "import": {
+        "done_one": "{{count}} playlist loaded",
+        "done_other": "{{count}} playlists loaded",
+        "incomplete": "Not loaded: {{names}}. Try again.",
+        "offline": "The playlists could not be loaded. Check the internet connection.",
+        "bad_files": "There are no playlists in the files. CSV files of the online collection work, or songs.json and playlists.json together."
+      },
+      "play": {
+        "question": "Which song is this?",
+        "play": "Play",
+        "pause": "Pause",
+        "reveal": "Show solution",
+        "next": "Next song",
+        "next_card": "Next card",
+        "offline": "The YouTube player cannot be loaded. Check the internet connection or an ad blocker.",
+        "unavailable": "YouTube does not play this song here, mostly because it is blocked in your country. Take the next one or",
+        "correct": "correct it (gives the solution away)."
+      },
+      "youtube": {
+        "title": "Load songs from YouTube?",
+        "body": "TuneTrace plays the songs through YouTube. This sends your IP address to YouTube (Google). Your choice applies to all games on this device; you can change it in the Melodiq settings.",
+        "allow": "Load songs"
+      },
+      "info": {
+        "rules": [
+          "Pick a playlist or scan the QR code of a song card.",
+          "The song plays while the video stays covered. Guess title, artist and year.",
+          "Tap “Show solution” to see the answer and the video.",
+          "In a playlist every song comes once before one repeats.",
+          "The songs come from YouTube, so you need internet."
+        ]
+      },
+      "load": {
+        "open": "Load more playlists",
+        "title": "Load playlists",
+        "hint": "Choose your card decks. Then you can scan their cards or listen to random songs from them.",
+        "all": "Select all",
+        "present": "Already on this device – updated if you select it",
+        "nordics": "Nordic countries",
+        "button_one": "Load {{count}} playlist",
+        "button_other": "Load {{count}} playlists",
+        "source": "Volunteers keep the lists on GitHub:",
+        "from_files": "Choose files instead",
+        "privacy": "Comes from GitHub, which receives your IP address.",
+        "privacy_link": "Privacy notice"
+      },
+      "correct": {
+        "title": "Correct song",
+        "song_title": "Title",
+        "artist": "Artist",
+        "year": "Year",
+        "hint": "Wrong or blocked video? Search for the song on YouTube, tap “Share” there, copy the link and paste it here.",
+        "hint_search": "Wrong or blocked video? Search for another one and pick it, or paste a YouTube link.",
+        "search": "Search for a video",
+        "search_failed": "The search failed. Check the connection to your server or paste a YouTube link.",
+        "nothing_found": "No videos found.",
+        "open_youtube": "Open YouTube search",
+        "link": "YouTube link",
+        "link_wrong": "This is not a link to a YouTube video.",
+        "unavailable": "YouTube does not play this video here either. Better pick another one.",
+        "offline": "The YouTube player cannot be loaded. Check the internet connection.",
+        "save": "Save on this device",
+        "save_failed": "The correction could not be saved.",
+        "saved": "Saved. Your correction is used on this device from now on.",
+        "done": "Done",
+        "reset": "Undo correction"
+      },
+      "report": {
+        "hint": "Do you also want to report the correction for everyone else? A filled-in report opens on GitHub, and you only have to send it. You need a GitHub account for it, and the report is public.",
+        "hint_key": "Do you also want to submit the correction for everyone else? The app makes a copy of the collection in your GitHub account and opens a pull request. Both are public.",
+        "issue": "Open report",
+        "key_hint": "Tip: with a GitHub key the app submits corrections directly as a pull request, with nothing for you to fill in.",
+        "check_key": "Check key",
+        "send": "Submit as pull request",
+        "sent": "Submitted. Once the pull request is accepted, everyone gets the correction.",
+        "view": "View pull request",
+        "nothing": "The collection no longer has the song like this, or the deck is not part of it. Load the deck again.",
+        "failed": "Submitting did not work: {{reason}}"
       }
     },
     "qwixx": {
@@ -642,6 +772,21 @@
       "room_waiting": "Waiting for: {{names}}",
       "room_done": "Done",
       "room_game_over": "Game over",
+      "local_last_roll": "The game ends with this roll. Everyone may still cross it.",
+      "local_show_result": "Show result",
+      "room": {
+        "help": {
+          "rules": [
+            "Everyone has their own sheet. You take turns rolling all dice for everybody.",
+            "Everyone may cross the sum of the two white dice in a row of their choice. Whoever rolled may then also add one white and one colored die and cross that sum in the row of that color.",
+            "Cross each row from left to right. You may skip numbers but never go back to them.",
+            "If you rolled and crossed nothing, mark a miss: 5 points less. The others may pass for free.",
+            "The last number of a row needs 5 crosses before it. It closes the row for everyone and brings you one extra cross.",
+            "Tap “Done” when you are finished; once everyone has, the next player rolls. Two closed rows or a fourth miss end the game.",
+            "The more crosses in a row, the more each one is worth: 1, 3, 6, 10, 15 points and so on. The highest total wins."
+          ]
+        }
+      },
       "reset_confirm": "Are you sure you want to reset your score sheet?",
       "reset_action": "Reset sheet",
       "player_name": "Player name",
@@ -792,24 +937,53 @@
     },
     "guessart": {
       "title": "GuessArt",
-      "description": "Drawing and guessing party game. Pick words, draw on canvas, and let your friends guess your artwork."
+      "description": "Drawing and guessing party game. Pick words, draw on canvas, and let your friends guess your artwork.",
+      "room": {
+        "help": {
+          "rules": [
+            "Each round one player draws and the next one guesses, all on their own device. The others wait for their turn.",
+            "Drawing: pick a word or enter your own, draw it and send it. Only you see the word.",
+            "Guessing: the drawing appears stroke by stroke on your device. Type what you see, as often as you like.",
+            "Stuck? “Get hint” first shows the length of the word, the second time a letter bank. After that only the exact word counts.",
+            "Whoever found the word draws next. There are no points."
+          ]
+        }
+      }
     },
     "storyteller": {
       "title": "Storyteller",
-      "description": "Collaborative story writing game. Write stories turn by turn with modular modifiers like Blind Mode, Time Attack, and Word Roulette.",
+      "description": "Write a story together, turn by turn. If you like: against the clock, with secret beginnings or required words.",
       "help": {
-        "title": "How to play",
         "rules": [
           "Add the players and start a story; everyone writes one contribution per turn.",
-          "The next player continues where the last one stopped. Players marked as remote get their own turn link.",
+          "The next player continues where the last one stopped. Players on another device get their own turn link.",
           "Optional modifiers: Blind Mode (only the last words are visible), Time Attack (countdown) and Word Roulette (required words).",
           "When the story is finished you can read it in full and copy it."
         ]
+      },
+      "room": {
+        "help": {
+          "rules": [
+            "You write one story together, each on your own device. Whoever's turn it is writes the next part and sends it.",
+            "Then the next player goes on, round after round, as long as you like.",
+            "“Read story” in the header shows the story so far, also while you wait.",
+            "From the third part on, whoever is writing can finish the story. Then everyone can read and copy it."
+          ]
+        }
       }
     },
     "garticphone": {
       "title": "Drawing Telephone",
-      "description": "Pass-the-message drawing game. Write sentence ➔ Draw ➔ Guess ➔ Draw ➔ Album show."
+      "description": "Telephone with pictures: every sentence becomes a drawing, every drawing a sentence.",
+      "help": {
+        "rules": [
+          "Everyone plays at the same time, each on their own device. First you all write a sentence.",
+          "Each sentence goes to the next player, who draws it.",
+          "The drawing goes on to the next one, who describes it in a sentence without knowing the first one. Then that sentence is drawn, and so on.",
+          "Once everyone has had a turn at every album, the album show reveals step by step what became of each sentence. The host turns the pages.",
+          "There are no points: the misunderstandings are the fun."
+        ]
+      }
     },
     "party": {
       "title": "Party room",
@@ -842,6 +1016,16 @@
       }
     },
     "melodiq_notes": {
+      "help": {
+        "rules": [
+          "The host chooses the song. Up to 4 players each take a part: in a party room you pick yours on your own device.",
+          "Play each note when it reaches the line: on the screen, on a computer keyboard, on a MIDI instrument or into the microphone. You choose the input above the notes.",
+          "The closer to the line, the better: Perfect is worth 100 points, Good 60, and a miss nothing. For a sung note it counts how long you hold the pitch.",
+          "After every 8 hits in a row each note is worth more, up to ×4. A miss takes you back to ×1.",
+          "Learn waits for the right note and is for one player. Practice keeps going at your own tempo, Perform runs at the original tempo.",
+          "The leaderboard of a song keeps each player's best result in Perform, played from start to end without a loop or a jump."
+        ]
+      },
       "title": "Melodiq Notes",
       "description": "Band stage for up to 4 players: keys, guitar, bass, drums and vocals from sheet music, with learn, practice and perform modes. Play via MIDI, touch or microphone, phones join as pults.",
       "score": "Score",
@@ -986,7 +1170,7 @@
         "detected": "{{count}} notes · detected as {{inst}}",
         "keys_keyboard": "A S D F G H J K = white keys · W E T Y U = black keys",
         "keys_strings": "1 to {{count}} = strings from the top",
-        "keys_drums": "D cymbal · F hi-hat · J snare · K L ; ' toms (from the left) · G percussion · Space kick",
+        "keys_drums": "{{cymbal}} cymbal · {{hihat}} hi-hat · {{snare}} snare · {{toms}} toms (from the left) · {{percussion}} percussion · Space kick",
         "keys_pitch": "Mouse up/down = pitch, hold to sing · arrow keys and Space work too",
         "keys_switch": "Tab hands the computer keys to the next player",
         "touch_keys": "Tap the keys on the screen",
@@ -1081,6 +1265,7 @@
         "backing_none": "Silent",
         "recording_on": "Recording on",
         "recording_off": "Recording off",
+        "recording_failed": "The recording could not be loaded or played. Resume to try again, or turn the recording off to play without it.",
         "notes_empty": "Nothing saved yet. Open a score and tap \"Save to Notes library\".",
         "notes_recordings_one": "{{count}} recording",
         "notes_recordings_other": "{{count}} recordings",
@@ -1389,7 +1574,6 @@
       "rules_international": "International",
       "rules_hint": "International: further five of a kinds score 100 and are jokers for Full House and straights.",
       "help": {
-        "title": "How to play",
         "rules": [
           "Roll all five dice, then up to two more times. Tap a die to keep it for the next roll.",
           "Then fill one free field in your column. A tinted field shows what the dice are worth there. If nothing fits, strike a field: it counts 0.",
@@ -1403,6 +1587,13 @@
     "knister": {
       "title": "Dice Grid",
       "description": "5x5 dice bingo. Form pairs, straights, and full houses on your grid.",
+      "help": {
+        "rules": [
+          "Everyone fills their own grid of 5 × 5 fields. Two dice are rolled, and their sum counts for all players.",
+          "Write the sum into any free field of your grid. It stays there, so plan ahead.",
+          "After 25 rolls every row, column and diagonal scores for the numbers in it. The highest total wins."
+        ]
+      },
       "rolling": "Rolling…",
       "round": "Round",
       "sum": "Sum",
@@ -1425,12 +1616,10 @@
       "diagonals_tooltip": "Diagonals (2x): main diagonal {{main}}P, anti-diagonal {{anti}}P",
       "undo": "Undo",
       "undo_tooltip": "Undo last entry",
-      "legend_title": "Dice Grid scoring guide",
       "diagonal_bonus_hint": "Important: both diagonals count double (2x points).",
       "combination": "Combination",
       "example": "Example",
       "points": "Points",
-      "show_legend": "Score guide",
       "new_game": "New game",
       "new_game_confirm": "Do you really want to start a new round? Current game progress will be lost.",
       "new_high_score": "New high score!",
@@ -1470,7 +1659,6 @@
       "title": "Card game scores",
       "description": "Digital companion for tabletop card games: Life tracking (Schwimmen) and trick predictor (Oh Hell).",
       "help": {
-        "title": "How to play",
         "rules": [
           "Pick a card game and add the players.",
           "Schwimmen: everyone starts with lives; whoever loses a round loses a life and is out at zero.",
@@ -1514,7 +1702,7 @@
         "trickSum": "The tricks must add up to {{max}}.",
         "hook": "Hook rule: the bids must not add up to {{max}}."
       },
-      "game_finished": "Game finished",
+      "game_finished": "Game over",
       "score_table": "Score table",
       "schwimmen": {
         "title": "Schwimmen (31)",
@@ -1548,11 +1736,11 @@
     },
     "tabletop": {
       "title": "Game Table",
-      "description": "Your own and imported games, the free table and every card, board and dice game in one place.",
-      "subtitle": "Card, board and dice games – one device for everyone or everyone on their own.",
+      "description": "Your own and imported card, board and dice games.",
+      "subtitle": "Your own and imported games. The games of the app are on the home page.",
+      "no_own_games": "No games of your own yet. Under \"Manage games\" you import them from the Steam Workshop, a folder or the companion server.",
       "manage_games": "Manage games",
-      "starter_games": "Classics & templates",
-      "custom_games": "Custom & imported games",
+      "imported_game": "Imported game",
       "my_hand": "My hand",
       "play_card": "Play to table",
       "no_cards_in_hand": "No cards in hand. Draw one from the deck.",
@@ -1566,6 +1754,7 @@
       "image_holder": "Card spot",
       "edit_title": "Edit game",
       "game_name": "Game name",
+      "game_description": "Description",
       "author": "Author / creator",
       "min_players": "Min. players",
       "max_players": "Max. players",
@@ -1681,6 +1870,9 @@
       "selectionMode": "Multi-selection (click to select)",
       "selectionModeActive": "Exit selection mode",
       "addHiddenZone": "Create hidden zone",
+      "drawZoneHint": "Drag over the table to choose the area. A tap places a zone of the usual size.",
+      "cancelDrawZone": "Cancel drawing the hidden zone",
+      "moveZone": "Move zone",
       "selectedCount": "{{count}} selected",
       "selectedCount_one": "{{count}} selected",
       "selectedCount_other": "{{count}} selected",
@@ -1730,10 +1922,12 @@
       "handEmpty": "No cards in hand",
       "returnToDeck": "Return to deck",
       "clickToFlipHint": "Click = flip card",
-      "rulesButton": "Rules",
       "rulesDialogTitle": "Game rules",
       "noRulesAvailable": "No rules available for this game.",
       "seat": "Seat",
+      "seat_you": "{{seat}} (you)",
+      "seat_taken": "{{seat}} ({{name}})",
+      "seat_free": "{{seat}} – tap to sit down",
       "playerHud": "Player overview",
       "playerOverview": "Player overview",
       "seats": "Seats",
@@ -1932,8 +2126,6 @@
       "mode_shared_device_hint": "No connection. Hands stay hidden when you pass it on.",
       "mode_own_devices": "Shared room",
       "mode_own_devices_hint": "Everyone on their own device – join by QR code or link.",
-      "dice_games": "Dice games",
-      "score_trackers": "Score trackers",
       "custom_game_meta": "{{min}}–{{max}} players",
       "save_to_server": "Save to server",
       "local_games_title": "On this device ({{count}})",
@@ -1943,6 +2135,9 @@
       "server_saved_copy": "The original is read-only – \"{{name}}\" was saved on the server as a copy.",
       "images_missing_one": "Saved on the server, but {{count}} image was not found.",
       "images_missing_other": "Saved on the server, but {{count}} images were not found.",
+      "export_images_missing_one": "The file was exported, but {{count}} image could not be loaded and is missing from it.",
+      "export_images_missing_other": "The file was exported, but {{count}} images could not be loaded and are missing from it.",
+      "export_failed": "Exporting failed: {{error}}",
       "server_save_failed": "Saving on the server failed: {{error}}",
       "folder_import_failed": "The game folder could not be opened: {{error}}",
       "delete_failed": "Deleting failed: {{error}}",
@@ -2019,7 +2214,6 @@
       "timerReset": "Reset timer",
       "cardBack": "Card back",
       "cardFront": "Card",
-      "card_games": "Card games",
       "scripted": {
         "games": {
           "schwimmen": {
@@ -2064,6 +2258,7 @@
         "newMatch": "New game",
         "play": "Play",
         "trump": "Trump {{suit}}",
+        "connecting": "Connecting to the party room…",
         "tableHint": "This is the shared table. Everyone has their hand and moves on their own device.",
         "setup": {
           "title": "Who is playing?",
@@ -2382,7 +2577,6 @@
       "title": "Draw Pot",
       "description": "Draw names, teams or secret santa partners via a shared link",
       "help": {
-        "title": "How to play",
         "rules": [
           "Create a pot with names, teams or any entries, one per line; \"Name *3\" puts an entry in three times.",
           "Send the link: everyone opens it on their own phone and draws. Results stay on each device.",
@@ -2430,7 +2624,7 @@
     "defaultPlayerName": "Player {{no}}",
     "loading": "Loading…",
     "add": "Add",
-    "retry": "Retry",
+    "retry": "Try again",
     "start": "Start game",
     "back": "Back",
     "next": "Next",
@@ -2439,6 +2633,7 @@
     "no": "No",
     "skip": "Skip",
     "close": "Close",
+    "how_to_play": "How to play",
     "copy": "Copy",
     "save": "Save",
     "modified": "Modified",
@@ -2450,6 +2645,8 @@
     "cancel": "Cancel",
     "all": "All",
     "planned": "Planned",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
     "playerJoined": "{{names}} joined",
     "passAndPlay": {
       "switch": "Switch player",
@@ -2476,7 +2673,6 @@
       "miss_box": "Miss {{no}}",
       "increase": "Increase",
       "decrease": "Decrease",
-      "info": "Info",
       "pause": "Pause",
       "play": "Play",
       "next": "Next",
@@ -2518,9 +2714,12 @@
     "playerNames": "Player names",
     "player": "Player",
     "localPlayer": "This device",
-    "remotePlayer": "Remote device",
+    "remotePlayer": "Another device",
+    "playsOnOwnPhone": "{{name}} plays on their own phone",
+    "playHereAs": "Play here as {{name}}",
     "none": "Nobody",
-    "used": "Used"
+    "used": "Used",
+    "nothingFoundFor": "Nothing found for “{{query}}”."
   },
   "settings": {
     "game_sheet_title": "{{game}} · settings",
@@ -2563,8 +2762,8 @@
     "color_mode_light": "Light",
     "english": "English",
     "german": "Deutsch",
-    "github_missing_title": "GitHub token required",
-    "github_missing_desc": "Publishing the word catalogue needs a personal access token (PAT) below. Reporting a problem works without one.",
+    "github_missing_title": "GitHub key missing",
+    "github_missing_desc": "To submit words or corrections, enter a GitHub key (personal access token) below. Reporting a problem works without one.",
     "melodiq_profiles": "Player profiles",
     "notifications_title": "Notifications",
     "notifications_desc": "Push notifications let you know when it's your turn in a game (e.g. GuessArt) – even when the app is closed.",
@@ -2584,20 +2783,20 @@
     "relay_1click_deploy_note": "Requires a free Cloudflare and a GitHub account. An auto-sync workflow for automatic updates is included directly in the created repository.",
     "relay_dashboard_note": "Without GitHub: You can simply create a worker on dash.cloudflare.com ('Create Worker' ➔ 'Quick Edit') and paste the code from server/cloudflare-push-relay. No Git needed.",
     "relay_manual_title": "Alternative: Manual CLI deployment in terminal:",
+    "relay_step_folder": "Go to the worker folder",
+    "relay_step_keys": "Generate the VAPID keys",
+    "relay_step_secrets": "Store the secrets at Cloudflare",
+    "relay_step_storage": "Optional: create a KV namespace for permanent storage",
+    "relay_step_deploy": "Deploy",
     "relay_worker_copy": "Copy commands",
     "relay_worker_copied": "Commands copied",
-    "method_label": "Preferred notification channel",
-    "method_auto": "Automatic (Web Push with ntfy fallback)",
-    "method_ntfy": "Google-free via ntfy",
-    "method_webpush": "Web push only (Chrome / Firefox / Safari)",
-    "method_both": "Both channels simultaneously (maximum reliability)",
-    "ntfy_title": "Google-free notifications (ntfy)",
-    "ntfy_desc": "100% open-source push without Google Play Services or FCM.",
+    "ntfy_title": "Set up the ntfy app",
+    "ntfy_desc": "Install the free ntfy app and subscribe to your topic there. Messages only arrive after that.",
     "ntfy_server_label": "ntfy server URL",
     "ntfy_test_btn": "Send test to ntfy",
     "ntfy_testing": "Sending test push via ntfy…",
-    "ntfy_test_title": "LocalGameGalaxy: ntfy test",
-    "ntfy_test_body": "🎉 Test successful. 100% Google-free notifications are working.",
+    "ntfy_test_title": "Nexumia: test",
+    "ntfy_test_body": "It works. Your turns will arrive here.",
     "ntfy_test_success": "Sent. Check your ntfy app.",
     "ntfy_test_error": "Failed to send to ntfy. Check server URL.",
     "ntfy_topic_label": "Personal ntfy topic (for this device)",
@@ -2619,6 +2818,13 @@
     "notify_not_now": "Not now",
     "notify_off": "Notifications are off.",
     "notify_set_up": "Set up",
+    "notify_device_allowed": "Uses your device's own notifications (Apple, Google or your browser).",
+    "notify_both_title": "Both",
+    "notify_both_desc": "On this device and in the ntfy app. Each message arrives twice.",
+    "notify_permission_missing": "Your browser is not allowed to show notifications yet.",
+    "notify_allow": "Allow",
+    "notify_servers_title": "Advanced: servers",
+    "notify_servers_desc": "Your own ntfy or push server. Works without changes.",
     "hostDeviceBadge": "Your device",
     "compose_service_melodiq": "MelodiQ (karaoke songs)",
     "compose_service_notes": "Melodiq Notes (scores & recordings)",
@@ -2676,10 +2882,10 @@
     },
     "privacy_title": "Privacy",
     "privacy_desc": "Which data the games use, which services they contact and your rights.",
-    "privacy_open": "Privacy notice",
+    "privacy_open": "Read privacy notice",
     "source_title": "Source code",
     "source_desc": "Nexumia is free software under the GNU AGPL v3.0 or later. Get the source code on GitHub.",
-    "source_open": "Source code",
+    "source_open": "Open on GitHub",
     "notify_open": "Set up notifications",
     "text_size_title": "Text size",
     "text_size_standard": "Standard",
@@ -2803,7 +3009,7 @@
       "create": "Create key",
       "need_token": "Connect with the security token of the server to manage API keys for friends.",
       "forbidden": "You are connected with a standard API key. API key management is only available with the master security token.",
-      "retry": "Retry",
+      "retry": "Try again",
       "no_keys": "No API keys yet. Create one to share access with friends.",
       "key_name": "Name",
       "key_permissions": "Permissions",
@@ -3035,6 +3241,7 @@
   },
   "feedback": {
     "title": "Report a problem",
+    "write": "Write a report",
     "desc": "Something is wrong or missing? Write it down here; the report goes to the public issue list on GitHub.",
     "kind": "Kind of report",
     "kind_problem": "Problem",
@@ -3055,16 +3262,33 @@
     "opened_not_copied": "GitHub opened in the browser. Your text was too long for its form: copy the rest from here and paste it there."
   },
   "github": {
-    "title": "GitHub integration",
-    "desc": "Optional. With a personal access token (PAT) problem reports are sent without the browser and word catalogues can be published. Create one with \"repo\" scope on github.com/settings/tokens.",
-    "token_label": "Personal access token (PAT)",
+    "title": "GitHub key",
+    "desc": "Optional. With a GitHub key (personal access token, classic, scope “public_repo”) the app sends reports and corrections directly. It stays on this device, but it may write to all your public repositories. Do not share it.",
+    "token_label": "GitHub key (personal access token)",
     "owner": "Repository owner",
     "repo": "Repository name",
     "test": "Test & save",
     "test_success": "Connected to {{repo}}",
     "clear": "Clear",
-    "no_token": "Please enter a GitHub token.",
-    "create_token_button": "Create personal access token (PAT) on GitHub"
+    "no_token": "Please enter a GitHub key.",
+    "error": {
+      "no_token": "No GitHub key is saved on this device yet.",
+      "denied": "GitHub rejects the key, or the key lacks permissions.",
+      "not_found": "GitHub cannot find the repository, or the key has no access to it.",
+      "offline": "GitHub cannot be reached. Check your internet connection.",
+      "failed": "Something went wrong at GitHub."
+    },
+    "open_settings": "Open settings",
+    "create_token_button": "Create key on GitHub",
+    "uses": "What the app may use the key for",
+    "use_feedback": "Feedback",
+    "use_feedback_desc": "Send problem reports and ideas without a browser",
+    "use_guessart": "GuessArt words",
+    "use_guessart_desc": "Submit changes to the word catalogue as a pull request",
+    "use_songs": "TuneTrace songs",
+    "use_songs_desc": "Submit corrected songs as a pull request to the public card collection",
+    "set_up": "Set up GitHub key",
+    "find_later": "You find it later in the settings under “GitHub”."
   },
   "guessart": {
     "promptLabel": "Your sentence",
@@ -3076,12 +3300,14 @@
     "playersTitle": "Players",
     "playerNamePlaceholder": "Enter name…",
     "optionsTitle": "Options",
-    "hintFailed": "Hint failed",
-    "guessFailed": "Guess failed",
-    "publishFailed": "Failed to publish catalogue",
+    "turnError": {
+      "game_gone": "This game is no longer on this device.",
+      "turn_over": "This turn has already been played. The game has moved on.",
+      "failed": "That could not be saved. Try again."
+    },
     "manualWordModeDesc": "Players enter their own custom words instead of picking from the catalogue.",
     "startGame": "Start game",
-    "resumeGame": "Resume",
+    "resumeGame": "Continue",
     "activeGamesTitle": "Active games",
     "deleteGameTitle": "Delete game?",
     "deleteGameMessage_one": "“{{name}}” with {{count}} round and all its drawings will be deleted from this device. This cannot be undone.",
@@ -3125,8 +3351,7 @@
     "synonymAddedTooltip": "Already added",
     "addSynonymTooltip": "Save as synonym for this word",
     "guessesHistoryLabel": "Guessed terms:",
-    "rulesTitle": "Rules: GuessArt",
-    "shareGameLink": "Share game link (async multiplayer)",
+    "shareGameLink": "Share game link",
     "sharePlayerLinks": "Player links",
     "shareLinksTitle": "Player links",
     "untitled": "Game",
@@ -3138,7 +3363,7 @@
     "guessHereInstead": "Guess here as {{name}}",
     "temporaryTurnChip": "One-time turn",
     "temporaryTurnShort": "1x turn",
-    "temporaryTurnDesc": "Local only for this turn – reverts to remote afterwards",
+    "temporaryTurnDesc": "Only this turn is played here, then {{name}} plays on their own device again",
     "asyncMultiplayerHint": "Multiple games playable in parallel",
     "statusDrawing": "Drawing",
     "statusGuessing": "Guessing",
@@ -3146,8 +3371,6 @@
     "liveTitle": "Live on several devices",
     "liveDesc": "Everyone plays at the same time: invite players to the lobby, the host starts.",
     "overDaysDesc": "Play over days: add the players below and send each one their own link.",
-    "garticShortDesc": "Live multiplayer: Write sentence ➔ Draw ➔ Guess ➔ Album show.",
-    "playGartic": "Play Drawing Telephone",
     "writeStartingPrompt": "Write a secret starting phrase.",
     "promptStepHint": "Your phrase will be passed to the next player who must draw it.",
     "promptPlaceholder": "e.g. A penguin skydiving with balloons…",
@@ -3165,7 +3388,6 @@
     "step3Title": "3. Use hints",
     "step3Desc": "When stuck, the hint button reveals word structure and letter pools to assist guessing.",
     "yourName": "Your player name",
-    "genericError": "An error occurred",
     "historyTitle": "Round history",
     "historySubtitle": "Past drawings & rounds of this game",
     "viewHistory": "View history",
@@ -3178,8 +3400,6 @@
     "showFinalDrawing": "Show final drawing",
     "gameName": "Game name",
     "gameNamePlaceholder": "e.g. Game night, round 1 (optional)",
-    "switchToRemote": "Switch to remote ({{name}} plays on another device)",
-    "switchToLocal": "Play locally here as {{name}}",
     "editGame": "Edit game",
     "editGameTitle": "Edit game & players",
     "editGameSubtitle": "Adjust the game name and player names.",
@@ -3258,7 +3478,7 @@
     "prBranchInfo": "Branch",
     "openPrOnGithub": "View pull request on GitHub",
     "prFailedTitle": "Failed to create pull request",
-    "githubErrorHint": "Ensure your GitHub Personal Access Token (PAT) in Settings is valid and has write permissions.",
+    "githubErrorHint": "Check in the settings that your GitHub key is stored and has write access.",
     "submitPrButton": "Create pull request on GitHub",
     "pushIosInstall": "On iPhone, notifications only work in the installed app: Share icon → “Add to Home Screen”, then open it from there and enable them here.",
     "spectatorChoosing": "{{name}} is choosing a word",
@@ -3272,13 +3492,15 @@
     "drawing": "Drawing",
     "manualWordMode": "Manual word entry",
     "addCategoryShort": "Category +",
-    "addWordShort": "Word +"
+    "addWordShort": "Word +",
+    "keyHint": "To submit, the app needs a GitHub key that is allowed for GuessArt words."
   },
   "party": {
     "playedTonight": {
       "title": "Played tonight",
       "add": "Add to my library",
-      "started": "Download started",
+      "running": "Downloading…",
+      "retry": "Try again",
       "owned": "In your library",
       "failed": "Your server could not fetch it."
     },
@@ -3397,11 +3619,11 @@
     "tab_party": "Party games",
     "tab_tabletop": "Cards & board",
     "tab_custom": "Custom games",
-    "gartic_desc": "Telephone drawing game with sketch & guess on all phones simultaneously.",
+    "gartic_desc": "Write, draw, describe – and see at the end what became of your sentence.",
     "melodiq_notes_desc": "Everyone plays their own part on their own device; the stage shows the band.",
     "melodiq_desc": "Karaoke on the TV, the guests' phones are the microphones.",
     "storyteller_desc": "Write a story together, one after the other.",
-    "guessart_desc": "Drawing and guessing game with pass-and-play or peer sync.",
+    "guessart_desc": "One draws, the next one guesses.",
     "no_custom_tabletop": "No custom party-ready tabletop games imported yet.",
     "custom_tabletop_failed": "Your games could not be loaded.",
     "custom_game_info": "{{min}}-{{max}} players • {{cards}} cards",
@@ -3489,6 +3711,7 @@
       "desc": "Scan the QR code on the host's device, or paste the invite link they sent you.",
       "scan": "Scan QR code",
       "scanDesc": "Point the camera at the QR code on the host's device.",
+      "withoutCamera": "You can paste the invite link instead.",
       "linkLabel": "Invite link",
       "submit": "Join",
       "code": "A room code alone does not open a room, because rooms are encrypted. Scan the host's QR code or paste the whole invite link.",
@@ -3621,7 +3844,6 @@
       "target_was": "The word was:"
     },
     "help": {
-      "title": "How to play",
       "p1": "Guess the 5-letter word in 6 tries.",
       "p2": "After each guess, the color of the tiles will change:",
       "green": "Green: Letter is in the word and in the correct spot.",
@@ -3670,7 +3892,14 @@
       "solved_in_one": "{{count}} guess · {{seconds}} s",
       "solved_in_other": "{{count}} guesses · {{seconds}} s",
       "winner": "{{name}} wins the round!",
-      "no_winner": "Nobody guessed the word."
+      "no_winner": "Nobody guessed the word.",
+      "help": {
+        "rules": [
+          "Everyone guesses the same 5-letter word at the same time, each on their own device and with 6 tries.",
+          "After each guess the tiles change color. Green: right letter in the right spot. Yellow: the letter is in the word, but elsewhere. Gray: the letter is not in the word.",
+          "Fewest guesses wins the round, a tie goes to the faster time. The numbers next to the names count the rounds won."
+        ]
+      }
     }
   },
   "sudoku": {
@@ -3708,8 +3937,7 @@
       "text": "🔢 Sudoku ({{difficulty}}) solved in {{time}}!\nMistakes: {{mistakes}}, hints: {{hints}}"
     },
     "menu": {
-      "stats": "Statistics",
-      "help": "Rules"
+      "stats": "Statistics"
     },
     "confirm_new": {
       "title": "Start a new game?",
@@ -3726,7 +3954,6 @@
       "best_times": "Best times"
     },
     "help": {
-      "title": "Sudoku rules",
       "p1": "Every row, column, and 3x3 box must contain the digits 1 through 9 exactly once.",
       "p2": "Use the pencil mode (Notes) to mark candidate numbers in empty cells.",
       "p3": "After 3 mistakes, the game is over. You can use hints and undo at any time."
@@ -3740,7 +3967,6 @@
     "turnLabel": "Turn",
     "currentTurnOf": "Turn: ",
     "defaultPlayer": "Player",
-    "remotePlayer": "Remote device",
     "localPlayer": "This device",
     "readStory": "Read story",
     "readStorySoFar": "Read story so far",
@@ -3748,8 +3974,6 @@
     "storyTitleLabel": "Story title",
     "storyTitleOptional": "Story title (optional)",
     "storyTitlePlaceholder": "e.g. The Voyage to the Unknown Planet",
-    "markAsRemote": "Mark as remote",
-    "claimLocalTurn": "Write on this device",
     "prologueTitle": "Chapter 1: The beginning",
     "prologueHint": "You take the first step. Write the opening sentence or prologue for your collaborative story.",
     "blindModeTitle": "Blind mode (only last words visible)",
@@ -3773,11 +3997,22 @@
     "liveDesc": "Everyone writes in turn the same evening: invite players to the lobby, the host starts.",
     "overDaysDesc": "Play over days: add the players below and send each one their own link.",
     "timeoutFallback": "…and suddenly an unexpected twist occurred!",
+    "joinFailed": "This story could not be opened. The link may be incomplete, or the story is no longer on this device. Ask for the link again.",
+    "timeoutLines": [
+      "…when the lights went out.",
+      "…but nobody had noticed the door.",
+      "…and then the phone rang.",
+      "…until someone knocked three times.",
+      "…while a strange smell filled the air.",
+      "…but the key was no longer there.",
+      "…and from far away came music.",
+      "…when an old letter fell to the floor."
+    ],
     "startFailed": "The story could not be saved, so it did not start. This device's storage may be full or blocked.",
     "turnFailed": "Your text could not be saved, so it was not sent. This device's storage may be full or blocked. Your text is still here.",
     "finishFailed": "The story could not be finished: this device's storage may be full or blocked.",
-    "waitingTitle": "Waiting for",
-    "waitingSubtitle": "This player is marked as remote. As soon as their turn is submitted, the story will continue automatically.",
+    "waitingTitle": "Waiting for {{name}}…",
+    "waitingSubtitle": "{{name}} is writing on their own device. The story goes on here as soon as the text arrives.",
     "shareTurnLink": "Send turn link to player",
     "chapters": "Chapters",
     "chapter": "Chapter",
@@ -3814,8 +4049,8 @@
     "turnTitleGameStart": "{{gameName}}: The game has started",
     "turnBodyDrawWithActor": "{{actor}} guessed the word. It's your turn to draw.",
     "turnBodyDrawGeneric": "The word was guessed. It's your turn to draw.",
-    "turnBodyGuessWithActor": "{{actor}} finished drawing. It's your turn to guess.",
-    "turnBodyGuessGeneric": "A new drawing is waiting for you. It's your turn to guess.",
+    "turnBodyGuessWithActor": "{{actor}} finished drawing. What is it?",
+    "turnBodyGuessGeneric": "A new drawing is waiting for you. What is it?",
     "turnBodyStoryWithActor": "{{actor}} completed the section. It's your turn.",
     "turnBodyStoryGeneric": "The story continues – write your part.",
     "turnBodyGenericWithActor": "{{actor}} completed their turn. It's your turn.",
@@ -3836,7 +4071,7 @@
     "missed_hint": "Last peak: {{peak}} % vs threshold {{threshold}} %. Try a louder speaker volume.",
     "inconsistent": "Inconsistent results (variance {{ms}} ms). Try again.",
     "done": "Calibration complete: {{ms}} ms",
-    "error": "Error: {{error}}"
+    "error": "The calibration did not work. Try again."
   },
   "drawpot": {
     "home": {
@@ -4013,6 +4248,7 @@
     "tvAppDesc": "Open the Nexumia app on the Android TV. Enter the code it shows, or scan its QR code.",
     "tvAppCode": "Code on the TV",
     "tvAppScan": "Scan the code on the TV",
+    "tvAppWithoutCamera": "You can type the code from the TV instead.",
     "tvAppConnect": "Connect",
     "tvAppInvalid": "6 letters and digits, as on the TV",
     "tvAppStatus": {
@@ -4063,8 +4299,18 @@
       "deny": "Not now",
       "own_background": "Use my own background image or video instead",
       "use_own_background": "Use my background",
-      "setting": "Allow YouTube background videos",
-      "setting_desc": "Loads background videos from YouTube (Google receives your IP address). Applies to this device only."
+      "setting": "Allow YouTube videos",
+      "setting_desc": "Loads background videos in Melodiq and songs in TuneTrace from YouTube (Google receives your IP address). Applies to this device only."
+    },
+    "help": {
+      "rules": [
+        "The host taps a song to start it. While a song is playing, the next one waits in the queue.",
+        "To sing, tap “Sing along” in the running song, or your part in a duet, and sing into your own phone. You can also join a song that is still in the queue.",
+        "Hit the pitch while a note is due. Singing it an octave higher or lower counts too, and in rap parts any pitch does.",
+        "A part sung perfectly is worth 1,000 points, and golden notes earn more than others. After the song, the scoreboard ranks everyone who sang.",
+        "The host gives every phone a role. Guests sing along, queue contributors also ask for songs by tapping them.",
+        "Queue managers also sort the queue and control playback. Admins can change the host's settings and end the song as well."
+      ]
     },
     "welcome": {
       "title": "Welcome to Melodiq",
@@ -4077,6 +4323,15 @@
     "folder_prompt": {
       "body": "This song was imported without permanent folder access. To play it, select the folder you imported it from.",
       "select": "Select song folder"
+    },
+    "reorder": {
+      "instructions": "Drag to change the order. With the keyboard: press the space bar to pick up, the arrow keys to move, the space bar again to drop, Escape to cancel.",
+      "handle": "Move {{name}}",
+      "lifted": "{{name}} picked up. Position {{position}} of {{total}}.",
+      "moved": "{{name}} is now at position {{position}} of {{total}}.",
+      "outside": "{{name}} is outside the list.",
+      "dropped": "{{name}} dropped at position {{position}} of {{total}}.",
+      "cancelled": "Cancelled. {{name}} is back at position {{position}} of {{total}}."
     },
     "queue_drawer": {
       "now_playing": "Now playing",
@@ -4126,6 +4381,7 @@
     "retry_connection": "Retry connection",
     "songs_count": "{{filtered}} / {{total}} songs",
     "genre": "Genre",
+    "language": "Language",
     "edition": "Edition",
     "clear_filters": "Clear filters",
     "sort_by": "Sort by",
@@ -4136,12 +4392,6 @@
     "sort_year_desc": "Year (newest)",
     "sort_year_asc": "Year (oldest)",
     "queue_added_by": "Added by {{name}}",
-    "song_queue": "Song queue",
-    "now_playing": "Now playing",
-    "up_next": "Up next ({{count}})",
-    "clear_all": "Clear all",
-    "queue_empty": "The queue is empty. Add some songs.",
-    "add_songs": "Add songs",
     "manage_participants": "Manage singers",
     "participants_active": "Active singers (drag to reorder Player 1 / Player 2)",
     "participants_available": "Available profiles",
@@ -4203,7 +4453,6 @@
     "next": "Next",
     "name": "Your name",
     "color": "Your color",
-    "client_settings": "Player profile",
     "display_mode": "Display mode",
     "display_lyrics_only": "Only lyrics",
     "display_self_pitch": "My pitch & lyrics",
@@ -4240,6 +4489,7 @@
       "favorite_not_saved": "The favourite was not saved: the companion server cannot be reached or refused it.",
       "playlist_not_saved": "The playlist change was not saved: the companion server cannot be reached or refused it.",
       "no_results": "No songs match your search.",
+      "clear_search_and_filters": "Clear search and filters",
       "shared": "shared",
       "shared_by": "shared by {{name}}",
       "share_playlist": "Share"
@@ -4254,12 +4504,19 @@
     "history_points": "{{score}} pts",
     "no_history": "No history found.",
     "settings_panel": {
-      "title": "Game settings",
+      "sections": {
+        "sound": "Sound",
+        "lyrics": "Lyrics",
+        "screen": "Screen",
+        "scoring": "Scoring and autoplay",
+        "songlist": "Song list"
+      },
       "custom_layouts": "Singer lanes on the stage",
       "custom_layouts_desc": "Singers per row for each number of players, separated by dots. 1.2 = one above, two below. 0 hides the lanes, auto arranges them.",
       "players": "Players",
       "layout_example": "Rows (e.g. 1.2)",
       "layout_invalid": "Use numbers separated by dots, e.g. 1.2, or 0 or auto.",
+      "layout_too_few": "This has room for {{places}} of {{singers}} singers.",
       "add": "Add",
       "default_view": "Default view",
       "list_view": "List",
@@ -4319,6 +4576,7 @@
       "show_scoreboard_qr": "Show QR code in score & wait screens",
       "show_scoreboard_qr_desc": "Displays a QR code on score overviews and waiting screens so players can easily join or connect.",
       "advanced": "Advanced",
+      "advanced_desc": "Singer lanes on the stage, developer options and the reset of all game settings.",
       "dev_options": "Developer options",
       "show_debug": "Show debug overlay",
       "show_dev_slider": "Show dev audio slider",
@@ -4335,7 +4593,9 @@
     "ai_sync_active": "AI sync…",
     "browser_unsupported_fs": "The File System Access API is not supported in this browser. Please use Google Chrome, Microsoft Edge, or Opera for lite mode.",
     "change_local_folder": "Change folder",
+    "client_connect_failed": "Could not connect to the host",
     "client_connect_slow": "Still no answer from the host. Check that Melodiq is still open on the host and that both devices are online.",
+    "client_connecting": "Connecting to the host…",
     "client_connection_error": "Could not load songs from host",
     "client_connection_error_desc": "Please ensure the host is connected and has shared songs.",
     "client_empty_library_title": "No songs available from host",
@@ -4392,7 +4652,6 @@
       "screen_android_hint": "Android cannot cast a single page to a Chromecast. Open the link on the TV instead."
     },
     "profiles": {
-      "title": "User profiles",
       "name": "Name",
       "hide_pitch": "Hide pitch",
       "new_user": "New user",
@@ -4406,6 +4665,7 @@
       "placeholder": "Search or paste URL…",
       "search": "Search",
       "valid_url": "Valid URL detected",
+      "no_results": "Nothing found for “{{query}}”. You can also paste a YouTube link.",
       "skip_audio": "Replace video only (keep audio)",
       "confirm": "Download & replace"
     },
@@ -4434,7 +4694,7 @@
       "personal_best": "Personal best",
       "no_history": "No history available yet.",
       "synchronizing": "Synchronizing…",
-      "resume": "Resume",
+      "resume": "Resume song",
       "cancel_auto_skip": "Cancel auto-skip",
       "song_finished": "Song finished",
       "up_next": "Up next",
@@ -4457,6 +4717,9 @@
       "edit": "Edit",
       "online_search": "Online search",
       "filters": "Filters",
+      "filters_on_one": "Filters, {{count}} on",
+      "filters_on_other": "Filters, {{count}} on",
+      "remove_filter": "Remove filter {{value}}",
       "sort": "Sort",
       "more_actions": "More actions",
       "stop_singing": "Stop singing",
@@ -4563,6 +4826,7 @@
     "description": "Point the camera at the QR code on the host's screen to join.",
     "starting": "Starting camera…",
     "denied": "Camera access was denied. Allow it and try again.",
-    "failed": "The camera could not be started: {{error}}"
+    "failed": "The camera could not be started. Another app may be using it.",
+    "missing": "No camera was found on this device."
   }
 }

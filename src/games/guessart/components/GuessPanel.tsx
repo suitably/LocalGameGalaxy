@@ -7,6 +7,7 @@ import { ExcalidrawViewer } from './ExcalidrawViewer';
 import { HintWordSlots } from './HintWordSlots';
 import { HintLetterChips, type LetterEntry } from './HintLetterChips';
 import { normalize } from '../logic/lingo';
+import { turnErrorText } from '../logic/turnError';
 import type { GuessArtRound, HintResult } from '../logic/types';
 import { useGuessArtHints } from '../hooks/useGuessArtHints';
 import { keepPoolLetters, limitToSlots } from '../logic/hintLetters';
@@ -49,7 +50,7 @@ export const GuessPanel: React.FC<GuessPanelProps> = ({
     } catch (err) {
       setFeedback({
         type: 'error',
-        text: err instanceof Error ? err.message : t('guessart.hintFailed'),
+        text: turnErrorText(t, err),
       });
     } finally {
       setRequestingHint(false);
@@ -99,7 +100,7 @@ export const GuessPanel: React.FC<GuessPanelProps> = ({
     } catch (err) {
       setFeedback({
         type: 'error',
-        text: err instanceof Error ? err.message : t('guessart.guessFailed'),
+        text: turnErrorText(t, err),
       });
     } finally {
       setSubmitting(false);

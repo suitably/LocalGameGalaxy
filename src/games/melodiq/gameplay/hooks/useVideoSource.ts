@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { type Song } from '../../db';
-import { getYouTubeVideoId } from '../youtubeApi';
+import { getYouTubeVideoId } from '../../../../modules/youtube';
 import { createLogger } from '../../../../lib/logger';
 import { cleanMediaName } from '../logic/mediaTargets';
 import { isAviMedia, resolveSiblingMediaUrl, withHelperToken } from '../logic/mediaUrls';

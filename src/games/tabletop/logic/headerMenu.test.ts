@@ -16,11 +16,11 @@ describe('headerMenuKeys', () => {
       }),
     ).toEqual([
       'onBackToLobby',
-      'onOpenRules',
       'onOpenSettings',
       'onOpenSaves',
       'onOpenTableSettings',
       'onRestart',
+      'onOpenRules',
     ]);
   });
 

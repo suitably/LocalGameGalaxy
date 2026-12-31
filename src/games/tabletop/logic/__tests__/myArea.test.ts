@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { focusView, myAreaBounds } from '../myArea';
+import { focusView, myAreaFocus } from '../myArea';
 import type { HiddenZone, HolderWidget, TabletopWidget } from '../types';
 
 const table = { width: 2000, height: 1000 };
@@ -26,7 +26,7 @@ const hand = (id: string, ownerSeat: number, x: number, y: number): HolderWidget
   ownerSeat,
 });
 
-describe('myAreaBounds', () => {
+describe('myAreaFocus', () => {
   it('spans the seat’s hidden zones and the hands it owns on the table', () => {
     const widgets: Record<string, TabletopWidget> = {
       mine: hand('mine', 1, 1500, 700),
@@ -35,7 +35,7 @@ describe('myAreaBounds', () => {
       dock: hand('dock', 1, -99999, -99999),
     };
     const hiddenZones = { a: zone('a', 1, 1000, 100), b: zone('b', 0, 0, 0) };
-    expect(myAreaBounds({ table, widgets, hiddenZones }, 1)).toEqual({
+    expect(myAreaFocus({ table, widgets, hiddenZones }, 1)?.box).toEqual({
       x: 1000,
       y: 100,
       width: 800,
@@ -45,8 +45,16 @@ describe('myAreaBounds', () => {
 
   it('is null for spectators and for seats that own nothing on the table', () => {
     const game = { table, widgets: {}, hiddenZones: { a: zone('a', 0, 10, 10) } };
-    expect(myAreaBounds(game, null)).toBeNull();
-    expect(myAreaBounds(game, 3)).toBeNull();
+    expect(myAreaFocus(game, null)).toBeNull();
+    expect(myAreaFocus(game, 3)).toBeNull();
+  });
+
+  it('keeps its key while a part moves; a further part changes it (#2484)', () => {
+    const key = (hiddenZones: Record<string, HiddenZone>) =>
+      myAreaFocus({ table, widgets: {}, hiddenZones }, 0)?.key;
+    const a = zone('a', 0, 10, 10);
+    expect(key({ a: { ...a, x: 300, width: 500 } })).toBe(key({ a }));
+    expect(key({ a, b: zone('b', 0, 10, 300) })).not.toBe(key({ a }));
   });
 });
 

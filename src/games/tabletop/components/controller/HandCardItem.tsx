@@ -6,6 +6,7 @@ import { useCardSwipe } from '../../hooks/useCardSwipe';
 import { PlayingCardFace } from '../widgets/PlayingCardFace';
 import { clickableProps } from '../../../../lib/a11y';
 import { vibrate } from '../../../../lib/haptics';
+import { KEEP_CARD_COLORS } from '../../../../lib/themeForcedColors';
 
 export const CONTROLLER_CARD_W = 80;
 const CONTROLLER_CARD_H = 125;
@@ -72,6 +73,7 @@ export const HandCardItem: React.FC<HandCardItemProps> = ({
         transform: `translateY(${offsetY}px) ${isSelected ? 'translateY(-16px) scale(1.05)' : ''}`,
         overflow: 'hidden',
         boxSizing: 'border-box',
+        ...KEEP_CARD_COLORS,
       }}
     >
       <PlayingCardFace

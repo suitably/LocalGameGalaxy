@@ -87,7 +87,6 @@ export const PartyActiveGameBanner: React.FC<{ lobby: PartyLobbyController }> = 
                 onClick={() => navigate(gameRoute)}
                 sx={{
                   fontWeight: 800,
-                  borderRadius: 2,
                   py: 1.2,
                   px: 3,
                   minHeight: CONTROLLER_TARGET,

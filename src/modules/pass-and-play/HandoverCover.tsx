@@ -12,6 +12,7 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { useTranslation } from 'react-i18next';
 import type { HandoverPlayer } from './handover';
 import { safeBottom, safeTop } from '../../lib/safeArea';
+import { KEEP_COLORS } from '../../lib/themeForcedColors';
 
 interface HandoverCoverProps {
   player: HandoverPlayer;
@@ -80,6 +81,7 @@ export const HandoverCover: React.FC<HandoverCoverProps> = ({
             border: 3,
             borderColor: 'background.paper',
             boxShadow: 0,
+            ...KEEP_COLORS,
           }}
         />
         <Typography variant="h4" component="p" fontWeight={800} sx={{ wordBreak: 'break-word' }}>
@@ -94,7 +96,6 @@ export const HandoverCover: React.FC<HandoverCoverProps> = ({
           sx={{
             minHeight: 56,
             minWidth: 240,
-            borderRadius: 3,
             fontSize: '1.1rem',
             fontWeight: 800,
           }}

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useMemo, useCallback } from 'react';
+import { useEffect, useRef, useMemo, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useLayout } from '../../../context/layoutContextCore';
 import { type MenuItem } from '../../../context/headerLayoutContextCore';
 import { useRouteActive } from '../../../context/routeActiveContext';
+import { howToPlayItem } from '../../../components/common/howToPlayItem';
 
 import QueueMusicIcon from '@mui/icons-material/QueueMusicRounded';
 import QrCodeIcon from '@mui/icons-material/QrCodeRounded';
@@ -53,6 +54,7 @@ export const useMelodiqHeader = ({
   const { setHeader, setCustomHeaderActions } = useLayout();
   // Kept alive behind another page (#888): that page owns the header until Melodiq shows again
   const active = useRouteActive();
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const callbacksRef = useRef({
     setCurrentView,
@@ -111,6 +113,7 @@ export const useMelodiqHeader = ({
   useEffect(() => {
     if (!active) return;
     return () => {
+      setHelpOpen(false);
       setHeader(null, [], null);
       setCustomHeaderActions(null);
     };
@@ -165,13 +168,14 @@ export const useMelodiqHeader = ({
         }
       }
 
+      headerActions.push(howToPlayItem(t, () => setHelpOpen(true), { showAlways: isClient }));
       setHeader(t('melodiq.title'), headerActions, homeAction, null, false, isClient);
       setCustomHeaderActions(tvModeActions);
     } else if (currentView === 'Session') {
       // The arrow minimises. Not through history: the session has no entry of its own.
       setHeader(
         sessionTitle ?? t('melodiq.title'),
-        [],
+        [howToPlayItem(t, () => setHelpOpen(true), { showAlways: true })],
         () => callbacksRef.current.setCurrentView('Home'),
         null,
         false,
@@ -200,4 +204,6 @@ export const useMelodiqHeader = ({
     partyRoom,
     backToParty,
   ]);
+
+  return { helpOpen: active && helpOpen, closeHelp: () => setHelpOpen(false) };
 };

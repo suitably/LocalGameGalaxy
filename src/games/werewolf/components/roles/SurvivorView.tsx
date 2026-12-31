@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Typography, Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { RoleHeroIcon } from '../RoleIcon';
+import { RoleHeading } from '../RoleHeading';
 import type { Player, NightAction, PlayerPowerState } from '../../logic/types';
 
 interface RoleViewProps {
@@ -20,9 +20,8 @@ export const SurvivorView: React.FC<RoleViewProps> = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <Box textAlign="center">
-      <RoleHeroIcon role="SURVIVOR" color="primary.text" spaceBelow />
-      <Typography variant="h5">{t('games.werewolf.roles.SURVIVOR')}</Typography>
+    <Box textAlign="center" mt={4}>
+      <RoleHeading role="SURVIVOR" />
       <Typography variant="body1" sx={{ mb: 3 }}>
         {instruction || t('games.werewolf.ui.survivor.instruction')}
       </Typography>

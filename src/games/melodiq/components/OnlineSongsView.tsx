@@ -18,7 +18,7 @@ interface OnlineSongsViewProps {
   /** Asks for the same words again after a failure. */
   onRetry: () => void;
   viewMode: 'list' | 'grid';
-  filteredOnlineSongs: UsdbSongItem[];
+  onlineSongs: UsdbSongItem[];
   songs: SongMeta[];
   jobs: DownloadJob[];
   handleSelectSong: (song: SongMeta) => void;
@@ -34,7 +34,7 @@ export const OnlineSongsView: React.FC<OnlineSongsViewProps> = ({
   onlineSearch,
   onRetry,
   viewMode,
-  filteredOnlineSongs,
+  onlineSongs,
   songs,
   jobs,
   handleSelectSong,
@@ -74,13 +74,13 @@ export const OnlineSongsView: React.FC<OnlineSongsViewProps> = ({
     );
   }
 
-  if (onlineSearch.kind === 'done' && filteredOnlineSongs.length === 0) {
+  if (onlineSearch.kind === 'done' && onlineSongs.length === 0) {
     return <EmptyState message={t('melodiq.library.no_results')} />;
   }
 
   const itemProps = (index: number) => {
     const a = getSongItemActions({
-      song: filteredOnlineSongs[index],
+      song: onlineSongs[index],
       songs,
       jobs,
       isGuest,
@@ -106,7 +106,7 @@ export const OnlineSongsView: React.FC<OnlineSongsViewProps> = ({
   return (
     <SongBrowseList
       viewMode={viewMode}
-      totalCount={filteredOnlineSongs.length}
+      totalCount={onlineSongs.length}
       renderCard={(index) => <SongCard {...itemProps(index)} />}
       renderRow={(index) => <SongListItem {...itemProps(index)} />}
     />

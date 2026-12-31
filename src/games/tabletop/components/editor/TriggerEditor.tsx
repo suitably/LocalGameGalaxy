@@ -21,7 +21,7 @@ export const TriggerEditor: React.FC<TriggerEditorProps> = ({ widget, game, onSa
 
   return (
     <Stack spacing={1}>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="body2" color="text.secondary">
         {t('games.tabletop.editor.triggers_help')}
       </Typography>
       {rows.map((row, i) => (

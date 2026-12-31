@@ -20,20 +20,20 @@ export const CloudflareWorkerGuideAccordion: React.FC = () => {
   const { t } = useTranslation();
   const { copied: copiedCommands, copy } = useCopyToClipboard();
 
-  const workerDeployCommands = `# 1. In den Worker-Ordner wechseln
+  const workerDeployCommands = `# 1. ${t('settings.relay_step_folder')}
 cd server/cloudflare-push-relay
 
-# 2. VAPID-Schlüssel generieren
+# 2. ${t('settings.relay_step_keys')}
 npx web-push generate-vapid-keys
 
-# 3. Secrets bei Cloudflare hinterlegen
+# 3. ${t('settings.relay_step_secrets')}
 npx wrangler secret put VAPID_PUBLIC_KEY --config wrangler.toml
 npx wrangler secret put VAPID_PRIVATE_KEY --config wrangler.toml
 
-# 4. Optional: KV Namespace für persistente Speicherung erstellen
+# 4. ${t('settings.relay_step_storage')}
 npx wrangler kv namespace create PUSH_KV --config wrangler.toml
 
-# 5. Deployen
+# 5. ${t('settings.relay_step_deploy')}
 npx wrangler deploy --config wrangler.toml`;
 
   const handleCopyCommands = useCallback(() => {
@@ -65,8 +65,7 @@ npx wrangler deploy --config wrangler.toml`;
 
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
             <Button
-              variant="contained"
-              color="primary"
+              variant="outlined"
               size="small"
               href="https://deploy.workers.cloudflare.com/?url=https://github.com/suitably/LocalGameGalaxy/tree/main/server/cloudflare-push-relay"
               target="_blank"
@@ -76,7 +75,7 @@ npx wrangler deploy --config wrangler.toml`;
             >
               {t('settings.relay_1click_deploy')}
             </Button>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               {t('settings.relay_1click_deploy_note')}
             </Typography>
           </Box>

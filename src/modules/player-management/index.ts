@@ -4,7 +4,7 @@ export * from './useLobbyPlayers';
 export * from './PlayerManagerCard';
 export * from './RenamePlayerDialog';
 export * from './playerSeats';
-export * from './setupCard';
+export { SETUP_CARD_PADDING } from '../../lib/setupCard';
 export * from './seatActions';
 export * from './seatedAssignment';
 export * from './useSeatUpkeep';

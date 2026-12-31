@@ -15,6 +15,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { EmptyState } from '../../../../components/common/EmptyState';
 import type { PullItemState } from '../../../../lib/companion/libraryShareApi';
 import {
   filterItems,
@@ -24,7 +25,6 @@ import {
 } from '../../../../lib/companion/libraryShareLogic';
 import type { LibraryPullState } from './useLibraryPull';
 
-const pillSx = { borderRadius: 999, textTransform: 'none' } as const;
 const STATUS_COLOR = {
   pending: 'default',
   running: 'info',
@@ -95,6 +95,9 @@ export const LibraryPullList: React.FC<LibraryPullListProps> = ({ pull, onStart 
             onChange={(e) => setQuery(e.target.value)}
             sx={{ mb: 1 }}
           />
+          {listed.length === 0 && (
+            <EmptyState dense message={t('common.nothingFoundFor', { query: query.trim() })} />
+          )}
           <List dense sx={{ maxHeight: '22rem', overflowY: 'auto', mb: 2 }}>
             {listed.map((item) => {
               const key = itemKey(item);
@@ -144,7 +147,7 @@ export const LibraryPullList: React.FC<LibraryPullListProps> = ({ pull, onStart 
 
       <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
         {running ? (
-          <Button variant="outlined" onClick={pull.cancel} sx={pillSx}>
+          <Button variant="outlined" onClick={pull.cancel}>
             {t('server.library_share.cancel_copy')}
           </Button>
         ) : (
@@ -153,7 +156,6 @@ export const LibraryPullList: React.FC<LibraryPullListProps> = ({ pull, onStart 
               variant="contained"
               onClick={onStart}
               disabled={busy || selection.items.length === 0}
-              sx={pillSx}
             >
               {t('server.library_share.copy', {
                 count: selection.items.length,
@@ -164,13 +166,12 @@ export const LibraryPullList: React.FC<LibraryPullListProps> = ({ pull, onStart 
               variant="outlined"
               onClick={() => pull.toggleListed(listed)}
               disabled={listed.length === 0}
-              sx={pillSx}
             >
               {t('server.library_share.toggle_all')}
             </Button>
           </>
         )}
-        <Button variant="text" onClick={pull.disconnect} disabled={busy} sx={pillSx}>
+        <Button variant="text" onClick={pull.disconnect} disabled={busy}>
           {t('server.library_share.disconnect')}
         </Button>
       </Box>

@@ -20,6 +20,10 @@ export const readRoles = (): Record<string, ClientRole> => {
   return Object.fromEntries(Object.entries(stored).map(([id, role]) => [id, normalizeRole(role)]));
 };
 
+export const writeRoles = (roles: Record<string, ClientRole>): void => {
+  storage.setJson(STORAGE_KEYS.MELODIQ_CLIENT_ROLES, roles);
+};
+
 /** Stored role of a device; devices without one (or without an id) are guests. */
 export const getRoleForDevice = (deviceId?: string): ClientRole =>
   (deviceId && readRoles()[deviceId]) || DEFAULT_CLIENT_ROLE;

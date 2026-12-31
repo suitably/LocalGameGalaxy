@@ -1,0 +1,116 @@
+name: Desktop package
+# One package of the desktop host app, built and started on its own system. Called by
+# desktop-app.yml (Windows, macOS on Intel, Linux) and macos-arm64.yml.
+on:
+  workflow_call:
+    inputs:
+      runner:
+        required: true
+        type: string
+      goos:
+        required: true
+        type: string
+      goarch:
+        required: true
+        type: string
+      file:
+        description: 'The package, e.g. nexumia-host-macos.dmg'
+        required: true
+        type: string
+      archive:
+        description: 'The server archive of a release that goes into it'
+        required: true
+        type: string
+      version:
+        description: 'Release tag, e.g. v1.5.0'
+        required: true
+        type: string
+      release_archives:
+        description: 'Use the server-archive* artifacts of this workflow run'
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      GOOS_TARGET: ${{ inputs.goos }}
+      GOARCH_TARGET: ${{ inputs.goarch }}
+      ARCHIVE: ${{ inputs.archive }}
+      FILE: ${{ inputs.file }}
+      VERSION: ${{ inputs.version }}
+      RELEASE_ARCHIVES: ${{ inputs.release_archives }}
+    steps:
+      # shell scripts with Windows line ends do not run
+      - name: Keep Line Ends
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # a release builds its tag, also on a manual run (#1477)
+          ref: ${{ inputs.release_archives && format('refs/tags/{0}', inputs.version) || '' }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache-dependency-path: |
+            desktop/go.sum
+            listener/go.sum
+      # the licence texts of the server's packages come from here too
+      - name: Install Server Dependencies
+        working-directory: server
+        run: npm ci
+      - name: Install Packaging Tools (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y desktop-file-utils
+      - name: Install Packaging Tools (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          nsis='/c/Program Files (x86)/NSIS'
+          [ -x "$nsis/makensis.exe" ] || choco install nsis -y --no-progress
+          cygpath -w "$nsis" >> "$GITHUB_PATH"
+
+      # desktop-app.yml tests the other systems before it packs anything
+      - name: Test on Apple Silicon
+        if: runner.os == 'macOS' && runner.arch == 'ARM64'
+        working-directory: desktop
+        run: |
+          go vet ./...
+          go test -count=1 ./...
+
+      - name: Download Release Archives
+        if: inputs.release_archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: server-archive*
+          merge-multiple: true
+          path: archives
+
+      - name: Stage Server
+        run: |
+          archive=""
+          if [ "$RELEASE_ARCHIVES" = true ]; then archive="archives/$ARCHIVE"; fi
+          desktop/packaging/stage-server.sh "$GOOS_TARGET" "$GOARCH_TARGET" desktop/build/server "$archive"
+      - name: Build Package
+        run: desktop/packaging/build.sh "$GOOS_TARGET" "$GOARCH_TARGET" desktop/build/server "$VERSION"
+      - name: Smoke-Test Package
+        run: scripts/pipeline/smoke-desktop-app.sh "desktop/build/$FILE"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ inputs.file }}
+          path: desktop/build/${{ inputs.file }}
+          retention-days: 14

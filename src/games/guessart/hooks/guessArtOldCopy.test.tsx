@@ -110,8 +110,8 @@ async function keptState(key = KEY): Promise<GameSnapshot> {
   return new Promise((done) => guessArtMailbox.subscribe(gameId, (snapshot) => done(snapshot)));
 }
 
-beforeEach(async () => {
-  phones = new TestPhones();
+/** In a new game a player joins on the tablet and draws there; the phone keeps its older copy. */
+async function drawOnTablet(playerIndex: number, playBefore?: (phone: App) => Promise<unknown>) {
   const phone = await phones.open('phone', loadApp);
   const { id, players } = await phone.LocalGameEngine.createGame({
     players: ['Anna', 'Ben', 'Cleo'],
@@ -119,18 +119,24 @@ beforeEach(async () => {
   });
   gameId = id;
   phone.setRoomKey(gameId, KEY, 'local');
+  await playBefore?.(phone);
   const created = await phone.LocalGameEngine.getGameSnapshot(gameId);
 
   const tablet = await phones.open('tablet', loadApp);
   tablet.setRoomKey(gameId, KEY, 'local');
   await tablet.LocalGameEngine.importSnapshot(created);
   await tablet.LocalGameEngine.updateGameDetails(gameId, {
-    players: (stored) => tablet.joinSeatFromLink(stored, players[0].id) ?? stored,
+    players: (stored) => tablet.joinSeatFromLink(stored, players[playerIndex].id) ?? stored,
   });
   await tablet.LocalGameEngine.selectWord(gameId, { word: 'Dog', languageCode: 'en' });
   const drawn = await tablet.LocalGameEngine.submitDrawing(gameId, SCENE);
   await tablet.guessArtMailbox.publish(gameId, drawn);
   before = fakeBroker.published.length;
+}
+
+beforeEach(async () => {
+  phones = new TestPhones();
+  await drawOnTablet(0);
 });
 afterEach(() => {
   closeApp();
@@ -166,12 +172,18 @@ it('the code of a game nobody shared yet works, also when the dialog is closed a
 }, 15_000);
 
 it('handing the turn over keeps the drawing', async () => {
+  // Ben's turn: the first player's is not handed over (#2463).
+  await drawOnTablet(1, async ({ LocalGameEngine }) => {
+    await LocalGameEngine.selectWord(gameId, { word: 'Cat', languageCode: 'en' });
+    await LocalGameEngine.submitDrawing(gameId, SCENE);
+    await LocalGameEngine.submitGuess(gameId, 'cat');
+  });
   await openOldCopy();
   await tap(() => ui.seat.handleToggleLocalRemote());
   await untilSent();
   const { game, round } = await keptState();
-  expect(round?.status).toBe('guessing');
-  expect(game.players[0].seat?.deviceId).toBeNull();
+  expect(round).toMatchObject({ roundNumber: 2, status: 'guessing' });
+  expect(game.players[1].seat?.deviceId).toBeNull();
 }, 15_000);
 
 it('new names reach the others and keep the drawing', async () => {

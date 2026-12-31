@@ -1,10 +1,13 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { BSON } from 'bson';
+import { RELAYED_LIMIT_MS, SILENCE_LIMIT_MS } from '../../../../lib/companion/companionRequest';
+import { silentServer } from '../../../../lib/companion/testing/silentServer';
 import {
   downloadWorkshopMod,
   downloadWorkshopModDirect,
   fetchWorkshopDetails,
   isBlockedMixedContent,
+  SAVE_FILE_LIMIT_MS,
   WorkshopError,
 } from '../steamWorkshopApi';
 
@@ -58,7 +61,10 @@ describe('steamWorkshopApi without a proxy (production build)', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(bson));
     const save = await downloadWorkshopModDirect('http://cloud-3.steamusercontent.com/ugc/1/2/');
     expect(save.SaveName).toBe('Testspiel');
-    expect(fetchMock).toHaveBeenCalledWith('https://steamusercontent-a.akamaihd.net/ugc/1/2/');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://steamusercontent-a.akamaihd.net/ugc/1/2/',
+      expect.anything(),
+    );
 
     respond(JSON.stringify({ hello: 'world' }));
     expect(await codeOf(downloadWorkshopModDirect('https://x.test/f'))).toBe('invalid_file');
@@ -134,5 +140,56 @@ describe('steamWorkshopApi companion download (Path A, #702)', () => {
   it('rejects files that are not TTS saves', async () => {
     respond('{"hello":"world"}');
     expect(await codeOf(downloadWorkshopMod('1', SERVER))).toBe('invalid_file');
+  });
+});
+
+describe('steamWorkshopApi with a server that never answers (#2290)', () => {
+  const SERVER = 'http://localhost:3000';
+  const settled = vi.fn();
+  const watch = (request: Promise<unknown>) => void request.then(settled, settled);
+  beforeEach(() => {
+    vi.useFakeTimers();
+    settled.mockReset();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('says that the companion is not reachable, after the 30 s it gives Steam', async () => {
+    const silent = silentServer();
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      url.startsWith(SERVER) ? silent(url, init) : new Response('', { status: 405 }),
+    );
+    watch(fetchWorkshopDetails('1', SERVER));
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(RELAYED_LIMIT_MS - 30_000);
+    expect(settled).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: 'companion_failed',
+        companion: { url: SERVER, reason: 'unreachable' },
+      }),
+    );
+  });
+
+  it('waits for a save file as long as the companion waits for Steam', async () => {
+    vi.stubGlobal('fetch', silentServer());
+    watch(downloadWorkshopMod('1', SERVER));
+    await vi.advanceTimersByTimeAsync(150_000);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(SAVE_FILE_LIMIT_MS - 150_000);
+    expect(settled).toHaveBeenCalledWith(new Error('API Request Timeout'));
+  });
+
+  it("ends without the companion too: Steam's file and the site's own way to Steam", async () => {
+    vi.stubGlobal('fetch', silentServer());
+    watch(fetchWorkshopDetails('1'));
+    watch(downloadWorkshopModDirect('https://steamusercontent-a.akamaihd.net/ugc/1/2/'));
+    await vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS + RELAYED_LIMIT_MS);
+    expect(settled.mock.calls.map(([e]) => (e as WorkshopError).code)).toEqual([
+      'metadata_unavailable',
+      'download_blocked',
+    ]);
   });
 });

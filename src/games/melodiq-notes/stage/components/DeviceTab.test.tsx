@@ -3,6 +3,7 @@ import { createTheme, ThemeProvider } from '@mui/material';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { typeInto } from '../../../../lib/testing/typeInto';
 import { DeviceTab } from './DeviceTab';
 
 vi.mock('react-i18next', async (importOriginal) => {
@@ -64,4 +65,12 @@ it('offers to remove a song only when it belongs to no folder (#1629)', async ()
   await tap('Remove "Loose"');
   await tap('Remove');
   expect(lib.handleRemoveSong).toHaveBeenCalledExactlyOnceWith('s2');
+});
+
+it('says so when no imported score matches the search (#2366)', async () => {
+  const search = document.querySelector<HTMLInputElement>('input[type="search"]');
+  await typeInto(search, 'loose');
+  expect(document.body.textContent).not.toContain('Nothing found');
+  await typeInto(search, 'zzz');
+  expect(document.body.textContent).toContain('Nothing found for “zzz”.');
 });

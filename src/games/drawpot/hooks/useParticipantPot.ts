@@ -2,7 +2,7 @@
  * Participant side of a draw pot: load, pick own name (secret santa), draw, remember
  * [ID: DRAWPOT-PARTICIPANT-STATE]
  *
- * An id only this pot's server knows (`participantIdFor`) identifies the participant. The server
+ * An id only this pot's server knows (`participantId.ts`) identifies the participant. The server
  * enforces the draw limit and decides which draws count: each answer replaces the locally stored draws
  * (`saveHistory`), so a reset by the host reaches the device. The stored draws show again when
  * the pot is gone or the device is offline.
@@ -15,12 +15,14 @@ import { generateUUID } from '../../../lib/uuid';
 import { drawPotApi, DrawPotApiError, type DrawPotPublicView, type DrawRecord } from '../logic/api';
 import { findHistory, isResetByHost, saveHistory, type PotHistory } from '../logic/localStore';
 import { ownParticipantId, participantIdFor } from '../logic/participantId';
+import { viewPot } from '../logic/viewPot';
 import { usePotBackend } from './usePotBackend';
 
 export function useParticipantPot(potId: string) {
   const [pot, setPot] = useState<DrawPotPublicView | null>(null);
-  const [history, setHistory] = useState<PotHistory | undefined>(() => findHistory(potId));
-  const { backend, server } = usePotBackend(history?.server);
+  // links to a companion pot always name its server: one without it means the cloud
+  const { backend, server } = usePotBackend();
+  const [history, setHistory] = useState<PotHistory | undefined>(() => findHistory(potId, server));
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<DrawPotApiError['code'] | null>(null);
   const [drawError, setDrawError] = useState<DrawPotApiError['code'] | null>(null);
@@ -53,12 +55,11 @@ export function useParticipantPot(potId: string) {
   const load = useCallback(() => {
     const request = ++requests.current.last;
     const outdated = () => request < requests.current.applied;
-    return drawPotApi
-      .view(backend, potId, participantIdFor(potId, server))
+    return viewPot(backend, potId)
       .then((view) => {
         if (outdated()) return;
         requests.current.applied = request;
-        // nothing drawn under the id just named: from now on (and before a draw) the pot's own one
+        // nothing drawn under the device id: from now on (and before a draw) the pot's own id
         if (view.myDraws.length === 0) ownParticipantId(potId, server);
         setPot(view);
         setLoadError(null);
@@ -106,7 +107,7 @@ export function useParticipantPot(potId: string) {
     try {
       unanswered.current ??= generateUUID();
       const res = await drawPotApi.draw(backend, potId, {
-        participantId: participantIdFor(potId, server),
+        participantId: participantIdFor(potId, server) ?? ownParticipantId(potId, server),
         identityId: identityId ?? undefined,
         requestId: unanswered.current,
       });

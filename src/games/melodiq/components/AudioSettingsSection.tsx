@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, Typography, Button } from '@mui/material';
+import { Box, Typography, Button, sliderClasses } from '@mui/material';
 import SpeedIcon from '@mui/icons-material/SpeedRounded';
 import { useTranslation } from 'react-i18next';
 import { ScrollSafeSlider } from '../../../components/common/ScrollSafeSlider';
@@ -77,7 +77,13 @@ export const AudioSettingsSection: React.FC<SettingsSectionProps> = ({
       {show('micLatency') && (
         <Box sx={{ mt: 2 }}>
           <Box
-            sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 2,
+              mb: 0.5,
+            }}
           >
             <Typography gutterBottom sx={{ mb: 0, fontVariantNumeric: 'tabular-nums' }}>
               {t('melodiq.settings_panel.mic_latency')}: {settings.micLatency ?? 0} ms
@@ -87,6 +93,7 @@ export const AudioSettingsSection: React.FC<SettingsSectionProps> = ({
               variant="outlined"
               startIcon={<SpeedIcon />}
               onClick={() => setCalibratorOpen(true)}
+              sx={{ flexShrink: 0 }}
             >
               {t('melodiq.settings_panel.calibrate')}
             </Button>
@@ -101,9 +108,15 @@ export const AudioSettingsSection: React.FC<SettingsSectionProps> = ({
             step={5}
             marks={LATENCY_MARKS}
             valueLabelDisplay="auto"
-            sx={{ width: '100%' }}
+            sx={{
+              width: '100%',
+              // MUI centres a label on its mark; the last one would leave the card (#2428)
+              [`& .${sliderClasses.markLabel}[data-index="${LATENCY_MARKS.length - 1}"]`]: {
+                transform: 'translateX(-100%)',
+              },
+            }}
           />
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             {t('melodiq.settings_panel.mic_latency_desc')}
           </Typography>
           <LatencyCalibratorDialog open={calibratorOpen} onClose={() => setCalibratorOpen(false)} />

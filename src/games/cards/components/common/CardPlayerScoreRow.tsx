@@ -23,7 +23,11 @@ const toneStyles = (theme: Theme, tone: CardPlayerRowTone) => {
         borderColor: theme.palette.piece.teal,
       };
     case 'eliminated':
-      return { bgcolor: 'background.default', borderColor: 'transparent', opacity: 0.55 };
+      return {
+        bgcolor: 'background.default',
+        borderColor: 'transparent',
+        color: 'text.secondary',
+      };
     default:
       return { bgcolor: 'background.paper', borderColor: 'divider' };
   }

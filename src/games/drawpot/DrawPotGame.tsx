@@ -5,13 +5,13 @@
  */
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Stack, Typography } from '@mui/material';
+import { Button, Typography } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { GameHelp } from '../../components/common/GameHelp';
-import { GameLayout } from '../../components/Layout/GameLayout';
+import { SetupLayout } from '../../components/Layout/SetupLayout';
 import { useNotify } from '../../hooks/notifyContextCore';
 import {
   isResetByHost,
@@ -20,11 +20,16 @@ import {
   removeHistory,
   removeHosted,
   type HostedPot,
+  type PotHistory,
 } from './logic/localStore';
 import { PotList } from './components/PotList';
 import { RemoveHostedDialog } from './components/RemoveHostedDialog';
 import { backendFromServer, DrawPotApiError, potPath } from './logic/api';
 import { deletePot } from './logic/deletePot';
+
+/** The paths name an entry too: the same pot id on two servers is two pots. */
+const hostedPath = (p: HostedPot) => potPath('admin', p.id, p.server);
+const historyPath = (h: PotHistory) => potPath('p', h.potId, h.server);
 
 export const DrawPotGame: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -33,7 +38,7 @@ export const DrawPotGame: React.FC = () => {
   const [hosted, setHosted] = useState(loadHosted);
   const [history, setHistory] = useState(loadHistory);
   const [removingPot, setRemovingPot] = useState<HostedPot | null>(null);
-  const [removingDraws, setRemovingDraws] = useState<string | null>(null);
+  const [removingDraws, setRemovingDraws] = useState<PotHistory | null>(null);
   const notify = useNotify();
   const [now] = useState(Date.now);
   const fmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' });
@@ -49,18 +54,16 @@ export const DrawPotGame: React.FC = () => {
   }
 
   return (
-    <GameLayout maxWidth="sm">
+    <>
       <GameHelp i18nKey="games.drawpot.help" />
-      <Stack spacing={3}>
-        <Stack spacing={1}>
-          <Typography color="text.secondary">{t('drawpot.home.intro')}</Typography>
-        </Stack>
+      <SetupLayout>
+        <Typography color="text.secondary">{t('drawpot.home.intro')}</Typography>
         <Button
           size="large"
           variant="contained"
           startIcon={<AddRoundedIcon />}
           onClick={() => navigate('/games/drawpot/new')}
-          sx={{ py: 1.5, fontWeight: 800, borderRadius: 3 }}
+          sx={{ py: 1.5, fontWeight: 800 }}
         >
           {t('drawpot.home.create')}
         </Button>
@@ -68,7 +71,7 @@ export const DrawPotGame: React.FC = () => {
           title={t('drawpot.home.hosted')}
           empty={t('drawpot.home.hostedEmpty')}
           items={hosted.map((p) => ({
-            id: p.id,
+            id: hostedPath(p),
             primary: p.title,
             secondary: t('drawpot.home.hostedMeta', {
               date: fmt.format(p.createdAt),
@@ -76,26 +79,28 @@ export const DrawPotGame: React.FC = () => {
             }),
             expired: p.expiresAt < now,
           }))}
-          onOpen={(id) => navigate(potPath('admin', id, hosted.find((p) => p.id === id)?.server))}
-          onRemove={(id) => setRemovingPot(hosted.find((p) => p.id === id) ?? null)}
+          onOpen={(path) => navigate(path)}
+          onRemove={(path) => setRemovingPot(hosted.find((p) => hostedPath(p) === path) ?? null)}
           removeLabel={t('drawpot.home.forgetHosted')}
         />
         <PotList
           title={t('drawpot.home.history')}
           empty={t('drawpot.home.historyEmpty')}
           items={history.map((h) => ({
-            id: h.potId,
+            id: historyPath(h),
             primary: h.title,
             secondary: isResetByHost(h)
               ? t('drawpot.participant.resetByHost')
               : h.draws.map((d) => d.label).join(', '),
             expired: false,
           }))}
-          onOpen={(id) => navigate(potPath('p', id, history.find((h) => h.potId === id)?.server))}
-          onRemove={setRemovingDraws}
+          onOpen={(path) => navigate(path)}
+          onRemove={(path) =>
+            setRemovingDraws(history.find((h) => historyPath(h) === path) ?? null)
+          }
           removeLabel={t('drawpot.home.forgetHistory')}
         />
-      </Stack>
+      </SetupLayout>
       {removingPot && (
         <RemoveHostedDialog
           pot={removingPot}
@@ -103,7 +108,7 @@ export const DrawPotGame: React.FC = () => {
           expires={fmt.format(removingPot.expiresAt)}
           onCancel={() => setRemovingPot(null)}
           onRemove={() => {
-            setHosted(removeHosted(removingPot.id));
+            setHosted(removeHosted(removingPot.id, removingPot.server));
             setRemovingPot(null);
           }}
           onDelete={() => {
@@ -120,10 +125,10 @@ export const DrawPotGame: React.FC = () => {
         confirmColor="error"
         onCancel={() => setRemovingDraws(null)}
         onConfirm={() => {
-          if (removingDraws) setHistory(removeHistory(removingDraws));
+          if (removingDraws) setHistory(removeHistory(removingDraws.potId, removingDraws.server));
           setRemovingDraws(null);
         }}
       />
-    </GameLayout>
+    </>
   );
 };

@@ -3,6 +3,7 @@ import {
   computeGridLayout,
   isLaneRule,
   isPhoneScreen,
+  laneRuleProblem,
   laneScope,
   playersInScope,
 } from './stageLanes';
@@ -89,6 +90,18 @@ describe('computeGridLayout', () => {
   it('puts the remainder in the last row', () => {
     expect(computeGridLayout(3)).toEqual({ rows: [2, 1], columnWidthPercent: 50 });
   });
+
+  it('arranges the lanes itself when the rule has too few places (#2250)', () => {
+    expect(computeGridLayout(3, { 3: '1.1' })).toEqual(computeGridLayout(3));
+    expect(computeGridLayout(3, { 3: '1.1' }, true).rows).toEqual([1, 1, 1]);
+  });
+
+  it.each([
+    ['1.2', [1, 2]],
+    ['2.2', [2, 2]],
+  ])('keeps the rule %j for 3 singers', (rule, rows) => {
+    expect(computeGridLayout(3, { 3: rule })).toEqual({ rows, columnWidthPercent: 50 });
+  });
 });
 
 describe('isLaneRule', () => {
@@ -102,4 +115,18 @@ describe('isLaneRule', () => {
       expect(isLaneRule(rule)).toBe(false);
     },
   );
+});
+
+describe('laneRuleProblem', () => {
+  it.each(['1.2', '2.2', '3', '1-1-1', 'auto', '0'])('has none for %j and 3 singers', (rule) => {
+    expect(laneRuleProblem(rule, 3)).toBeNull();
+  });
+
+  it('names the places of a rule that has too few', () => {
+    expect(laneRuleProblem('1.1', 3)).toEqual({ kind: 'tooFew', places: 2 });
+  });
+
+  it('reports a rule the stage does not understand as malformed, not as too small', () => {
+    expect(laneRuleProblem('1.', 3)).toEqual({ kind: 'malformed' });
+  });
 });

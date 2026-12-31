@@ -140,11 +140,9 @@ export const ShowOnTvDialog: React.FC<ShowOnTvDialogProps> = ({
         )}
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
-        <Button startIcon={<ContentCopyRoundedIcon />} onClick={copy}>
+        <Button onClick={onClose}>{t('common.close')}</Button>
+        <Button variant="outlined" startIcon={<ContentCopyRoundedIcon />} onClick={copy}>
           {copied ? t('secondScreen.copied') : t('secondScreen.copyLink')}
-        </Button>
-        <Button variant="contained" onClick={onClose}>
-          {t('common.close')}
         </Button>
       </DialogActions>
     </Dialog>

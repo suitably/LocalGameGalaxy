@@ -46,11 +46,11 @@ describe('publishCatalogueToGit', () => {
     githubMock.resolveGitHubConfig.mockReturnValue({ config: null, source: 'none' });
     await expect(
       publishCatalogueToGit({ categories: DEFAULT_CATEGORIES, words: DEFAULT_WORDS }),
-    ).rejects.toThrow(/Personal Access Token/);
+    ).resolves.toEqual({ success: false, code: 'no_token' });
     githubMock.resolveGitHubConfig.mockReturnValue({ config: ghConfig, source: 'server' });
     await expect(
       publishCatalogueToGit({ categories: DEFAULT_CATEGORIES, words: DEFAULT_WORDS }),
-    ).rejects.toThrow(/Personal Access Token/);
+    ).resolves.toEqual({ success: false, code: 'no_token' });
     expect(githubMock.createGitHubPR).not.toHaveBeenCalled();
   });
 
@@ -85,6 +85,7 @@ describe('publishCatalogueToGit', () => {
     expect(pr.prBody).toContain('- **Words:** 1 added, 0 modified, 0 deleted');
     expect(pr.prBody).toContain('- `cat_new`:  (DE: Neu)');
     expect(pr.prBody).toContain('- **New** (DE: Neu, Category: `cat_new`, Difficulty: 2)');
+    expect(pr.prBody).toContain('*Created with the word catalogue editor of Nexumia.*');
   });
 
   it('lists at most 20 modified words and honours a custom title', async () => {
@@ -107,15 +108,12 @@ describe('publishCatalogueToGit', () => {
     expect(pr.prBody).toContain('- ...and 5 more');
   });
 
-  it('throws the API error when the PR could not be created', async () => {
+  it('hands on why the PR could not be created', async () => {
+    const failure = { success: false, code: 'denied', error: 'rate limited' };
     githubMock.resolveGitHubConfig.mockReturnValue({ config: ghConfig, source: 'local' });
-    githubMock.createGitHubPR.mockResolvedValue({ success: false, error: 'rate limited' });
+    githubMock.createGitHubPR.mockResolvedValue(failure);
     await expect(
       publishCatalogueToGit({ categories: DEFAULT_CATEGORIES, words: DEFAULT_WORDS }),
-    ).rejects.toThrow('rate limited');
-    githubMock.createGitHubPR.mockResolvedValue({ success: false });
-    await expect(
-      publishCatalogueToGit({ categories: DEFAULT_CATEGORIES, words: DEFAULT_WORDS }),
-    ).rejects.toThrow('Failed to publish catalogue via GitHub API');
+    ).resolves.toEqual(failure);
   });
 });

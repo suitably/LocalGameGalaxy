@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import {
   Box,
   FormControl,
@@ -57,6 +57,8 @@ export const AbilityEditor: React.FC<AbilityEditorProps> = ({
   onRemove,
 }) => {
   const { t } = useTranslation();
+  const typeLabelId = useId();
+  const timingLabelId = useId();
   const typeLabel = t('games.werewolf.ui.editor.ability_type');
   const minTargets = ability.type === 'PROTECT' ? 0 : 1;
   const timingLabel = t('games.werewolf.ui.editor.timing');
@@ -73,8 +75,9 @@ export const AbilityEditor: React.FC<AbilityEditorProps> = ({
           </IconButton>
         </Box>
         <FormControl fullWidth size="small">
-          <InputLabel>{typeLabel}</InputLabel>
+          <InputLabel id={typeLabelId}>{typeLabel}</InputLabel>
           <Select
+            labelId={typeLabelId}
             value={ability.type}
             label={typeLabel}
             onChange={(e) => onChange({ type: e.target.value as NightAction['type'] })}
@@ -88,8 +91,9 @@ export const AbilityEditor: React.FC<AbilityEditorProps> = ({
         </FormControl>
         <Box display="flex" gap={2}>
           <FormControl fullWidth size="small">
-            <InputLabel>{timingLabel}</InputLabel>
+            <InputLabel id={timingLabelId}>{timingLabel}</InputLabel>
             <Select
+              labelId={timingLabelId}
               value={ability.timing}
               label={timingLabel}
               onChange={(e) => onChange({ timing: e.target.value as Ability['timing'] })}

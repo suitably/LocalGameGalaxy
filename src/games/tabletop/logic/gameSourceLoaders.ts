@@ -25,8 +25,15 @@ async function fetchStarterGame(gameId: string): Promise<RawTabletopGameInput | 
   }
 }
 
-/** `saveKey` is null when this device does not own the table state (phones in a room). */
-export function createGameSourceLoaders(gameId: string, saveKey: string | null): GameSourceLoaders {
+/**
+ * `saveKey` is null when this device does not own the table state (phones in a room);
+ * `fallbackName` names a server game whose file has no name.
+ */
+export function createGameSourceLoaders(
+  gameId: string,
+  saveKey: string | null,
+  fallbackName?: string,
+): GameSourceLoaders {
   return {
     session: async () => {
       if (!saveKey) return null;
@@ -41,6 +48,6 @@ export function createGameSourceLoaders(gameId: string, saveKey: string | null):
     deviceGame: () => getTabletopGame(gameId),
     isServerCopy: () => isServerCopy(gameId),
     starterGame: () => fetchStarterGame(gameId),
-    serverGame: storage.isHelperActive() ? () => loadServerGame(gameId) : null,
+    serverGame: storage.isHelperActive() ? () => loadServerGame(gameId, fallbackName) : null,
   };
 }

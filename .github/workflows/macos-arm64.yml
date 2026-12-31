@@ -1,0 +1,110 @@
+name: macOS arm64 files
+# Everything that needs a macOS arm64 runner (#2297). GitHub often has none free and cancels a job
+# after 15 minutes without one, so no pull request and no release waits for this workflow.
+# - From a release tag (started by release.yml or the schedule): builds the server archive and the
+#   desktop package and puts them into the release in place of the last release's files.
+# - After a merge, or by hand from a branch: tests and packs the desktop app, attaches nothing.
+on:
+  push:
+    branches: [main]
+    paths:
+      [
+        'desktop/**',
+        'listener/**',
+        'scripts/pipeline/smoke-desktop-app.sh',
+        '.github/workflows/desktop-package.yml',
+        '.github/workflows/macos-arm64.yml',
+      ]
+  workflow_dispatch:
+  schedule:
+    - cron: '37 */2 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-arm64-${{ github.event_name == 'schedule' && 'retry' || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    name: Start Again While Files Are Missing
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Start the Build of the Newest Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/macos-arm64.mjs retry
+
+  server:
+    name: Server
+    if: github.event_name != 'schedule' && startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/server-arm64.yml
+    with:
+      tag: ${{ github.ref_name }}
+      runner: macos-15
+      target: node24-macos-arm64
+      binary: nexumia-server-macos
+      launchers: start-server.command
+      archive: nexumia-server-macos-arm64
+
+  desktop:
+    name: Desktop App
+    needs: server
+    # without a release there is no server archive: the package builds the server itself
+    if: >-
+      !cancelled() && github.event_name != 'schedule' &&
+      (needs.server.result == 'success' || needs.server.result == 'skipped')
+    uses: ./.github/workflows/desktop-package.yml
+    with:
+      runner: macos-15
+      goos: darwin
+      goarch: arm64
+      archive: nexumia-server-macos-arm64.tar.gz
+      file: nexumia-host-macos-arm64.dmg
+      version: ${{ needs.server.result == 'success' && github.ref_name || 'v0.0.0-dev' }}
+      release_archives: ${{ needs.server.result == 'success' }}
+
+  attach:
+    name: Attach to Release
+    needs: [server, desktop]
+    # the server archive is attached also when the desktop package got no runner
+    if: always() && needs.server.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Download Files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '{server-archive,desktop}-*'
+          merge-multiple: true
+          path: files
+      - name: Attest Build Provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: files/*
+      - name: Attach Files
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/macos-arm64.mjs attach "$GITHUB_REF_NAME" files

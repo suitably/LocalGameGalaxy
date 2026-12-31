@@ -19,5 +19,5 @@ export function isNativeGameFile(json: unknown): boolean {
 }
 
 /** The game of a native export; the validator empties routines and triggers that do not validate. */
-export const parseNativeGameFile = (json: unknown): TabletopGameDefinition =>
-  validateAndSanitizeGame(json as RawTabletopGameInput);
+export const parseNativeGameFile = (json: unknown, fallbackName?: string): TabletopGameDefinition =>
+  validateAndSanitizeGame(json as RawTabletopGameInput, fallbackName);

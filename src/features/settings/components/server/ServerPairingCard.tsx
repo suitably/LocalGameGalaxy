@@ -7,8 +7,6 @@ import { settingsCardSx } from '../../../../components/settings/settingsStyles';
 import { isMixedContentBlocked } from '../../../../lib/companion/serverPairing';
 import { useServerPairing } from './useServerPairing';
 
-const pillSx = { borderRadius: 999, textTransform: 'none' } as const;
-
 /** Shown when Settings → Server is opened via the server's one-time pairing link. */
 export const ServerPairingCard: React.FC = () => {
   const { t } = useTranslation();
@@ -50,12 +48,7 @@ export const ServerPairingCard: React.FC = () => {
 
       <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
         {!paired && (
-          <Button
-            variant="contained"
-            onClick={pair}
-            disabled={state.phase === 'pairing'}
-            sx={pillSx}
-          >
+          <Button variant="contained" onClick={pair} disabled={state.phase === 'pairing'}>
             {state.phase === 'pairing'
               ? t('server.pairing.connecting')
               : t(result ? 'server.pairing.retry' : 'server.pairing.connect')}
@@ -68,12 +61,11 @@ export const ServerPairingCard: React.FC = () => {
             href={`${url}/health`}
             target="_blank"
             rel="noopener noreferrer"
-            sx={pillSx}
           >
             {t('server.pairing.open_server')}
           </Button>
         )}
-        <Button variant="text" onClick={dismiss} sx={pillSx}>
+        <Button variant="text" onClick={dismiss}>
           {t('server.pairing.dismiss')}
         </Button>
       </Box>

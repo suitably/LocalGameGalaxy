@@ -10,8 +10,8 @@ interface UseAudioFailureProps {
 }
 
 /**
- * Whether the song's audio could not be loaded or played (server gone, file missing, unknown
- * format). The failure belongs to the source it happened on: another source starts clean.
+ * Whether the song's audio could not be loaded or played (server gone or silent, file missing,
+ * unknown format). The failure belongs to the source it happened on: another source starts clean.
  */
 export function useAudioFailure({
   audioRef,
@@ -35,7 +35,11 @@ export function useAudioFailure({
 
   const audioFailed = !!audioSrc && failedSrc === audioSrc;
 
-  /** Before the next play(): an element with a failed source never plays again without `load()`. */
+  /** A TV's element is not paused: it plays by itself when a server that was silent answers. */
+  const clearAudioFailure = useCallback(() => setFailedSrc(null), []);
+
+  /** Before the next play(): an element with a failed source never plays again without `load()`,
+   *  and one whose server went silent waits on the same dead connection. */
   const reloadFailedAudio = useCallback(() => {
     const audio = audioRef.current;
     if (!audioFailed || !audio) return;
@@ -43,9 +47,10 @@ export function useAudioFailure({
     failedAtRef.current = audio.currentTime || failedAtRef.current;
     audio.load();
     audio.currentTime = failedAtRef.current;
-    if (vocalsRef.current?.error) vocalsRef.current.load();
+    const vocals = vocalsRef.current;
+    if (vocals && (vocals.error || vocals.readyState < 2)) vocals.load();
     setFailedSrc(null);
   }, [audioFailed, audioRef, vocalsRef]);
 
-  return { audioFailed, markAudioFailed, reloadFailedAudio };
+  return { audioFailed, markAudioFailed, clearAudioFailure, reloadFailedAudio };
 }

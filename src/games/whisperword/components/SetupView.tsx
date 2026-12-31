@@ -66,7 +66,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
   const forgerLimit = maxForgers(players.length);
 
   return (
-    <Box maxWidth="sm" mx="auto">
+    <>
       <PlayerManagerCard
         players={players}
         onAddPlayer={onAddPlayer}
@@ -74,9 +74,8 @@ export const SetupView: React.FC<SetupViewProps> = ({
         onRenamePlayer={onRenamePlayer}
         minPlayers={MIN_PLAYERS}
         maxPlayers={MAX_PLAYERS}
-        sx={{ mb: 3 }}
       />
-      <Card variant="outlined" sx={{ p: SETUP_CARD_PADDING, mb: 3 }}>
+      <Card variant="outlined" sx={{ p: SETUP_CARD_PADDING }}>
         <Stack spacing={2.5}>
           <Choice
             label={t('games.whisperword.setup.difficulty')}
@@ -113,6 +112,6 @@ export const SetupView: React.FC<SetupViewProps> = ({
         disabled={players.length < MIN_PLAYERS}
         onClick={onStart}
       />
-    </Box>
+    </>
   );
 };

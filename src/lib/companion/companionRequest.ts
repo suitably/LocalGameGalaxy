@@ -18,6 +18,11 @@ export const RELAYED_LIMIT_MS = 50_000;
 /** The server may install yt-dlp before it searches. */
 export const YOUTUBE_LIMIT_MS = 120_000;
 
+const TIMEOUT = 'API Request Timeout';
+/** Whether a request was given up because the server stayed silent. */
+export const isTimeout = (error: unknown): boolean =>
+  error instanceof Error && error.message === TIMEOUT;
+
 /** The text of an error without a reason; phones know a host from before #1340 by it. */
 export const NO_REASON = 'API Request Failed';
 
@@ -66,7 +71,7 @@ function sendingMs(body: RequestInit['body']): number {
 }
 
 /** The whole answer, with `onData` at each piece; one without a readable body is handed on as is. */
-async function received(res: Response, onData: () => void): Promise<Response> {
+export async function received(res: Response, onData: () => void): Promise<Response> {
   if (!res.body) return res;
   const reader = res.body.getReader();
   const pieces: BlobPart[] = [];
@@ -80,20 +85,20 @@ async function received(res: Response, onData: () => void): Promise<Response> {
 }
 
 /**
- * `fetch` that gives up on a server that stays silent (`timeoutMs`): before the answer, or in the
- * middle of it. A long answer over a slow connection may take as long as it needs (#2267).
+ * `fetchInTime` for a `read` that does not want the whole answer, such as the start of a song: it
+ * gets the answer unread and calls `heard` at each piece it takes.
  */
-export async function fetchInTime<T>(
+export async function fetchUnread<T>(
   url: string,
   { timeoutMs, signal, ...init }: CompanionRequestInit,
-  read: (res: Response) => Promise<T>,
+  read: (res: Response, heard: () => void) => Promise<T>,
 ): Promise<T> {
   const limit = timeoutMs ?? SILENCE_LIMIT_MS + sendingMs(init.body);
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const heard = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => controller.abort(new Error('API Request Timeout')), limit);
+    timer = setTimeout(() => controller.abort(new Error(TIMEOUT)), limit);
   };
   const cancel = () => controller.abort(signal?.reason);
   if (signal?.aborted) cancel();
@@ -102,9 +107,24 @@ export async function fetchInTime<T>(
   try {
     const res = await fetch(url, { ...init, signal: controller.signal });
     heard();
-    return await read(await received(res, heard));
+    return await read(res, heard);
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', cancel);
   }
 }
+
+/**
+ * `fetch` that gives up on a server that stays silent (`timeoutMs`): before the answer, or in the
+ * middle of it. A long answer over a slow connection may take as long as it needs (#2267). The time
+ * a request waits in the browser for a free connection counts too: ask for many files in turns.
+ */
+export const fetchInTime = <T>(
+  url: string,
+  init: CompanionRequestInit,
+  read: (res: Response) => Promise<T>,
+): Promise<T> => fetchUnread(url, init, async (res, heard) => read(await received(res, heard)));
+
+/** `fetchInTime` for a file: the answer, whole. */
+export const fetchWhole = (url: string, init: CompanionRequestInit = {}): Promise<Response> =>
+  fetchInTime(url, init, async (res) => res);

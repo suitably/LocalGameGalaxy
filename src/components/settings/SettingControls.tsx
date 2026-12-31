@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useId } from 'react';
 import {
   Box,
+  Checkbox,
   Typography,
   Switch,
   FormControlLabel,
@@ -9,15 +10,6 @@ import {
 } from '@mui/material';
 import { ScrollSafeSlider } from '../common/ScrollSafeSlider';
 
-const selectedToggleSx = {
-  '& .MuiToggleButton-root': {
-    '&.Mui-selected, &.Mui-selected:hover': {
-      bgcolor: 'primary.main',
-      color: 'primary.contrastText',
-    },
-  },
-} as const;
-
 interface SettingToggleGroupProps<T extends string | number> {
   title?: string;
   ariaLabel?: string;
@@ -25,8 +17,6 @@ interface SettingToggleGroupProps<T extends string | number> {
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
   description?: string;
-  /** Round pill buttons instead of the default rectangular ones. */
-  pill?: boolean;
 }
 
 /** Exclusive toggle button group with optional heading and description. */
@@ -37,7 +27,6 @@ export function SettingToggleGroup<T extends string | number>({
   options,
   onChange,
   description,
-  pill,
 }: SettingToggleGroupProps<T>) {
   return (
     <Box sx={{ mt: 2 }}>
@@ -55,23 +44,15 @@ export function SettingToggleGroup<T extends string | number>({
         aria-label={ariaLabel ?? title}
         size="small"
         fullWidth
-        sx={{
-          ...selectedToggleSx,
-          ...(pill && { borderRadius: 999 }),
-        }}
       >
         {options.map((option) => (
-          <ToggleButton
-            key={option.value}
-            value={option.value}
-            sx={pill ? { borderRadius: 999 } : undefined}
-          >
+          <ToggleButton key={option.value} value={option.value}>
             {option.label}
           </ToggleButton>
         ))}
       </ToggleButtonGroup>
       {description && (
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           {description}
         </Typography>
       )}
@@ -92,7 +73,7 @@ export const SettingSlider: React.FC<SettingSliderProps> = ({ label, description
     </Typography>
     <ScrollSafeSlider {...slider} sx={{ width: '100%' }} />
     {description && (
-      <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
         {description}
       </Typography>
     )}
@@ -104,24 +85,68 @@ interface SettingSwitchProps {
   onChange: (checked: boolean) => void;
   label: string;
   description?: string;
+  disabled?: boolean;
+  /** Heavier label, for an option that stands alone in a card. */
+  strong?: boolean;
+  /** Checkbox instead of a switch. */
+  checkbox?: boolean;
 }
 
-/** Labelled switch with an optional description line. */
+/**
+ * Labelled switch with an optional explanation below the label (DESIGN.md §6). Both are the label
+ * of the control, so they share one left edge and a tap on either switches; screen readers get the
+ * label as the name and the explanation as the description.
+ */
 export const SettingSwitch: React.FC<SettingSwitchProps> = ({
   checked,
   onChange,
   label,
   description,
-}) => (
-  <Box>
+  disabled,
+  strong,
+  checkbox,
+}) => {
+  const id = useId();
+  const Control = checkbox ? Checkbox : Switch;
+  return (
     <FormControlLabel
-      control={<Switch checked={checked} onChange={(e) => onChange(e.target.checked)} />}
-      label={label}
+      sx={{ display: 'flex', alignItems: 'flex-start' }}
+      disabled={disabled}
+      control={
+        <Control
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+          slotProps={{
+            input: {
+              'aria-labelledby': `${id}-label`,
+              'aria-describedby': description ? `${id}-description` : undefined,
+            },
+          }}
+        />
+      }
+      // The padding puts the first line level with the control (checkbox 48px, switch 38px high).
+      label={
+        <Box component="span" sx={{ display: 'block', py: checkbox ? 1.5 : 0.875 }}>
+          <Typography
+            id={`${id}-label`}
+            component="span"
+            sx={{ display: 'block', fontWeight: strong ? 600 : undefined }}
+          >
+            {label}
+          </Typography>
+          {description && (
+            <Typography
+              id={`${id}-description`}
+              variant="body2"
+              component="span"
+              color="text.secondary"
+              sx={{ display: 'block' }}
+            >
+              {description}
+            </Typography>
+          )}
+        </Box>
+      }
     />
-    {description && (
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 4 }}>
-        {description}
-      </Typography>
-    )}
-  </Box>
-);
+  );
+};

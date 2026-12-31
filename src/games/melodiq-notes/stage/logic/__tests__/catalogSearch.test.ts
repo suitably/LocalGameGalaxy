@@ -107,6 +107,31 @@ describe('searchCatalog', () => {
   });
 });
 
+describe('songs with several languages or genres (#2387)', () => {
+  const vocals = { txtContent: '#BPM:120\n: 0 4 0 la\nE' };
+  const mixed = buildScoreCatalog([
+    song('a', { ...vocals, genre: 'Pop', language: 'German' }),
+    song('b', { ...vocals, genre: 'Rock', language: 'English' }),
+    song('c', { ...vocals, genre: 'Rock, Pop', language: 'English, French' }),
+  ]);
+  const found = (patch: Partial<CatalogFilters>) =>
+    searchCatalog(mixed, { ...NO_CATALOG_FILTERS, ...patch }).map((m) => m.entry.key);
+
+  it('offers each part once', () => {
+    expect(catalogFacets(mixed)).toMatchObject({
+      languages: ['English', 'French', 'German'],
+      genres: ['Pop', 'Rock'],
+    });
+  });
+
+  it('finds a song by any of its parts', () => {
+    expect(found({ languages: ['English'] })).toEqual(['b', 'c']);
+    expect(found({ languages: ['French'] })).toEqual(['c']);
+    expect(found({ genres: ['Pop'] })).toEqual(['a', 'c']);
+    expect(found({ genres: ['Pop'], languages: ['French'] })).toEqual(['c']);
+  });
+});
+
 describe('catalog facets', () => {
   it('offers only values the catalog has, in display order', () => {
     expect(catalogFacets(catalog)).toEqual({

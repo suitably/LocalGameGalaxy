@@ -89,7 +89,7 @@ export function SongFilesDialog({ song: initial, rights, onClose }: SongFilesDia
       title={k('files_title', { title: m.song.title })}
     >
       <DialogContent>
-        <Stack spacing={2}>
+        <Stack spacing={2} sx={{ pt: 1 }}>
           <ErrorAlert error={m.error} onClose={m.clearError} />
           {m.canRename ? (
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
@@ -114,7 +114,7 @@ export function SongFilesDialog({ song: initial, rights, onClose }: SongFilesDia
               />
             </Stack>
           ) : (
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="body2" color="text.secondary">
               {k(canEditSongMeta(m.song) ? 'files_meta_denied' : 'files_meta_locked')}
             </Typography>
           )}
@@ -125,23 +125,28 @@ export function SongFilesDialog({ song: initial, rights, onClose }: SongFilesDia
             <Typography variant="body2">{k('no_scores')}</Typography>
           )}
           {scores.length > 0 && (
-            <Stack direction="row" spacing={1} alignItems="center">
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1}
+              alignItems={{ xs: 'flex-start', sm: 'center' }}
+            >
               <Button
                 variant="outlined"
                 size="small"
                 disabled={busy || !aligner.canAlignAll}
                 onClick={() => void aligner.alignAll()}
+                sx={{ flexShrink: 0 }}
               >
                 {k('files_align_all')}
               </Button>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="body2" color="text.secondary">
                 {k('files_align_hint')}
               </Typography>
             </Stack>
           )}
           <Typography variant="subtitle2">{k('files_recordings')}</Typography>
           {recordings.map(row)}
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="body2" color="text.secondary">
             {k('files_recordings_hint')}
           </Typography>
           <RecordingSearch
