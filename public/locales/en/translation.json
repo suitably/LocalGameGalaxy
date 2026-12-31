@@ -3258,7 +3258,21 @@
         "present": "Already here",
         "error": "Failed",
         "cancelled": "Cancelled"
-      }
+      },
+      "remember": "Remember this device",
+      "remember_desc": "For your own devices: the device that joins can read this library again later without a code, until you revoke it.",
+      "remember_next_code": "Applies from the next code.",
+      "devices_title": "My devices",
+      "hosts_title": "Remembered devices. If an address has changed, enter the new one above first.",
+      "added": "Added {{date}}",
+      "last_used": "Last used {{date}}",
+      "never_used": "Not used yet",
+      "revoke": "Revoke",
+      "revoke_title": "Revoke access?",
+      "revoke_text": "“{{name}}” can no longer read this library without a new code.",
+      "forget": "Forget",
+      "forget_title": "Forget this device?",
+      "forget_text": "You then need a new code to connect to “{{name}}”. To end the access there too, revoke it on that device."
     },
     "setup_new": "Set up",
     "connect": {

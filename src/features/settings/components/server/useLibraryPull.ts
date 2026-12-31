@@ -24,6 +24,7 @@ export interface LibraryPullState {
   busy: boolean;
   error: string | null;
   connect: (address: string, code: string) => Promise<void>;
+  connectRemembered: (hostId: string, address?: string) => Promise<void>;
   disconnect: () => Promise<void>;
   toggle: (item: PullManifestItem) => void;
   toggleListed: (listed: PullManifestItem[]) => void;
@@ -96,15 +97,25 @@ export function useLibraryPull(): LibraryPullState {
     [t],
   );
 
-  const connect = useCallback(
-    (address: string, code: string) =>
+  const connectWith = useCallback(
+    (request: () => Promise<PullStatus>) =>
       run(async () => {
-        const next = await libraryShareApi.connect(address.trim(), normalizeCode(code));
+        const next = await request();
         setSelected(new Set());
         await loadItems();
         return next;
       }),
     [run, loadItems],
+  );
+  const connect = useCallback(
+    (address: string, code: string) =>
+      connectWith(() => libraryShareApi.connect(address.trim(), normalizeCode(code))),
+    [connectWith],
+  );
+  const connectRemembered = useCallback(
+    (hostId: string, address?: string) =>
+      connectWith(() => libraryShareApi.connectRemembered(hostId, address?.trim() || undefined)),
+    [connectWith],
   );
 
   const disconnect = useCallback(
@@ -141,6 +152,7 @@ export function useLibraryPull(): LibraryPullState {
     busy,
     error,
     connect,
+    connectRemembered,
     disconnect,
     toggle,
     toggleListed,
