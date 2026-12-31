@@ -12,7 +12,7 @@ import type { HostIdentity } from './identity';
  */
 
 /** Another key answers at the address: not the paired host. */
-export class WrongHostError extends Error {}
+class WrongHostError extends Error {}
 
 export interface LinkTarget {
   /** `host:port` of the other host's TLS port; an IPv6 address in brackets. */

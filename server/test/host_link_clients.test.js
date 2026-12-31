@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 
 const { freePort, pairHosts } = require('../test-support/paired-hosts.cjs');
-const { linkFetch, WrongHostError } = require('../dist/core/hostLink/client.js');
+const { linkFetch } = require('../dist/core/hostLink/client.js');
 const { linkAddress } = require('../dist/core/hostLink/address.js');
 const { createHostLinkApp } = require('../dist/core/hostLink/app.js');
 const { loadHostIdentity } = require('../dist/core/hostLink/identity.js');
@@ -152,7 +152,10 @@ test('copying from a paired host over its TLS port', async (t) => {
   await t.test('another key is refused before anything is sent', async () => {
     const identity = loadHostIdentity(dirs.aState);
     const target = { address: url, fingerprint: 'f'.repeat(64), identity };
-    await assert.rejects(linkFetch(target, '/api/share/manifest'), WrongHostError);
+    await assert.rejects(
+      linkFetch(target, '/api/share/manifest'),
+      (error) => error.constructor.name === 'WrongHostError',
+    );
   });
 
   await t.test('pull with stems, a partial file continued', async () => {
