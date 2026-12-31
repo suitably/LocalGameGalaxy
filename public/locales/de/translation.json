@@ -278,9 +278,6 @@
         "black_cat": {
           "instruction": "Die Nacht ruft nach Unglück. Wähle einen Spieler zum Verfluchen. Morgen wird eine unsichtbare Kraft das Dorf dazu treiben, gegen ihn zu stimmen."
         },
-        "lovers": {
-          "label": "Liebespaar"
-        },
         "dorfmatratze": {
           "instruction": "Bei wem möchtest du heute Nacht schlafen? Wenn er stirbt, stirbst du auch. Wenn du zuhause angegriffen wirst, überlebst du."
         },
@@ -381,8 +378,14 @@
         "skip": "Abstimmung überspringen / Keine Eliminierung"
       },
       "game_over": "Spiel vorbei",
-      "winner_nobody": "niemand",
-      "winner_label": "Gewinner: {{winner}}",
+      "all_roles": "Alle Rollen",
+      "wins": {
+        "werewolves": "Die Werwölfe gewinnen!",
+        "village": "Das Dorf gewinnt!",
+        "lovers": "Das Liebespaar gewinnt!",
+        "nobody": "Niemand hat überlebt.",
+        "role": "{{role}} gewinnt!"
+      },
       "play_again": "Nochmal spielen",
       "room": {
         "connecting": "Verbinde mit dem Party-Raum …",
@@ -417,7 +420,6 @@
         "discuss_hint": "Diskutiert, wer die Werwölfe sind, und tippt dann auf „Bereit zur Abstimmung“.",
         "your_vote": "Deine Stimme: {{name}}",
         "voted_waiting": "{{count}} von {{total}} haben abgestimmt.",
-        "roles_title": "Alle Rollen",
         "table_hint": "Dieses Gerät zeigt den Tisch",
         "pack_agree": "Getötet wird, sobald alle Wölfe dieselbe Person wählen. Du kannst deine Wahl ändern.",
         "pack_pick": "{{name}}: {{target}}",
