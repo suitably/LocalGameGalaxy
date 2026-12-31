@@ -16,7 +16,7 @@ import { HiddenZoneLayer } from './HiddenZoneLayer';
 import type { WidgetContextMenuPosition } from './WidgetContextMenu';
 import { SurfaceContextMenu } from './SurfaceContextMenu';
 import { useTableKeyShortcuts } from '../../hooks/useTableKeyShortcuts';
-import { useAddHiddenZone } from '../../hooks/useAddHiddenZone';
+import { useHiddenZoneTool } from '../../hooks/useHiddenZoneTool';
 import { getSeatWidgets } from '../../logic/seatLogic';
 import { filterBoardHolders, filterBoardWidgets, withFanCards } from '../../logic/boardFilter';
 import { SurfaceSeatControls } from './SurfaceSeatControls';
@@ -132,9 +132,9 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
     if (!selection.handleWidgetClick(w.id, e.shiftKey)) handlePointerDownWidget(e, w);
   };
 
-  const handleAddHiddenZone = useAddHiddenZone(
-    game.table,
-    { index: zoneSeat, color: activeSeat?.color },
+  const ownsTable = canDeleteSelection && !isSpectator;
+  const zoneTool = useHiddenZoneTool(
+    { seat: zoneSeat, color: activeSeat?.color, ownsTable, editMode, isTvMode },
     dispatch,
   );
 
@@ -183,7 +183,8 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
           hiddenZones={game.hiddenZones}
           currentSeatIndex={zoneSeat}
           table={game.table}
-          editMode={editMode}
+          scale={transform.scale}
+          tool={zoneTool}
           dispatch={dispatch}
         />
         <FlyingCardsLayer
@@ -199,11 +200,7 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
         />
       </Box>
 
-      <SelectionFloatingBar
-        selection={selection}
-        canDelete={canDeleteSelection && !isSpectator}
-        top={selectionBarTop}
-      />
+      <SelectionFloatingBar selection={selection} canDelete={ownsTable} top={selectionBarTop} />
 
       <SurfaceSeatControls
         seats={seats}
@@ -221,7 +218,8 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
           onResetView={fitToScreen}
           isSelectionMode={selection.isSelectionMode}
           onToggleSelectionMode={isSpectator ? undefined : selection.toggleSelectionMode}
-          onAddHiddenZone={isSpectator ? undefined : handleAddHiddenZone}
+          zoneTool={isSpectator ? undefined : zoneTool}
+          hintTop={selectionBarTop}
           besideInspector={editMode}
         />
       )}

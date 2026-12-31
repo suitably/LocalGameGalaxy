@@ -1,0 +1,67 @@
+/**
+ * Covers the table while a new hidden zone is drawn [ID: GAME-TABLETOP-ZONE-DRAW-LAYER]
+ *
+ * Dragging selects the area; a tap places a zone of the default size there.
+ */
+import React, { useEffect, useRef, useState } from 'react';
+import { alpha, Box } from '@mui/material';
+import { zoneRectAround, zoneRectBetween, type ZoneRect } from '../../logic/hiddenZoneLogic';
+import { startBoardDrag } from '../../hooks/boardDrag';
+
+interface ZoneDrawLayerProps {
+  table: { width: number; height: number };
+  /** Zoom of the table: the outline keeps its width on the screen. */
+  scale: number;
+  onDraw: (rect: ZoneRect) => void;
+}
+
+export const ZoneDrawLayer: React.FC<ZoneDrawLayerProps> = ({ table, scale, onDraw }) => {
+  const [draft, setDraft] = useState<ZoneRect | null>(null);
+  const stopRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopRef.current?.(), []);
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    e.stopPropagation(); // never pans the table below
+    if (!e.isPrimary || e.button > 0) return;
+    e.preventDefault();
+    stopRef.current?.();
+    stopRef.current = startBoardDrag(e, {
+      onMove: ({ from, to, moved }) => moved && setDraft(zoneRectBetween(table, from, to)),
+      onEnd: ({ from, to, moved }) => {
+        stopRef.current = null;
+        onDraw(moved ? zoneRectBetween(table, from, to) : zoneRectAround(table, from));
+      },
+      onCancel: () => {
+        stopRef.current = null;
+        setDraft(null);
+      },
+    });
+  };
+
+  return (
+    <Box
+      data-testid="zone-draw-layer"
+      onPointerDown={handlePointerDown}
+      onContextMenu={(e) => e.preventDefault()}
+      sx={{
+        position: 'absolute',
+        inset: 0,
+        zIndex: 9500,
+        cursor: 'crosshair',
+        touchAction: 'none',
+      }}
+    >
+      {draft && (
+        <Box
+          style={{ left: draft.x, top: draft.y, width: draft.width, height: draft.height }}
+          sx={{
+            position: 'absolute',
+            border: `${2 / scale}px dashed`,
+            borderColor: 'secondary.main',
+            bgcolor: (theme) => alpha(theme.palette.secondary.main, 0.25),
+          }}
+        />
+      )}
+    </Box>
+  );
+};

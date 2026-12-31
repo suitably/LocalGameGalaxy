@@ -3,7 +3,10 @@ import {
   isWidgetInsideZone,
   findZonesContainingWidget,
   isWidgetHiddenForViewer,
-  createDefaultHiddenZone,
+  canEditZone,
+  createHiddenZone,
+  zoneRectAround,
+  zoneRectBetween,
   moveZoneWithContents,
   resizeZone,
   isWidgetLocked,
@@ -87,8 +90,10 @@ describe('hiddenZoneLogic', () => {
     expect(isWidgetHiddenForViewer(widgetInside, zones, 1)).toBe(false);
   });
 
-  it('creates default hidden zone with correct coordinates and owner', () => {
-    const zone = createDefaultHiddenZone('zone_test', 1600, 1000, {
+  const rect = { x: 10, y: 20, width: 200, height: 150 };
+
+  it('creates a hidden zone with the given area and owner', () => {
+    const zone = createHiddenZone('zone_test', rect, {
       ownerSeat: 2,
       color: '#ff9800',
     });
@@ -96,14 +101,79 @@ describe('hiddenZoneLogic', () => {
     expect(zone.ownerSeat).toBe(2);
     expect(zone.color).toBe('#ff9800');
     expect(zone.revealed).toBe(false);
-    expect(zone.width).toBeGreaterThan(0);
-    expect(zone.height).toBeGreaterThan(0);
+    expect(zone).toMatchObject(rect);
     expect(zone.label).toBeUndefined();
   });
 
-  it('keeps a given label on a default hidden zone', () => {
-    const zone = createDefaultHiddenZone('zone_named', 1600, 1000, { label: 'Cup' });
+  it('keeps a given label', () => {
+    const zone = createHiddenZone('zone_named', rect, { label: 'Cup' });
     expect(zone.label).toBe('Cup');
+  });
+
+  describe('drawing a zone (#2484)', () => {
+    const table = { width: 1000, height: 800 };
+
+    it.each([
+      ['down right', { x: 100, y: 200 }, { x: 400, y: 500 }],
+      ['up left', { x: 400, y: 500 }, { x: 100, y: 200 }],
+      ['up right', { x: 100, y: 500 }, { x: 400, y: 200 }],
+    ])('covers the dragged area (%s)', (_name, from, to) => {
+      expect(zoneRectBetween(table, from, to)).toEqual({ x: 100, y: 200, width: 300, height: 300 });
+    });
+
+    it('stops at the table edge', () => {
+      expect(zoneRectBetween(table, { x: 900, y: 700 }, { x: 5000, y: 5000 })).toEqual({
+        x: 900,
+        y: 700,
+        width: 100,
+        height: 100,
+      });
+    });
+
+    it('grows a tiny area to the minimum size from the pressed corner', () => {
+      const size = { width: MIN_ZONE_SIZE, height: MIN_ZONE_SIZE };
+      expect(zoneRectBetween(table, { x: 500, y: 500 }, { x: 490, y: 510 })).toEqual({
+        x: 500 - MIN_ZONE_SIZE,
+        y: 500,
+        ...size,
+      });
+    });
+
+    it('a tap puts a zone of the default size around the point, inside the table', () => {
+      expect(zoneRectAround(table, { x: 500, y: 400 })).toEqual({
+        x: 350,
+        y: 280,
+        width: 300,
+        height: 240,
+      });
+      expect(zoneRectAround(table, { x: 5, y: 795 })).toMatchObject({ x: 0, y: 560 });
+    });
+  });
+
+  describe('canEditZone (#2484)', () => {
+    const player = { seat: 1, ownsTable: false, editMode: false, isTvMode: false };
+    const local = { ...player, ownsTable: true };
+
+    it('while playing a seat changes its own zones only', () => {
+      expect(canEditZone({ ownerSeat: 1 }, player)).toBe(true);
+      expect(canEditZone({ ownerSeat: 0 }, player)).toBe(false);
+      expect(canEditZone({ ownerSeat: 0 }, local)).toBe(false);
+      expect(canEditZone({ ownerSeat: 1 }, { ...player, seat: undefined })).toBe(false);
+    });
+
+    it('a zone without an owner belongs to the device that holds the table', () => {
+      expect(canEditZone({}, local)).toBe(true);
+      expect(canEditZone({}, { ...local, seat: undefined })).toBe(true);
+      expect(canEditZone({}, { ...player, seat: undefined })).toBe(false);
+    });
+
+    it('edit mode changes every zone, the TV shows no grips while playing', () => {
+      expect(canEditZone({ ownerSeat: 0 }, { ...local, editMode: true })).toBe(true);
+      expect(canEditZone({ ownerSeat: 1 }, { ...local, isTvMode: true })).toBe(false);
+      expect(canEditZone({ ownerSeat: 1 }, { ...local, isTvMode: true, editMode: true })).toBe(
+        true,
+      );
+    });
   });
 
   describe('getHiddenWidgetIds', () => {

@@ -1,0 +1,4 @@
+en: **Game Table:** draw a hidden zone where you want it, then move it by its grip and resize it at the corners.
+de: **Spieltisch:** Verdeckte Bereiche ziehst du auf dem Tisch auf, verschiebst sie am Griff und änderst sie an den Ecken.
+
+- **Game Table: hidden zones are drawn, moved and resized on the table** (#2484): the button put a zone in the middle of the table at once, and only its owner in edit mode could move it, so a player on a phone never could, nor could anyone move a zone on a table without seats. The button now starts drawing: a drag selects the area, a tap places a zone of the usual size. While playing, a grip above your own zone moves it with the pieces inside, and corner handles resize it; both stay big enough to touch at every zoom. The editor's resize and rotate handles use the same drag code.
