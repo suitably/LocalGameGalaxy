@@ -18,6 +18,8 @@ export interface Notice {
   folded?: readonly string[];
   /** Stays until the user closes it. It waits behind every other notice, so it holds none up. */
   untilClosed?: boolean;
+  /** Runs when the user closes it or its time is over. */
+  onClosed?: () => void;
   /** Set on an `untilClosed` notice that made way for another one: it was announced already. */
   seen?: boolean;
   /** Set while it leaves the screen. */

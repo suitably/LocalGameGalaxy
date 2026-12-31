@@ -53,7 +53,7 @@ describe('About', () => {
       screen.language = language;
       await show(<AboutSettings />);
       const cards = [...document.querySelectorAll('[id^="settings-section-"]')];
-      expect(cards).toHaveLength(5);
+      expect(cards).toHaveLength(6);
       for (const card of cards) {
         const button = card.querySelector('button, a')?.textContent;
         expect(button).toBeTruthy();
