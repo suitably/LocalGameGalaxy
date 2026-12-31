@@ -8,7 +8,7 @@ from ludus.share_session import Session, describe
 class TakeSession(Session):
     """`status` is the newest PullStatus or None, `items` the other host's
     manifest (None until read, then asked for again with every poll),
-    `selected` the chosen keys."""
+    `selected` the chosen keys, `hosts` those that remember this phone."""
 
     interval = 1
 
@@ -17,6 +17,7 @@ class TakeSession(Session):
         self.items = None
         self.selected = frozenset()
         self.items_error = ""  # until the manifest is read
+        self.hosts = ()
         self._loading = False
 
     def _dropped(self):
@@ -40,15 +41,30 @@ class TakeSession(Session):
         return bool(self.status and self.status.running)
 
     def connect_to(self, address, code):
-        def connected(status):
-            self.status = status
-            self.items = None
-            self.selected = frozenset()
-            self.load_items()
-
         self._action(
-            share_client.connect, connected, address.strip(), share.normalize_code(code)
+            share_client.connect,
+            self._connected,
+            address.strip(),
+            share.normalize_code(code),
         )
+
+    def connect_remembered(self, host_id, address):
+        self._action(
+            share_client.connect_remembered, self._connected, host_id, address.strip()
+        )
+
+    def _connected(self, status):
+        self.status = status
+        self.items = None
+        self.selected = frozenset()
+        self.load_items()
+
+    def forget(self, host_id):
+        def forgotten(hosts):
+            self.hosts = hosts
+            self.refresh()  # `busy` is over by now
+
+        self._action(share_client.forget_host, forgotten, host_id)
 
     def toggle(self, key, chosen):
         selected = self.selected | {key} if chosen else self.selected - {key}
@@ -103,13 +119,14 @@ class TakeSession(Session):
         self._call(share_client.manifest, answered)
 
     def _poll(self):
-        def answered(status, error):
+        def answered(overview, error):
             self._asking = False
             if error is not None:
                 self.poll_error = describe(error)
                 self.emit("changed")
                 return
             self.poll_error = ""
+            status, self.hosts = overview
             before, self.status = self.status, status
             if not status.connected:
                 self.items_error = ""
@@ -120,4 +137,4 @@ class TakeSession(Session):
             self._update_timer()
             self.emit("changed")
 
-        self._call(share_client.pull_status, answered)
+        self._call(share_client.take_overview, answered)

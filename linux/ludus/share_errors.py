@@ -31,6 +31,14 @@ _KNOWN = {
         "The other device sent an answer that could not be read"
     ),
     "The copy failed.": N_("The copy failed. The server log may say why"),
+    "Another device answers at this address.": N_(
+        "Another device answers at this address. Enter the new address above"
+    ),
+    "The other device no longer remembers this one.": N_(
+        "The other device no longer remembers this one. Connect with a code"
+    ),
+    "This device is not remembered.": N_("This device is not remembered any more"),
+    "Device not found": N_("This device was removed already"),
 }
 _FILE = (
     (

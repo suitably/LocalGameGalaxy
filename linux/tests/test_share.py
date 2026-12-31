@@ -2,7 +2,7 @@
 import pytest
 from test_supervisor import make_supervisor, run_until
 
-from ludus import share, share_errors
+from ludus import share, share_devices, share_errors
 from ludus.server import share_client
 from ludus.server.supervisor import State
 
@@ -113,6 +113,33 @@ def test_the_calls_reach_the_server_and_carry_its_reason(tmp_path):
         assert "wrong" not in str(refused.value)
     finally:
         supervisor.stop_now()
+
+
+def test_remembered_devices_are_listed_removed_and_connected(tmp_path):
+    supervisor = make_supervisor(tmp_path)
+    try:
+        supervisor.start()
+        run_until(supervisor, {State.RUNNING, State.FAILED})
+        port, token = supervisor.launch.port, supervisor.launch.token
+
+        share_client.open_share(port, token, remember=True)
+        status, devices = share_client.give_overview(port, token)
+        assert status.remember
+        assert [(d.name, d.last_used_at) for d in devices] == [("Laptop", 0)]
+        assert share_client.revoke_grant(port, token, "g1") == ()
+
+        _status, hosts = share_client.take_overview(port, token)
+        assert hosts[0].url == "http://192.168.1.30:3000"
+        assert share_client.connect_remembered(port, token, "h1", "").connected
+        assert share_client.forget_host(port, token, "h1") == ()
+    finally:
+        supervisor.stop_now()
+
+
+def test_a_list_without_devices_is_an_error_and_broken_entries_are_left_out():
+    with pytest.raises(ValueError):
+        share_devices.parse_grants({})
+    assert share_devices.parse_hosts({"hosts": [None, {"name": "x"}]}) == ()
 
 
 def test_no_answer_is_an_error_without_a_server_text():
