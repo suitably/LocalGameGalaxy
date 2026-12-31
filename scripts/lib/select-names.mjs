@@ -11,18 +11,22 @@ import { blankComments } from './import-specifiers.mjs';
 /** `<Select`, also with a type argument (`<Select<string>`), or `<InputLabel`. */
 const TAG = /<(Select|InputLabel)(?:<[^<>]*>)?(?=[\s/>])/g;
 
-/** Attributes with a value (an expression or a non-empty string) that connect a name. */
+/**
+ * Attributes with a value (an expression or a non-empty string) that connect a name. `aria-label`
+ * and `aria-labelledby` of the `Select` itself are not among them: MUI puts them on the element
+ * around the dropdown, which a screen reader does not name it after.
+ */
 const CONNECTS = {
-  Select: /(?:^|\s)(?:labelId|aria-label|aria-labelledby)\s*=\s*(?:\{|"[^"]|'[^'])/,
+  Select: /(?:^|\s)labelId\s*=\s*(?:\{|"[^"]|'[^'])/,
   InputLabel: /(?:^|\s)(?:id|htmlFor)\s*=\s*(?:\{|"[^"]|'[^'])/,
 };
 
-/** @returns {boolean} true when `inputProps={{ … }}` holds an `aria-label` or `aria-labelledby` */
+/** @returns {boolean} true when `inputProps={{ … }}` holds an `aria-label` (MUI drops `aria-labelledby`) */
 function isNamedByInputProps(attrs) {
   const prop = /(?:^|\s)inputProps\s*=\s*(?=\{)/.exec(attrs);
   if (!prop) return false;
   const value = readBraces(attrs, prop.index + prop[0].length);
-  return /['"]aria-label(?:ledby)?['"]\s*:/.test(value);
+  return /['"]aria-label['"]\s*:/.test(value);
 }
 
 /** @returns {boolean} true for non-test `.tsx` files under src/ */

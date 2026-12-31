@@ -46,6 +46,16 @@ test('an aria-label of something inside the dropdown does not name it', () => {
   assert.deepEqual(findUnnamedSelects('<Select<string> value={v}>'), [1]);
 });
 
+test('an aria attribute MUI does not hand to the dropdown does not name it', () => {
+  for (const source of [
+    '<Select aria-label={a} value={v}>',
+    '<Select aria-labelledby="a" value={v}>',
+    "<Select inputProps={{ 'aria-labelledby': a }} value={v}>",
+  ]) {
+    assert.deepEqual(findUnnamedSelects(source), [1], source);
+  }
+});
+
 test('leaves other components and comments alone', () => {
   assert.deepEqual(findUnnamedSelects('<SelectAll /><TextField select label="x" />'), []);
   assert.deepEqual(findUnnamedSelects('// <Select value={v}>'), []);
