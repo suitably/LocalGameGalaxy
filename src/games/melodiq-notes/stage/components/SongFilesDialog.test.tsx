@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { CompanionSong } from '../../../../lib/companion/songScoresApi';
 import { ALL_SERVER_RIGHTS, type ServerRights } from '../../../../lib/companion/useServerRights';
+import { spaceAboveLabel } from '../../../../lib/testing/spaceAboveLabel';
 import { SongFilesDialog } from './SongFilesDialog';
 
 vi.mock('react-i18next', () => ({
@@ -53,6 +54,11 @@ it('with every right: title, artist and "move into another song"', async () => {
   expect(text).toContain('files_song_artist');
   expect(text).toContain('link_move_open');
   expect(text).not.toContain('files_meta_denied');
+});
+
+it('leaves room for the label of the first field (#2391)', async () => {
+  await show({});
+  expect(spaceAboveLabel('files_song_artist')).toBeGreaterThanOrEqual(8);
 });
 
 it('without the right to edit songs: says so instead of the two fields', async () => {
