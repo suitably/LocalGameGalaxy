@@ -87,6 +87,9 @@ export const LocalStoryEngine = {
     return createStoryGame(payload);
   },
 
+  /** `null` for a story this device does not have; rejects only when its storage fails. */
+  findGameSnapshot: loadStory,
+
   async getGameSnapshot(gameId: string): Promise<StoryGameSnapshot> {
     const story = await loadStory(gameId);
     if (!story) {

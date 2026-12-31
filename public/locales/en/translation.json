@@ -4081,6 +4081,7 @@
     "overDaysDesc": "Play over days: add the players below and send each one their own link.",
     "timeoutFallback": "…and suddenly an unexpected twist occurred!",
     "joinFailed": "This story could not be opened. The link may be incomplete, or the story is no longer on this device. Ask for the link again.",
+    "joinNotStored": "This story could not be opened: this device's storage may be full or blocked. You do not need a new link. Free up some space, then open it again.",
     "timeoutLines": [
       "…when the lights went out.",
       "…but nobody had noticed the door.",

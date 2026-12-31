@@ -10,9 +10,13 @@ import LZString from 'lz-string';
 import { parseGameUrlParams, cleanWindowUrlQuery } from './parseGameUrlParams';
 import { captureInviteKey } from '../sync/roomKeys';
 
+/** `'keepLink'`: the game told the player why nothing opened; the link stays, nothing else is tried. */
+type JoinResult = void | 'keepLink';
+
 export interface UseGameJoinUrlOptions<T> {
-  onSnapshotLoaded?: (snapshot: T, params: URLSearchParams) => Promise<void> | void;
-  onDirectGameId?: (gameId: string, params: URLSearchParams) => Promise<void> | void;
+  /** A throw means the data is no use: `onDirectGameId` is tried next. */
+  onSnapshotLoaded?: (snapshot: T, params: URLSearchParams) => Promise<JoinResult> | JoinResult;
+  onDirectGameId?: (gameId: string, params: URLSearchParams) => Promise<JoinResult> | JoinResult;
   cleanUrlOnSuccess?: boolean;
   listenHashChange?: boolean;
   enabled?: boolean;
@@ -50,8 +54,8 @@ export function useGameJoinUrl<T>({
           const decompressed = LZString.decompressFromEncodedURIComponent(dataParam);
           if (decompressed) {
             const parsed = JSON.parse(decompressed) as T;
-            await onSnapshotLoadedRef.current(parsed, params);
-            if (cleanUrlOnSuccess) {
+            const result = await onSnapshotLoadedRef.current(parsed, params);
+            if (cleanUrlOnSuccess && result !== 'keepLink') {
               cleanWindowUrlQuery();
             }
             return;
@@ -63,8 +67,8 @@ export function useGameJoinUrl<T>({
 
       if (gameIdParam && onDirectGameIdRef.current) {
         try {
-          await onDirectGameIdRef.current(gameIdParam, params);
-          if (cleanUrlOnSuccess) {
+          const result = await onDirectGameIdRef.current(gameIdParam, params);
+          if (cleanUrlOnSuccess && result !== 'keepLink') {
             cleanWindowUrlQuery();
           }
         } catch (err) {

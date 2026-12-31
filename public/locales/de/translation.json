@@ -4081,6 +4081,7 @@
     "overDaysDesc": "Über Tage spielen: Mitspieler unten eintragen und jedem einen eigenen Link schicken.",
     "timeoutFallback": "…und plötzlich geschah eine unerwartete Wendung!",
     "joinFailed": "Diese Geschichte lässt sich nicht öffnen. Vielleicht ist der Link unvollständig oder die Geschichte nicht mehr auf diesem Gerät. Lass dir den Link noch einmal schicken.",
+    "joinNotStored": "Diese Geschichte lässt sich nicht öffnen: Der Speicher dieses Geräts ist vielleicht voll oder gesperrt. Du brauchst keinen neuen Link. Schaffe Platz und öffne ihn dann noch einmal.",
     "timeoutLines": [
       "…da ging das Licht aus.",
       "…doch niemand hatte die Tür bemerkt.",
