@@ -47,7 +47,10 @@ export function narration(view: WerewolfRoomView, t: TFunction) {
     case 'DAY':
       return say(
         view.victims.length > 0
-          ? t('games.werewolf.room.narrate_day', { names: view.victims.map(name).join(', ') })
+          ? t('games.werewolf.room.narrate_day', {
+              names: view.victims.map(name),
+              count: view.victims.length,
+            })
           : t('games.werewolf.room.narrate_day_none'),
         news,
       );
