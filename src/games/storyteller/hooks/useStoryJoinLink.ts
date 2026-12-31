@@ -3,12 +3,17 @@
  *
  * Imports the story from the link, takes the player's seat on this device and publishes, so
  * the inviting device sees that the player joined. A link that opens no story (cut off, or the
- * story is gone) is reported as `failed` and stays in the address bar.
+ * story is gone) is reported as `failed` and stays in the address bar; while a story is open, where
+ * no setup shows the notice, a toast says it.
  */
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import { useNotify } from '../../../hooks/notifyContextCore';
 import { gameRelayStorage } from '../../../lib/push/gameRelayStorage';
+import { replaceOwnEntry } from '../../../lib/webBack';
 import { joinSeatFromLink } from '../../../modules/player-management';
-import { cleanWindowUrlQuery, useGameJoinUrl, type JoinLinkStatus } from '../../../modules/sharing';
+import { useGameJoinUrl, type JoinLinkStatus } from '../../../modules/sharing';
 import { LocalStoryEngine } from '../logic/engine';
 import { storyPublisher } from '../logic/mailboxService';
 import type { StoryEntry, StoryGameRecord, StoryGameSnapshot } from '../types';
@@ -24,8 +29,12 @@ async function takeSeatHere(snap: StoryGameSnapshot, playerId: string | null, re
 }
 
 export function useStoryJoinLink(
+  storyOpen: boolean,
   onOpened: (game: StoryGameRecord, entries: StoryEntry[]) => Promise<void>,
 ) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const notify = useNotify();
   const [joinStatus, setJoinStatus] = useState<JoinLinkStatus>('idle');
 
   const open = async (snap: StoryGameSnapshot, params: URLSearchParams) => {
@@ -47,7 +56,8 @@ export function useStoryJoinLink(
       // Without a snapshot the story must already be on this device.
       const snap = await LocalStoryEngine.getGameSnapshot(gameId).catch(() => null);
       if (!snap) {
-        setJoinStatus('failed');
+        if (storyOpen) notify(t('storyteller.joinFailed'), 'warning');
+        else setJoinStatus('failed');
         // Thrown so the link stays in the address bar.
         throw new Error('The story of the link is not on this device');
       }
@@ -59,8 +69,9 @@ export function useStoryJoinLink(
   const dropFailedLink = useCallback(() => {
     if (joinStatus !== 'failed') return;
     setJoinStatus('idle');
-    cleanWindowUrlQuery();
-  }, [joinStatus]);
+    // Through the router: the way back from the settings leads to the location it knows.
+    replaceOwnEntry(() => navigate('/games/storyteller', { replace: true }));
+  }, [joinStatus, navigate]);
 
   return { joinStatus, dropFailedLink };
 }

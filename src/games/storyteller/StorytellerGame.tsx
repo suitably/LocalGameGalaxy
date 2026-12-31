@@ -61,8 +61,8 @@ const StorytellerLocalGame: React.FC = () => {
   }, []);
 
   // Shared player links: import the story and take the player's seat here
-  const { joinStatus, dropFailedLink } = useStoryJoinLink(async (joinedGame, joinedEntries) => {
-    showSnapshot(joinedGame, joinedEntries);
+  const { joinStatus, dropFailedLink } = useStoryJoinLink(isGameActive, async (story, turns) => {
+    showSnapshot(story, turns);
     await loadActiveGames();
   });
 

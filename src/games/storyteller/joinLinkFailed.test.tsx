@@ -3,11 +3,12 @@
 import 'fake-indexeddb/auto';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
+import { BrowserRouter, useLocation } from 'react-router-dom';
 import LZString from 'lz-string';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { LayoutProvider } from '../../context/LayoutContext';
 import { TitleProvider } from '../../context/TitleContext';
+import { NotifyContext } from '../../hooks/notifyContextCore';
 import { localeT } from '../../lib/testing/localeT';
 import { StorytellerGame } from './StorytellerGame';
 import { LocalStoryEngine } from './logic/engine';
@@ -30,6 +31,13 @@ vi.mock(
 const NOTICE = 'This story could not be opened.';
 let host: HTMLElement;
 let root: Root;
+const notify = vi.fn();
+/** The address the router knows; the way back from the settings leads there. */
+const Known = () => {
+  const { search, hash } = useLocation();
+  return <i data-known={search + hash} />;
+};
+const known = () => host.querySelector<HTMLElement>('[data-known]')!.dataset.known;
 
 /** The story another phone invites to; it is not on this device. */
 const snapshotOf = (id: string): StoryGameSnapshot => ({
@@ -66,19 +74,23 @@ async function openLink(link: string) {
   root = createRoot(host);
   await act(async () =>
     root.render(
-      <MemoryRouter>
-        <TitleProvider>
-          <LayoutProvider>
-            <StorytellerGame />
-          </LayoutProvider>
-        </TitleProvider>
-      </MemoryRouter>,
+      <BrowserRouter>
+        <Known />
+        <NotifyContext.Provider value={notify}>
+          <TitleProvider>
+            <LayoutProvider>
+              <StorytellerGame />
+            </LayoutProvider>
+          </TitleProvider>
+        </NotifyContext.Provider>
+      </BrowserRouter>,
     ),
   );
 }
 
 beforeEach(() => {
   localStorage.clear();
+  notify.mockClear();
   translation.t = localeT('en');
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
@@ -141,7 +153,21 @@ it('opens the link when it is sent again, on the same page', async () => {
 it('forgets the link once another story is started', async () => {
   await openLink(linkTo('other'));
   await shown(() => says(NOTICE));
+  expect(known()).toContain('gameId=other');
   await act(async () => button('Start story')!.click());
   await shown(() => !button('Start story'));
-  expect(window.location.hash).toBe('#/games/storyteller');
+  expect(window.location.hash).not.toContain('gameId');
+  expect(known()).not.toContain('gameId');
+});
+
+it('says it at once while a story is open, and leaves that story open', async () => {
+  await openLink(linkTo('open', pack(snapshotOf('open'))));
+  await shown(() => !button('Start story'));
+  await act(async () => {
+    window.location.hash = linkTo('unknown');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+  await shown(() => notify.mock.calls.length > 0);
+  expect(notify).toHaveBeenCalledWith(expect.stringContaining(NOTICE), 'warning');
+  expect(button('Start story')).toBeUndefined();
 });
