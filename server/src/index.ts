@@ -2,7 +2,7 @@ import { serve } from '@hono/node-server';
 import type { Server as HttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createGalaxyServer } from './core/app';
-import { exitOnListenError } from './core/listenError';
+import { exitOnListenError, exitOnLocalPortTaken } from './core/listenError';
 import { destroyPlugins } from './core/pluginLoader';
 import { stopOnSignal } from './core/shutdown';
 import { attachSignaling, SIGNALING_PATH } from './core/signaling';
@@ -33,6 +33,8 @@ const config: ServerConfig = {
 };
 
 async function main(): Promise<void> {
+  await exitOnLocalPortTaken(port, serverConfig.portSetting);
+
   let portOpened: (info: AddressInfo) => void;
   // The port comes first (#2457): the plugins continue the saved jobs and delete their partial
   // files, and the room listener takes a port of its own. All that may belong to another server.
