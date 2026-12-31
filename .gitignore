@@ -53,6 +53,7 @@ keystore.properties
 
 public/assets
 public/excalidraw/
+public/tesseract/
 
 # Profiling & Diagnostics
 *.heapsnapshot

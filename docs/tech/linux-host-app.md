@@ -1,7 +1,7 @@
 ---
 type: Reference
 title: 'Linux host app (Ludus, "Party Games")'
-description: 'The GTK4/libadwaita app in linux/ for Phosh phones: how it runs the companion server as a child process (environment, per-run master token, readiness, log redaction), pairs the browser, where it keeps files, how to run and test it, and what is not built yet.'
+description: 'The GTK4/libadwaita app in linux/ for Phosh phones: how it runs the companion server as a child process (environment, per-run master token, readiness, log redaction), pairs the browser, shares the song library with another host, where it keeps files, how to run and test it, and what is not built yet.'
 resource: linux/
 tags: [linux, phosh, gtk, libadwaita, companion-server, pairing, melodiq]
 status: draft
@@ -10,8 +10,8 @@ generated:
   by: claude-code
 verified:
   by: claude-code
-  at: 2026-12-25T00:00:00Z
-  method: '2026-12-25: §4 and §7 against linux/ludus/{preferences,library,settings_file}.py, meson.build and the metainfo (tests not run); 2026-12-11: written with the code; app started against server/dist and screenshotted at 360x720 and 1000x700 on Ubuntu 24.04. Not run on the phone.'
+  at: 2026-12-31T00:00:00Z
+  method: '2026-12-31: §1c written with the code; its tests and a copy between two servers on one computer run on Ubuntu 24.04. 2026-12-25: §4 and §7 against linux/ludus/{preferences,library,settings_file}.py, meson.build and the metainfo (tests not run); 2026-12-11: written with the code; app started against server/dist and screenshotted at 360x720 and 1000x700 on Ubuntu 24.04. Not run on the phone.'
 sources:
   - 'linux/ludus/main.py'
   - 'linux/ludus/window.py'
@@ -23,6 +23,11 @@ sources:
   - 'linux/ludus/downloads_monitor.py'
   - 'linux/ludus/downloads_page.py'
   - 'linux/ludus/preferences.py'
+  - 'linux/ludus/share_rows.py'
+  - 'linux/ludus/share_session.py'
+  - 'linux/ludus/share_give.py'
+  - 'linux/ludus/share_take.py'
+  - 'linux/ludus/server/share_client.py'
   - 'linux/ludus/library.py'
   - 'linux/ludus/server/client.py'
   - 'linux/ludus/server/links.py'
@@ -49,7 +54,7 @@ Why it exists and why it is built this way: [ADR-0012](../adr/0012-linux-host-ap
 
 ## 1. What it does
 
-One window (`ludus/window.py`), from top to bottom: the headline (phosh-toolkit's `Headline` widget; `ludus/headline.py` holds the states: "Ready to Play", "Starting…" or "Stopped", with one line below), a "Run Server" switch, the server's address in the local network, a "Direct Party Rooms" row while the server runs (`GET /api/room-listener`), the song folder with its free space, the downloads (row with counts; §1a), the server log (pushed page, `log_page.py`), and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
+One window (`ludus/window.py`), from top to bottom: the headline (phosh-toolkit's `Headline` widget; `ludus/headline.py` holds the states: "Ready to Play", "Starting…" or "Stopped", with one line below), a "Run Server" switch, the server's address in the local network, a "Direct Party Rooms" row while the server runs (`GET /api/room-listener`), the song folder with its free space, the downloads (row with counts; §1a), library sharing (two rows; §1c), the server log (pushed page, `log_page.py`), and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
 
 A different song folder is stored at once, but the server reads its folders only at start. While it is starting or running, the app asks "Restart the Server Now?" (`ludus/restart_dialog.py`; it also says when a download would be interrupted). With "Later" the server keeps running and the "Song Folder" row says "Used after the next start".
 
@@ -73,6 +78,20 @@ English and German, after the system's language (`ludus/i18n.py`: Python's gette
 - **Stays English:** the server log (server output, goes into problem reports), release notes in the metainfo, the name "Party Games".
 - Run from the source tree the app is English: no catalogue is compiled there.
 
+## 1c. Library sharing
+
+Two rows in the "Songs" group (`ludus/share_rows.py`), insensitive while the server is not running. They use the server's share routes with the master token ([server-security §3b](server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7)); the flow and the wording follow the web app's `LibraryShareCard`.
+
+- **Share My Library** (`share_page.py`, `share_give.py`): opens a share, shows the other device's two entries (the server's address and the one-time code in groups of four), how long the code and the share last, and who joined; "New Code" and "Stop Sharing". The server tells the code only once, so the app keeps it in memory; a code of a share that the web app opened on the same server is not shown.
+- **Get Songs from Another Host** (`get_page.py`, `share_items.py`, `share_take.py`): address and code, then the other host's items (songs and tabletop games) with sizes, search, "Select All / None", the copy with progress, "Cancel Copy", the result per item and "Disconnect". The list builds 100 rows at once ("Show More"). A list that could not be read is asked for again every second while the page is shown: the code is used up, so the user could not simply connect again.
+- **Note.** Before the first share or copy the app says that passing recordings on is the user's responsibility ([ADR-0015 decision 4](../adr/0015-two-hosts-handover-and-library-sharing.md), `share_note.py`); "Understood" is stored as `[share] note_seen`.
+- **State.** The server holds the share and the copy, so leaving a page changes nothing. The pages ask while they are shown (share every 4 s, copy every 1 s); a running copy is followed with the page closed too, so the row says "Copying…" and the restart question (§1) warns. Stopping the server ends both.
+- **Errors.** The server answers in English; `share_errors.py` turns its known messages into the app's language and shows an unknown one as it is. **A changed message in `server/src/plugins/share/` needs its entry there.**
+
+Code split: `share.py` (data and decisions, no GTK), `server/share_client.py` (calls), `share_session.py` (what both pages need of one server run).
+
+**Unverified:** tried with two servers on one computer (loopback; songs, a tabletop game, cancelling, a share closed meanwhile), not between two devices and not on the phone; a phone's firewall may block the other host from reaching port 3000.
+
 ## 2. Running the server
 
 | Job                      | File                                                  | Notes                                                                                                                                                                                                                                                                                                                                                      |
@@ -81,7 +100,7 @@ English and German, after the system's language (`ludus/i18n.py`: Python's gette
 | Room listener            | `ludus/server/command.py`                             | `find_listener`: `$LUDUS_LISTENER`, else `nexumia-listener` next to the server's entry file, in `PATH`, or `listener/` of the source tree. When found, the server gets `ROOM_LISTENER_BIN` and starts it (direct party rooms, [ROOM-LISTENER](../tasks/ROOM-LISTENER.md)); without it nothing changes. The Flatpak installs it next to the entry file (§6) |
 | Process and state        | `ludus/server/supervisor.py`                          | `Gio.Subprocess`; states `stopped`, `starting`, `running`, `failed`; `running` once the server of this run answers (`client.readiness`, polled every 0.5 s, 120 tries)                                                                                                                                                                                     |
 | Log lines                | `ludus/server/output.py`                              | last 500 lines; token line, `code=` / `token=` / `apiKey=` in links and the run's token are replaced by `[hidden]`                                                                                                                                                                                                                                         |
-| HTTP calls to the server | `ludus/server/client.py`                              | `127.0.0.1`, never through a proxy: health, readiness, pairing code, room listener state, download jobs (`download_jobs`, without the jobs' log lines, error texts redacted)                                                                                                                                                                               |
+| HTTP calls to the server | `ludus/server/client.py`                              | `127.0.0.1`, never through a proxy: health, readiness, pairing code, room listener state, download jobs (`download_jobs`, without the jobs' log lines, error texts redacted); sharing: `ludus/server/share_client.py` (§1c)                                                                                                                                |
 | Downloads and space      | `ludus/downloads.py`, `ludus/library.py`              | counts per status and the running job (`summary`); bytes free for the song folder (`free_space`)                                                                                                                                                                                                                                                           |
 | Addresses                | `ludus/server/links.py`, `ludus/server/interfaces.py` | pairing link; LAN address: which interface's address the row shows (below)                                                                                                                                                                                                                                                                                 |
 
@@ -107,7 +126,7 @@ A failed run shows an `AdwBanner` with a "Start Again" button: "The server could
 
 | What         | Where                                                                                                     |
 | ------------ | --------------------------------------------------------------------------------------------------------- |
-| App settings | `$XDG_CONFIG_HOME/de.nexumia.Ludus/settings.ini` (style, song folder)                                     |
+| App settings | `$XDG_CONFIG_HOME/de.nexumia.Ludus/settings.ini` (style, song folder, sharing note seen)                  |
 | Server data  | `$XDG_DATA_HOME/de.nexumia.Ludus/` (`config.json`, job and library state, `models/`)                      |
 | Songs        | the chosen folder, default `<Music>/Party Games` ([folder layout](song-pipeline.md#5-song-folder-layout)) |
 

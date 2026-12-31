@@ -54,6 +54,12 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <!-- Lets the app see the camera app, so that a file field with `capture` opens it (Android 11+) -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

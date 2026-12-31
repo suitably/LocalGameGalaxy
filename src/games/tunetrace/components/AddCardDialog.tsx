@@ -18,6 +18,7 @@ import { useNotify } from '../../../hooks/notifyContextCore';
 import { useIsPhone } from '../../../hooks/useBreakpoint';
 import { useSongForm } from '../hooks/useSongForm';
 import type { AddedCard, Deck, SongCard } from '../logic/types';
+import { CardPhotoReader } from './CardPhotoReader';
 import { SongFields } from './SongFields';
 
 interface AddCardDialogProps {
@@ -68,6 +69,7 @@ const AddCardForm: React.FC<AddCardDialogProps> = ({ card, deck, onSave, onClose
               onChange={({ target }) => setEdition(target.value)}
             />
           )}
+          <CardPhotoReader fields={form.fields} />
           <SongFields form={form} />
         </Stack>
       </DialogContent>

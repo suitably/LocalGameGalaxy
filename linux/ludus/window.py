@@ -11,6 +11,7 @@ from ludus.log_page import LogPage
 from ludus.restart_dialog import ask_restart
 from ludus.server import client, links
 from ludus.server.supervisor import State
+from ludus.share_rows import ShareRows
 
 _ROOMS_ON = N_("Friends on this Wi-Fi join with one scan")
 _ROOMS_OFF = N_("Not available on this system")
@@ -61,7 +62,8 @@ class Window(Adw.ApplicationWindow):
         self._downloads.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
         self._downloads.connect("activated", self._on_show_downloads)
         songs = Adw.PreferencesGroup(title=_("Songs"))
-        for row in (self._folder, self._downloads):
+        self._share = ShareRows(self, supervisor, lambda: self._navigation)
+        for row in (self._folder, self._downloads, *self._share.rows):
             songs.add(row)
 
         log_row = Adw.ActionRow(title=_("Server Log"), activatable=True)
@@ -251,7 +253,7 @@ class Window(Adw.ApplicationWindow):
         self._refresh_songs()
         if self._folder_waits_for_restart():
             jobs = self._monitor.jobs or ()
-            downloading = any(job.status == "running" for job in jobs)
+            downloading = self._share.copying or any(job.status == "running" for job in jobs)
             ask_restart(self, downloading, self._restart_server)
 
     def _folder_waits_for_restart(self):
