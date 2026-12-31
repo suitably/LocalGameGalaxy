@@ -57,6 +57,7 @@ export function useStoryHeader(options: StoryHeaderOptions): void {
   }, [title, setCustomHeaderTitle]);
 
   const readable = !isStorySoFarHidden(game);
+  const writer = game.players[game.currentPlayerIndex]?.name || t('storyteller.defaultPlayer');
   useEffect(() => {
     const reader = {
       label: t('storyteller.readStory'),
@@ -67,7 +68,9 @@ export function useStoryHeader(options: StoryHeaderOptions): void {
     setMenuItems([
       ...(readable ? [reader] : []),
       {
-        label: isCurrentTurnLocal ? t('storyteller.markAsRemote') : t('storyteller.claimLocalTurn'),
+        label: t(isCurrentTurnLocal ? 'common.playsOnOwnPhone' : 'common.playHereAs', {
+          name: writer,
+        }),
         icon: isCurrentTurnLocal ? (
           <PhonelinkRingRoundedIcon />
         ) : (
@@ -89,5 +92,5 @@ export function useStoryHeader(options: StoryHeaderOptions): void {
       },
       howToPlayItem(t, () => callbacks.current.onOpenHelp()),
     ]);
-  }, [t, readable, isCurrentTurnLocal, setMenuItems]);
+  }, [t, readable, writer, isCurrentTurnLocal, setMenuItems]);
 }
