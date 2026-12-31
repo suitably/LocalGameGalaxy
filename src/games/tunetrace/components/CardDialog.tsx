@@ -23,7 +23,7 @@ import type { DeckRow } from '../logic/deckRows';
 import type { Song } from '../logic/types';
 import { SongFields } from './SongFields';
 
-interface CardDialogProps extends Pick<DeckEditor, 'hasNext' | 'isTaken' | 'save'> {
+interface CardDialogProps extends Pick<DeckEditor, 'turn' | 'hasNext' | 'isTaken' | 'save'> {
   target: CardTarget;
   onUndo: (row: DeckRow) => void;
   onRemove: (row: DeckRow) => void;
@@ -140,10 +140,10 @@ const CardForm: React.FC<CardDialogProps> = ({
 /** Render it only while open. The dialog stays while "Save and next" goes from card to card. */
 export const CardDialog: React.FC<CardDialogProps> = (props) => {
   const isPhone = useIsPhone();
-  const { target, onClose } = props;
+  const { turn, onClose } = props;
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth fullScreen={isPhone}>
-      <CardForm key={`${target.type} ${startOf(target).number}`} {...props} />
+      <CardForm key={turn} {...props} />
     </Dialog>
   );
 };

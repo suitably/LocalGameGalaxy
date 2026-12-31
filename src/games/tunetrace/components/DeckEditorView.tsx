@@ -76,6 +76,7 @@ export const DeckEditorView: React.FC<{ deck: Deck }> = ({ deck }) => {
       {target && (
         <CardDialog
           target={target}
+          turn={editor.turn}
           hasNext={editor.hasNext}
           isTaken={editor.isTaken}
           save={editor.save}

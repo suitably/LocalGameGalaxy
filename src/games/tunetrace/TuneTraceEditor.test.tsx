@@ -137,6 +137,26 @@ it('adds cards by number and deletes them only after a question', async () => {
   await eventually(async () => expect(await cards()).not.toHaveProperty('00005'));
 });
 
+it('opens an empty form when the next free number is the one it offered before', async () => {
+  await openEditor();
+  await openRow('Card song');
+  await press(edit('remove'));
+  await eventually(async () => expect(await cards()).toEqual({ '00002': SONGS[1] }));
+  await eventually(() => expect(row('Card song')!.textContent).toContain(edit('mark.removed')));
+  // Card 3 is offered; after card 1, which the user enters instead, it is the next free one.
+  await press(edit('add'));
+  await type(edit('number'), '1');
+  await enter('Invented', 'ccccccccccc');
+  await press(edit('save_next'));
+  await eventually(async () => expect(await cards()).toHaveProperty('00001.title', 'Invented'));
+  await eventually(() => expect(document.querySelector('input[value="3"]')).not.toBeNull());
+  expect(document.querySelector('input[value="Invented"]')).toBeNull();
+  await enter('Second', 'ddddddddddd');
+  await press(edit('save'));
+  await closed();
+  await eventually(async () => expect(await cards()).toHaveProperty('00003.title', 'Second'));
+});
+
 it('enters cards one after the other with the camera, without leaving the editor', async () => {
   const song = { title: 'First', artist: 'Nobody', year: '1990', youtubeId: 'ccccccccccc' };
   await act(() =>

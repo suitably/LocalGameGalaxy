@@ -59,7 +59,9 @@ export const deleteDeck = (id: string): Promise<void> =>
     await db.removed.where('deck').equals(id).delete();
   });
 
-const fieldsOf = ({ title, artist, year, youtubeId }: Song): Correction['song'] => ({
+type Fields = Correction['song'];
+
+const fieldsOf = ({ title, artist, year, youtubeId }: Song): Fields => ({
   title,
   artist,
   year,
@@ -74,17 +76,25 @@ export const saveCorrection = async (before: Song, song: Song | null): Promise<v
   await db.corrections.put({ id, song: fieldsOf(song), listed: fieldsOf(listed) });
 };
 
+/** Not one song with a mended title or another video. */
+const isOtherSong = (a: Fields, b: Fields) => a.title !== b.title && a.youtubeId !== b.youtubeId;
+
 /**
  * Keeps a card the user entered and returns its song. One that is already there is replaced; one
  * the deck's list has after all, such as a card taken out before, is back with a corrected song.
+ * Another song for a card taken out is no correction, which would change it in every deck: the
+ * list's card stays out, and this one takes its place.
  */
 export const saveCard = (card: Omit<AddedCard, 'sent'>): Promise<Song> =>
   db.transaction('rw', db.decks, db.corrections, db.added, db.removed, async () => {
     const { deck, number } = card;
     const song = fieldsOf(card.song);
-    await db.removed.delete([deck, number]);
     const listed = (await db.decks.get(deck))?.cards[number];
-    if (!listed) {
+    const removal = await db.removed.get([deck, number]);
+    const isOut = listed !== undefined && removal?.id === correctionId(listed);
+    const isReplaced = isOut && isOtherSong(song, listed);
+    if (!isReplaced) await db.removed.delete([deck, number]);
+    if (!listed || isReplaced) {
       await db.added.put({ ...card, song });
       return songOfCard({ ...card, song });
     }

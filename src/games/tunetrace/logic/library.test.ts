@@ -171,6 +171,28 @@ it('corrects a card of the list when it is entered again after it was taken out'
   expect(await loadDecks()).toEqual([deck]);
 });
 
+it('leaves other decks alone when another song is entered for a card that was taken out', async () => {
+  const { deleteDeck, loadAdditions, loadDecks, removeCard, saveCard, saveDecks } =
+    await import('./library');
+  const second = { ...deck, id: 'b', name: 'Second' };
+  await saveDecks([deck, second]);
+  await removeCard({ deck: 'a', number: '00001' }, song);
+  const other = { ...card, number: '00001' };
+  const entered = { ...card.song, added: { deck: 'a', number: '00001', region: card.region } };
+  expect(await saveCard(other)).toEqual(entered);
+  expect(await loadDecks()).toEqual([
+    { ...deck, cards: { '00001': entered }, removed: { '00001': song } },
+    second,
+  ]);
+  // The collection's file has a card with this number.
+  expect(await loadAdditions()).toEqual([]);
+
+  // Without it the card is still taken out.
+  await removeCard(other, entered);
+  expect((await loadDecks())[0]).toEqual({ ...deck, cards: {}, removed: { '00001': song } });
+  await deleteDeck('b');
+});
+
 it('remembers a video that did not play until it plays', async () => {
   const { loadUnplayable, rememberPlayable } = await import('./library');
   await rememberPlayable('abcdefghijk', false);

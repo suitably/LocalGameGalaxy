@@ -42,6 +42,8 @@ export function useDeckEditor(deck: Deck) {
     [rows, filter, searched],
   );
   const [target, setTarget] = useState<CardTarget | null>(null);
+  /** Counts the saved cards: the next form is a new one, even for the number it offered before. */
+  const [turn, setTurn] = useState(0);
   /** The camera is open; `saved` is the number of the card entered just before. */
   const [scanning, setScanning] = useState<{ saved?: string } | null>(null);
 
@@ -82,6 +84,7 @@ export function useDeckEditor(deck: Deck) {
     const next = goOn && target.type !== 'scanned' ? following(target, number) : undefined;
     await store(target, number, song);
     setTarget(next ?? null);
+    setTurn((n) => n + 1);
     if (goOn && target.type === 'scanned') setScanning({ saved: number });
   };
 
@@ -101,6 +104,7 @@ export function useDeckEditor(deck: Deck) {
     filter,
     setFilter,
     target,
+    turn,
     openRow,
     addCard,
     close: () => setTarget(null),
