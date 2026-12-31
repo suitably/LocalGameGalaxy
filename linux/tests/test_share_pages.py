@@ -1,0 +1,109 @@
+"""The two sharing pages against the stand-in server (needs a display)."""
+import gi
+import pytest
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk  # noqa: E402
+from test_supervisor import make_supervisor, run_until, spin_until  # noqa: E402
+
+from ludus.server.supervisor import State  # noqa: E402
+
+pytestmark = pytest.mark.skipif(Gdk.Display.get_default() is None, reason="no display")
+
+
+@pytest.fixture
+def running(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    shown = []
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda dialog, _parent: shown.append(dialog))
+    Adw.init()
+    from ludus.window import Window
+
+    supervisor = make_supervisor(tmp_path)
+    window = Window(None, supervisor)
+    window.present()
+    supervisor.start()
+    run_until(supervisor, {State.RUNNING, State.FAILED})
+    yield window, supervisor, shown
+    supervisor.stop_now()
+    window.destroy()
+
+
+def test_the_rows_work_only_while_the_server_runs(running):
+    window, supervisor, _shown = running
+    share_row, get_row = window._share.rows
+    assert share_row.get_sensitive() and get_row.get_sensitive()
+
+    supervisor.stop()
+    run_until(supervisor, {State.STOPPED})
+
+    assert not share_row.get_sensitive() and not get_row.get_sensitive()
+    assert get_row.get_subtitle() == "The server is not running"
+
+
+def test_sharing_asks_once_then_shows_the_code_and_closes(running):
+    window, supervisor, shown = running
+    window._share.share.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: page.stack.get_visible_child() is page.content)
+    assert page.open_button.get_visible() and not page.stop_button.get_visible()
+
+    page.open_button.emit("clicked")
+    assert shown[0].get_heading() == "Your Responsibility"
+    assert not page.session.busy  # nothing before the answer
+    shown[0].emit("response::understood", "understood")
+    spin_until(lambda: page.code.get_subtitle() == "c0ff ee00 c0ff ee00 c0ff ee00")
+    assert page.address.get_subtitle() == "192.168.1.20:3000"
+    assert page.code.get_title() == "Code (valid for 10 minutes)"
+    assert page.state.get_subtitle() == "Sharing ends in 120 minutes"
+    assert page.stop_button.get_visible()
+
+    page.stop_button.emit("clicked")
+    spin_until(lambda: page.open_button.get_visible())
+    page.open_button.emit("clicked")
+    assert len(shown) == 1  # remembered
+
+    supervisor.stop()
+    run_until(supervisor, {State.STOPPED})
+    assert page.status.get_title() == "Server Not Running"
+    assert not page.session.code and not page.session.polling
+
+
+def test_songs_are_chosen_copied_and_the_result_shown(running):
+    window, _supervisor, shown = running
+    window._share.get.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: page.stack.get_visible_child() is page.connect_view)
+    assert not page.connect_button.get_sensitive()
+
+    page.address.set_text("192.168.1.30:3000")
+    page.code.set_text("wrong")
+    page.connect_button.emit("clicked")
+    spin_until(lambda: page.banner.get_revealed())
+    assert page.banner.get_title().startswith("The code is wrong")
+
+    page.code.set_text("C0 DE")
+    page.connect_button.emit("clicked")
+    spin_until(lambda: len(page.items.rows) == 2)
+    assert not page.banner.get_revealed()
+    assert page.code.get_text() == ""
+    first, second = page.items.rows
+    assert first.get_title() == "ABBA – Waterloo"
+    assert first.get_subtitle() == "Song · 4.0\xa0MB"
+    assert second.get_subtitle().endswith("Folder exists")
+    assert not page.copy_button.get_sensitive()
+
+    page.all_button.emit("clicked")
+    assert page.copy_button.get_label() == "Copy 2 Items (10.0\xa0MB)"
+    page.copy_button.emit("clicked")
+    shown[0].emit("response::understood", "understood")
+    spin_until(lambda: page.cancel_button.get_visible())
+    assert window._share.copying and window._share.get.get_subtitle() == "Copying…"
+
+    spin_until(lambda: not window._share.copying)
+    assert page.summary.get_label() == "1 copied, 1 failed"
+    assert page.items.rows[1].get_subtitle().endswith("“song.mp3” arrived damaged")
+
+    page.disconnect_button.emit("clicked")
+    spin_until(lambda: page.stack.get_visible_child() is page.connect_view)

@@ -1,0 +1,89 @@
+"""The sharing routes of the stand-in server: one share, and another host
+that shares two songs. The code "c0de" connects; a copy finishes after two
+status reads, and the second song fails."""
+import time
+
+CODE = "c0ffee00c0ffee00c0ffee00"
+ITEMS = [
+    {"kind": "song", "id": "s1", "title": "Waterloo", "creator": "ABBA", "bytes": 4_000_000,
+     "folderExists": False, "files": 3, "folder": "ABBA - Waterloo"},
+    {"kind": "song", "id": "s2", "title": "Halo", "creator": "Beyoncé", "bytes": 6_000_000,
+     "folderExists": True, "files": 3, "folder": "Beyonce - Halo"},
+]
+DAMAGED = '"song.mp3" arrived damaged (size or hash differs).'
+
+
+class Share:
+    def __init__(self):
+        self.expires = 0
+        self.connected = False
+        self.jobs = []
+        self.reads = 0
+
+    def _status(self):
+        return {
+            "active": bool(self.expires),
+            "expiresAt": self.expires or None,
+            "codePending": bool(self.expires),
+            "peer": None,
+            "address": "192.168.1.20:3000",
+        }
+
+    def _pull(self):
+        running = any(job["status"] in ("pending", "running") for job in self.jobs)
+        source = {"url": "http://192.168.1.30:3000", "expiresAt": 0}
+        return {
+            "connected": self.connected,
+            "source": source if self.connected else None,
+            "running": running,
+            "items": self.jobs,
+        }
+
+    def _advance(self):
+        self.reads += 1
+        if self.reads < 2:
+            return
+        for job in self.jobs:
+            if job["status"] == "pending":
+                failed = job["id"] == "s2"
+                job["status"] = "error" if failed else "done"
+                job["error"] = DAMAGED if failed else None
+                job["bytesDone"] = job["bytesTotal"]
+
+    def handle(self, path, body):
+        """(status, answer) of a request; `body` is None for a GET."""
+        now = int(time.time() * 1000)
+        if path == "/api/share/open":
+            self.expires = now + 7_200_000
+            return 200, {"code": CODE, "codeExpiresAt": now + 600_000, "expiresAt": self.expires}
+        if path == "/api/share/close":
+            self.expires = 0
+            return 200, self._status()
+        if path == "/api/share/status":
+            return 200, self._status()
+        if path == "/api/share/pull/connect":
+            if body["code"] != "c0de":
+                return 400, {"error": "The share has ended or the code was wrong."}
+            self.connected, self.jobs = True, []
+        elif path == "/api/share/pull/manifest":
+            return 200, {"items": ITEMS}
+        elif path == "/api/share/pull/start":
+            self.reads = 0
+            chosen = {item["id"] for item in body["items"]}
+            self.jobs = [
+                {"kind": i["kind"], "id": i["id"], "title": i["title"], "status": "pending",
+                 "bytesDone": 0, "bytesTotal": i["bytes"], "error": None}
+                for i in ITEMS
+                if i["id"] in chosen
+            ]
+        elif path == "/api/share/pull/cancel":
+            for job in self.jobs:
+                if job["status"] in ("pending", "running"):
+                    job["status"] = "cancelled"
+        elif path == "/api/share/pull/disconnect":
+            self.connected = False
+        elif path == "/api/share/pull/status":
+            self._advance()
+        else:
+            return 404, {}
+        return 200, self._pull()

@@ -1,0 +1,162 @@
+"""The "Get Songs from Another Host" page: connect with address and code,
+choose from the other host's list, copy with progress and see the result."""
+import dataclasses
+
+from gi.repository import Adw, GLib, Gtk
+
+from ludus import share, share_note
+from ludus.i18n import _, ngettext
+from ludus.share_errors import plain
+from ludus.share_frame import SessionPage, flat, pill
+from ludus.share_items import ItemList
+
+
+def _wrapped(css_class):
+    return Gtk.Label(wrap=True, xalign=0, css_classes=[css_class])
+
+
+class GetPage(SessionPage):
+    def __init__(self, session):
+        super().__init__(_("Get Songs"), session)
+        self._build_connect()
+        self._build_list()
+        self._build_buttons()
+        self.update()
+
+    def _build_connect(self):
+        form = Adw.PreferencesGroup(
+            description=_(
+                "Open “Share My Library” on the other device and enter its address and code here."
+            )
+        )
+        self.address = Adw.EntryRow(title=_("Address, for example 192.168.1.20:3000"))
+        self.code = Adw.EntryRow(title=_("Code"))
+        for row in (self.address, self.code):
+            row.set_input_hints(Gtk.InputHints.NO_SPELLCHECK | Gtk.InputHints.LOWERCASE)
+            row.connect("changed", lambda *_: self._refresh_buttons())
+            row.connect("entry-activated", lambda *_: self._on_connect())
+            form.add(row)
+        self._last_copy = Adw.PreferencesGroup(title=_("Last Copy"))
+        self._last_summary = _wrapped("body")
+        self._last_copy.add(self._last_summary)
+        self.connect_view = Adw.PreferencesPage()
+        self.connect_view.add(form)
+        self.connect_view.add(self._last_copy)
+        self.stack.add_child(self.connect_view)
+
+    def _build_list(self):
+        top = Adw.PreferencesGroup()
+        self.source = _wrapped("dim-label")
+        self.bar = Gtk.ProgressBar()
+        self.summary = _wrapped("body")
+        self.search = Gtk.SearchEntry(placeholder_text=_("Search"))
+        self.search.connect("search-changed", lambda *_: self._on_search())
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        for child in (self.source, self.bar, self.summary, self.search):
+            box.append(child)
+        top.add(box)
+        self.items = ItemList(self.session.toggle)
+        items = Adw.PreferencesGroup()
+        items.add(self.items)
+        self.list_view = Adw.PreferencesPage()
+        self.list_view.add(top)
+        self.list_view.add(items)
+        self.stack.add_child(self.list_view)
+
+    def _build_buttons(self):
+        self.connect_button = pill(_("Connect"), self._on_connect)
+        self.copy_button = pill(_("Copy"), self._on_copy)
+        self.cancel_button = pill(_("Cancel Copy"), self.session.cancel, style="")
+        self.all_button = flat(_("Select All / None"), self._on_toggle_all)
+        self.disconnect_button = flat(_("Disconnect"), self.session.disconnect_source)
+        second = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER)
+        second.append(self.all_button)
+        second.append(self.disconnect_button)
+        self._second = second
+        for widget in (self.connect_button, self.copy_button, self.cancel_button, second):
+            self.buttons.append(widget)
+
+    def _on_connect(self):
+        address, code = self.address.get_text().strip(), self.code.get_text().strip()
+        if address and code:
+            self.session.connect_to(address, code)
+
+    def _on_copy(self):
+        share_note.guard(self, self.session.start)
+
+    def _on_search(self):
+        self.items.reset_limit()
+        self.update()
+
+    def _listed(self):
+        return share.filter_items(self.session.items or (), self.search.get_text())
+
+    def _on_toggle_all(self):
+        self.session.toggle_all(self._listed())
+
+    def _refresh_buttons(self):
+        session = self.session
+        connected = session.connected
+        running = session.running
+        ready = bool(self.address.get_text().strip() and self.code.get_text().strip())
+        self.connect_button.set_visible(not connected)
+        self.connect_button.set_sensitive(ready and not session.busy)
+        self.connect_button.set_label(_("Connecting…") if session.busy else _("Connect"))
+        chosen, size = session.selection()
+        self.copy_button.set_visible(connected and not running)
+        self.copy_button.set_sensitive(bool(chosen) and not session.busy)
+        if chosen:
+            label = ngettext(
+                "Copy {count} Item ({size})", "Copy {count} Items ({size})", len(chosen)
+            ).format(count=len(chosen), size=GLib.format_size(size))
+        else:
+            label = _("Copy")
+        self.copy_button.set_label(label)
+        self.cancel_button.set_visible(connected and running)
+        self.cancel_button.set_sensitive(not session.busy)
+        self._second.set_visible(connected and not running)
+        self.all_button.set_sensitive(bool(self._listed()))
+        self.disconnect_button.set_sensitive(not session.busy)
+
+    def _refresh(self):
+        session = self.session
+        status = session.status
+        self._refresh_buttons()
+        if status is None:
+            self.buttons.set_visible(False)
+            self.show_status("" if session.message else _("Loading…"))
+            return
+        jobs = status.items
+        progress = share.progress(jobs)
+        if not status.connected:
+            self._last_copy.set_visible(bool(jobs))
+            self._last_summary.set_label(share.summary_text(progress.counts))
+            self.stack.set_visible_child(self.connect_view)
+            return
+        if self.code.get_text():
+            self.code.set_text("")  # a code works once
+        self.source.set_label(_("Connected to {url}").format(url=status.url))
+        started = status.running or progress.finished
+        self.bar.set_visible(started)
+        self.bar.set_fraction(progress.fraction)
+        self.summary.set_visible(started)
+        self.summary.set_label(share.summary_text(progress.counts))
+        listed = self._listed()
+        by_key = {job.key: _with_plain_error(job) for job in jobs}
+        self.items.show_items(listed, session.selected, by_key, status.running)
+        self.search.set_visible(bool(session.items))
+        if session.items is None:
+            empty = _("Loading…")
+        elif not session.items:
+            empty = _("The other device shares nothing")
+        elif not listed:
+            empty = _("Nothing found")
+        else:
+            empty = ""
+        self.items.empty.set_label(empty)
+        self.items.empty.set_visible(bool(empty))
+        self.stack.set_visible_child(self.list_view)
+
+
+def _with_plain_error(job):
+    return dataclasses.replace(job, error=plain(job.error)) if job.error else job

@@ -295,3 +295,209 @@ msgstr "Später"
 #: ludus/restart_dialog.py
 msgid "Restart Now"
 msgstr "Jetzt neu starten"
+
+msgid "Song"
+msgstr "Song"
+
+msgid "Tabletop game"
+msgstr "Tabletop-Spiel"
+
+msgid "Copying"
+msgstr "Kopiert"
+
+msgid "Copied"
+msgstr "Kopiert"
+
+msgid "Already here"
+msgstr "Schon vorhanden"
+
+msgid "Cancelled"
+msgstr "Abgebrochen"
+
+msgid "{count} copied"
+msgid_plural "{count} copied"
+msgstr[0] "{count} kopiert"
+msgstr[1] "{count} kopiert"
+
+msgid "{count} already here"
+msgid_plural "{count} already here"
+msgstr[0] "{count} schon vorhanden"
+msgstr[1] "{count} schon vorhanden"
+
+msgid "{count} cancelled"
+msgid_plural "{count} cancelled"
+msgstr[0] "{count} abgebrochen"
+msgstr[1] "{count} abgebrochen"
+
+msgid "{count} to go"
+msgid_plural "{count} to go"
+msgstr[0] "{count} offen"
+msgstr[1] "{count} offen"
+
+msgid "That is not an address"
+msgstr "Das ist keine Adresse"
+
+msgid "No device was found at that address"
+msgstr "Unter dieser Adresse wurde kein Gerät gefunden"
+
+msgid "The other device must be in the same local network"
+msgstr "Das andere Gerät muss im selben lokalen Netzwerk sein"
+
+msgid "The other device did not answer. Check the address and that both are in the same network"
+msgstr "Das andere Gerät hat nicht geantwortet. Prüfe die Adresse und ob beide im selben Netzwerk sind"
+
+msgid "The code is wrong, or sharing has ended on the other device"
+msgstr "Der Code ist falsch oder die Freigabe auf dem anderen Gerät ist beendet"
+
+msgid "Too many attempts. Try again in a minute"
+msgstr "Zu viele Versuche. Versuche es in einer Minute erneut"
+
+msgid "The connection has ended. Connect again"
+msgstr "Die Verbindung ist beendet. Verbinde erneut"
+
+msgid "A copy is already running"
+msgstr "Es läuft bereits ein Kopiervorgang"
+
+msgid "The chosen items are not shared any more"
+msgstr "Die ausgewählten Einträge werden nicht mehr geteilt"
+
+msgid "There is no song folder yet"
+msgstr "Es gibt noch keinen Songordner"
+
+msgid "The other device sent an answer that could not be read"
+msgstr "Das andere Gerät hat eine unlesbare Antwort geschickt"
+
+msgid "The copy failed. The server log may say why"
+msgstr "Das Kopieren ist fehlgeschlagen. Das Server-Protokoll sagt vielleicht, warum"
+
+msgid "“{name}” is already here with other content and was not replaced"
+msgstr "„{name}“ ist schon mit anderem Inhalt vorhanden und wurde nicht ersetzt"
+
+msgid "“{name}” arrived damaged"
+msgstr "„{name}“ kam beschädigt an"
+
+msgid "The server on this phone did not answer"
+msgstr "Der Server auf diesem Telefon hat nicht geantwortet"
+
+msgid "Only what you choose is copied. Recordings, videos and song texts are often protected by copyright. Whether you may pass them on or copy them is your responsibility."
+msgstr "Kopiert wird nur, was du auswählst. Aufnahmen, Videos und Songtexte sind oft urheberrechtlich geschützt. Ob du sie weitergeben oder kopieren darfst, liegt in deiner Verantwortung."
+
+msgid "Your Responsibility"
+msgstr "Deine Verantwortung"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Understood"
+msgstr "Verstanden"
+
+msgid "Share My Library"
+msgstr "Meine Bibliothek teilen"
+
+msgid "Opens the library of this phone for one other device in the same network, read-only and for two hours."
+msgstr "Öffnet die Bibliothek dieses Telefons für ein anderes Gerät im selben Netzwerk, nur lesend und für zwei Stunden."
+
+msgid "Enter this on the other device under “Get Songs from Another Host” or, in the web app, “Copy from another device”."
+msgstr "Gib das auf dem anderen Gerät unter „Songs von anderem Gastgeber holen“ ein oder in der Web-App unter „Von einem anderen Gerät kopieren“."
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "Code"
+msgstr "Code"
+
+msgid "Share with One Device"
+msgstr "Mit einem Gerät teilen"
+
+msgid "New Code"
+msgstr "Neuer Code"
+
+msgid "Stop Sharing"
+msgstr "Freigabe beenden"
+
+msgid "Ends the current share"
+msgstr "Beendet die laufende Freigabe"
+
+msgid "This phone is not in a local network"
+msgstr "Dieses Telefon ist in keinem lokalen Netzwerk"
+
+msgid "Code (valid for {count} minute)"
+msgid_plural "Code (valid for {count} minutes)"
+msgstr[0] "Code ({count} Minute gültig)"
+msgstr[1] "Code ({count} Minuten gültig)"
+
+msgid "Sharing ends in {count} minute"
+msgid_plural "Sharing ends in {count} minutes"
+msgstr[0] "Freigabe endet in {count} Minute"
+msgstr[1] "Freigabe endet in {count} Minuten"
+
+msgid "{name} ({address}) is connected"
+msgstr "{name} ({address}) ist verbunden"
+
+msgid "Waiting for the other device"
+msgstr "Warten auf das andere Gerät"
+
+msgid "The code has expired. Create a new code if no device has joined"
+msgstr "Der Code ist abgelaufen. Erzeuge einen neuen, falls noch kein Gerät verbunden ist"
+
+msgid "Folder exists"
+msgstr "Ordner vorhanden"
+
+msgid "Show More"
+msgstr "Mehr anzeigen"
+
+msgid "Get Songs"
+msgstr "Songs holen"
+
+msgid "Open “Share My Library” on the other device and enter its address and code here."
+msgstr "Öffne auf dem anderen Gerät „Meine Bibliothek teilen“ und gib hier dessen Adresse und Code ein."
+
+msgid "Address, for example 192.168.1.20:3000"
+msgstr "Adresse, zum Beispiel 192.168.1.20:3000"
+
+msgid "Last Copy"
+msgstr "Letzter Kopiervorgang"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Connect"
+msgstr "Verbinden"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Cancel Copy"
+msgstr "Kopieren abbrechen"
+
+msgid "Select All / None"
+msgstr "Alle / keine auswählen"
+
+msgid "Disconnect"
+msgstr "Trennen"
+
+msgid "Connecting…"
+msgstr "Verbinde …"
+
+msgid "Copy {count} Item ({size})"
+msgid_plural "Copy {count} Items ({size})"
+msgstr[0] "{count} Eintrag kopieren ({size})"
+msgstr[1] "{count} Einträge kopieren ({size})"
+
+msgid "Connected to {url}"
+msgstr "Verbunden mit {url}"
+
+msgid "The other device shares nothing"
+msgstr "Das andere Gerät teilt nichts"
+
+msgid "Nothing found"
+msgstr "Nichts gefunden"
+
+msgid "Get Songs from Another Host"
+msgstr "Songs von anderem Gastgeber holen"
+
+msgid "With one other device in the same network"
+msgstr "Mit einem anderen Gerät im selben Netzwerk"
+
+msgid "Copying…"
+msgstr "Kopiere …"
