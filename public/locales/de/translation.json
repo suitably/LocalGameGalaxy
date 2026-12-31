@@ -3850,6 +3850,16 @@
     "liveDesc": "Alle schreiben nacheinander am selben Abend: Mitspieler in die Lobby einladen, der Host startet.",
     "overDaysDesc": "Über Tage spielen: Mitspieler unten eintragen und jedem einen eigenen Link schicken.",
     "timeoutFallback": "…und plötzlich geschah eine unerwartete Wendung!",
+    "timeoutLines": [
+      "…da ging das Licht aus.",
+      "…doch niemand hatte die Tür bemerkt.",
+      "…und dann klingelte das Telefon.",
+      "…bis es dreimal klopfte.",
+      "…während ein seltsamer Geruch in der Luft lag.",
+      "…doch der Schlüssel war nicht mehr da.",
+      "…und von weit her erklang Musik.",
+      "…da fiel ein alter Brief zu Boden."
+    ],
     "startFailed": "Die Geschichte konnte nicht gespeichert werden und startet deshalb nicht. Der Speicher dieses Geräts ist vielleicht voll oder gesperrt.",
     "turnFailed": "Dein Text konnte nicht gespeichert werden und wurde deshalb nicht gesendet. Der Speicher dieses Geräts ist vielleicht voll oder gesperrt. Dein Text ist noch da.",
     "finishFailed": "Die Geschichte konnte nicht beendet werden: Der Speicher dieses Geräts ist vielleicht voll oder gesperrt.",
