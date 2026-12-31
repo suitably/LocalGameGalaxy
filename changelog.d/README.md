@@ -12,7 +12,7 @@ Every user-facing PR adds one file here instead of editing `CHANGELOG.md`, so pa
 
 ## The line for users
 
-What players or hosts notice also gets one line per app language **at the top of the file**. The app shows it under "What's New" after the update (#1326); it never appears in `CHANGELOG.md`. A fragment without these lines (groundwork, internal, server operation) stays in `CHANGELOG.md` only.
+What players or hosts notice also gets one line per app language **at the top of the file**. The app shows it under "What's New" (#1326): the website from the merge on, in the section "Since version X.Y", everything else with the release. It never appears in `CHANGELOG.md`. A fragment without these lines (groundwork, internal, server operation) stays in `CHANGELOG.md` only and does not start a release by itself.
 
 ```md
 en: **Join with one scan:** guests on the same Wi-Fi join a party room from the QR code, without internet.
@@ -29,4 +29,4 @@ Bad: `en: **Serverless rooms, groundwork** (ADR-0014): compactSdp.ts encodes the
 
 The app picks the order by rule: `added`, `changed`, `deprecated`, `removed`, `fixed`, `security`, within a type by file name. The first three lines of a release are its highlights, the rest is folded. A release whose lines are all `fixed` or `security` shows no notice.
 
-`npm run check:changelog` validates the files (CI precheck). The release workflow (`.github/workflows/changelog-release.yml`) collects them into a `## [X.Y.Z]` section and deletes them. Flow and commands: [docs/workflows/ci-cd-pipelines.md](../docs/workflows/ci-cd-pipelines.md#26-changelog-release-pr--tag-changelog-releaseyml).
+`npm run check:changelog` validates the files (CI precheck). The release workflow (`.github/workflows/changelog-release.yml`) runs every day and, when at least one fragment has the lines for users, collects all of them into a `## [X.Y.Z]` section and deletes them (#2503). Flow and commands: [docs/workflows/ci-cd-pipelines.md](../docs/workflows/ci-cd-pipelines.md#26-changelog-release-pr--tag-changelog-releaseyml).

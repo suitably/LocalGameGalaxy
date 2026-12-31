@@ -19,6 +19,7 @@
     "settings_desc": "Was sich in der App geändert hat.",
     "updated": "Aktualisiert auf {{version}}",
     "version": "Version {{version}}",
+    "since": "Seit Version {{version}}",
     "more_one": "{{count}} weitere Verbesserung oder Korrektur",
     "more_other": "{{count}} weitere Verbesserungen und Korrekturen",
     "earlier": "Frühere Versionen",
