@@ -625,6 +625,8 @@
         "songs_other": "{{count}} songs",
         "delete": "Delete {{name}}",
         "delete_question": "Delete “{{name}}” from this device?",
+        "delete_added_one": "The card you added to it is deleted too.",
+        "delete_added_other": "The {{count}} cards you added to it are deleted too.",
         "empty": "No playlists on this device yet. Load the card decks you own or want to hear."
       },
       "scan": {
@@ -633,12 +635,9 @@
         "button": "Scan card",
         "camera": "Point the camera at the QR code on the card.",
         "no_card": "This is not a song card.",
-        "unknown_song": "There is no song for card {{number}}.",
-        "no_song": "There is no song for this card.",
         "missing_title": "Load card deck?",
         "missing_body": "The deck of this card is not on this device yet. It is loaded from GitHub, which sends GitHub your IP address.",
         "missing_load": "Load and play",
-        "not_offered": "Sorry, the online collection does not have this deck.",
         "loading": "Loading the card deck…"
       },
       "import": {
@@ -712,13 +711,41 @@
         "hint": "Do you also want to report the correction for everyone else? A filled-in report opens on GitHub, and you only have to send it. You need a GitHub account for it, and the report is public.",
         "hint_key": "Do you also want to submit the correction for everyone else? The app makes a copy of the collection in your GitHub account and opens a pull request. Both are public.",
         "issue": "Open report",
-        "key_hint": "Tip: with a GitHub key the app submits corrections directly as a pull request, with nothing for you to fill in.",
+        "issue_part": "Open report {{part}} of {{parts}}",
+        "key_hint": "Tip: with a GitHub key the app submits songs directly as a pull request, with nothing for you to fill in.",
         "check_key": "Check key",
         "send": "Submit as pull request",
         "sent": "Submitted. Once the pull request is accepted, everyone gets the correction.",
         "view": "View pull request",
         "nothing": "The collection no longer has the song like this, or the deck is not part of it. Load the deck again.",
         "failed": "Submitting did not work: {{reason}}"
+      },
+      "add": {
+        "unknown_title": "Unknown card",
+        "unknown_song": "There is no song for card {{number}} in “{{deck}}” yet. Enter it from the back of the card and play it right away.",
+        "unknown_deck": "The online collection does not have the deck of this card yet. Enter the song from the back of the card and play it right away.",
+        "button": "Add this card",
+        "title": "Add card {{number}}",
+        "spoiler": "You see the solution while typing. Best let somebody enter it who does not guess this song.",
+        "edition": "Name of the edition",
+        "edition_hint": "As it is on the box. New deck: {{deck}}",
+        "hint": "Search for the song on YouTube, tap “Share” there, copy the link and paste it here.",
+        "hint_search": "Search for the video of the song and pick it, or paste a YouTube link.",
+        "save": "Save and play",
+        "failed": "The card could not be saved."
+      },
+      "added": {
+        "title": "Your added cards",
+        "unsent_one": "{{count}} card is only on this device. Submit it so that everyone can play it.",
+        "unsent_other": "{{count}} cards are only on this device. Submit them so that everyone can play them.",
+        "all_sent": "All submitted. Once the collection has accepted them, everyone can load them.",
+        "submit": "Submit for everyone",
+        "cards_one": "{{count}} new card",
+        "cards_other": "{{count}} new cards",
+        "hint": "A filled-in report with your cards opens on GitHub, and you only have to send it. You need a GitHub account for it, and the report is public.",
+        "hint_key": "The app makes a copy of the collection in your GitHub account and opens a pull request with your cards. Both are public.",
+        "sent": "Submitted. Once the pull request is accepted, everyone gets your cards.",
+        "nothing": "There is nothing to submit: the collection has these cards already. Load the deck again."
       }
     },
     "qwixx": {
@@ -3276,7 +3303,7 @@
     "use_guessart": "GuessArt words",
     "use_guessart_desc": "Submit changes to the word catalogue as a pull request",
     "use_songs": "TuneTrace songs",
-    "use_songs_desc": "Submit corrected songs as a pull request to the public card collection",
+    "use_songs_desc": "Submit corrected and added songs as a pull request to the public card collection",
     "set_up": "Set up GitHub key",
     "find_later": "You find it later in the settings under “GitHub”."
   },

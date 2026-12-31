@@ -21,15 +21,15 @@ sources:
 
 ## 1. Inventory
 
-| Secret                                                          | Where it lives                                                                                      | Never commit                                                                           |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Server master token                                             | `config.json` → `token`, or env `SECURITY_TOKEN` / `TOKEN`                                          | `config.json` is git-ignored                                                           |
-| Server API keys                                                 | `config.json` → `apiKeys[]` (created via `POST /api/config/apikeys`)                                | same                                                                                   |
-| USDB login                                                      | `config.json` → `usdbUsername`, `usdbPassword`                                                      | same                                                                                   |
-| GitHub token for server-side publishing                         | `config.json` → `githubToken`                                                                       | same                                                                                   |
-| Browser-side helper token                                       | `STORAGE_KEYS.HELPER_TOKEN` (localStorage)                                                          | —                                                                                      |
-| GitHub PAT (feedback, GuessArt PRs, TuneTrace song corrections) | `STORAGE_KEYS.GITHUB_TOKEN` (localStorage; see the security note in `src/lib/github.ts`)            | —                                                                                      |
-| Android keystore, Cloudflare, Docker Hub                        | GitHub Actions secrets ([ci-cd §4](../workflows/ci-cd-pipelines.md#4-repository-secrets-reference)) | `*.jks`, `*.keystore`, `*.p12`, `keystore.properties` are blocked by the hygiene check |
+| Secret                                               | Where it lives                                                                                      | Never commit                                                                           |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Server master token                                  | `config.json` → `token`, or env `SECURITY_TOKEN` / `TOKEN`                                          | `config.json` is git-ignored                                                           |
+| Server API keys                                      | `config.json` → `apiKeys[]` (created via `POST /api/config/apikeys`)                                | same                                                                                   |
+| USDB login                                           | `config.json` → `usdbUsername`, `usdbPassword`                                                      | same                                                                                   |
+| GitHub token for server-side publishing              | `config.json` → `githubToken`                                                                       | same                                                                                   |
+| Browser-side helper token                            | `STORAGE_KEYS.HELPER_TOKEN` (localStorage)                                                          | —                                                                                      |
+| GitHub PAT (feedback, GuessArt PRs, TuneTrace songs) | `STORAGE_KEYS.GITHUB_TOKEN` (localStorage; see the security note in `src/lib/github.ts`)            | —                                                                                      |
+| Android keystore, Cloudflare, Docker Hub             | GitHub Actions secrets ([ci-cd §4](../workflows/ci-cd-pipelines.md#4-repository-secrets-reference)) | `*.jks`, `*.keystore`, `*.p12`, `keystore.properties` are blocked by the hygiene check |
 
 In the Android app the two browser-side tokens are in the WebView storage: not in Android's cloud backup, but copied by a direct transfer to a new phone ([deployment §3](deployment.md#3-android-capacitor), #1478).
 

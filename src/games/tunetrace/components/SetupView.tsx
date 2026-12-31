@@ -7,6 +7,7 @@ import QrCodeScannerIcon from '@mui/icons-material/QrCodeScannerRounded';
 import { useTranslation } from 'react-i18next';
 import { SETUP_CARD_PADDING } from '../../../modules/player-management';
 import type { Deck } from '../logic/types';
+import { AddedCards } from './AddedCards';
 import { PlaylistCard } from './PlaylistCard';
 
 interface SetupViewProps {
@@ -33,6 +34,7 @@ export const SetupView: React.FC<SetupViewProps> = ({ onScan, ...playlists }) =>
         </Button>
       </Card>
       <PlaylistCard {...playlists} />
+      <AddedCards />
     </>
   );
 };

@@ -625,6 +625,8 @@
         "songs_other": "{{count}} Songs",
         "delete": "{{name}} löschen",
         "delete_question": "„{{name}}“ von diesem Gerät löschen?",
+        "delete_added_one": "Die Karte, die du dazu eingetragen hast, wird mitgelöscht.",
+        "delete_added_other": "Die {{count}} Karten, die du dazu eingetragen hast, werden mitgelöscht.",
         "empty": "Noch keine Playlists auf diesem Gerät. Lade die Kartensets, die du hast oder hören möchtest."
       },
       "scan": {
@@ -633,12 +635,9 @@
         "button": "Karte scannen",
         "camera": "Richte die Kamera auf den QR-Code der Karte.",
         "no_card": "Das ist keine Musikkarte.",
-        "unknown_song": "Zur Karte {{number}} gibt es keinen Song.",
-        "no_song": "Zu dieser Karte gibt es keinen Song.",
         "missing_title": "Kartenset laden?",
         "missing_body": "Das Kartenset dieser Karte ist noch nicht auf diesem Gerät. Es wird von GitHub geladen; dabei erhält GitHub deine IP-Adresse.",
         "missing_load": "Laden und abspielen",
-        "not_offered": "Dieses Kartenset gibt es in der Online-Sammlung leider nicht.",
         "loading": "Kartenset wird geladen …"
       },
       "import": {
@@ -712,13 +711,41 @@
         "hint": "Möchtest du die Korrektur auch für alle anderen melden? Es öffnet sich eine fertig ausgefüllte Meldung bei GitHub, die du nur noch absenden musst. Du brauchst dafür ein GitHub-Konto; die Meldung ist öffentlich.",
         "hint_key": "Möchtest du die Korrektur auch für alle anderen einreichen? Die App legt dafür in deinem GitHub-Konto eine Kopie der Sammlung an und öffnet einen Pull Request. Beides ist öffentlich.",
         "issue": "Meldung öffnen",
-        "key_hint": "Tipp: Mit einem GitHub-Schlüssel reicht die App Korrekturen direkt als Pull Request ein, ohne dass du etwas ausfüllen musst.",
+        "issue_part": "Meldung {{part}} von {{parts}} öffnen",
+        "key_hint": "Tipp: Mit einem GitHub-Schlüssel reicht die App Songs direkt als Pull Request ein, ohne dass du etwas ausfüllen musst.",
         "check_key": "Schlüssel prüfen",
         "send": "Als Pull Request einreichen",
         "sent": "Eingereicht. Sobald der Pull Request angenommen ist, bekommen alle die Korrektur.",
         "view": "Pull Request ansehen",
         "nothing": "In der Sammlung steht der Song nicht mehr so oder das Kartenset gehört nicht dazu. Lade das Set neu.",
         "failed": "Einreichen hat nicht geklappt: {{reason}}"
+      },
+      "add": {
+        "unknown_title": "Unbekannte Karte",
+        "unknown_song": "Zur Karte {{number}} gibt es in „{{deck}}“ noch keinen Song. Trage ihn von der Rückseite der Karte ein und spiele ihn gleich ab.",
+        "unknown_deck": "Das Kartenset dieser Karte gibt es in der Online-Sammlung noch nicht. Trage den Song von der Rückseite der Karte ein und spiele ihn gleich ab.",
+        "button": "Karte hinzufügen",
+        "title": "Karte {{number}} hinzufügen",
+        "spoiler": "Beim Eintragen siehst du die Lösung. Am besten macht das jemand, der bei diesem Song nicht miträt.",
+        "edition": "Name der Ausgabe",
+        "edition_hint": "So wie er auf der Schachtel steht. Neues Kartenset: {{deck}}",
+        "hint": "Suche den Song auf YouTube, tippe dort auf „Teilen“, kopiere den Link und füge ihn hier ein.",
+        "hint_search": "Suche das Video zum Song und wähle es aus, oder füge einen YouTube-Link ein.",
+        "save": "Speichern und abspielen",
+        "failed": "Die Karte konnte nicht gespeichert werden."
+      },
+      "added": {
+        "title": "Deine hinzugefügten Karten",
+        "unsent_one": "{{count}} Karte gibt es nur auf diesem Gerät. Reiche sie ein, damit alle sie spielen können.",
+        "unsent_other": "{{count}} Karten gibt es nur auf diesem Gerät. Reiche sie ein, damit alle sie spielen können.",
+        "all_sent": "Alle eingereicht. Sobald die Sammlung sie angenommen hat, können alle sie laden.",
+        "submit": "Für alle einreichen",
+        "cards_one": "{{count}} neue Karte",
+        "cards_other": "{{count}} neue Karten",
+        "hint": "Es öffnet sich eine fertig ausgefüllte Meldung mit deinen Karten bei GitHub, die du nur noch absenden musst. Du brauchst dafür ein GitHub-Konto; die Meldung ist öffentlich.",
+        "hint_key": "Die App legt in deinem GitHub-Konto eine Kopie der Sammlung an und öffnet einen Pull Request mit deinen Karten. Beides ist öffentlich.",
+        "sent": "Eingereicht. Sobald der Pull Request angenommen ist, bekommen alle deine Karten.",
+        "nothing": "Es gibt nichts einzureichen: Die Sammlung hat diese Karten schon. Lade das Set neu."
       }
     },
     "qwixx": {
@@ -3276,7 +3303,7 @@
     "use_guessart": "GuessArt-Wörter",
     "use_guessart_desc": "Änderungen am Wortkatalog als Pull Request einreichen",
     "use_songs": "TuneTrace-Songs",
-    "use_songs_desc": "Korrigierte Songs als Pull Request bei der öffentlichen Kartensammlung einreichen",
+    "use_songs_desc": "Korrigierte und hinzugefügte Songs als Pull Request bei der öffentlichen Kartensammlung einreichen",
     "set_up": "GitHub-Schlüssel einrichten",
     "find_later": "Du findest ihn später in den Einstellungen unter „GitHub“."
   },

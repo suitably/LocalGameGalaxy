@@ -9,6 +9,8 @@ export interface Song {
   youtubeId: string;
   /** Set on a song the user corrected: what the list says. */
   original?: Song;
+  /** Set on a song the user added: its card. */
+  added?: SongCard;
 }
 
 /** A corrected song; `id` names the song as the list has it. */
@@ -26,6 +28,8 @@ export interface Deck {
   name?: string;
   /** Card number (five digits) to song. */
   cards: Record<string, Song>;
+  /** There is no list for it on this device, only cards the user added. */
+  isOwn?: boolean;
 }
 
 /** A deck the online collection has. */
@@ -39,14 +43,36 @@ export interface DeckOffer {
 
 export interface SongCard {
   deck: string;
+  /** Five digits. */
   number: string;
+  /** Like `DeckOffer.region`; absent on short codes, which do not name one. */
+  region?: string;
+}
+
+/** A card the lists do not have, entered by the user. */
+export interface AddedCard extends SongCard {
+  /** Name of the deck when the card was added. */
+  deckName: string;
+  song: Correction['song'];
+  /** The pull request it was submitted with. */
+  sent?: string;
+}
+
+/** The added cards of one deck. */
+export interface DeckAdditions {
+  deck: string;
+  name: string;
+  region?: string;
+  /** This device has no list of the deck, so the collection may not have it either. */
+  isNew: boolean;
+  cards: AddedCard[];
 }
 
 export type CardLookup =
   | { type: 'song'; song: Song }
   | { type: 'no_card' }
-  | { type: 'unknown_deck'; deck: string }
-  | { type: 'unknown_song'; number: string };
+  | { type: 'unknown_deck'; card: SongCard }
+  | { type: 'unknown_song'; card: SongCard };
 
 export type Round =
   | {
