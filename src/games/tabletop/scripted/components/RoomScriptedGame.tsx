@@ -102,7 +102,7 @@ export const RoomScriptedGame: React.FC<{ scriptId: string; roomId: string }> = 
     return (
       <>
         {dialogs}
-        <GameLayout dense maxWidth="sm">
+        <GameLayout maxWidth="sm">
           <PartyRoomConnecting label={t('games.tabletop.scripted.connecting')} roomId={roomId} />
         </GameLayout>
       </>

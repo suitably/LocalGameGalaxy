@@ -80,7 +80,7 @@ export const StoryRoomGame: React.FC<{ roomId: string; language: string }> = ({
           />
         )}
         {!live.synced ? (
-          <GameLayout dense maxWidth="sm">
+          <GameLayout maxWidth="sm">
             <PartyRoomConnecting label={t('storyteller.roomConnecting')} roomId={roomId} />
           </GameLayout>
         ) : !game ? (
