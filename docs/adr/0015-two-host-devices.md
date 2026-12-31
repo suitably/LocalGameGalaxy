@@ -94,7 +94,8 @@ The accepted limit above ends once the slices are built: the lasting secret trav
 - **The sender's address plays no role on that port.** A proxy must pass the connection through untouched (raw TCP, e.g. Pangolin). Proxies that end TLS and pass the certificate on in a header are not supported.
 - **One-time shares between different people stay as they are:** plain port, LAN only.
 - **The browser is not part of this.** It keeps talking to the host on its own device.
-- **State:** slice 1 (identity, port, fingerprint check, trust store) is built, see [server-security §3c](../tech/server-security.md#3c-host-link-the-tls-port-for-paired-hosts-adr-0015-amendment). "My devices" and library sharing still use the bearer secret over plain HTTP until slices 2 and 3 ([TWO-HOSTS §D](../tasks/TWO-HOSTS.md#d-mutual-tls-between-paired-hosts)).
+- **Pairing** (built, slice 2): when a device is remembered, both hosts exchange fingerprints over the plain port and each stores the other's. A short code alone does not stop somebody in the middle, so both devices then show a twelve-letter check code (the form of the player devices' code, a slow hash over both fingerprints) and the owner of the granting host, where the pairing started, confirms once; "does not match" is the default and removes the device. Until then the entry does not count on the encrypted port; unconfirmed, it lapses after 10 minutes. The hash also takes a random value the granting host makes for each pairing, so that two keys with equal codes cannot be searched for ahead of time. The two directions are separate entries: pinning a host gives it no right.
+- **State:** slices 1 and 2 are built, see [server-security §3c](../tech/server-security.md#3c-host-link-the-tls-port-for-paired-hosts-adr-0015-amendment). Library sharing still uses the bearer secret over plain HTTP until slice 3 ([TWO-HOSTS §D](../tasks/TWO-HOSTS.md#d-mutual-tls-between-paired-hosts)).
 
 ### 5. A device is known by its key
 

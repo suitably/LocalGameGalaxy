@@ -97,6 +97,8 @@ Code split: `share.py` and `share_devices.py` (data and decisions, no GTK), `ser
 
 **Unverified:** tried with two servers on one computer (loopback; songs, a tabletop game, cancelling, a share closed meanwhile), not between two devices and not on the phone; a phone's firewall may block the other host from reaching port 3000.
 
+**Pairing check code** (ADR-0015, [server-security §3c](server-security.md#3c-host-link-the-tls-port-for-paired-hosts-adr-0015-amendment)): each entry of "My Devices" and "Remembered Devices" says whether it is paired for the encrypted connection, waits for the check code or needs pairing again. On the sharing phone a waiting entry asks once by itself to compare the code (again with "Compare"); "Does Not Match" is the default and revokes. The phone that entered the code shows it, also while connected. The app sets no `HOST_LINK` variable, so the server opens TCP 47801.
+
 ## 2. Running the server
 
 | Job                      | File                                                  | Notes                                                                                                                                                                                                                                                                                                                                                      |
