@@ -128,7 +128,7 @@ describe('ntfy User Topic & PushClient', () => {
         senderPlayerId: 'p1',
         targetPlayerId: 'p2',
         ntfyTopic: 'lgg-user-target456',
-        title: 'GuessArt: Du bist am Raten!',
+        title: 'GuessArt: Du bist dran mit Raten',
         body: 'Ein neues Bild wartet auf dich!',
       });
       expect(result).toBe('sent');

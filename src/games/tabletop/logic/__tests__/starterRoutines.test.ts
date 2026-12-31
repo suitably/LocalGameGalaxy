@@ -23,6 +23,13 @@ const stateOf = (game: TabletopGameDefinition) =>
 const buttons = (game: TabletopGameDefinition) =>
   Object.values(game.widgets).filter((w): w is ButtonWidget => w.type === 'button');
 
+it('every built-in game names the app as its author (#2451)', () => {
+  const authors = Object.values(STARTERS)
+    .flat()
+    .map((game) => (game as { author?: string }).author);
+  expect(new Set(authors)).toEqual(new Set(['Nexumia']));
+});
+
 describe('starter games express their setup as routines (#694)', () => {
   it('every starter button routine is valid', () => {
     for (const file of ['standard-cards.json', 'liars-dice.json']) {
