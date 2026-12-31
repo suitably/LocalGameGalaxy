@@ -328,10 +328,88 @@ test('Library share pull between two server processes on localhost', async (t) =
   await t.test('never overwrites a file with other content', async () => {
     fs.writeFileSync(path.join(bSong, 'Song.txt'), 'my own edit');
     const [state] = await pull([song]);
-    assert.strictEqual(state.status, 'error');
-    assert.match(state.error, /Song\.txt.*other content/);
+    assert.deepStrictEqual(
+      [state.status, state.error, state.differs],
+      ['differs', null, ['Song.txt']],
+    );
     assert.strictEqual(fs.readFileSync(path.join(bSong, 'Song.txt'), 'utf-8'), 'my own edit');
     fs.writeFileSync(path.join(bSong, 'Song.txt'), txt);
+  });
+
+  await t.test('adds the stems the other side has to a song that is already here', async () => {
+    // A separated the song meanwhile: new stems, stem headers and synced notes in the .txt
+    const vocals = 'Song_(Vocals).mp3';
+    const instrumental = 'Song_(Instrumental).mp3';
+    fs.writeFileSync(path.join(aSong, vocals), 'the vocals');
+    fs.writeFileSync(path.join(aSong, instrumental), 'the instrumental');
+    const synced = txt
+      .replace('#MP3:Song.mp3', `#MP3:${instrumental}\n#ORIGINAL:Song.mp3`)
+      .replace('#BPM:120', `#BPM:120\n#VOCALS:${vocals}\n#INSTRUMENTAL:${instrumental}`)
+      .replace(': 0 4 60 La', ': 2 4 60 La');
+    fs.writeFileSync(path.join(aSong, 'Song.txt'), synced);
+    // new songs would go elsewhere now: the song is found by its id, not by the folder name
+    const downloads = path.join(dirs.bSongs, 'downloads');
+    fs.mkdirSync(downloads);
+    // saving a setting rebuilds the config and drops the folder the test added
+    const setDownloadDir = (dir) => {
+      serverConfig.downloadDir = dir;
+      serverConfig.directories.push(dirs.bSongs);
+    };
+    setDownloadDir(downloads);
+
+    try {
+      // a failed copy (here: B's cover cannot be written) leaves the song as it was
+      const blocked = path.join(aSong, 'zz', 'cover.jpg');
+      fs.mkdirSync(path.dirname(blocked));
+      fs.writeFileSync(blocked, 'cover');
+      fs.writeFileSync(path.join(bSong, 'zz'), 'a file where a folder is needed');
+      assert.strictEqual((await pull([song]))[0].status, 'error');
+      assert.strictEqual(fs.existsSync(path.join(bSong, vocals)), false);
+      assert.strictEqual(fs.existsSync(path.join(bSong, instrumental)), false);
+      assert.strictEqual(fs.readFileSync(path.join(bSong, 'Song.txt'), 'utf-8'), txt);
+      fs.rmSync(path.join(bSong, 'zz'));
+
+      const [state] = await pull([song]);
+      assert.deepStrictEqual([state.status, state.error], ['done', null]);
+      assert.deepStrictEqual(state.differs, ['Song.txt']);
+      assert.strictEqual(fs.readFileSync(path.join(bSong, vocals), 'utf-8'), 'the vocals');
+      const patched = fs.readFileSync(path.join(bSong, 'Song.txt'), 'utf-8');
+      assert.match(patched, new RegExp(`#VOCALS:Song_\\(Vocals\\)\\.mp3`));
+      assert.match(patched, /: 0 4 60 La/, 'the own notes stay');
+      const local = getSongCache().find((s) => s.id === song.id);
+      assert.strictEqual(local.folder, bSong);
+      assert.strictEqual(local.vocalsAudio, path.join(bSong, vocals));
+      assert.strictEqual(local.instrumentalAudio, path.join(bSong, instrumental));
+      assert.strictEqual(local.originalAudio, path.join(bSong, 'Song.mp3'));
+      assert.deepStrictEqual(fs.readdirSync(downloads), []);
+
+      const [again] = await pull([song]);
+      assert.deepStrictEqual([again.status, again.differs], ['differs', ['Song.txt']]);
+    } finally {
+      setDownloadDir('');
+    }
+  });
+
+  await t.test('leaves out stems that belong to another recording', async () => {
+    fs.rmSync(path.join(bSong, 'Song_(Vocals).mp3'));
+    fs.rmSync(path.join(bSong, 'Song_(Instrumental).mp3'));
+    const own = txt.replace(': 0 4 60 La', ': 1 4 60 Own');
+    fs.writeFileSync(path.join(bSong, 'Song.txt'), own);
+    fs.writeFileSync(path.join(bSong, 'Song.mp3'), 'another cut');
+    fs.rmSync(path.join(bSong, 'zz'), { recursive: true });
+
+    const [state] = await pull([song]);
+    assert.strictEqual(state.status, 'done', 'the cover is still added');
+    assert.deepStrictEqual([...state.differs].sort(), [
+      'Song.mp3',
+      'Song.txt',
+      'Song_(Instrumental).mp3',
+      'Song_(Vocals).mp3',
+    ]);
+    assert.strictEqual(fs.existsSync(path.join(bSong, 'Song_(Vocals).mp3')), false);
+    assert.strictEqual(fs.readFileSync(path.join(bSong, 'Song.txt'), 'utf-8'), own);
+    fs.writeFileSync(path.join(bSong, 'Song.txt'), txt);
+    fs.writeFileSync(path.join(bSong, 'Song.mp3'), audio);
   });
 
   await t.test('ends with the share', async () => {

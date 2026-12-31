@@ -37,7 +37,8 @@ export interface PullManifestItem {
   folderExists: boolean;
 }
 
-export type PullItemStatus = 'pending' | 'running' | 'done' | 'present' | 'error' | 'cancelled';
+export type PullItemStatus =
+  'pending' | 'running' | 'done' | 'present' | 'differs' | 'error' | 'cancelled';
 
 export interface PullItemState {
   kind: ShareItemKind;
@@ -47,6 +48,8 @@ export interface PullItemState {
   bytesDone: number;
   bytesTotal: number;
   error: string | null;
+  /** Files left out because they are here with other content; an older server sends none. */
+  differs?: string[];
 }
 
 export interface PullStatus {

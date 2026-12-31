@@ -30,6 +30,7 @@ const STATUS_COLOR = {
   running: 'info',
   done: 'success',
   present: 'default',
+  differs: 'warning',
   error: 'error',
   cancelled: 'warning',
 } as const;
@@ -74,6 +75,7 @@ export const LibraryPullList: React.FC<LibraryPullListProps> = ({ pull, onStart 
             {t('server.library_share.summary', {
               copied: progress.counts.done,
               present: progress.counts.present,
+              differs: progress.counts.differs,
               failed: progress.counts.error,
               open: progress.counts.pending + progress.counts.running + progress.counts.cancelled,
             })}
@@ -132,7 +134,11 @@ export const LibraryPullList: React.FC<LibraryPullListProps> = ({ pull, onStart 
                       primary={item.creator ? `${item.creator} – ${item.title}` : item.title}
                       secondary={
                         job?.error ??
-                        `${t(`server.library_share.kind.${item.kind}`)} · ${size(item.bytes)}`
+                        (job?.differs?.length
+                          ? t('server.library_share.differs_files', {
+                              files: job.differs.join(', '),
+                            })
+                          : `${t(`server.library_share.kind.${item.kind}`)} · ${size(item.bytes)}`)
                       }
                       slotProps={{ secondary: { color: job?.error ? 'error' : undefined } }}
                       sx={{ pr: 10 }}

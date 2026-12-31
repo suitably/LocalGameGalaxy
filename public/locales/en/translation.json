@@ -3228,13 +3228,14 @@
       "disconnect": "Disconnect",
       "empty": "The other server shares no items.",
       "search": "Search",
+      "differs_files": "Kept yours, they differ: {{files}}",
       "folder_exists": "Folder exists",
       "copy_one": "Copy {{count}} item ({{size}})",
       "copy_other": "Copy {{count}} items ({{size}})",
       "toggle_all": "Select all / none",
       "cancel_copy": "Cancel",
       "progress": "Copy progress",
-      "summary": "Copied: {{copied}} · already here: {{present}} · failed: {{failed}} · open: {{open}}",
+      "summary": "Copied: {{copied}} · already here: {{present}} · differs: {{differs}} · failed: {{failed}} · open: {{open}}",
       "kind": {
         "song": "Song",
         "tabletop": "Tabletop game"
@@ -3243,6 +3244,7 @@
         "pending": "Waiting",
         "running": "Copying",
         "done": "Copied",
+        "differs": "Differs",
         "present": "Already here",
         "error": "Failed",
         "cancelled": "Cancelled"
