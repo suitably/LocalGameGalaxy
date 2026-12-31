@@ -1,4 +1,5 @@
 /** Pure helpers of the library sharing screen (ADR-0015 decision 4). */
+import { queryMatcher } from '../utils/searchText';
 import type { PullItemState, PullItemStatus, PullManifestItem } from './libraryShareApi';
 
 type ItemRef = Pick<PullManifestItem, 'kind' | 'id'>;
@@ -24,14 +25,13 @@ export function formatBytes(bytes: number, locale?: string): string {
   return `${number} ${UNITS[unit]}`;
 }
 
-/** Items whose title or creator contains the query (case-insensitive); all for an empty query. */
+/** Items whose title or creator has every word of the query (`queryMatcher`); all for an empty one. */
 export function filterItems<T extends Pick<PullManifestItem, 'title' | 'creator'>>(
   items: T[],
   query: string,
 ): T[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return items;
-  return items.filter((i) => `${i.title} ${i.creator ?? ''}`.toLowerCase().includes(q));
+  const matches = queryMatcher(query);
+  return items.filter((i) => matches(`${i.title} ${i.creator ?? ''}`));
 }
 
 /** Adds the key, or removes it when it is already chosen. */

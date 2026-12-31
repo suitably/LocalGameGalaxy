@@ -9,7 +9,7 @@ import { EmptyState } from '../../../../components/common/EmptyState';
 import { useSongLibrary } from '../../hooks/useSongLibrary';
 import type { StoredSheetMusic } from '../../logic/db';
 import type { DemoSong } from '../../types';
-import { matchesQuery } from '../logic/scoreCatalog';
+import { queryMatcher } from '../../../../lib/utils/searchText';
 import { BuiltInSongs } from './BuiltInSongs';
 import { DeviceFolders } from './DeviceFolders';
 import { DeviceSongButton } from './DeviceSongButton';
@@ -66,11 +66,10 @@ export function DeviceTab({ onOpenFile, onPlay, onPlayBuiltIn }: DeviceTabProps)
   const folderRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [removal, setRemoval] = useState<Removal | null>(null);
-  const shown = useMemo(
-    () =>
-      lib.librarySongs.filter((s) => matchesQuery(`${s.artist} ${s.title} ${s.fileName}`, query)),
-    [lib.librarySongs, query],
-  );
+  const shown = useMemo(() => {
+    const matches = queryMatcher(query);
+    return lib.librarySongs.filter((s) => matches(`${s.artist} ${s.title} ${s.fileName}`));
+  }, [lib.librarySongs, query]);
   return (
     <Stack spacing={1.5}>
       <BuiltInSongs onPlay={onPlayBuiltIn} />

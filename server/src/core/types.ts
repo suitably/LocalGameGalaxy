@@ -140,6 +140,7 @@ export interface Song {
   txtPath: string;
   txtContent: string;
   duration: number;
+  /** What `GET /api/songs?search=` looks in, as written in the song (`utils/searchText.ts`). */
   searchString: string;
   /** Absolute path of the song folder, the only store for Melodiq and Melodiq Notes (#568). */
   folder: string;

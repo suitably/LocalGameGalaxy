@@ -270,8 +270,7 @@ export async function parseSongFile(
     labels: meta?.labels ?? {},
     partSettings: meta?.parts ?? {},
     ...(meta?.source ? { source: meta.source } : {}),
-    searchString:
-      `${headers['TITLE']} ${headers['ARTIST']} ${headers['GENRE']} ${headers['LANGUAGE']}`.toLowerCase(),
+    searchString: ['TITLE', 'ARTIST', 'GENRE', 'LANGUAGE'].map((h) => headers[h] ?? '').join(' '),
   };
 }
 
