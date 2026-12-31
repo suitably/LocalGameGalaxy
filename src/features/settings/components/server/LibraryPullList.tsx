@@ -141,7 +141,7 @@ export const LibraryPullList: React.FC<LibraryPullListProps> = ({ pull, onStart 
                           : `${t(`server.library_share.kind.${item.kind}`)} · ${size(item.bytes)}`)
                       }
                       slotProps={{ secondary: { color: job?.error ? 'error' : undefined } }}
-                      sx={{ pr: 10 }}
+                      sx={{ pr: 10, overflowWrap: 'anywhere' }}
                     />
                   </ListItemButton>
                 </ListItem>
