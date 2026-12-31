@@ -15,9 +15,9 @@ import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { PartyRoomConnecting, PartyRoomNotices } from '../../modules/party';
 import { GameOver } from './components/GameOver';
+import { PlayerRoles } from './components/PlayerRoles';
 import { RoomDay } from './components/room/RoomDay';
 import { RoomNight } from './components/room/RoomNight';
-import { RoomRoles } from './components/room/RoomRoles';
 import { RoomRoleCard } from './components/room/RoomRoleCard';
 import { RoomSetup } from './components/room/RoomSetup';
 import { RoomSkip } from './components/room/RoomSkip';
@@ -85,7 +85,7 @@ export const WerewolfRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
       case 'GAME_OVER':
         return view.winner ? (
           <GameOver winner={view.winner} onPlayAgain={() => dispatch({ type: 'NEW_GAME' })}>
-            {view.result && <RoomRoles view={view} roles={view.result.roles} />}
+            {view.result && <PlayerRoles players={view.players} roles={view.result.roles} />}
           </GameOver>
         ) : null;
       default:
