@@ -1,4 +1,0 @@
-en: **Card games and Storyteller in a party room:** if the host does not answer, the game says so and offers a retry.
-de: **Kartenspiele und Geschichtenschreiber im Party-Raum:** Antwortet der Host nicht, steht das da, mit neuem Versuch.
-
-- **Card games and Storyteller explain a missing host** (#2453): a guest of a card game (Durak, Skat, Mau-Mau, …) saw only a spinner while the host did not answer, and Storyteller never said more than "Connecting to the room…". Both now show the connecting screen of the other party games. A TV showing the card table says whether it is still connecting or waits for the host to deal. A running story also shows when the host is away or the connection is lost. In every party game, a device the room does not recognize now reads so at once instead of after ten seconds.
