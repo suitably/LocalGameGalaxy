@@ -89,7 +89,7 @@ export function SongFilesDialog({ song: initial, rights, onClose }: SongFilesDia
       title={k('files_title', { title: m.song.title })}
     >
       <DialogContent>
-        <Stack spacing={2}>
+        <Stack spacing={2} sx={{ pt: 1 }}>
           <ErrorAlert error={m.error} onClose={m.clearError} />
           {m.canRename ? (
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
