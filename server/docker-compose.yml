@@ -33,6 +33,9 @@ services:
       # Room listener (direct party rooms). A published port is not enough for it: it reports the
       # container's addresses, so it needs `network_mode: host`; otherwise set ROOM_LISTENER=off.
       - '47800:47800/udp'
+      # TLS port for your other paired hosts (host link). If it is taken, publish another number here
+      # and set HOST_LINK_PORT to the same number; HOST_LINK=off opens no port.
+      - '47801:47801'
     volumes:
       - ./config:/app/config
       - ./music:/app/music # melodiq: UltraStar song library
