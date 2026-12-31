@@ -7,6 +7,7 @@
  */
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { microphoneFailureOf } from '../audioInputs';
 import { MicrophoneManager } from '../MicrophoneManager';
 import type { BeepSample } from './detectBeep';
 
@@ -65,6 +66,7 @@ export function useLatencyCalibration(
     setStatus('running');
     setMessage(k('noise'));
     setDebugInfo('');
+    let micOpen = false;
 
     try {
       if (!micRef.current) micRef.current = new MicrophoneManager();
@@ -75,6 +77,7 @@ export function useLatencyCalibration(
         return abort();
       }
       if (!micRef.current.context) throw new Error('No audio context');
+      micOpen = true;
 
       // Noise floor
       let maxNoise = 0;
@@ -137,11 +140,15 @@ export function useLatencyCalibration(
       if (cancelled()) return abort();
       console.error(err);
       setStatus('failed');
-      setMessage(k('error', { error: err instanceof Error ? err.message : String(err) }));
+      if (micOpen) setMessage(k('error'));
+      else {
+        const denied = microphoneFailureOf(err) === 'denied';
+        setMessage(t(denied ? 'melodiq.mic_failed.denied' : 'melodiq.mic_failed.unavailable'));
+      }
       micRef.current?.stop();
       micRef.current = null;
     }
-  }, [deviceId, onComplete, measureOneSample, k]);
+  }, [deviceId, onComplete, measureOneSample, k, t]);
 
   return { status, message, volume, debugInfo, startCalibration };
 }
