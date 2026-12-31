@@ -10,6 +10,7 @@
  */
 import { storage, STORAGE_KEYS } from './storage';
 import { isHelperActive } from './companion/companionSettings';
+import { isGitHubUseOn, type GitHubUse } from './githubUses';
 
 const GITHUB_API = 'https://api.github.com';
 
@@ -22,23 +23,26 @@ export interface GitHubConfig {
 export type GitHubSource = 'local' | 'server' | 'none';
 
 /**
- * Checks if a GitHub Personal Access Token (PAT) is stored.
+ * Checks if a GitHub Personal Access Token (PAT) is stored, and allowed for `use` when one is named.
  */
-export function hasGitHubPAT(): boolean {
-  return Boolean(storage.get(STORAGE_KEYS.GITHUB_TOKEN)?.trim());
+export function hasGitHubPAT(use?: GitHubUse): boolean {
+  return (!use || isGitHubUseOn(use)) && Boolean(storage.get(STORAGE_KEYS.GITHUB_TOKEN)?.trim());
 }
 
 /**
  * Resolves the best available GitHub configuration.
- * Priority: 1) Local PAT → 2) Server proxy → 3) None
+ * Priority: 1) Local PAT, unless the user switched it off for `use` → 2) Server proxy → 3) None
  */
-export function resolveGitHubConfig(): { config: GitHubConfig | null; source: GitHubSource } {
+export function resolveGitHubConfig(use?: GitHubUse): {
+  config: GitHubConfig | null;
+  source: GitHubSource;
+} {
   // 1. Try locally stored PAT
   const localToken = storage.get(STORAGE_KEYS.GITHUB_TOKEN);
   const localOwner = storage.get(STORAGE_KEYS.GITHUB_OWNER, 'suitably');
   const localRepo = storage.get(STORAGE_KEYS.GITHUB_REPO, 'LocalGameGalaxy');
 
-  if (localToken) {
+  if (localToken && (!use || isGitHubUseOn(use))) {
     return {
       config: { owner: localOwner, repo: localRepo, token: localToken },
       source: 'local',
@@ -56,7 +60,7 @@ export function resolveGitHubConfig(): { config: GitHubConfig | null; source: Gi
 /**
  * Calls the GitHub API directly using a local PAT token.
  */
-async function githubApiFetch(
+export async function githubApiFetch(
   path: string,
   token: string,
   options: RequestInit = {},

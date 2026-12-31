@@ -18,7 +18,7 @@ export function getYouTubeVideoId(url?: string): string | null {
 
   // 1. Standard YouTube URL patterns
   const urlMatch = decoded.match(
-    /(?:youtube(?:-nocookie)?\.com\/(?:[^/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube(?:-nocookie)?\.com\/(?:[^/\n\s]+\/\S+\/|(?:v|e(?:mbed)?|shorts|live)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/,
   );
   if (urlMatch) return urlMatch[1];
 

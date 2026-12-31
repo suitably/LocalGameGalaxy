@@ -8,7 +8,6 @@ import PauseIcon from '@mui/icons-material/PauseRounded';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import { useTranslation } from 'react-i18next';
 import { useSongVideo } from '../hooks/useSongVideo';
-import { youtubeSearchUrl } from '../logic/alternatives';
 import type { Deck, Song } from '../logic/types';
 
 interface SongPlayerProps {
@@ -16,9 +15,10 @@ interface SongPlayerProps {
   /** Where to look for another video when the song's own is blocked. */
   decks: readonly Deck[];
   revealed: boolean;
+  onCorrect: () => void;
 }
 
-export const SongPlayer: React.FC<SongPlayerProps> = ({ song, decks, revealed }) => {
+export const SongPlayer: React.FC<SongPlayerProps> = ({ song, decks, revealed, onCorrect }) => {
   const { t } = useTranslation();
   const { containerRef, status, toggle } = useSongVideo(song, decks);
   const playing = status === 'playing';
@@ -59,8 +59,8 @@ export const SongPlayer: React.FC<SongPlayerProps> = ({ song, decks, revealed })
       {status === 'unavailable' && (
         <Alert severity="warning">
           {t('games.tunetrace.play.unavailable')}{' '}
-          <Link href={youtubeSearchUrl(song)} target="_blank" rel="noopener noreferrer">
-            {t('games.tunetrace.play.search')}
+          <Link component="button" type="button" onClick={onCorrect} sx={{ font: 'inherit' }}>
+            {t('games.tunetrace.play.correct')}
           </Link>
         </Alert>
       )}

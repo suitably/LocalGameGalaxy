@@ -657,7 +657,7 @@
         "next_card": "Nächste Karte",
         "offline": "Der YouTube-Player lässt sich nicht laden. Prüfe die Internetverbindung oder einen Werbeblocker.",
         "unavailable": "YouTube spielt diesen Song hier nicht ab, meist weil er in deinem Land gesperrt ist. Nimm den nächsten oder",
-        "search": "suche ihn auf YouTube (verrät die Lösung)."
+        "correct": "korrigiere ihn (verrät die Lösung)."
       },
       "youtube": {
         "title": "Songs von YouTube laden?",
@@ -686,6 +686,39 @@
         "from_files": "Stattdessen Dateien auswählen",
         "privacy": "Kommt von GitHub; GitHub erhält dabei deine IP-Adresse.",
         "privacy_link": "Datenschutzhinweise"
+      },
+      "correct": {
+        "title": "Song korrigieren",
+        "song_title": "Titel",
+        "artist": "Interpret",
+        "year": "Jahr",
+        "hint": "Falsches oder gesperrtes Video? Suche den Song auf YouTube, tippe dort auf „Teilen“, kopiere den Link und füge ihn hier ein.",
+        "hint_search": "Falsches oder gesperrtes Video? Suche ein anderes und wähle es aus, oder füge einen YouTube-Link ein.",
+        "search": "Video suchen",
+        "search_failed": "Die Suche ist fehlgeschlagen. Prüfe die Verbindung zu deinem Server oder füge einen YouTube-Link ein.",
+        "nothing_found": "Keine Videos gefunden.",
+        "open_youtube": "YouTube-Suche öffnen",
+        "link": "YouTube-Link",
+        "link_wrong": "Das ist kein Link zu einem YouTube-Video.",
+        "unavailable": "Auch dieses Video spielt YouTube hier nicht ab. Nimm besser ein anderes.",
+        "offline": "Der YouTube-Player lässt sich nicht laden. Prüfe die Internetverbindung.",
+        "save": "Auf diesem Gerät speichern",
+        "save_failed": "Die Korrektur konnte nicht gespeichert werden.",
+        "saved": "Gespeichert. Auf diesem Gerät gilt ab jetzt deine Korrektur.",
+        "done": "Fertig",
+        "reset": "Korrektur zurücknehmen"
+      },
+      "report": {
+        "hint": "Möchtest du die Korrektur auch für alle anderen melden? Es öffnet sich eine fertig ausgefüllte Meldung bei GitHub, die du nur noch absenden musst. Du brauchst dafür ein GitHub-Konto; die Meldung ist öffentlich.",
+        "hint_key": "Möchtest du die Korrektur auch für alle anderen einreichen? Die App legt dafür in deinem GitHub-Konto eine Kopie der Sammlung an und öffnet einen Pull Request. Beides ist öffentlich.",
+        "issue": "Meldung öffnen",
+        "key_hint": "Tipp: Mit einem GitHub-Schlüssel reicht die App Korrekturen direkt als Pull Request ein, ohne dass du etwas ausfüllen musst.",
+        "check_key": "Schlüssel prüfen",
+        "send": "Als Pull Request einreichen",
+        "sent": "Eingereicht. Sobald der Pull Request angenommen ist, bekommen alle die Korrektur.",
+        "view": "Pull Request ansehen",
+        "nothing": "In der Sammlung steht der Song nicht mehr so oder das Kartenset gehört nicht dazu. Lade das Set neu.",
+        "failed": "Einreichen hat nicht geklappt: {{reason}}"
       }
     },
     "qwixx": {
@@ -2719,7 +2752,7 @@
     "english": "English",
     "german": "Deutsch",
     "github_missing_title": "GitHub-Token erforderlich",
-    "github_missing_desc": "Um den Wortkatalog zu veröffentlichen, trage unten ein Personal Access Token (PAT) ein. Ein Problem melden geht auch ohne.",
+    "github_missing_desc": "Um Wörter oder Korrekturen einzureichen, trage unten einen GitHub-Schlüssel (Personal Access Token) ein. Ein Problem melden geht auch ohne.",
     "melodiq_profiles": "Spieler-Profile",
     "notifications_title": "Benachrichtigungen",
     "notifications_desc": "Push-Benachrichtigungen informieren dich, wenn du in einem Spiel (z.B. GuessArt) an der Reihe bist – auch wenn die App geschlossen ist.",
@@ -3214,7 +3247,7 @@
   },
   "github": {
     "title": "GitHub-Integration",
-    "desc": "Optional. Mit einem Personal Access Token (PAT) werden Problemmeldungen ohne Browser gesendet und Wortkataloge veröffentlicht. Erstelle eines mit dem Recht „repo“ auf github.com/settings/tokens.",
+    "desc": "Optional. Mit einem GitHub-Schlüssel (Personal Access Token, klassisch, Recht „public_repo“) sendet die App Meldungen und Korrekturen direkt. Er bleibt auf diesem Gerät, darf aber in alle deine öffentlichen Repositories schreiben. Gib ihn nicht weiter.",
     "token_label": "Personal Access Token (PAT)",
     "owner": "Repository-Besitzer",
     "repo": "Repository-Name",
@@ -3222,7 +3255,16 @@
     "test_success": "Verbunden mit {{repo}}",
     "clear": "Löschen",
     "no_token": "Bitte gib ein GitHub-Token ein.",
-    "create_token_button": "Personal Access Token (PAT) auf GitHub erstellen"
+    "create_token_button": "Personal Access Token (PAT) auf GitHub erstellen",
+    "uses": "Wofür die App den Schlüssel benutzen darf",
+    "use_feedback": "Feedback",
+    "use_feedback_desc": "Problemmeldungen und Ideen ohne Browser senden",
+    "use_guessart": "GuessArt-Wörter",
+    "use_guessart_desc": "Änderungen am Wortkatalog als Pull Request einreichen",
+    "use_songs": "TuneTrace-Songs",
+    "use_songs_desc": "Korrigierte Songs als Pull Request bei der öffentlichen Kartensammlung einreichen",
+    "set_up": "GitHub-Schlüssel einrichten",
+    "find_later": "Du findest ihn später in den Einstellungen unter „GitHub“."
   },
   "guessart": {
     "promptLabel": "Dein Satz",
@@ -3429,7 +3471,8 @@
     "drawing": "Zeichnung",
     "manualWordMode": "Manuelle Begriffseingabe",
     "addCategoryShort": "Kategorie +",
-    "addWordShort": "Wort +"
+    "addWordShort": "Wort +",
+    "keyHint": "Zum Einreichen braucht die App einen GitHub-Schlüssel, der für GuessArt-Wörter erlaubt ist."
   },
   "party": {
     "playedTonight": {

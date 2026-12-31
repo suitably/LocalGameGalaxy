@@ -5,9 +5,9 @@
 import { parseCatalogue, parseDeckCsv } from './deckFiles';
 import type { Deck, DeckOffer } from './types';
 
-const REPOSITORY = 'andygruber/songseeker-hitster-playlists';
-export const DECK_SOURCE_URL = `https://github.com/${REPOSITORY}`;
-const FILES = `https://raw.githubusercontent.com/${REPOSITORY}/main`;
+export const DECK_REPOSITORY = 'andygruber/songseeker-hitster-playlists';
+export const DECK_SOURCE_URL = `https://github.com/${DECK_REPOSITORY}`;
+const FILES = `https://raw.githubusercontent.com/${DECK_REPOSITORY}/main`;
 const TIMEOUT_MS = 20_000;
 
 async function fetchText(file: string): Promise<string> {

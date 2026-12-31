@@ -125,7 +125,7 @@ export const CatalogueEditorDialog: React.FC<CatalogueEditorDialogProps> = ({
               onChange={editor.handleWordsChange}
             />
           ) : (
-            <PublishCatalogueTab categories={categories} words={words} onClose={onClose} />
+            <PublishCatalogueTab categories={categories} words={words} />
           )}
         </DialogContent>
       </Dialog>

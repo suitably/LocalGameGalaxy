@@ -153,6 +153,10 @@ export const STORAGE_KEYS = {
   GITHUB_TOKEN: 'nexumia_github_token',
   GITHUB_OWNER: 'nexumia_github_owner',
   GITHUB_REPO: 'nexumia_github_repo',
+  /** What the key may be used for (`lib/githubUses.ts`): 'true' or 'false'. */
+  GITHUB_USE_FEEDBACK: 'nexumia_github_use_feedback',
+  GITHUB_USE_GUESSART: 'nexumia_github_use_guessart',
+  GITHUB_USE_SONGS: 'nexumia_github_use_songs',
 
   // Push notification relay for async games (GuessArt, etc.)
   PUSH_RELAY_URL: 'galaxy_push_relay_url',

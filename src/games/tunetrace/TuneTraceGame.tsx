@@ -26,7 +26,7 @@ type Start = { type: 'playlist'; deck: Deck } | { type: 'scan' };
 export const TuneTraceGame: React.FC = () => {
   const { t } = useTranslation();
   usePageTitle(t('games.tunetrace.title'));
-  const { decks, isReady, round, playPlaylist, nextSong, playCard, showSolution, leave } =
+  const { decks, isReady, round, playPlaylist, nextSong, playCard, showSolution, correct, leave } =
     useTuneTrace();
   const [scanning, setScanning] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -70,6 +70,7 @@ export const TuneTraceGame: React.FC = () => {
             round={round}
             decks={decks}
             onReveal={showSolution}
+            onCorrect={correct}
             onNext={round.source === 'card' ? () => setScanning(true) : nextSong}
           />
         </GameLayout>

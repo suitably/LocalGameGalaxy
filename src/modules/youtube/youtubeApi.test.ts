@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { disableYouTubeCaptions, type YTPlayerInstance } from './youtubeApi';
+import { getYouTubeVideoId, disableYouTubeCaptions, type YTPlayerInstance } from './youtubeApi';
 
 describe('disableYouTubeCaptions', () => {
   it('unloads both caption modules', () => {
@@ -21,4 +21,16 @@ describe('disableYouTubeCaptions', () => {
     expect(() => disableYouTubeCaptions({} as YTPlayerInstance)).not.toThrow();
     expect(() => disableYouTubeCaptions(null)).not.toThrow();
   });
+});
+
+it('reads the video of every link YouTube shares', () => {
+  for (const link of [
+    'https://youtu.be/abcdefghijk?si=x_1',
+    'https://www.youtube.com/watch?app=desktop&v=abcdefghijk&t=3',
+    'https://music.youtube.com/watch?v=abcdefghijk',
+    'https://youtube.com/shorts/abcdefghijk?feature=share',
+    'https://www.youtube.com/live/abcdefghijk',
+  ])
+    expect(getYouTubeVideoId(link)).toBe('abcdefghijk');
+  expect(getYouTubeVideoId('https://www.youtube.com/results?search_query=abba')).toBeNull();
 });

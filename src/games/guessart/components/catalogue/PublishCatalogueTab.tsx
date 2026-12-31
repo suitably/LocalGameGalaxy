@@ -16,25 +16,18 @@ import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import InfoOutlinedIcon from '@mui/icons-material/InfoRounded';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { calculateCatalogueDiff, publishCatalogueToGit } from '../../logic/catalogueManager';
 import type { CategoryItem, WordItem } from '../../logic/types';
+import { GitHubKeySetup } from '../../../../features/settings/components/GitHubKeySetup';
 import { hasGitHubPAT } from '../../../../lib/github';
-import { settingsPath } from '../../../../lib/settingsRoutes';
 
 interface PublishCatalogueTabProps {
   categories: CategoryItem[];
   words: WordItem[];
-  onClose?: () => void;
 }
 
-export const PublishCatalogueTab: React.FC<PublishCatalogueTabProps> = ({
-  categories,
-  words,
-  onClose,
-}) => {
+export const PublishCatalogueTab: React.FC<PublishCatalogueTabProps> = ({ categories, words }) => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [userNote, setUserNote] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [result, setResult] = useState<{
@@ -48,13 +41,10 @@ export const PublishCatalogueTab: React.FC<PublishCatalogueTabProps> = ({
 
   const diff = useMemo(() => calculateCatalogueDiff(categories, words), [categories, words]);
 
-  const handlePublish = async () => {
-    if (!hasGitHubPAT()) {
-      onClose?.();
-      navigate(settingsPath({ kind: 'app', section: 'integrations', highlight: 'pat' }));
-      return;
-    }
+  const [hasKey, setHasKey] = useState(() => hasGitHubPAT('guessart'));
+  const [settingUpKey, setSettingUpKey] = useState(false);
 
+  const handlePublish = async () => {
     setSubmitting(true);
     setResult(null);
 
@@ -183,6 +173,16 @@ export const PublishCatalogueTab: React.FC<PublishCatalogueTabProps> = ({
           </Alert>
         )}
 
+        {(!hasKey || settingUpKey) && (
+          <GitHubKeySetup
+            use="guessart"
+            hint={t('guessart.keyHint')}
+            isOpen={settingUpKey}
+            onOpen={() => setSettingUpKey(true)}
+            onChange={() => setHasKey(hasGitHubPAT('guessart'))}
+          />
+        )}
+
         <Divider />
 
         {/* Action Button */}
@@ -193,7 +193,7 @@ export const PublishCatalogueTab: React.FC<PublishCatalogueTabProps> = ({
             size="large"
             startIcon={submitting ? <CircularProgress size={18} color="inherit" /> : <GitHubIcon />}
             onClick={handlePublish}
-            disabled={submitting}
+            disabled={submitting || !hasKey}
             sx={{ textTransform: 'none', fontWeight: 800, px: 3, py: 1.2 }}
           >
             {t('guessart.submitPrButton')}
