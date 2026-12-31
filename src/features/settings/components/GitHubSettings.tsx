@@ -34,8 +34,8 @@ import { settingsCardSx } from '../../../components/settings/settingsStyles';
 interface GitHubSettingsProps {
   autoFocusPat?: boolean;
   onConfigChange?: () => void;
-  /** Only when a button was used, never on leaving a field: is there a token, after a test a valid one? */
-  onTokenSettled?: (hasToken: boolean) => void;
+  /** A test succeeded or found no token, or the token was cleared; never on leaving a field. */
+  onTokenSettled?: () => void;
   /** Without the repository of feedback and word catalogue, for a dialog that only needs the key. */
   keyOnly?: boolean;
 }
@@ -90,7 +90,7 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({
     if (!saved.token) {
       setTestStatus('error');
       setTestMsg(t('github.no_token'));
-      onTokenSettled?.(false);
+      onTokenSettled?.();
       return;
     }
     setTestStatus('testing');
@@ -99,7 +99,7 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({
     if (result.valid) {
       setTestStatus('success');
       setTestMsg(t('github.test_success', { repo: result.repoName }));
-      onTokenSettled?.(true);
+      onTokenSettled?.();
     } else {
       setTestStatus('error');
       setTestMsg(githubErrorText(t, result));
@@ -119,7 +119,7 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({
     setTestStatus('idle');
     setTestMsg('');
     onConfigChange?.();
-    onTokenSettled?.(false);
+    onTokenSettled?.();
   };
 
   return (

@@ -33,7 +33,10 @@ export const IntegrationsSettings: React.FC<{ highlightPat?: boolean }> = ({ hig
           </Typography>
         </Alert>
       )}
-      <GitHubSettings autoFocusPat={highlightPat} onTokenSettled={setHasToken} />
+      <GitHubSettings
+        autoFocusPat={highlightPat}
+        onTokenSettled={() => setHasToken(hasGitHubPAT())}
+      />
     </Box>
   );
 };

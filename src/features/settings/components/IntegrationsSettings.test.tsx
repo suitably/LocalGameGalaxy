@@ -63,3 +63,14 @@ it('warns again when the token is cleared', async () => {
   await press('github.clear');
   expect(warns()).toBe(true);
 });
+
+it('keeps the warning when the token is cleared before its test has answered', async () => {
+  storage.set(STORAGE_KEYS.GITHUB_TOKEN, 'ghp_old');
+  let answer = (_: Response) => {};
+  fetchMock.mockReturnValue(new Promise<Response>((resolve) => (answer = resolve)));
+  await show(<IntegrationsSettings highlightPat />);
+  await press('github.test');
+  await press('github.clear');
+  await act(async () => answer(new Response(JSON.stringify({ full_name: 'a/b' }))));
+  expect(warns()).toBe(true);
+});

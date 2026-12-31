@@ -33,6 +33,9 @@ export async function checkGitHubToken(browser, urlBase, record) {
     await page.goto(`${urlBase}/settings/integrations?highlight=pat`);
     const missing = page.getByText('GitHub key missing');
     await missing.waitFor();
+    // The page scrolls to the card shortly after opening and then focuses it; late fonts move it too.
+    await page.locator('#settings-section-pat:focus').waitFor();
+    await page.evaluate(() => document.fonts.ready);
     // Scroll anchoring hides the move at some scroll positions, and not every browser has it.
     await page.addStyleTag({ content: '* { overflow-anchor: none !important; }' });
     await page.locator('#github-pat-input').fill('ghp_typed');
