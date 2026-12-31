@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../../hooks/notifyContextCore';
 import { parseDeckFiles } from '../logic/deckFiles';
 import { fetchCatalogue, fetchDecks } from '../logic/deckSource';
-import { saveDecks } from '../logic/library';
+import { saveDecks, withCorrections } from '../logic/library';
 import type { Deck, DeckOffer } from '../logic/types';
 
 interface Loaded {
@@ -35,7 +35,7 @@ export function useDeckImport() {
         } else if (!decks.length) {
           notify(reason, 'error');
         }
-        return decks;
+        return await withCorrections(decks);
       } catch {
         notify(problem, 'error');
         return [];

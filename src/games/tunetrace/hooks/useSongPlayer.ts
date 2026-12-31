@@ -15,7 +15,7 @@ const BUFFERING = 3;
  * Plays one YouTube video inside the element of `containerRef`, starting by itself where allowed.
  * `onUnavailable` is called when YouTube does not play this video here.
  */
-export function useSongPlayer(videoId: string, onUnavailable: () => void) {
+export function useSongPlayer(videoId: string, onUnavailable?: () => void) {
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayerInstance | null>(null);
   const [status, setStatus] = useState<PlayerStatus>('loading');
@@ -53,7 +53,7 @@ export function useSongPlayer(videoId: string, onUnavailable: () => void) {
             onError: () => {
               if (!active) return;
               setStatus('unavailable');
-              unavailable.current();
+              unavailable.current?.();
             },
           },
         });

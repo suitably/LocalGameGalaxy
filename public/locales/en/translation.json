@@ -657,7 +657,7 @@
         "next_card": "Next card",
         "offline": "The YouTube player cannot be loaded. Check the internet connection or an ad blocker.",
         "unavailable": "YouTube does not play this song here, mostly because it is blocked in your country. Take the next one or",
-        "search": "search for it on YouTube (gives the solution away)."
+        "correct": "correct it (gives the solution away)."
       },
       "youtube": {
         "title": "Load songs from YouTube?",
@@ -686,6 +686,39 @@
         "from_files": "Choose files instead",
         "privacy": "Comes from GitHub, which receives your IP address.",
         "privacy_link": "Privacy notice"
+      },
+      "correct": {
+        "title": "Correct song",
+        "song_title": "Title",
+        "artist": "Artist",
+        "year": "Year",
+        "hint": "Wrong or blocked video? Search for the song on YouTube, tap “Share” there, copy the link and paste it here.",
+        "hint_search": "Wrong or blocked video? Search for another one and pick it, or paste a YouTube link.",
+        "search": "Search for a video",
+        "search_failed": "The search failed. Check the connection to your server or paste a YouTube link.",
+        "nothing_found": "No videos found.",
+        "open_youtube": "Open YouTube search",
+        "link": "YouTube link",
+        "link_wrong": "This is not a link to a YouTube video.",
+        "unavailable": "YouTube does not play this video here either. Better pick another one.",
+        "offline": "The YouTube player cannot be loaded. Check the internet connection.",
+        "save": "Save on this device",
+        "save_failed": "The correction could not be saved.",
+        "saved": "Saved. Your correction is used on this device from now on.",
+        "done": "Done",
+        "reset": "Undo correction"
+      },
+      "report": {
+        "hint": "Do you also want to report the correction for everyone else? A filled-in report opens on GitHub, and you only have to send it. You need a GitHub account for it, and the report is public.",
+        "hint_key": "Do you also want to submit the correction for everyone else? The app makes a copy of the collection in your GitHub account and opens a pull request. Both are public.",
+        "issue": "Open report",
+        "key_hint": "Tip: with a GitHub key the app submits corrections directly as a pull request, with nothing for you to fill in.",
+        "check_key": "Check key",
+        "send": "Submit as pull request",
+        "sent": "Submitted. Once the pull request is accepted, everyone gets the correction.",
+        "view": "View pull request",
+        "nothing": "The collection no longer has the song like this, or the deck is not part of it. Load the deck again.",
+        "failed": "Submitting did not work: {{reason}}"
       }
     },
     "qwixx": {
@@ -2719,8 +2752,8 @@
     "color_mode_light": "Light",
     "english": "English",
     "german": "Deutsch",
-    "github_missing_title": "GitHub token required",
-    "github_missing_desc": "Publishing the word catalogue needs a personal access token (PAT) below. Reporting a problem works without one.",
+    "github_missing_title": "GitHub key missing",
+    "github_missing_desc": "To submit words or corrections, enter a GitHub key (personal access token) below. Reporting a problem works without one.",
     "melodiq_profiles": "Player profiles",
     "notifications_title": "Notifications",
     "notifications_desc": "Push notifications let you know when it's your turn in a game (e.g. GuessArt) – even when the app is closed.",
@@ -3219,24 +3252,33 @@
     "opened_not_copied": "GitHub opened in the browser. Your text was too long for its form: copy the rest from here and paste it there."
   },
   "github": {
-    "title": "GitHub integration",
-    "desc": "Optional. With a personal access token (PAT) problem reports are sent without the browser and word catalogues can be published. Create one with \"repo\" scope on github.com/settings/tokens.",
-    "token_label": "Personal access token (PAT)",
+    "title": "GitHub key",
+    "desc": "Optional. With a GitHub key (personal access token, classic, scope “public_repo”) the app sends reports and corrections directly. It stays on this device, but it may write to all your public repositories. Do not share it.",
+    "token_label": "GitHub key (personal access token)",
     "owner": "Repository owner",
     "repo": "Repository name",
     "test": "Test & save",
     "test_success": "Connected to {{repo}}",
     "clear": "Clear",
-    "no_token": "Please enter a GitHub token.",
+    "no_token": "Please enter a GitHub key.",
     "error": {
-      "no_token": "No GitHub token is saved on this device yet.",
-      "denied": "GitHub rejects the token, or the token lacks permissions.",
-      "not_found": "GitHub cannot find the repository, or the token has no access to it.",
+      "no_token": "No GitHub key is saved on this device yet.",
+      "denied": "GitHub rejects the key, or the key lacks permissions.",
+      "not_found": "GitHub cannot find the repository, or the key has no access to it.",
       "offline": "GitHub cannot be reached. Check your internet connection.",
       "failed": "Something went wrong at GitHub."
     },
     "open_settings": "Open settings",
-    "create_token_button": "Create personal access token (PAT) on GitHub"
+    "create_token_button": "Create key on GitHub",
+    "uses": "What the app may use the key for",
+    "use_feedback": "Feedback",
+    "use_feedback_desc": "Send problem reports and ideas without a browser",
+    "use_guessart": "GuessArt words",
+    "use_guessart_desc": "Submit changes to the word catalogue as a pull request",
+    "use_songs": "TuneTrace songs",
+    "use_songs_desc": "Submit corrected songs as a pull request to the public card collection",
+    "set_up": "Set up GitHub key",
+    "find_later": "You find it later in the settings under “GitHub”."
   },
   "guessart": {
     "promptLabel": "Your sentence",
@@ -3426,7 +3468,7 @@
     "prBranchInfo": "Branch",
     "openPrOnGithub": "View pull request on GitHub",
     "prFailedTitle": "Failed to create pull request",
-    "githubErrorHint": "Ensure your GitHub Personal Access Token (PAT) in Settings is valid and has write permissions.",
+    "githubErrorHint": "Check in the settings that your GitHub key is stored and has write access.",
     "submitPrButton": "Create pull request on GitHub",
     "pushIosInstall": "On iPhone, notifications only work in the installed app: Share icon → “Add to Home Screen”, then open it from there and enable them here.",
     "spectatorChoosing": "{{name}} is choosing a word",
@@ -3440,7 +3482,8 @@
     "drawing": "Drawing",
     "manualWordMode": "Manual word entry",
     "addCategoryShort": "Category +",
-    "addWordShort": "Word +"
+    "addWordShort": "Word +",
+    "keyHint": "To submit, the app needs a GitHub key that is allowed for GuessArt words."
   },
   "party": {
     "playedTonight": {

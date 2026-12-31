@@ -38,14 +38,14 @@ beforeEach(async () => {
 it('says that GitHub refuses the token', async () => {
   answer(401, JSON.stringify({ message: 'Bad credentials' }));
   expect(await testToken()).toBe(
-    'GitHub lehnt das Token ab oder es fehlen ihm Rechte. (Bad credentials)',
+    'GitHub lehnt den Schlüssel ab oder ihm fehlen Rechte. (Bad credentials)',
   );
 });
 
 it('says that the repository was not found', async () => {
   answer(404, JSON.stringify({ message: 'Not Found' }));
   expect(await testToken()).toBe(
-    'GitHub findet das Repository nicht, oder das Token hat keinen Zugriff darauf. (Not Found)',
+    'GitHub findet das Repository nicht, oder der Schlüssel hat keinen Zugriff darauf. (Not Found)',
   );
 });
 

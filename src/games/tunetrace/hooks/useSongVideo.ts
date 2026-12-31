@@ -1,24 +1,14 @@
 import { useRef, useState } from 'react';
-import { searchYouTube, type YouTubeResult } from '../../../lib/companion/songDownloadApi';
-import { isCompanionEnabled } from '../../../lib/companion/songScoresApi';
-import { answerOnDevice, isDeviceSongHost } from '../../../lib/deviceSongs';
 import { searchText, songVideos, videosInDecks } from '../logic/alternatives';
 import type { Deck, Song } from '../logic/types';
+import { canSearchVideos, searchVideos } from '../logic/youtubeSearch';
 import { useSongPlayer } from './useSongPlayer';
-
-/** The Android app searches YouTube itself, as in Melodiq; elsewhere the user's own server does. */
-const search = async (query: string): Promise<YouTubeResult[]> => {
-  if (isDeviceSongHost()) {
-    const path = `/api/youtube/search?${new URLSearchParams({ q: query })}`;
-    return (await answerOnDevice(path, {})) as YouTubeResult[];
-  }
-  return isCompanionEnabled() ? searchYouTube(query) : [];
-};
 
 /** A website alone cannot search YouTube, so without app or server there is nothing more to try. */
 const searchOnline = async (song: Song): Promise<string[]> => {
+  if (!canSearchVideos()) return [];
   try {
-    return songVideos(await search(searchText(song)));
+    return songVideos(await searchVideos(searchText(song)));
   } catch {
     return [];
   }

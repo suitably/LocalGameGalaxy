@@ -28,4 +28,14 @@ export function drawFromPlaylist(deck: Deck, played: readonly string[], pick: Pi
 
 export const cardRound = (song: Song): Round => ({ source: 'card', song, revealed: false });
 
+/** The round goes on with the corrected song. */
+export const replaceSong = (round: Round, song: Song): Round =>
+  round.source === 'card'
+    ? { ...round, song }
+    : {
+        ...round,
+        song,
+        played: round.played.map((id) => (id === round.song.youtubeId ? song.youtubeId : id)),
+      };
+
 export const reveal = (round: Round): Round => ({ ...round, revealed: true });

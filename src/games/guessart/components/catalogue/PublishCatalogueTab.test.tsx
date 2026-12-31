@@ -31,12 +31,16 @@ const button = (name: string) =>
 const press = (name: string) => act(async () => button(name)!.click());
 const alertText = () => [...document.querySelectorAll('[role=alert]')].at(-1)?.textContent;
 
-beforeEach(async () => {
+beforeEach(() => {
   storage.clear();
   vi.clearAllMocks();
   vi.stubGlobal('fetch', fetchMock);
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  await show(
+});
+
+/** After the key is stored: the tab reads it when it opens. */
+const showTab = () =>
+  show(
     <MemoryRouter>
       <PublishCatalogueTab
         categories={DEFAULT_CATEGORIES}
@@ -46,13 +50,34 @@ beforeEach(async () => {
       <Address />
     </MemoryRouter>,
   );
+
+it('says that the key is missing and takes it on the spot', async () => {
+  await showTab();
+  expect(alertText()).toContain('Zum Einreichen braucht die App einen GitHub-Schlüssel');
+  expect(button('Pull Request auf GitHub erstellen')).toHaveProperty('disabled', true);
+
+  await press('GitHub-Schlüssel einrichten');
+  const key = document.querySelector<HTMLInputElement>('#github-pat-input')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(key, 'ghp_new');
+    key.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(async () => key.blur());
+  expect(storage.get(STORAGE_KEYS.GITHUB_TOKEN)).toBe('ghp_new');
+  expect(button('Pull Request auf GitHub erstellen')).toHaveProperty('disabled', false);
+  expect(onClose).not.toHaveBeenCalled();
 });
 
-it('says that the token is missing and leads to its setting', async () => {
+it('says that GitHub refuses the token, with its reason as a detail', async () => {
+  storage.set(STORAGE_KEYS.GITHUB_TOKEN, 'ghp_old');
+  await showTab();
+  fetchMock.mockResolvedValue(
+    new Response(JSON.stringify({ message: 'Bad credentials' }), { status: 401 }),
+  );
   await press('Pull Request auf GitHub erstellen');
-  expect(alertText()).toContain('Auf diesem Gerät ist noch kein GitHub-Token gespeichert.');
-  expect(fetchMock).not.toHaveBeenCalled();
-  expect(onClose).not.toHaveBeenCalled();
+  expect(alertText()).toContain(
+    'GitHub lehnt den Schlüssel ab oder ihm fehlen Rechte. (Bad credentials)',
+  );
 
   await press('Einstellungen öffnen');
   expect(onClose).toHaveBeenCalled();
@@ -61,23 +86,12 @@ it('says that the token is missing and leads to its setting', async () => {
   );
 });
 
-it('says that GitHub refuses the token, with its reason as a detail', async () => {
-  storage.set(STORAGE_KEYS.GITHUB_TOKEN, 'ghp_old');
-  fetchMock.mockResolvedValue(
-    new Response(JSON.stringify({ message: 'Bad credentials' }), { status: 401 }),
-  );
-  await press('Pull Request auf GitHub erstellen');
-  expect(alertText()).toContain(
-    'GitHub lehnt das Token ab oder es fehlen ihm Rechte. (Bad credentials)',
-  );
-  expect(button('Einstellungen öffnen')).toBeDefined();
-});
-
 it('says that GitHub cannot be reached, without blaming the token', async () => {
   storage.set(STORAGE_KEYS.GITHUB_TOKEN, 'ghp_ok');
+  await showTab();
   fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
   await press('Pull Request auf GitHub erstellen');
   expect(alertText()).toContain('GitHub ist nicht erreichbar. Prüfe die Internetverbindung.');
-  expect(alertText()).not.toMatch(/Failed to fetch|Token/);
+  expect(alertText()).not.toMatch(/Failed to fetch|Schlüssel/);
   expect(button('Einstellungen öffnen')).toBeUndefined();
 });

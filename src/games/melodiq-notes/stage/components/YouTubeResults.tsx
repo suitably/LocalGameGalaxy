@@ -1,17 +1,7 @@
 import { companionErrorText } from '../../../../lib/companion/companionErrorText';
-import {
-  Avatar,
-  IconButton,
-  InputAdornment,
-  List,
-  ListItemAvatar,
-  ListItemButton,
-  ListItemText,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { IconButton, InputAdornment, Stack, TextField, Typography } from '@mui/material';
 import { EmptyState } from '../../../../components/common/EmptyState';
+import { VideoList } from '../../../../modules/youtube';
 import SearchIcon from '@mui/icons-material/SearchRounded';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -99,26 +89,12 @@ export function YouTubeResults({
       )}
       {results?.length === 0 && !searching && <EmptyState dense message={k('yt_no_results')} />}
       {results && results.length > 0 && !isUrl(query) && (
-        <List dense disablePadding>
-          {results.map((r) => (
-            <ListItemButton
-              key={r.id}
-              selected={selected === r.url}
-              disabled={disabled}
-              onClick={() => onSelect(r.url)}
-              sx={{ borderRadius: 1 }}
-            >
-              <ListItemAvatar>
-                <Avatar variant="rounded" src={r.thumbnail} sx={{ width: 64, height: 36, mr: 1 }} />
-              </ListItemAvatar>
-              <ListItemText
-                primary={r.title}
-                primaryTypographyProps={{ noWrap: true }}
-                secondary={`${r.uploader} · ${r.duration_string}`}
-              />
-            </ListItemButton>
-          ))}
-        </List>
+        <VideoList
+          videos={results}
+          isSelected={({ url }) => url === selected}
+          onSelect={({ url }) => onSelect(url)}
+          disabled={disabled}
+        />
       )}
     </Stack>
   );

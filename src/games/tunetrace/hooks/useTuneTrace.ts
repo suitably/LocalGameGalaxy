@@ -2,9 +2,10 @@ import { useCallback, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { randomInt } from '../../../lib/secureRandom';
 import { lookUpCard } from '../logic/cards';
-import { loadDecks } from '../logic/library';
-import { cardRound, drawFromPlaylist, reveal } from '../logic/round';
-import type { CardLookup, Deck, Round } from '../logic/types';
+import { listedSong } from '../logic/corrections';
+import { loadDecks, saveCorrection } from '../logic/library';
+import { cardRound, drawFromPlaylist, replaceSong, reveal } from '../logic/round';
+import type { CardLookup, Deck, Round, Song } from '../logic/types';
 
 const NO_DECKS: Deck[] = [];
 
@@ -21,10 +22,13 @@ export function useTuneTrace() {
   );
   const nextSong = useCallback(
     () =>
-      setRound((now) =>
-        now?.source === 'playlist' ? drawFromPlaylist(now.deck, now.played, randomInt) : now,
-      ),
-    [],
+      setRound((now) => {
+        if (now?.source !== 'playlist') return now;
+        // The deck as it is now: a song may have been corrected since the start.
+        const deck = decks.find(({ id }) => id === now.deck.id) ?? now.deck;
+        return drawFromPlaylist(deck, now.played, randomInt);
+      }),
+    [decks],
   );
   /** Starts the round of a scanned card, or says why there is none. `just` holds new decks. */
   const playCard = useCallback(
@@ -36,6 +40,17 @@ export function useTuneTrace() {
     [decks],
   );
   const showSolution = useCallback(() => setRound((now) => now && reveal(now)), []);
+  /** Keeps `fixed` as the song of this round, now and later; null takes a correction back. */
+  const correct = useCallback(
+    async (fixed: Song | null) => {
+      if (!round) return;
+      const listed = listedSong(round.song);
+      await saveCorrection(round.song, fixed);
+      const song = fixed ? { ...fixed, original: listed } : listed;
+      setRound((now) => now && replaceSong(now, song));
+    },
+    [round],
+  );
   const leave = useCallback(() => setRound(null), []);
 
   return {
@@ -46,6 +61,7 @@ export function useTuneTrace() {
     nextSong,
     playCard,
     showSolution,
+    correct,
     leave,
   };
 }

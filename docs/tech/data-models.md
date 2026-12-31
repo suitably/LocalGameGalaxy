@@ -41,7 +41,7 @@ Do **not** copy types from here into code — import them from the source file. 
 | Gartic Phone              | `src/games/garticphone/types.ts`          | `GarticPhase`, `GarticGameState`, `GarticAction`, `GarticBook`                                                  |
 | Imposter                  | `src/games/imposter/logic/types.ts`       | `GamePhase`, `Player`, `Category`, `WordPair`, `GameState`                                                      |
 | Whisperword               | `src/games/whisperword/logic/types.ts`    | `Role`, `WhisperwordPlayer`, `WhisperwordSettings`, `WhisperwordState`, `WhisperwordAction`                     |
-| TuneTrace                 | `src/games/tunetrace/logic/types.ts`      | `Song`, `Deck`, `DeckOffer`, `CardLookup`, `Round`                                                              |
+| TuneTrace                 | `src/games/tunetrace/logic/types.ts`      | `Song`, `Correction`, `Deck`, `DeckOffer`, `CardLookup`, `Round`                                                |
 | Push                      | `src/lib/push/pushTypes.ts`               | `NotificationMethod`, `PushNotificationPayload`, `NotifyPushRequest`, …                                         |
 | Server config             | `server/src/core/types.ts`                | `ServerConfigData`, `ApiKey`, `GalaxyPlugin`, `ServerConfig`                                                    |
 

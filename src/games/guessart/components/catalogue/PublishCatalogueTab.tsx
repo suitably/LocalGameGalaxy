@@ -19,7 +19,8 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { calculateCatalogueDiff, publishCatalogueToGit } from '../../logic/catalogueManager';
 import type { CategoryItem, WordItem } from '../../logic/types';
-import type { GitHubPRResult } from '../../../../lib/github';
+import { GitHubKeySetup } from '../../../../features/settings/components/GitHubKeySetup';
+import { hasGitHubPAT, type GitHubPRResult } from '../../../../lib/github';
 import { githubErrorText } from '../../../../lib/githubErrorText';
 import { settingsPath } from '../../../../lib/settingsRoutes';
 
@@ -43,6 +44,9 @@ export const PublishCatalogueTab: React.FC<PublishCatalogueTabProps> = ({
     result?.success === false && ['no_token', 'denied', 'not_found'].includes(result.code);
 
   const diff = useMemo(() => calculateCatalogueDiff(categories, words), [categories, words]);
+
+  const [hasKey, setHasKey] = useState(() => hasGitHubPAT('guessart'));
+  const [settingUpKey, setSettingUpKey] = useState(false);
 
   const openTokenSetting = () => {
     onClose?.();
@@ -183,6 +187,16 @@ export const PublishCatalogueTab: React.FC<PublishCatalogueTabProps> = ({
           </Alert>
         )}
 
+        {(!hasKey || settingUpKey) && (
+          <GitHubKeySetup
+            use="guessart"
+            hint={t('guessart.keyHint')}
+            isOpen={settingUpKey}
+            onOpen={() => setSettingUpKey(true)}
+            onChange={() => setHasKey(hasGitHubPAT('guessart'))}
+          />
+        )}
+
         <Divider />
 
         {/* Action Button */}
@@ -193,7 +207,7 @@ export const PublishCatalogueTab: React.FC<PublishCatalogueTabProps> = ({
             size="large"
             startIcon={submitting ? <CircularProgress size={18} color="inherit" /> : <GitHubIcon />}
             onClick={handlePublish}
-            disabled={submitting}
+            disabled={submitting || !hasKey}
             sx={{ textTransform: 'none', fontWeight: 800, px: 3, py: 1.2 }}
           >
             {t('guessart.submitPrButton')}

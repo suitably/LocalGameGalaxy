@@ -7,6 +7,16 @@ export interface Song {
   artistType?: string;
   /** Also tells songs apart. */
   youtubeId: string;
+  /** Set on a song the user corrected: what the list says. */
+  original?: Song;
+}
+
+/** A corrected song; `id` names the song as the list has it. */
+export interface Correction {
+  id: string;
+  song: Pick<Song, 'title' | 'artist' | 'year' | 'youtubeId'>;
+  /** What the list said when the user corrected it. */
+  listed: Correction['song'];
 }
 
 /** A playlist; the imported ones are the decks of song cards. */

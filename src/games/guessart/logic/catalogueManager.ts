@@ -331,7 +331,7 @@ export const publishCatalogueToGit = async (options: {
   const prBody = summaryMarkdown + '\n---\n*Created with the word catalogue editor of Nexumia.*';
 
   // Direct GitHub API with local PAT
-  const { config: ghConfig, source } = resolveGitHubConfig();
+  const { config: ghConfig, source } = resolveGitHubConfig('guessart');
 
   if (source !== 'local' || !ghConfig) {
     return { success: false, code: 'no_token' };

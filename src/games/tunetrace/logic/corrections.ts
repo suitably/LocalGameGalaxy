@@ -1,0 +1,128 @@
+/**
+ * Songs the user corrected on this device, and the report for everyone else
+ * [ID: GAME-TUNETRACE-CORRECTIONS]
+ */
+import { publicAppLink } from '../../../lib/publicAppUrl';
+import { cardNumber } from './cards';
+import { csvRecords, editCsv } from './csv';
+import { parseDeckCsv } from './deckFiles';
+import { DECK_SOURCE_URL } from './deckSource';
+import type { Correction, Deck, Song } from './types';
+
+/**
+ * Names a song as the list has it. Loading the deck again keeps the correction; it ends by itself
+ * once the list has another video or title for the card.
+ */
+export const correctionId = ({ youtubeId, title }: Song): string => `${youtubeId} ${title}`;
+
+/** The song as the list has it, without the user's correction. */
+export const listedSong = (song: Song): Song => song.original ?? song;
+
+const FIELDS = ['title', 'artist', 'year', 'youtubeId'] as const;
+type Fields = Correction['song'];
+
+/** What the user changed; empty when `song` says the same as `listed`. */
+export const changedFields = (song: Fields, listed: Fields) =>
+  FIELDS.filter((field) => song[field] !== listed[field]);
+
+/**
+ * `other` with what the user changed. Decks can disagree about a song's year or artist, and the
+ * list can be mended later: a value that is not the one the user saw stays.
+ */
+function correct(other: Song, { song, listed }: Omit<Correction, 'id'>): Song {
+  const fields = changedFields(song, listed).filter((field) => other[field] === listed[field]);
+  return { ...other, ...Object.fromEntries(fields.map((field) => [field, song[field]])) };
+}
+
+export function applyCorrections(
+  decks: readonly Deck[],
+  corrections: readonly Correction[],
+): Deck[] {
+  if (!corrections.length) return [...decks];
+  const byId = new Map(corrections.map((correction) => [correction.id, correction]));
+  const apply = (song: Song): Song => {
+    const correction = byId.get(correctionId(song));
+    const fixed = correction ? correct(song, correction) : song;
+    return changedFields(fixed, song).length ? { ...fixed, original: song } : song;
+  };
+  return decks.map((deck) => ({
+    ...deck,
+    cards: Object.fromEntries(
+      Object.entries(deck.cards).map(([number, song]) => [number, apply(song)]),
+    ),
+  }));
+}
+
+export const youtubeUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
+
+/** The decks with the song, as the list has it, and its cards there. */
+export function decksOfSong(song: Song, decks: readonly Deck[]) {
+  const id = correctionId(listedSong(song));
+  return decks.flatMap((deck) => {
+    const cards = Object.entries(deck.cards)
+      .filter(([, other]) => correctionId(listedSong(other)) === id)
+      .map(([number]) => Number(number));
+    return cards.length ? [{ deck, cards }] : [];
+  });
+}
+
+/** What the correction changes, for the people who keep the collection; so in English. */
+export function reportText(song: Song, decks: readonly Deck[]): { title: string; body: string } {
+  const before = listedSong(song);
+  const rows = [
+    ['Title', before.title, song.title],
+    ['Artist', before.artist, song.artist],
+    ['Year', before.year ?? '', song.year ?? ''],
+    ['URL', youtubeUrl(before.youtubeId), youtubeUrl(song.youtubeId)],
+  ]
+    .filter(([, old, now]) => old !== now)
+    .map((row) => `| ${row.map((cell) => cell.replaceAll('|', '\\|')).join(' | ')} |`);
+  const cards = decksOfSong(song, decks).map(
+    ({ deck, cards: numbers }) =>
+      `- ${deck.name ?? deck.id} (\`${deck.id}\`), card ${numbers.join(', ')}`,
+  );
+  const body = [
+    '| | Now | Correct |',
+    '| --- | --- | --- |',
+    ...rows,
+    '',
+    'Cards:',
+    ...cards,
+    '',
+    `Corrected by a player in [TuneTrace](${publicAppLink('games/tunetrace')}).`,
+  ].join('\n');
+  return { title: `Correct ${before.artist} - ${before.title}`, body };
+}
+
+/** A new GitHub issue for the deck collection, filled in; the user reads and sends it there. */
+export const reportUrl = (song: Song, decks: readonly Deck[]): string =>
+  `${DECK_SOURCE_URL}/issues/new?${new URLSearchParams(reportText(song, decks))}`;
+
+/**
+ * The deck file with the song corrected on each of its cards, and nothing else changed. `base` is
+ * the collection's own file when `csv` already holds corrections: it tells which cards have the
+ * song, so that a second correction replaces the first.
+ */
+export function correctDeckCsv(csv: string, base: string, song: Song, videoTitle: string): string {
+  const before = listedSong(song);
+  const listedCards = parseDeckCsv(base);
+  const nowCards = parseDeckCsv(csv);
+  const videoTitles = new Map(csvRecords(base).map((row) => [row['Card#'], row['Youtube-Title']]));
+  return editCsv(csv, (row) => {
+    const number = cardNumber(row['Card#'] ?? '');
+    const listed = listedCards[number];
+    if (!listed || correctionId(listed) !== correctionId(before)) return null;
+    const wanted = correct(listed, { song, listed: before });
+    const now: Partial<Song> = nowCards[number] ?? {};
+    const isListedVideo = wanted.youtubeId === listed.youtubeId;
+    return {
+      ...(wanted.title !== now.title && { Title: wanted.title }),
+      ...(wanted.artist !== now.artist && { Artist: wanted.artist }),
+      ...(wanted.year !== now.year && { Year: wanted.year ?? '' }),
+      ...(wanted.youtubeId !== now.youtubeId && {
+        URL: youtubeUrl(wanted.youtubeId),
+        'Youtube-Title': isListedVideo ? (videoTitles.get(row['Card#']) ?? '') : videoTitle,
+      }),
+    };
+  });
+}
