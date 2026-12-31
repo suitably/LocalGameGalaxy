@@ -59,9 +59,34 @@ describe('KniffelGame', () => {
     );
     expect(document.body.textContent).toContain('games.kniffel.game_over');
     expect(header.canUndo).toBe(true);
+    // One player: the total only, no ranking.
+    expect(document.body.textContent).toContain('common.points');
+    expect(document.body.textContent).not.toContain('1. Anna');
     act(() => header.onUndo());
     expect(document.body.textContent).not.toContain('games.kniffel.game_over');
     const saved = storage.getJson<KniffelState | null>(STORAGE_KEYS.KNIFFEL_CURRENT_GAME, null)!;
     expect(saved.players[0].scores.chance).toBeNull();
+  });
+
+  it('names the winner and marks no turn once the game is over (#2447)', () => {
+    const { scores } = almostDone().players[0];
+    storage.setJson(STORAGE_KEYS.KNIFFEL_CURRENT_GAME, {
+      ...almostDone(),
+      isGameOver: true,
+      players: Object.entries({ Anna: 23, Ben: 29, Cleo: 16 }).map(([name, chance]) => ({
+        id: name,
+        name,
+        scores: { ...scores, chance },
+      })),
+    });
+    act(() =>
+      root.render(
+        <ThemeProvider theme={appTheme}>
+          <KniffelGame />
+        </ThemeProvider>,
+      ),
+    );
+    expect(document.body.textContent).toMatch(/game_over1\. Ben292\. Anna233\. Cleo16/);
+    expect(document.querySelector('[aria-current="true"]')).toBeNull();
   });
 });
