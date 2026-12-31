@@ -26,6 +26,8 @@ import {
 export interface DrawingCanvasProps {
   initialCanvasData?: string | null;
   onSubmit: (canvasData: string) => Promise<void>;
+  /** What the player reads when `onSubmit` fails; without it that the drawing was not saved. */
+  submitErrorText?: (error: unknown) => string;
   loading?: boolean;
   submitButtonLabel?: string;
   /** Shown above the canvas; beside it, with the submit button, on a short landscape screen. */
@@ -42,6 +44,7 @@ export interface DrawingCanvasProps {
 export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   initialCanvasData,
   onSubmit,
+  submitErrorText,
   loading = false,
   submitButtonLabel,
   header,
@@ -125,9 +128,10 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
       await onSubmit(payload);
       if (!keepSentDraft) draftSaver.markSent();
     } catch (err) {
+      console.error('Failed to submit the drawing', err);
       setFeedback({
         type: 'error',
-        text: err instanceof Error ? err.message : t('guessart.genericError'),
+        text: submitErrorText?.(err) ?? t('guessart.turnError.failed'),
       });
     }
   };

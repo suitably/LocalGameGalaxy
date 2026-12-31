@@ -9,6 +9,7 @@ import {
   withStore,
 } from './db';
 import { deleteGameWithRounds, writeGameWithRounds } from './gameTransactions';
+import { TurnError } from './turnError';
 import type { GameOptions, GuessArtGameRecord, GuessArtRound, PlayerIdentity } from './types';
 import { seatNewGame } from '../../../modules/player-management';
 import { generateUUID } from '../../../lib/uuid';
@@ -113,7 +114,7 @@ export const updateLocalGame = async (
   updater: Partial<GuessArtGameRecord> | ((current: GuessArtGameRecord) => GuessArtGameRecord),
 ): Promise<GuessArtGameRecord> =>
   replaceLocalGame(gameId, (current) => {
-    if (!current) throw new Error('Game not found');
+    if (!current) throw new TurnError('game_gone', 'Game not found');
     const updates = typeof updater === 'function' ? updater(current) : updater;
     return updates === current ? current : { ...current, ...updates, updatedAt: nowISO() };
   });

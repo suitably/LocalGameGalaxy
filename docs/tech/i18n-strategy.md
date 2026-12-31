@@ -79,6 +79,8 @@ Ellipsis: write the single character `…`, never three dots. German sets a spac
 
 Errors of the companion server: the server writes English only, so a screen never shows `Error.message` of a failed request. `companionErrorText(t, error, fallback?)` (`src/lib/companion/companionErrorText.ts`) gives the sentence in the app language, with the server's reason in brackets; errors that are not requests keep their message unless a fallback is given. A song's file is read with `fetchCompanionFile` (server path) or `fetchFileAt` (full address, also an object URL; both `src/lib/companion/songScoresApi.ts`), which check the status; a bare `fetch` would hand the refusal's text to the decoder. The free table goes through `tabletopErrorText`, which also knows its own error codes. A server that takes the connection but stays silent ends in the same "not reachable" sentence ([architecture §3.6](architecture.md#36-companion-server)).
 
+Errors of a GuessArt turn: `engine.ts`, `repository.ts` and `transitions.ts` throw `TurnError` with a code (`game_gone`, `turn_over`); `turnErrorText(t, error)` (`src/games/guessart/logic/turnError.ts`) gives the sentence, and everything without a code reads as not saved (#2458). After `turn_over` `useGuessArtGame` loads the stored state; the sentence is then a toast, because the screen it belongs to is replaced. The shared `DrawingCanvas` never shows an error's message: its game passes `submitErrorText`, without it the player reads that the drawing was not saved.
+
 New game: `scripts/scaffold-game.mjs` adds `games.<id>.title` / `.description` and the first UI strings to both files.
 
 ## 6. Interpolation and Pluralization
