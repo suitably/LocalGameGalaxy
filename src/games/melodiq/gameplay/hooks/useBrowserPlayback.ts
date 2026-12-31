@@ -21,7 +21,8 @@ interface UseBrowserPlaybackProps {
 /**
  * Follows a pause or start of the song that did not come from this app but from the browser
  * (`askedPlayback.ts`), so the stage never shows a song as playing that stands still (#2505). A
- * song stopped right after its start plays on by itself, once.
+ * song stopped right after its start plays on by itself, once. For the component that renders the
+ * `<audio>`: above it, a song whose notes load after its audio has no element yet.
  */
 export function useBrowserPlayback(props: UseBrowserPlaybackProps) {
   const { audioRef, audioSrc, isPassive } = props;

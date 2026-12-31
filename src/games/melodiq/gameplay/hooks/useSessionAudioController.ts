@@ -2,7 +2,6 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { type PassiveGameState } from '../../types';
 import { usePlaybackControls } from './usePlaybackControls';
 import { useAudioFailure } from './useAudioFailure';
-import { useBrowserPlayback } from './useBrowserPlayback';
 import { useLocalMediaSync } from './useLocalMediaSync';
 import {
   useAudioPositionTracking,
@@ -116,15 +115,6 @@ export function useSessionAudioController({
     videoGapSec,
     markAudioFailed,
     reloadFailedAudio,
-  });
-
-  useBrowserPlayback({
-    audioRef,
-    audioSrc,
-    isPassive,
-    isBoardUp: isFinished || isPausedForScore,
-    setIsPlaying,
-    safePlay,
   });
 
   // Seamless audio mode & source switch resume

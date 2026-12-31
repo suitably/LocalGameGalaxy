@@ -10,6 +10,7 @@ import { NoSingerChip } from './NoSingerChip';
 import { AudioFailedNotice } from './AudioFailedNotice';
 import { MicFailedNotice } from './MicFailedNotice';
 import { useMicTrouble } from '../hooks/useMicTrouble';
+import { useBrowserPlayback } from '../hooks/useBrowserPlayback';
 import { useMediaSilence } from '../hooks/useMediaSilence';
 import { NoAudioNotice } from './NoAudioNotice';
 import { SessionPauseOverlay } from './SessionPauseOverlay';
@@ -44,6 +45,14 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
   const { audioRef, vocalsRef, audioFailed } = audioCtrl;
   const micTrouble = useMicTrouble(players, core.role);
   useMediaSilence(audioRef, audioSrc, audioCtrl.markAudioFailed);
+  useBrowserPlayback({
+    audioRef,
+    audioSrc,
+    isPassive,
+    isBoardUp: audioCtrl.isFinished || audioCtrl.isPausedForScore,
+    setIsPlaying: audioCtrl.setIsPlaying,
+    safePlay: audioCtrl.safePlay,
+  });
   // The song does not count as playing before both play() calls are answered: without the vocals,
   // it goes on alone
   const giveUpVocals = useCallback(() => vocalsRef.current?.pause(), [vocalsRef]);

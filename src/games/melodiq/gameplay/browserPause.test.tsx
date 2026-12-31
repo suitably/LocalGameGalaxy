@@ -2,7 +2,10 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeMedia } from '../../../lib/companion/testing/fakeMedia';
+import type { Song } from '../db';
+import { songVocals } from '../logic/songVocals';
 import { START_WINDOW_MS } from './logic/askedPlayback';
+import { song } from './testing/singerQuestionFixtures';
 import {
   audio,
   button,
@@ -13,6 +16,15 @@ import {
   settle,
   startSong,
 } from './testing/songAudioHarness';
+
+// Sheet music comes from the companion server, after the song's audio is known
+vi.mock('../logic/scoreVocals', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  loadScoreVocals: async () => {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    return songVocals({ txtContent: song.txtContent });
+  },
+}));
 
 const PLAY_PAUSE = 'melodiq.play_pause';
 
@@ -32,8 +44,8 @@ describe('a song the browser pauses or plays by itself (#2505)', () => {
     act(() => void audio().play());
     await settle();
   };
-  const startAndPlay = async () => {
-    await startSong();
+  const startAndPlay = async (played: Song = song) => {
+    await startSong({ song: played });
     act(() => media.receive(audio(), 4));
     await settle();
   };
@@ -64,6 +76,16 @@ describe('a song the browser pauses or plays by itself (#2505)', () => {
     await press(PLAY_PAUSE);
     expect(reportedPlaying()).toBe(true);
     expect(stageShows()).toBe('playing');
+  });
+
+  it('follows the browser also in a song whose notes load after its audio', async () => {
+    const fromSheetMusic = { ...song, txtContent: undefined, scores: [{ file: 's.musicxml' }] };
+    await startAndPlay(fromSheetMusic as Song);
+    expect(stageShows()).toBe('playing');
+    pass(START_WINDOW_MS);
+    await browserPauses();
+    expect(reportedPlaying()).toBe(false);
+    expect(stageShows()).toBe('paused');
   });
 
   it('plays on once when the song was stopped right after its start', async () => {
