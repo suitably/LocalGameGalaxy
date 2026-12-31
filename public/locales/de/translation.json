@@ -2894,7 +2894,7 @@
         "party_games": {
           "get": "Füge auf dem Handy die App-Quelle flatpak.nexumia.de hinzu und installiere daraus „Party Games“.",
           "start": "Öffne Party Games. Die App startet den Server und beendet ihn, wenn du sie schließt.",
-          "pair": "Tippe in der App auf „Open Game“. Nexumia öffnet sich im Browser und ist gekoppelt."
+          "pair": "Tippe in der App auf „Spiel öffnen“. Nexumia öffnet sich im Browser und ist gekoppelt."
         },
         "rooms_only": {
           "get": "Hast du schon: Partyräume laufen direkt hier in Nexumia.",
@@ -2940,7 +2940,7 @@
         "status_checking": "Suche einen Server auf diesem Gerät…",
         "status_found": "Auf diesem Gerät läuft ein Server",
         "status_not_found": "Auf diesem Gerät läuft noch kein Server.",
-        "status_unpaired": "Auf diesem Gerät läuft ein Server, aber dieser Browser ist nicht mit ihm gekoppelt. Öffne den Kopplungslink, den der Server beim Start anzeigt (in Party Games: „Open Game“).",
+        "status_unpaired": "Auf diesem Gerät läuft ein Server, aber dieser Browser ist nicht mit ihm gekoppelt. Öffne den Kopplungslink, den der Server beim Start anzeigt (in Party Games: „Spiel öffnen“).",
         "connect_btn": "Verbinden",
         "connected_btn": "Verbunden",
         "rescan": "Erneut suchen"
