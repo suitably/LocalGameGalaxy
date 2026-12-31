@@ -18,6 +18,7 @@ import {
 } from './testing/gameHarness';
 // After the harness, which brings the IndexedDB it opens.
 import { saveCorrection } from './logic/library';
+import { OutdatedPullRequestError } from '../../lib/githubForkPr';
 
 const send = vi.hoisted(() => vi.fn());
 vi.mock('./logic/correctionPr', () => ({ sendCorrection: send }));
@@ -98,6 +99,10 @@ it('takes a key on the spot and submits the correction as a pull request', async
   await act(async () => (document.activeElement as HTMLElement).blur());
   await press('games.tunetrace.report.send');
   await shows('games.tunetrace.report.failed github.error.failed (Bad credentials)');
+  send.mockRejectedValueOnce(new OutdatedPullRequestError('Merge conflict'));
+  await press('games.tunetrace.report.send');
+  await shows('games.tunetrace.report.failed games.tunetrace.report.outdated Merge conflict');
+  expect(link('games.tunetrace.report.issue').href).toContain('/issues/new');
   send.mockResolvedValue('https://github.com/o/r/pull/7');
   await press('games.tunetrace.report.send');
   await shows('games.tunetrace.report.sent');

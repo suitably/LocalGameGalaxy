@@ -732,7 +732,8 @@
         "sent": "Submitted. Once the pull request is accepted, everyone gets the correction.",
         "view": "View pull request",
         "nothing": "The collection no longer has the song like this, or the deck is not part of it. Load the deck again.",
-        "failed": "Submitting did not work: {{reason}}"
+        "failed": "Submitting did not work: {{reason}}",
+        "outdated": "Your open pull request is older than this deck and cannot be brought up to date ({{error}}). Open the report instead, or try again once the pull request is merged or closed."
       },
       "add": {
         "unknown_title": "Unknown card",
