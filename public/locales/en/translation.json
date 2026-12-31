@@ -745,6 +745,16 @@
         "save": "Save and play",
         "failed": "The card could not be saved."
       },
+      "photo": {
+        "button": "Read from card",
+        "reading": "Reading the card…",
+        "hint": "Take a photo of the side with title, artist and year. It stays on this device.",
+        "download": "The first time, about 7 MB are loaded for this.",
+        "check": "Please compare title, artist and year with the card.",
+        "swap": "Swap title and artist",
+        "nothing": "No text was found. Take the photo in good light, straight from above and with the card filling the picture, or type the song.",
+        "failed": "The photo could not be read. Check your internet connection, or type the song."
+      },
       "added": {
         "title": "Your added cards",
         "unsent_one": "{{count}} card is only on this device. Submit it so that everyone can play it.",
