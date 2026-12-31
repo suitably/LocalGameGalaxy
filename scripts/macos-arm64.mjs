@@ -26,6 +26,7 @@ const gh = (...args) =>
     stdio: ['ignore', 'pipe', 'inherit'],
   });
 const api = (route, ...args) => gh('api', `repos/${REPO}/${route}`, ...args);
+const deleteAsset = ({ id }) => api(`releases/assets/${id}`, '--method', 'DELETE');
 
 /** Lists drafts too when the token may write; "release by tag" never finds a draft. */
 const listReleases = () => JSON.parse(api('releases?per_page=100'));
@@ -38,13 +39,17 @@ function findRelease(releases, tag) {
 
 function addStandIns(tag) {
   const releases = listReleases();
-  for (const { file, from } of standInsFor(findRelease(releases, tag), releases)) {
+  const release = findRelease(releases, tag);
+  for (const { file, from } of standInsFor(release, releases)) {
     if (!from) {
       console.log(`::warning::${file}: no earlier release has it, ${tag} starts without it.`);
       continue;
     }
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stand-in-'));
     gh('release', 'download', from, '--pattern', file, '--dir', dir);
+    // an upload that broke off in an earlier attempt still holds the name
+    const broken = release.assets.find(({ name, state }) => name === file && state !== 'uploaded');
+    if (broken) deleteAsset(broken);
     try {
       gh('release', 'upload', tag, `${path.join(dir, file)}#${standInLabel(file, from)}`);
     } catch (error) {
@@ -66,10 +71,10 @@ function replaceFile(tag, source) {
   fs.copyFileSync(source, copy);
   gh('release', 'upload', tag, copy, '--clobber');
   const { assets } = findRelease(listReleases(), tag);
-  const id = (name) => assets.find((asset) => asset.name === name)?.id;
-  if (id(file)) api(`releases/assets/${id(file)}`, '--method', 'DELETE');
+  const find = (name) => assets.find((asset) => asset.name === name);
+  if (find(file)) deleteAsset(find(file));
   const fields = ['-f', `name=${file}`, '-f', 'label='];
-  api(`releases/assets/${id(staged)}`, '--method', 'PATCH', ...fields);
+  api(`releases/assets/${find(staged).id}`, '--method', 'PATCH', ...fields);
 }
 
 function attach(tag, dir) {

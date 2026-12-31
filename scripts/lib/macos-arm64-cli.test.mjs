@@ -36,6 +36,8 @@ else if (area === 'api') {
 } else if (area === 'release' && verb === 'upload') {
   const [source, label = ''] = args[3].split('#');
   if (state.brokenUpload) process.exit(1);
+  const taken = find(args[2]).assets.some((a) => a.name === path.basename(source));
+  if (taken && !args.includes('--clobber')) process.exit(1);
   const id = (state.nextId = (state.nextId ?? 100) + 1);
   find(args[2]).assets.push({ id, name: path.basename(source), label, state: 'uploaded', content: fs.readFileSync(source, 'utf8') });
 } else if (area === 'workflow') state.started = args.at(-1);
@@ -94,6 +96,15 @@ test('a release offers the last arm64 file until its own is attached', () => {
   run('stand-in', 'v1.7.0');
   run('attach', 'v1.7.0', files);
   assert.deepEqual(arm64(), own);
+});
+
+test('a stand-in upload that broke off does not keep the release a draft', () => {
+  const state = { releases: releases() };
+  state.releases[0].assets.push({ ...asset(4, SERVER, ''), state: 'starter' });
+  const { run, arm64 } = setup(state);
+  run('stand-in', 'v1.7.0');
+  const label = `${SERVER} (still from v1.5.0)`;
+  assert.deepEqual(arm64(), [{ name: SERVER, label, content: 'old arm64' }]);
 });
 
 test('a broken upload leaves the stand-in in place', () => {
