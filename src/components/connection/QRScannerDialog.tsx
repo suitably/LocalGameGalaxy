@@ -14,6 +14,7 @@ import QrCodeScannerIcon from '@mui/icons-material/QrCodeScannerRounded';
 import { useTranslation } from 'react-i18next';
 import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
 import { readLightCodes } from './lightCodeReader';
+import { cameraFailureOf, type CameraFailure } from './cameraFailure';
 
 const SCANNER_ELEMENT_ID = 'qr-scanner-reader';
 const LIGHT_CODE_ELEMENT_ID = 'qr-scanner-light-codes';
@@ -43,6 +44,8 @@ export interface QRScannerDialogProps {
   description?: string;
   /** Also read light codes on a dark ground, as printed on some playing cards. */
   lightCodes?: boolean;
+  /** What to do instead when the camera does not open, if there is a way (translated by the caller). */
+  withoutCamera?: string;
 }
 
 /**
@@ -57,12 +60,14 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
   title,
   description,
   lightCodes = false,
+  withoutCamera,
 }) => {
   const { t } = useTranslation();
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<CameraFailure | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [isStarting, setIsStarting] = useState(false);
 
-  // Start scanner when dialog opens
+  // Start scanner when dialog opens, and again on "Try again"
   useEffect(() => {
     if (!open) return;
 
@@ -71,7 +76,7 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
     let stopLightCodes = () => {};
 
     const startScanner = async () => {
-      setError(null);
+      setFailure(null);
       setIsStarting(true);
 
       // Small delay to let the Dialog DOM render before we attach
@@ -110,12 +115,8 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
       } catch (err: unknown) {
         if (!cancelled) {
           setIsStarting(false);
-          const errorMessage = err instanceof Error ? err.message : String(err);
-          setError(
-            errorMessage.includes('Permission')
-              ? t('qrScanner.denied')
-              : t('qrScanner.failed', { error: errorMessage }),
-          );
+          console.error('[QRScannerDialog] camera did not start:', err);
+          setFailure(cameraFailureOf(err));
         }
       }
     };
@@ -127,7 +128,7 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
       stopLightCodes();
       if (scanner) void releaseCamera(scanner);
     };
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Dialog
@@ -160,7 +161,7 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
             overflow: 'hidden',
             bgcolor: 'common.black',
             minHeight: 280,
-            display: 'flex',
+            display: failure ? 'none' : 'flex',
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -190,9 +191,9 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
           {lightCodes && <div id={LIGHT_CODE_ELEMENT_ID} hidden />}
         </Box>
 
-        {error && (
-          <Alert severity="error" sx={{ mt: 2 }}>
-            {error}
+        {failure && (
+          <Alert severity="error">
+            {t(`qrScanner.${failure}`)} {withoutCamera}
           </Alert>
         )}
       </DialogContent>
@@ -201,6 +202,11 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
         <Button onClick={() => onClose()} variant="outlined">
           {t('common.cancel')}
         </Button>
+        {failure && failure !== 'missing' && (
+          <Button onClick={() => setAttempt((n) => n + 1)} variant="contained">
+            {t('common.retry')}
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   );

@@ -729,6 +729,8 @@
       "room_waiting": "Warte auf: {{names}}",
       "room_done": "Fertig",
       "room_game_over": "Spiel vorbei",
+      "local_last_roll": "Mit diesem Wurf endet das Spiel. Alle dürfen ihn noch ankreuzen.",
+      "local_show_result": "Ergebnis zeigen",
       "room": {
         "help": {
           "rules": [
@@ -1125,7 +1127,7 @@
         "detected": "{{count}} Noten · erkannt als {{inst}}",
         "keys_keyboard": "A S D F G H J K = weiße Tasten · W E T Z U = schwarze",
         "keys_strings": "1 bis {{count}} = Saiten von oben",
-        "keys_drums": "D Becken · F Hi-Hat · J Snare · K L Ö Ä Toms (von links) · G Percussion · Leertaste Kick",
+        "keys_drums": "{{cymbal}} Becken · {{hihat}} Hi-Hat · {{snare}} Snare · {{toms}} Toms (von links) · {{percussion}} Percussion · Leertaste Kick",
         "keys_pitch": "Maus hoch/runter = Tonhöhe, gedrückt halten = singen · auch Pfeiltasten und Leertaste",
         "keys_switch": "Tab gibt die Tastatur an den nächsten Spieler",
         "touch_keys": "Tippe auf die Tasten auf dem Bildschirm",
@@ -3229,8 +3231,11 @@
     "playersTitle": "Mitspieler",
     "playerNamePlaceholder": "Name eingeben …",
     "optionsTitle": "Optionen",
-    "hintFailed": "Hinweis konnte nicht geladen werden",
-    "guessFailed": "Tipp konnte nicht gesendet werden",
+    "turnError": {
+      "game_gone": "Dieses Spiel gibt es auf diesem Gerät nicht mehr.",
+      "turn_over": "Dieser Zug ist schon gespielt. Das Spiel ist weiter.",
+      "failed": "Das ließ sich nicht speichern. Versuch es noch einmal."
+    },
     "publishFailed": "Katalog konnte nicht veröffentlicht werden",
     "manualWordModeDesc": "Spieler geben eigene Begriffe ein, anstatt aus dem Katalog zu wählen.",
     "startGame": "Spiel starten",
@@ -3317,7 +3322,6 @@
     "step3Title": "3. Tipps nutzen",
     "step3Desc": "Wenn man nicht weiterweiß, schaltet der Tipp-Button zuerst die Wortlänge frei und beim zweiten Klick einen Buchstaben-Pool.",
     "yourName": "Dein Spielername",
-    "genericError": "Ein Fehler ist aufgetreten",
     "historyTitle": "Rundenverlauf",
     "historySubtitle": "Vergangene Zeichnungen & Runden dieses Spiels",
     "viewHistory": "Verlauf ansehen",
@@ -3640,6 +3644,7 @@
       "desc": "Scanne den QR-Code auf dem Gerät des Hosts oder füge den Einladungslink ein, den du bekommen hast.",
       "scan": "QR-Code scannen",
       "scanDesc": "Richte die Kamera auf den QR-Code auf dem Gerät des Hosts.",
+      "withoutCamera": "Du kannst stattdessen den Einladungslink einfügen.",
       "linkLabel": "Einladungslink",
       "submit": "Beitreten",
       "code": "Ein Raum-Code allein öffnet keinen Raum, weil Räume verschlüsselt sind. Scanne den QR-Code des Hosts oder füge den ganzen Einladungslink ein.",
@@ -3925,6 +3930,7 @@
     "liveDesc": "Alle schreiben nacheinander am selben Abend: Mitspieler in die Lobby einladen, der Host startet.",
     "overDaysDesc": "Über Tage spielen: Mitspieler unten eintragen und jedem einen eigenen Link schicken.",
     "timeoutFallback": "…und plötzlich geschah eine unerwartete Wendung!",
+    "joinFailed": "Diese Geschichte lässt sich nicht öffnen. Vielleicht ist der Link unvollständig oder die Geschichte nicht mehr auf diesem Gerät. Lass dir den Link noch einmal schicken.",
     "timeoutLines": [
       "…da ging das Licht aus.",
       "…doch niemand hatte die Tür bemerkt.",
@@ -3998,7 +4004,7 @@
     "missed_hint": "Letzter Pegel: {{peak}} % bei Schwelle {{threshold}} %. Lautsprecher lauter stellen.",
     "inconsistent": "Ungleichmäßige Ergebnisse (Abweichung {{ms}} ms). Bitte erneut versuchen.",
     "done": "Kalibrierung abgeschlossen: {{ms}} ms",
-    "error": "Fehler: {{error}}"
+    "error": "Die Kalibrierung hat nicht geklappt. Bitte erneut versuchen."
   },
   "drawpot": {
     "home": {
@@ -4175,6 +4181,7 @@
     "tvAppDesc": "Öffne die Nexumia-App auf dem Android-TV. Gib den Code ein, den sie zeigt, oder scanne ihren QR-Code.",
     "tvAppCode": "Code auf dem TV",
     "tvAppScan": "Code auf dem TV scannen",
+    "tvAppWithoutCamera": "Du kannst den Code vom TV stattdessen eintippen.",
     "tvAppConnect": "Verbinden",
     "tvAppInvalid": "6 Buchstaben und Ziffern, wie auf dem TV",
     "tvAppStatus": {
@@ -4519,7 +4526,9 @@
     "ai_sync_active": "KI-Sync …",
     "browser_unsupported_fs": "Die File System Access API wird in diesem Browser nicht unterstützt. Bitte nutze Google Chrome, Microsoft Edge oder Opera für den Lite-Modus.",
     "change_local_folder": "Ordner wechseln",
+    "client_connect_failed": "Keine Verbindung zum Host möglich",
     "client_connect_slow": "Noch keine Antwort vom Host. Prüfe, ob Melodiq auf dem Host noch offen ist und beide Geräte online sind.",
+    "client_connecting": "Verbinde mit dem Host …",
     "client_connection_error": "Konnte keine Songs vom Host laden",
     "client_connection_error_desc": "Bitte stelle sicher, dass der Host verbunden ist und Songs bereitstellt.",
     "client_empty_library_title": "Keine Songs vom Host verfügbar",
@@ -4750,6 +4759,7 @@
     "description": "Richte die Kamera auf den QR-Code auf dem Bildschirm des Hosts, um beizutreten.",
     "starting": "Kamera startet …",
     "denied": "Der Kamerazugriff wurde abgelehnt. Erlaube ihn und versuche es noch einmal.",
-    "failed": "Die Kamera konnte nicht gestartet werden: {{error}}"
+    "failed": "Die Kamera konnte nicht gestartet werden. Vielleicht benutzt sie gerade eine andere App.",
+    "missing": "Auf diesem Gerät wurde keine Kamera gefunden."
   }
 }

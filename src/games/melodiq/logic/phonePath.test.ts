@@ -3,6 +3,7 @@ import {
   initialPhonePath,
   isInStarGrace,
   isPhoneConnected,
+  phoneLinkStatus,
   phonePathReducer,
   type PhonePathEvent,
 } from './phonePath';
@@ -19,12 +20,12 @@ describe('phone path', () => {
 
   it('waits for an expected star, then tries the tracker as well', () => {
     expect(isInStarGrace(after(true))).toBe(true);
-    expect(after(true, 'grace-over')).toEqual({ starConnected: false, trackerWanted: true });
+    expect(after(true, 'grace-over')).toMatchObject({ starConnected: false, trackerWanted: true });
   });
 
   it('returns to the star when it connects while the tracker is in use', () => {
     const path = after(true, 'grace-over', 'star-connected');
-    expect(path).toEqual({ starConnected: true, trackerWanted: false });
+    expect(path).toMatchObject({ starConnected: true, trackerWanted: false });
     expect(isPhoneConnected(path, true)).toBe(false); // the tracker connection is closing
     expect(isPhoneConnected(path, false)).toBe(true);
   });
@@ -37,11 +38,24 @@ describe('phone path', () => {
 
   it('ignores a late timer once the star is connected, and a loss without a star', () => {
     expect(after(true, 'star-connected', 'grace-over').trackerWanted).toBe(false);
-    expect(after(false, 'star-lost')).toEqual({ starConnected: false, trackerWanted: true });
+    expect(after(false, 'star-lost')).toMatchObject({ starConnected: false, trackerWanted: true });
   });
 
   it('is connected over the tracker alone', () => {
     expect(isPhoneConnected(after(false), true)).toBe(true);
     expect(isPhoneConnected(after(false), false)).toBe(false);
+  });
+
+  it('tells a first connection from one that was lost, over star and tracker (#2454)', () => {
+    expect(phoneLinkStatus(after(true), 'connecting')).toBe('connecting');
+    expect(phoneLinkStatus(after(true, 'star-connected'), 'connecting')).toBe('connected');
+    const lost = after(true, 'star-connected', 'star-lost');
+    expect(phoneLinkStatus(lost, 'connecting')).toBe('reconnecting');
+    expect(phoneLinkStatus(phonePathReducer(lost, 'grace-over'), 'connecting')).toBe(
+      'reconnecting',
+    );
+    expect(phoneLinkStatus(after(false), 'connected')).toBe('connected');
+    expect(phoneLinkStatus(after(false), 'reconnecting')).toBe('reconnecting');
+    expect(phoneLinkStatus(after(false), 'failed')).toBe('failed');
   });
 });

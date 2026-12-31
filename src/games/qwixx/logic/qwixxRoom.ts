@@ -117,7 +117,8 @@ export function rowsToRelease(sheet: PlayerSheet, state: QwixxRoomState, myId: s
   return COLORS.filter((c) => sheet[c].isLocked && sheet[c].lockedByRoom && !closed.includes(c));
 }
 
-function gameOver(boards: Record<string, QwixxBoardSummary>): boolean {
+/** Two different rows closed on any sheets, or a sheet with four misses. */
+export function gameOver(boards: Record<string, QwixxBoardSummary>): boolean {
   return closedRows({ boards }).length >= 2 || Object.values(boards).some((b) => b.misses >= 4);
 }
 

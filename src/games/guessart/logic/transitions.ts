@@ -10,6 +10,7 @@ import {
   resolveHintArtifacts,
   shortLanguageCode,
 } from './hintResolver';
+import { TurnError } from './turnError';
 import type {
   GuessArtGameRecord,
   GuessArtRound,
@@ -31,7 +32,7 @@ export function applyGuess(
   now: Date,
 ): { correct: boolean; round: GuessArtRound } {
   if (game.status !== 'guessing') {
-    throw new Error('Guess submission only allowed during guessing phase');
+    throw new TurnError('turn_over', 'Guess submission only allowed during guessing phase');
   }
   const correct = evaluateGuess(round.translations || {}, round.word, guess, {
     exactOnly: (round.hintLevel || 0) >= 2,
@@ -151,7 +152,7 @@ export function applyWordSelection(
   lexicon: readonly LexiconWord[],
 ): GuessArtRound {
   if (game.status !== 'selecting') {
-    throw new Error('Word selection only allowed during selecting phase');
+    throw new TurnError('turn_over', 'Word selection only allowed during selecting phase');
   }
   const word = payload.word.trim();
   const mask = buildWordMask(word);
@@ -182,7 +183,7 @@ export function applyHint(
   language?: string,
 ): { exhausted: true } | { exhausted: false; round: GuessArtRound; hint: HintResult } {
   if (game.status !== 'guessing') {
-    throw new Error('Hints only available during guessing phase');
+    throw new TurnError('turn_over', 'Hints only available during guessing phase');
   }
   const nextLevel = Math.min((round.hintLevel || 0) + 1, 2);
   if (nextLevel === round.hintLevel && round.hintRequested) return { exhausted: true };
