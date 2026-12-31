@@ -34,8 +34,8 @@ _KNOWN = {
 }
 _FILE = (
     (
-        re.compile(r'"(.*)" already exists here with other content\.'),
-        N_("“{name}” is already here with other content and was not replaced"),
+        re.compile(r'"(.*)" was added here meanwhile\.'),
+        N_("“{name}” was added here meanwhile and was not replaced"),
     ),
     (
         re.compile(r'"(.*)" arrived damaged \(size or hash differs\)\.'),

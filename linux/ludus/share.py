@@ -9,16 +9,17 @@ from ludus.i18n import N_, _, ngettext
 
 KINDS = ("song", "tabletop")
 _KIND_LABELS = {"song": N_("Song"), "tabletop": N_("Tabletop game")}
-# The states of one item of a copy job; the last four are end states.
+# The states of one item of a copy job; the last five are end states.
 _STATUS_LABELS = {
     "pending": N_("Waiting"),
     "running": N_("Copying"),
     "done": N_("Copied"),
     "present": N_("Already here"),
+    "differs": N_("Differs"),
     "error": N_("Failed"),
     "cancelled": N_("Cancelled"),
 }
-_ENDED = ("done", "present", "error", "cancelled")
+_ENDED = ("done", "present", "differs", "error", "cancelled")
 
 
 @dataclass(frozen=True)
@@ -59,7 +60,8 @@ class Item:
 
 @dataclass(frozen=True)
 class CopyItem:
-    """One item of the copy job."""
+    """One item of the copy job. `differs` names the files that were left
+    out because this phone has them with other content."""
 
     kind: str
     item_id: str
@@ -68,6 +70,7 @@ class CopyItem:
     bytes_done: int
     bytes_total: int
     error: str
+    differs: tuple = ()
 
     @property
     def key(self):
@@ -108,6 +111,12 @@ def _objects(value):
 def _text(body, key):
     value = body.get(key)
     return value if isinstance(value, str) else ""
+
+
+def _names(body, key):
+    value = body.get(key)
+    names = value if isinstance(value, list) else []
+    return tuple(name for name in names if isinstance(name, str))
 
 
 def _number(body, key):
@@ -174,6 +183,7 @@ def parse_pull_status(body):
                 bytes_done=int(_number(item, "bytesDone")),
                 bytes_total=int(_number(item, "bytesTotal")),
                 error=_text(item, "error"),
+                differs=_names(item, "differs"),
             )
             for item in _objects(body.get("items"))
         ),
@@ -267,6 +277,10 @@ def summary_text(counts):
             (
                 counts["present"],
                 ngettext("{count} already here", "{count} already here", counts["present"]),
+            ),
+            (
+                counts["differs"],
+                ngettext("{count} different", "{count} different", counts["differs"]),
             ),
             (counts["error"], ngettext("{count} failed", "{count} failed", counts["error"])),
             (
