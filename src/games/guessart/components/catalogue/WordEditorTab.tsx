@@ -18,7 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
 import { useLastShown } from '../../../../hooks/useLastShown';
 import type { CategoryItem, WordItem } from '../../logic/types';
-import { wordLabel } from '../../logic/wordEditing';
+import { categoryLabel, wordLabel } from '../../logic/wordEditing';
 import { useWordEditorState } from './useWordEditorState';
 import { WordFormDialog } from './WordFormDialog';
 import { WordListItem } from './WordListItem';
@@ -52,7 +52,7 @@ export const WordEditorTab: React.FC<WordEditorTabProps> = ({ categories, words,
               const count = words.filter((w) => String(w.categoryId) === String(c.id)).length;
               return (
                 <MenuItem key={c.id} value={String(c.id)}>
-                  {c.translations?.find((tr) => tr.languageCode === 'de')?.name || c.name} ({count})
+                  {categoryLabel(c)} ({count})
                 </MenuItem>
               );
             })}
