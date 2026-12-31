@@ -11,6 +11,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { TvThemeProvider } from '../../../../components/common/TvThemeProvider';
 import { ShowOnTvDialog } from '../../../../components/common/ShowOnTvDialog';
 import { universalPartyManager } from '../../../../modules/party';
+import { getRoomKey } from '../../../../modules/sync/roomKeys';
 import type { TabletopAction, TabletopGameState } from '../../logic/tabletopReducer';
 import type { TabletopSyncAction } from '../../logic/syncProtocol';
 import { buildScreenRoute, hostSeatFromRoster, withHostSeat } from '../../logic/tabletopRoute';
@@ -78,7 +79,7 @@ export const TabletopHostView: React.FC<TabletopHostViewProps> = ({
       <ShowOnTvDialog
         open={tvOpen}
         onClose={() => setTvOpen(false)}
-        screenRoute={buildScreenRoute(roomId, gameId)}
+        screenRoute={buildScreenRoute(roomId, gameId, getRoomKey(roomId))}
         mirrorSafe={seat === null}
       />
     </>

@@ -68,3 +68,7 @@ export function captureInviteKey(
 /** `&key=<key>` for a link whose fragment already has a query, or `''` without a key. */
 export const roomKeyParam = (key: string | null | undefined): string =>
   isRoomKey(key) ? `&key=${key}` : '';
+
+/** `#key=<key>` for a link without a fragment of its own, or `''` without a key. */
+export const roomKeyFragment = (key: string | null | undefined): string =>
+  isRoomKey(key) ? `#key=${key}` : '';
