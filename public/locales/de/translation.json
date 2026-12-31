@@ -3228,6 +3228,14 @@
     "test_success": "Verbunden mit {{repo}}",
     "clear": "Löschen",
     "no_token": "Bitte gib ein GitHub-Token ein.",
+    "error": {
+      "no_token": "Auf diesem Gerät ist noch kein GitHub-Token gespeichert.",
+      "denied": "GitHub lehnt das Token ab oder es fehlen ihm Rechte.",
+      "not_found": "GitHub findet das Repository nicht, oder das Token hat keinen Zugriff darauf.",
+      "offline": "GitHub ist nicht erreichbar. Prüfe die Internetverbindung.",
+      "failed": "Bei GitHub hat etwas nicht geklappt."
+    },
+    "open_settings": "Einstellungen öffnen",
     "create_token_button": "Personal Access Token (PAT) auf GitHub erstellen"
   },
   "guessart": {
@@ -3245,7 +3253,6 @@
       "turn_over": "Dieser Zug ist schon gespielt. Das Spiel ist weiter.",
       "failed": "Das ließ sich nicht speichern. Versuch es noch einmal."
     },
-    "publishFailed": "Katalog konnte nicht veröffentlicht werden",
     "manualWordModeDesc": "Spieler geben eigene Begriffe ein, anstatt aus dem Katalog zu wählen.",
     "startGame": "Spiel starten",
     "resumeGame": "Fortsetzen",

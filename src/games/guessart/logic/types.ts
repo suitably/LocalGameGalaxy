@@ -137,11 +137,3 @@ export interface CatalogueDiffSummary {
   deletedWords: WordItem[];
   totalChanges: number;
 }
-
-export interface PublishCatalogueResult {
-  success: boolean;
-  prUrl: string;
-  prNumber: number;
-  branch?: string;
-  updated?: boolean;
-}

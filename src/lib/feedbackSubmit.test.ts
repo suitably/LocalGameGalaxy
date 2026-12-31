@@ -36,7 +36,7 @@ beforeEach(() => {
   vi.mocked(getFeedbackRelay).mockReturnValue(null);
   vi.mocked(getHelperUrl).mockReturnValue('http://server:3000/');
   vi.mocked(getHelperToken).mockReturnValue('secret');
-  vi.mocked(createGitHubIssue).mockResolvedValue({ success: true, issueUrl });
+  vi.mocked(createGitHubIssue).mockResolvedValue({ success: true, issueUrl, number: 1 });
 });
 afterEach(() => vi.unstubAllGlobals());
 
