@@ -3851,6 +3851,7 @@
     "liveDesc": "Everyone writes in turn the same evening: invite players to the lobby, the host starts.",
     "overDaysDesc": "Play over days: add the players below and send each one their own link.",
     "timeoutFallback": "…and suddenly an unexpected twist occurred!",
+    "joinFailed": "This story could not be opened. The link may be incomplete, or the story is no longer on this device. Ask for the link again.",
     "timeoutLines": [
       "…when the lights went out.",
       "…but nobody had noticed the door.",
