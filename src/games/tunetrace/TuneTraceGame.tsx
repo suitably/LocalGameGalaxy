@@ -69,6 +69,7 @@ export const TuneTraceGame: React.FC = () => {
           <RoundView
             round={round}
             decks={decks}
+            isSilent={unknown !== null}
             onReveal={play.showSolution}
             onCorrect={play.correct}
             onNext={round.source === 'card' ? () => setScanning(true) : play.nextSong}

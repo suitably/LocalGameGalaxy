@@ -58,6 +58,9 @@ it('adds an unknown card of a known deck and plays it covered', async () => {
   // A mistake is mended in the card itself: no list has it, so there is no correction to report.
   await press('games.tunetrace.play.reveal');
   await press('games.tunetrace.correct.title');
+  // It is submitted as a new card, so the same years count as when it was added.
+  await type('games.tunetrace.correct.year', '');
+  expect(button('games.tunetrace.correct.save')).toHaveProperty('disabled', true);
   await type('games.tunetrace.correct.year', '1991');
   await press('games.tunetrace.correct.save');
   await closed();
@@ -81,8 +84,13 @@ it('adds cards of a deck the collection does not have and asks for its name once
   await shows('games.tunetrace.play.question');
 
   await press('games.tunetrace.play.next_card');
+  expect(document.querySelector('[data-testid=song-cover]')).not.toBeNull();
   await scan('https://www.hitstergame.com/de/cccc0001/00008');
+  // The collection may have the edition by now.
+  await press('games.tunetrace.scan.missing_load');
   await shows('games.tunetrace.add.unknown_song 8 New edition');
+  // The last song is silent while the video of the next one is tried.
+  expect(document.querySelector('[data-testid=song-cover]')).toBeNull();
   await enterSong('Second', 'ddddddddddd');
   expect(text()).not.toContain('games.tunetrace.add.edition');
   await press(save);

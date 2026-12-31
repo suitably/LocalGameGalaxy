@@ -755,7 +755,7 @@
         "hint": "Es öffnet sich eine fertig ausgefüllte Meldung mit deinen Karten bei GitHub, die du nur noch absenden musst. Du brauchst dafür ein GitHub-Konto; die Meldung ist öffentlich.",
         "hint_key": "Die App legt in deinem GitHub-Konto eine Kopie der Sammlung an und öffnet einen Pull Request mit deinen Karten. Beides ist öffentlich.",
         "sent": "Eingereicht. Sobald der Pull Request angenommen ist, bekommen alle deine Karten.",
-        "nothing": "Es gibt nichts einzureichen: Die Sammlung hat diese Karten schon. Lade das Set neu."
+        "nothing": "Es gibt nichts einzureichen: Die Sammlung hat diese Karten schon oder das Kartenset gehört nicht dazu. Lade das Set neu."
       }
     },
     "qwixx": {

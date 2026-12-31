@@ -39,6 +39,7 @@ export const CorrectionDialog: React.FC<CorrectionDialogProps> = ({
   const canSave =
     changedFields(edited, song).length > 0 &&
     !isWrongYear &&
+    (!song.added || form.hasListYear) &&
     edited.title !== '' &&
     edited.artist !== '';
 

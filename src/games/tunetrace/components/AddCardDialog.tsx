@@ -38,9 +38,8 @@ const AddCardForm: React.FC<AddCardDialogProps> = ({ card, deck, onSave, onClose
   const [edition, setEdition] = useState('');
   const [saving, setSaving] = useState(false);
   const deckName = deck ? (deck.name ?? deck.id) : edition.trim();
-  const { title, artist, year = '', youtubeId } = form.edited;
-  // The lists know no other years.
-  const canSave = Boolean(deckName && title && artist && youtubeId) && /^[12]\d{3}$/.test(year);
+  const { title, artist, youtubeId } = form.edited;
+  const canSave = Boolean(deckName && title && artist && youtubeId) && form.hasListYear;
 
   const save = async () => {
     setSaving(true);

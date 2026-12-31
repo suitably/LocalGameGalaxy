@@ -20,6 +20,8 @@ export function useSongForm(song: Song) {
     current: song.youtubeId,
     edited,
     isWrongYear: !/^(\d{4})?$/.test(year.trim()),
+    /** A new card needs a year, and the lists know no others. */
+    hasListYear: /^[12]\d{3}$/.test(year.trim()),
   };
 }
 

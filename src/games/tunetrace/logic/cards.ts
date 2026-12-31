@@ -42,5 +42,7 @@ export function lookUpCard(text: string, decks: readonly Deck[]): CardLookup {
   const deck = decks.find(({ id }) => id === card.deck);
   if (!deck) return { type: 'unknown_deck', card };
   const song = deck.cards[card.number];
-  return song ? { type: 'song', song } : { type: 'unknown_song', card };
+  if (song) return { type: 'song', song };
+  // Only cards of the user so far: the collection may have the deck's list by now.
+  return { type: deck.isOwn ? 'unknown_deck' : 'unknown_song', card };
 }

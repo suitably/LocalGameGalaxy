@@ -44,3 +44,9 @@ it('looks a card up and tells what is missing', () => {
     card: { deck: 'aaaa0007', number: '00013' },
   });
 });
+
+it('has the collection asked again for a deck that only holds added cards', () => {
+  const own = { ...deck, isOwn: true };
+  expect(lookUpCard('aaaa0007/12', [own])).toEqual({ type: 'song', song });
+  expect(lookUpCard('aaaa0007/13', [own])).toMatchObject({ type: 'unknown_deck' });
+});
