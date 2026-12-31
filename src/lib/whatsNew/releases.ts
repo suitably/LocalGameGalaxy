@@ -2,7 +2,8 @@
  * What changed per release, in words for players and hosts [ID: LIB-WHATS-NEW]
  *
  * The data is `releases.json`, written by `scripts/changelog.mjs` from the user lines of the changelog
- * fragments (changelog.d/README.md). Pure functions apart from `loadReleases`.
+ * fragments (changelog.d/README.md). The web app goes live with every merge, so the lines no release
+ * has collected yet come from the build itself (#2503). Pure functions apart from the two `load…`.
  */
 export type ReleaseItemType = 'added' | 'changed' | 'deprecated' | 'removed' | 'fixed' | 'security';
 
@@ -36,6 +37,10 @@ const FIX_TYPES: readonly ReleaseItemType[] = ['fixed', 'security'];
 export const loadReleases = async (): Promise<Release[]> =>
   (await import('./releases.json')).default as Release[];
 
+/** What this build has on top of its release; empty in a release build. */
+export const loadUnreleased = async (): Promise<ReleaseItem[]> =>
+  (await import('virtual:unreleased-changes')).default;
+
 /** `1.6.0 (ab12cd34)` → `1.6.0`; null when it does not start with a version. */
 export const releaseVersion = (appVersion: string): string | null =>
   /^\d+\.\d+\.\d+/.exec(appVersion)?.[0] ?? null;
@@ -58,10 +63,11 @@ export const hasNews = (releases: readonly Release[]): boolean =>
   releases.some((r) => r.items.some((item) => !FIX_TYPES.includes(item.type)));
 
 /** New things first, then changes, then fixes; the first three are the highlights. */
-export function splitHighlights(release: Release): { top: ReleaseItem[]; rest: ReleaseItem[] } {
-  const sorted = [...release.items].sort(
-    (a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type),
-  );
+export function splitHighlights(items: readonly ReleaseItem[]): {
+  top: ReleaseItem[];
+  rest: ReleaseItem[];
+} {
+  const sorted = [...items].sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type));
   return { top: sorted.slice(0, HIGHLIGHT_LIMIT), rest: sorted.slice(HIGHLIGHT_LIMIT) };
 }
 

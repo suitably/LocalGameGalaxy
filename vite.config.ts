@@ -4,6 +4,8 @@ import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import { VitePWA } from 'vite-plugin-pwa';
 import { cpSync, existsSync } from 'node:fs';
 import { version } from './package.json';
+import { readFragments } from './scripts/lib/fragment-files.mjs';
+import { userItems } from './scripts/lib/whats-new.mjs';
 
 /** Version for problem reports; builds in GitHub Actions add the commit, as main deploys between releases. */
 const commit = process.env.GITHUB_SHA?.slice(0, 8);
@@ -50,6 +52,22 @@ const securityTxt = () => ({
   },
 });
 
+/**
+ * `virtual:unreleased-changes`: the user lines of the changelog fragments no release has collected yet,
+ * so that What's New keeps up with the live site between two releases (#2503). A release build has none.
+ */
+const unreleasedChanges = () => {
+  const id = 'virtual:unreleased-changes';
+  return {
+    name: 'unreleased-changes',
+    resolveId: (source: string) => (source === id ? `\0${id}` : undefined),
+    load: (resolved: string) =>
+      resolved === `\0${id}`
+        ? `export default ${JSON.stringify(userItems(readFragments(import.meta.dirname)))};`
+        : undefined,
+  };
+};
+
 // https://vite.dev/config/
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(appVersion) },
@@ -65,6 +83,7 @@ export default defineConfig({
   plugins: [
     excalidrawFonts(),
     securityTxt(),
+    unreleasedChanges(),
     react(),
     nodePolyfills({
       // Enable polyfills for specific globals and modules

@@ -3,6 +3,7 @@ import {
   compareVersions,
   hasNews,
   loadReleases,
+  loadUnreleased,
   releasesSince,
   releaseVersion,
   shortVersion,
@@ -64,7 +65,7 @@ describe('what the sheet shows', () => {
 
   it('has three highlights, new things before changes before fixes', () => {
     const { top, rest } = splitHighlights(
-      release('1.0.0', 'fixed', 'changed', 'security', 'added', 'changed', 'added'),
+      release('1.0.0', 'fixed', 'changed', 'security', 'added', 'changed', 'added').items,
     );
     expect(top.map((i) => i.en)).toEqual(['added 3', 'added 5', 'changed 1']);
     expect(rest.map((i) => i.en)).toEqual(['changed 4', 'fixed 0', 'security 2']);
@@ -86,9 +87,10 @@ it('reads and shortens versions', () => {
 
 it('ships a list in order, with a short text in both languages', async () => {
   const list = await loadReleases();
+  const unreleased = await loadUnreleased();
   const sorted = [...list].sort((a, b) => compareVersions(b.version, a.version));
   expect(versions(list)).toEqual(versions(sorted));
-  for (const item of list.flatMap((r) => r.items)) {
+  for (const item of [...unreleased, ...list.flatMap((r) => r.items)]) {
     for (const text of [item.en, item.de]) {
       expect(text).toBeTruthy();
       expect(text.replaceAll('*', '').length).toBeLessThanOrEqual(120);

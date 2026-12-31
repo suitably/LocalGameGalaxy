@@ -7,7 +7,8 @@ import { NotificationProvider } from '../../components/feedback/NotificationProv
 import { useUpdateNotice } from './useUpdateNotice';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { appTheme } from '../../lib/theme';
-import type { Release } from '../../lib/whatsNew/releases';
+import { openWhatsNew } from '../../lib/whatsNew/openWhatsNew';
+import type { Release, ReleaseItem } from '../../lib/whatsNew/releases';
 import { WhatsNewSheet } from '../../components/whatsNew/WhatsNewSheet';
 
 const i18n = { language: 'en' };
@@ -18,9 +19,10 @@ vi.mock('react-i18next', async (original) => ({
   useTranslation: () => ({ t, i18n, ready: true }),
 }));
 
-const { RELEASES } = vi.hoisted(() => {
+const { RELEASES, UNRELEASED } = vi.hoisted(() => {
   const item = (type: string, n: number) => ({ type, en: `**Lead ${n}:** en`, de: `de ${n}` });
   return {
+    UNRELEASED: [] as ReleaseItem[],
     RELEASES: [
       { version: '1.7.0', date: '2026-12-28', items: [item('added', 1)] },
       { version: '1.6.0', date: '2026-12-24', items: [6, 5, 4, 3, 2].map((n) => item('added', n)) },
@@ -29,6 +31,7 @@ const { RELEASES } = vi.hoisted(() => {
   };
 });
 vi.mock('../../lib/whatsNew/releases.json', () => ({ default: RELEASES }));
+vi.mock('virtual:unreleased-changes', () => ({ default: UNRELEASED }));
 
 const Hub = () => {
   useUpdateNotice();
@@ -61,6 +64,7 @@ beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.stubGlobal('__APP_VERSION__', '1.7.0 (ab12cd34)');
   storage.clear();
+  UNRELEASED.length = 0;
   i18n.language = 'en';
   host = document.body.appendChild(document.createElement('div'));
   root = createRoot(host);
@@ -95,6 +99,22 @@ describe("What's New (#1326)", () => {
     await click('whats_new.title');
     await act(async () => vi.dynamicImportSettled());
     expect([...document.querySelectorAll('li')].map((l) => l.textContent)).toEqual(['de 1']);
+  });
+
+  it('starts with what the live site has on top of its release (#2503)', async () => {
+    UNRELEASED.push(
+      { type: 'fixed', en: 'Repaired.', de: 'Repariert.' },
+      { type: 'added', en: '**Brand new:** now.', de: 'Ganz neu.' },
+    );
+    await openHub('1.7.0');
+    expect(text()).not.toContain('whats_new.updated');
+    await act(async () => openWhatsNew());
+    await act(async () => vi.dynamicImportSettled());
+    const sections = [...document.querySelectorAll('section')].map((s) => s.textContent);
+    expect(sections).toEqual([
+      'whats_new.since 1.7Brand new: now.Repaired.',
+      expect.stringMatching(/^whats_new\.version 1\.7Dec 28, 2026/),
+    ]);
   });
 
   it('says nothing when the version is the same', async () => {

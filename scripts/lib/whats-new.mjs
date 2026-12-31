@@ -4,7 +4,8 @@
  *
  * A fragment may start with one line per app language, `en: …` and `de: …`. They go into
  * `src/lib/whatsNew/releases.json`, which the app bundles, and never into CHANGELOG.md; the rest of
- * the fragment never reaches the app.
+ * the fragment never reaches the app. Until the release, a web build takes them from the fragments
+ * (`virtual:unreleased-changes`, #2503).
  */
 
 export const USER_LANGUAGES = ['en', 'de'];
@@ -12,8 +13,8 @@ export const USER_LANGUAGES = ['en', 'de'];
 /** Longest user line, counted without the `**` of a bold lead. */
 export const USER_LINE_MAX = 120;
 
-/** Releases kept in the app; older ones are only in CHANGELOG.md. */
-export const RELEASES_KEPT = 30;
+/** Releases kept in the app, about two months of daily ones; older ones are only in CHANGELOG.md. */
+export const RELEASES_KEPT = 60;
 
 const USER_LINE_RE = new RegExp(`^(${USER_LANGUAGES.join('|')}):\\s*(.*)$`);
 
@@ -75,17 +76,25 @@ export function validateUserLines(content) {
 }
 
 /**
+ * The user lines of fragments as the app lists them; a fragment without any is left out.
+ * @param {Array<{ type?: string, content: string }>} fragments sorted by name
+ */
+export function userItems(fragments) {
+  return fragments.flatMap((f) => {
+    const { user } = splitUserLines(f.content);
+    if (user.length === 0) return [];
+    return [{ type: f.type, ...Object.fromEntries(user.map((u) => [u.lang, u.text])) }];
+  });
+}
+
+/**
  * Puts a release in front of the app's list. A release without user lines is left out: the app
  * would have nothing to say about it.
  * @param {Array<{ version: string }>} releases newest first
  * @param {Array<{ type: string, content: string }>} fragments sorted by name
  */
 export function addRelease(releases, fragments, version, date) {
-  const items = fragments.flatMap((f) => {
-    const { user } = splitUserLines(f.content);
-    if (user.length === 0) return [];
-    return [{ type: f.type, ...Object.fromEntries(user.map((u) => [u.lang, u.text])) }];
-  });
+  const items = userItems(fragments);
   const others = releases.filter((r) => r.version !== version);
   if (items.length === 0) return others;
   return [{ version, date, items }, ...others].slice(0, RELEASES_KEPT);
