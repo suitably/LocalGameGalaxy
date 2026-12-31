@@ -3155,8 +3155,11 @@
     "playersTitle": "Players",
     "playerNamePlaceholder": "Enter name…",
     "optionsTitle": "Options",
-    "hintFailed": "Hint failed",
-    "guessFailed": "Guess failed",
+    "turnError": {
+      "game_gone": "This game is no longer on this device.",
+      "turn_over": "This turn has already been played. The game has moved on.",
+      "failed": "That could not be saved. Try again."
+    },
     "publishFailed": "Failed to publish catalogue",
     "manualWordModeDesc": "Players enter their own custom words instead of picking from the catalogue.",
     "startGame": "Start game",
@@ -3243,7 +3246,6 @@
     "step3Title": "3. Use hints",
     "step3Desc": "When stuck, the hint button reveals word structure and letter pools to assist guessing.",
     "yourName": "Your player name",
-    "genericError": "An error occurred",
     "historyTitle": "Round history",
     "historySubtitle": "Past drawings & rounds of this game",
     "viewHistory": "View history",
