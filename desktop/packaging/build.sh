@@ -62,7 +62,19 @@ build_macos() {
   mkdir -p "$image"
   cp -R "$bundle" "$image/"
   ln -s /Applications "$image/Applications"
-  hdiutil create -quiet -ov -volname "Nexumia Host" -srcfolder "$image" -format UDZO "$build/nexumia-host-macos$suffix.dmg"
+  create_image "$image" "$build/nexumia-host-macos$suffix.dmg"
+}
+
+# hdiutil fails now and then on GitHub's runners although the same build passes minutes later
+# (#2513). Without -quiet: that option hides the reason too.
+create_image() {
+  local attempt
+  for attempt in 1 2 3; do
+    if hdiutil create -ov -volname "Nexumia Host" -srcfolder "$1" -format UDZO "$2"; then return; fi
+    echo "build: hdiutil create failed (attempt $attempt of 3)" >&2
+    [ "$attempt" = 3 ] || sleep $((attempt * 5))
+  done
+  return 1
 }
 
 # checksums of the release files this script downloads; the tool version is fixed with them
