@@ -3,17 +3,27 @@ import os from 'node:os';
 import path from 'node:path';
 import type { ShareItem, ShareItemKind } from './manifest';
 import {
-  downloadFile,
   fetchItem,
   fetchManifest,
   PullError,
   redeemShare,
   resolveShareUrl,
+  stageFile,
   type RemoteShare,
 } from './pullClient';
+import {
+  applyMerge,
+  fitsSongFolder,
+  isSongTxt,
+  planMerge,
+  readPatchable,
+  stemHeaders,
+  type StagedFile,
+  type TxtPatch,
+} from './pullMerge';
 import { targetFolderName, targetPath } from './pullPlan';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { refreshSongFolder } from '../../plugins/melodiq/services/scanner';
+import { getSongCache, refreshSongFolder } from '../../plugins/melodiq/services/scanner';
 import { songCreationRoot } from '../../plugins/melodiq/services/songFolder';
 import { ensureScanned } from '../../plugins/tabletop/routes/library';
 import {
@@ -22,17 +32,23 @@ import {
   upsertGameInCache,
 } from '../../plugins/tabletop/services/scanner';
 
-export type PullItemStatus = 'pending' | 'running' | 'done' | 'present' | 'error' | 'cancelled';
+export type PullItemStatus =
+  'pending' | 'running' | 'done' | 'present' | 'differs' | 'error' | 'cancelled';
 
 export interface PullItemState {
   kind: ShareItemKind;
   id: string;
   title: string;
-  /** `present`: every file was already here with the same content, nothing was downloaded. */
+  /**
+   * `present`: every file was already here with the same content. `differs`: nothing was added,
+   * and some files are here with other content.
+   */
   status: PullItemStatus;
   bytesDone: number;
   bytesTotal: number;
   error: string | null;
+  /** Files of the other side that were left out: what is here differs and stays. */
+  differs: string[];
 }
 
 export interface PullStatus {
@@ -44,7 +60,7 @@ export interface PullStatus {
 }
 
 export type PullManifestItem = ShareItem & {
-  /** A folder with the copy's name already exists here (it may be this item or another one). */
+  /** The song is here, or a folder with the copy's name (it may hold another item). */
   folderExists: boolean;
 };
 
@@ -58,6 +74,18 @@ function targetRoot(kind: ShareItemKind): string | null {
   if (kind === 'song') return songCreationRoot();
   ensureScanned();
   return savedGamesRoot();
+}
+
+/**
+ * The folder an item goes to: that of the song with the same id, else one named like the other
+ * side's. Null when this server has no place for that kind. Only the exact id counts: different
+ * songs can share a former one (`findSongById`), and files would be added to the wrong song.
+ */
+function targetFolder(item: ShareItem): string | null {
+  const song = item.kind === 'song' ? getSongCache().find((s) => s.id === item.id) : undefined;
+  if (song && fs.existsSync(song.folder)) return song.folder;
+  const root = targetRoot(item.kind);
+  return root ? path.join(root, targetFolderName(item)) : null;
 }
 
 async function indexItem(kind: ShareItemKind, folder: string): Promise<void> {
@@ -75,7 +103,7 @@ async function indexItem(kind: ShareItemKind, folder: string): Promise<void> {
 /**
  * The pulling side of a library share (ADR-0015 decision 4, TWO-HOSTS slice 8), in memory: one
  * connection to a sharing server and one download job at a time. Items are copied one after
- * another; nothing here is overwritten.
+ * another; no file here is replaced, only a song's `.txt` may get the headers of added stems.
  */
 export class PullManager {
   private share: RemoteShare | null = null;
@@ -123,8 +151,7 @@ export class PullManager {
   async list(): Promise<PullManifestItem[]> {
     this.manifest = await fetchManifest(this.require());
     return this.manifest.map((item) => {
-      const root = targetRoot(item.kind);
-      const folder = root ? path.join(root, targetFolderName(item)) : null;
+      const folder = targetFolder(item);
       return { ...item, folderExists: folder !== null && fs.existsSync(folder) };
     });
   }
@@ -146,6 +173,7 @@ export class PullManager {
       bytesDone: 0,
       bytesTotal: item.bytes,
       error: null,
+      differs: [],
     }));
     const abort = new AbortController();
     this.abort = abort;
@@ -192,25 +220,57 @@ export class PullManager {
     state: PullItemState,
     signal: AbortSignal,
   ): Promise<PullItemStatus> {
-    const root = targetRoot(item.kind);
-    if (!root) throw new PullError('This server has no library folder for songs yet.');
+    const folder = targetFolder(item);
+    if (!folder) throw new PullError('This server has no library folder for songs yet.');
     const detail = await fetchItem(share, item.kind, item.id, signal);
-    const folder = path.join(root, targetFolderName(detail));
+    const isSong = item.kind === 'song';
+    const plan = await planMerge(folder, detail.files, isSong);
     state.bytesTotal = detail.files.reduce((sum, f) => sum + f.size, 0);
-    let before = 0;
-    let downloaded = 0;
-    for (const file of detail.files) {
-      const outcome = await downloadFile(share, detail, file, targetPath(folder, file.name), {
+    state.differs = plan.differs.map((f) => f.name);
+    let before = state.bytesTotal - plan.missing.reduce((sum, f) => sum + f.size, 0);
+    state.bytesDone = before;
+    const stage = (file: (typeof detail.files)[number]) =>
+      stageFile(share, detail, file, targetPath(folder, file.name), {
         signal,
         onProgress: (bytes) => {
           state.bytesDone = before + bytes;
         },
       });
+
+    // everything is downloaded next to its place first: a failed copy changes nothing
+    const staged: StagedFile[] = [];
+    for (const file of plan.missing) {
+      const part = await stage(file);
       before += file.size;
-      state.bytesDone = before;
-      if (outcome === 'downloaded') downloaded += 1;
+      if (isSong && !(await fitsSongFolder(folder, file.name, part, plan.differs))) {
+        await fs.promises.rm(part, { force: true });
+        state.differs.push(file.name);
+      } else staged.push({ part, target: targetPath(folder, file.name) });
     }
-    if (downloaded === 0) return 'present';
+
+    const patches: TxtPatch[] = [];
+    const usable = new Set([...plan.same, ...plan.missing].map((f) => f.name));
+    for (const file of plan.stemsFit ? plan.differs.filter((f) => isSongTxt(f.name)) : []) {
+      const target = targetPath(folder, file.name);
+      const ours = await readPatchable(target);
+      if (ours === null) continue;
+      const part = await stageFile(share, detail, file, target, { signal });
+      const theirs = await fs.promises.readFile(part, 'utf-8');
+      await fs.promises.rm(part, { force: true });
+      const headers = stemHeaders(
+        ours,
+        theirs,
+        usable,
+        (name) => fs.existsSync(path.resolve(folder, name)) || usable.has(name),
+      );
+      if (headers) patches.push({ path: target, headers });
+    }
+
+    signal.throwIfAborted();
+    if (staged.length === 0 && patches.length === 0) {
+      return state.differs.length > 0 ? 'differs' : 'present';
+    }
+    await applyMerge(folder, staged, patches);
     await indexItem(item.kind, folder);
     return 'done';
   }

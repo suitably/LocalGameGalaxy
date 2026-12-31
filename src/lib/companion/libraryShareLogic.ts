@@ -70,7 +70,7 @@ export interface PullProgress {
   finished: boolean;
 }
 
-const END_STATES: PullItemStatus[] = ['done', 'present', 'error', 'cancelled'];
+const END_STATES: PullItemStatus[] = ['done', 'present', 'differs', 'error', 'cancelled'];
 
 /** Overall progress of a copy job by bytes; an item that ended counts as complete. */
 export function pullProgress(items: PullItemState[]): PullProgress {
@@ -79,6 +79,7 @@ export function pullProgress(items: PullItemState[]): PullProgress {
     running: 0,
     done: 0,
     present: 0,
+    differs: 0,
     error: 0,
     cancelled: 0,
   };

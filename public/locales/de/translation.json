@@ -3238,13 +3238,14 @@
       "disconnect": "Trennen",
       "empty": "Der andere Server teilt keine Einträge.",
       "search": "Suchen",
+      "differs_files": "Abweichend, deine Fassung bleibt: {{files}}",
       "folder_exists": "Ordner vorhanden",
       "copy_one": "{{count}} Eintrag kopieren ({{size}})",
       "copy_other": "{{count}} Einträge kopieren ({{size}})",
       "toggle_all": "Alle / keine auswählen",
       "cancel_copy": "Abbrechen",
       "progress": "Kopierfortschritt",
-      "summary": "Kopiert: {{copied}} · schon vorhanden: {{present}} · fehlgeschlagen: {{failed}} · offen: {{open}}",
+      "summary": "Kopiert: {{copied}} · schon vorhanden: {{present}} · abweichend: {{differs}} · fehlgeschlagen: {{failed}} · offen: {{open}}",
       "kind": {
         "song": "Song",
         "tabletop": "Tabletop-Spiel"
@@ -3253,6 +3254,7 @@
         "pending": "Wartet",
         "running": "Kopiert",
         "done": "Kopiert",
+        "differs": "Abweichend",
         "present": "Schon vorhanden",
         "error": "Fehlgeschlagen",
         "cancelled": "Abgebrochen"

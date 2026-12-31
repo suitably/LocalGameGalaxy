@@ -111,7 +111,8 @@ export async function fetchItem(
   return detail;
 }
 
-const sizeOf = async (file: string): Promise<number | null> => {
+/** Size of a regular file, -1 for anything else at that path, null when there is nothing. */
+export const sizeOf = async (file: string): Promise<number | null> => {
   try {
     const stat = await fs.promises.lstat(file);
     return stat.isFile() ? stat.size : -1;
@@ -123,8 +124,6 @@ const sizeOf = async (file: string): Promise<number | null> => {
 const matches = async (file: string, expected: ShareFileWithHash): Promise<boolean> =>
   (await sizeOf(file)) === expected.size && (await hashFile(file)) === expected.sha256;
 
-export type FileOutcome = 'downloaded' | 'present';
-
 export interface DownloadOptions {
   signal?: AbortSignal;
   /** Called with the number of bytes now on disk for this file (also for resumed bytes). */
@@ -132,26 +131,18 @@ export interface DownloadOptions {
 }
 
 /**
- * Brings one file of an item to `target`. A file that is already there with the same content
- * is kept (`present`); one with other content is never overwritten. The download goes to a
- * hidden `.part` file, continues an earlier partial file with a `Range` request, and is renamed
- * only when size and SHA-256 match; after a mismatch it starts once more from zero.
+ * Downloads one file of an item into the hidden `.part` file next to `target` and returns its
+ * path; `target` itself is not touched. An earlier partial file is continued with a `Range`
+ * request. The file counts only when size and SHA-256 match; after a mismatch it starts once
+ * more from zero.
  */
-export async function downloadFile(
+export async function stageFile(
   share: RemoteShare,
   item: Pick<ShareItemDetail, 'kind' | 'id'>,
   file: ShareFileWithHash,
   target: string,
   { signal, onProgress }: DownloadOptions = {},
-): Promise<FileOutcome> {
-  const existing = await sizeOf(target);
-  if (existing !== null) {
-    if (await matches(target, file)) {
-      onProgress?.(file.size);
-      return 'present';
-    }
-    throw new PullError(`"${file.name}" already exists here with other content.`);
-  }
+): Promise<string> {
   await fs.promises.mkdir(path.dirname(target), { recursive: true });
   const part = partPath(target);
   const url = `${itemUrl(share, item.kind, item.id)}/file?name=${encodeURIComponent(file.name)}`;
@@ -178,9 +169,8 @@ export async function downloadFile(
       await pipeline(body, fs.createWriteStream(part, { flags: append ? 'a' : 'w' }));
     }
     if (await matches(part, file)) {
-      await fs.promises.rename(part, target);
       onProgress?.(file.size);
-      return 'downloaded';
+      return part;
     }
     await fs.promises.rm(part, { force: true });
   }
