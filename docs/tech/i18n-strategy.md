@@ -99,7 +99,7 @@ Plural forms use the `_one` / `_other` suffix convention supported by i18next:
 
 ## 7. Word list: one thing, one name
 
-The same thing has the same name on every screen (#2379). New texts take these words:
+The same thing has the same name on every screen (#2379), also in the Linux host app (`linux/po/de.po`, #2408). New texts take these words:
 
 | Thing                                     | English      | German                              | Not                                                |
 | ----------------------------------------- | ------------ | ----------------------------------- | -------------------------------------------------- |
@@ -115,4 +115,4 @@ The same thing has the same name on every screen (#2379). New texts take these w
 | Start again                               | Restart      | neu starten (two words)             | neustarten                                         |
 | Button for another attempt                | Try again    | Erneut versuchen                    | Retry                                              |
 
-`src/lib/i18nWording.test.ts` fails on most of the words of the last column, and when a short English text (up to 25 characters) gets a German text that differs from the one it already has. Where the difference is right (_Draw_ is "Ziehen", "Zeichnen" or "Unentschieden"), add the German text to the list in that test.
+`src/lib/i18nWording.test.ts` fails on most of the words of the last column, and when a short English text (up to 25 characters) gets a German text that differs from the one it already has. Where the difference is right (_Draw_ is "Ziehen", "Zeichnen" or "Unentschieden"), add the German text to the list in that test. For the Linux host app, `linux/tests/test_i18n.py` fails on _Lied_ only.

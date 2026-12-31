@@ -65,6 +65,12 @@ def test_a_translation_keeps_the_placeholders():
             assert ids <= set(re.findall(r"\{\w+\}", translated)), entry
 
 
+def test_a_piece_of_music_is_called_song_as_in_the_web_app():
+    """The word list both apps follow: docs/tech/i18n-strategy.md §7."""
+    translated = re.findall(r'^msgstr(?:\[\d\])? "(.*)"$', (PO / "de.po").read_text(), re.M)
+    assert [text for text in translated if re.search(r"\bLied", text)] == []
+
+
 def test_download_counts_are_translated_with_their_plural(german):
     one = Job("1", "", "", "running", 0, "")
     waiting = Job("2", "", "", "pending", 0, "")
