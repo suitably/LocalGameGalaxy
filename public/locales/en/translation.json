@@ -3852,6 +3852,7 @@
     "liveDesc": "Everyone writes in turn the same evening: invite players to the lobby, the host starts.",
     "overDaysDesc": "Play over days: add the players below and send each one their own link.",
     "timeoutFallback": "…and suddenly an unexpected twist occurred!",
+    "joinFailed": "This story could not be opened. The link may be incomplete, or the story is no longer on this device. Ask for the link again.",
     "timeoutLines": [
       "…when the lights went out.",
       "…but nobody had noticed the door.",
@@ -4447,7 +4448,9 @@
     "ai_sync_active": "AI sync…",
     "browser_unsupported_fs": "The File System Access API is not supported in this browser. Please use Google Chrome, Microsoft Edge, or Opera for lite mode.",
     "change_local_folder": "Change folder",
+    "client_connect_failed": "Could not connect to the host",
     "client_connect_slow": "Still no answer from the host. Check that Melodiq is still open on the host and that both devices are online.",
+    "client_connecting": "Connecting to the host…",
     "client_connection_error": "Could not load songs from host",
     "client_connection_error_desc": "Please ensure the host is connected and has shared songs.",
     "client_empty_library_title": "No songs available from host",
