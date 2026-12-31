@@ -53,6 +53,11 @@ export interface MqttMailboxOptions<T = unknown> {
   /** Whether the broker keeps this message for late joiners (last state only); default never. */
   retain?: (payload: T) => boolean;
   /**
+   * Which messages are taken without a number although they are not retained; default none. Somebody
+   * can record and repeat them, so the receiver must not act on them (#2225).
+   */
+  takesUnnumbered?: (payload: T) => boolean;
+  /**
    * For messages that are not retained: a name if only the channel's newest message of that name
    * counts, which then outlasts an outage of any length. Default `null`: every message counts, and
    * is dropped when no broker connects in time (`offlineOutbox.ts`). Retained ones are always kept.
@@ -75,11 +80,12 @@ export class MqttMailboxService<T> {
   private readonly topicPrefix: string;
   private readonly brokerUrls: string[];
   private readonly useCompression: boolean;
-  /** Drops the copy a second broker delivers of a kept state, which has no number. */
+  /** Drops the copy a second broker delivers of a message without a number (a kept state). */
   private readonly recent = new RecentMessages();
   private readonly numbers: MessageNumbers;
   private readonly keyFor: (channelId: string) => string | null;
   private readonly retainFor: (payload: T) => boolean;
+  private readonly takesUnnumbered: (payload: T) => boolean;
   private readonly newestOf: (payload: T) => string | null;
   private lockedListeners: Set<(channelId: string) => void> = new Set();
   private sentListeners: Set<(channelId: string, payload: T) => void> = new Set();
@@ -99,6 +105,7 @@ export class MqttMailboxService<T> {
     this.useCompression = options.useCompression ?? true;
     this.keyFor = options.keyFor ?? getRoomKey;
     this.retainFor = options.retain ?? (() => false);
+    this.takesUnnumbered = options.takesUnnumbered ?? (() => false);
     this.newestOf = options.newestOf ?? (() => null);
     const prefix = options.clientPrefix || 'lgg_sync';
     this.senderId = `${localId(prefix)}_${Date.now()}`;
@@ -186,11 +193,12 @@ export class MqttMailboxService<T> {
         if (!this.listeners.isNeeded(channelId)) return;
 
         // The same message arrives once per shared broker, again as retained on reconnect, and
-        // whenever a stranger repeats it. Only a kept state may come without a number: its receivers
-        // refuse an older one, so comparing the last ones is enough (#2225).
+        // whenever a stranger repeats it. Only a kept state, whose receivers refuse an older one, and
+        // what `takesUnnumbered` names may come without a number: comparing the last ones is enough.
         const isNew =
           envelope.number === undefined
-            ? this.retainFor(envelope.payload) && !this.recent.seenBefore(channelId, decompressed)
+            ? this.mayLackNumber(envelope.payload) &&
+              !this.recent.seenBefore(channelId, decompressed)
             : this.numbers.isNew(channelId, envelope.senderClientId, envelope.number);
         if (!isNew) return;
 
@@ -211,6 +219,10 @@ export class MqttMailboxService<T> {
     );
 
     return link;
+  }
+
+  private mayLackNumber(payload: T): boolean {
+    return this.retainFor(payload) || this.takesUnnumbered(payload);
   }
 
   /**

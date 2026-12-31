@@ -2,8 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { storage, STORAGE_PREFIXES } from '../../../lib/storage';
 import { retainRoomPeer, setRoomStar, type RoomStar } from '../../room-game';
+import { encryptPayload } from '../../sync';
+import { getRoomKey } from '../../sync/roomKeys';
 import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import { begin, deviceIn, end, lobbyOf, now, pass, player } from '../testing/managerRoom';
+import { PartyWire } from './partyWire';
 import { universalPartyManager as manager, type PartyRoomState } from './universalPartyManager';
 
 vi.mock('mqtt', async () => (await import('../../sync/testing/fakeMqttBroker')).fakeMqttModule);
@@ -229,5 +232,32 @@ describe('devices', () => {
     expect(manager.outdatedApps(room)).toEqual(['Olga']);
     await pass(33);
     expect(manager.outdatedApps(room)).toEqual([]);
+  });
+
+  it('names the player of an app whose messages have no number, and takes nothing else of it', async () => {
+    manager.createParty('Me', room);
+    const ben = await device('ben');
+    await ben.ping();
+    const channelId = `party_${room}`;
+    /** On the wire as version 1.5.0 sends it (or with a proof, as nobody does without a number). */
+    const deliver = async (payload: object, timestamp: number) => {
+      const envelope = { version: 1, channelId, senderClientId: 'old', timestamp, payload };
+      const wire = await encryptPayload(JSON.stringify(envelope), getRoomKey(room)!);
+      fakeBroker.deliver(`lgg/party/${channelId}`, wire);
+    };
+    const pingOf = (id: string, name: string) => ({
+      type: 'PARTY_PRESENCE',
+      roomId: room,
+      player: { ...player(id, 1), name },
+    });
+    const receive = vi.spyOn(PartyWire.prototype, 'receive');
+    receive.mockClear();
+    await deliver({ ...pingOf('signed', 'Sam'), proof: {} }, 1);
+    await deliver({ type: 'ROOM_KEYS', roomId: room }, 2);
+    await deliver(pingOf('old', 'Olga'), 3);
+    await vi.waitFor(() => expect(manager.outdatedApps(room)).toEqual(['Olga']));
+    expect(receive.mock.calls).toEqual([[pingOf('old', 'Olga')]]);
+    expect(now().players.map((p) => p.id)).not.toContain('old');
+    expect(manager.isPresent('old')).toBe(false);
   });
 });
