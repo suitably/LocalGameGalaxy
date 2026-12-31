@@ -106,6 +106,7 @@ const JoinRoomDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         }}
         title={t('party.join.scan')}
         description={t('party.join.scanDesc')}
+        withoutCamera={t('party.join.withoutCamera')}
       />
     </Dialog>
   );
