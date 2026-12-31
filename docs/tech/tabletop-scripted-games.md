@@ -22,7 +22,7 @@ sources:
 
 # Scripted card games
 
-The free tabletop ([tabletop-engine](tabletop-engine.md)) moves widgets and knows no rules. Scripted card games are first-party TypeScript rule scripts: the app deals, accepts only legal moves, keeps the turn order and scores. They live in `src/games/tabletop/scripted/` and are listed on the Spieltisch under "Kartenspiele" (catalogue entries with `listing: 'cards'` in `src/games/tabletop/catalog.ts`). [ADR-0005](../adr/0005-tabletop-scripting-for-imported-games.md) is unchanged: imported third-party content still runs only as declarative routines; these scripts are app code, not content.
+The free tabletop ([tabletop-engine](tabletop-engine.md)) moves widgets and knows no rules. Scripted card games are first-party TypeScript rule scripts: the app deals, accepts only legal moves, keeps the turn order and scores. They live in `src/games/tabletop/scripted/` and are tiles of the hub (catalogue entries with `listing: 'cards'` in `src/games/tabletop/catalog.ts`). [ADR-0005](../adr/0005-tabletop-scripting-for-imported-games.md) is unchanged: imported third-party content still runs only as declarative routines; these scripts are app code, not content.
 
 ## 1. How a game is played
 

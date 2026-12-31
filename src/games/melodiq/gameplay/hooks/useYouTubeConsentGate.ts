@@ -1,16 +1,11 @@
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import { getYouTubeVideoId } from '../youtubeApi';
+import { useCallback, useMemo } from 'react';
 import {
-  getYouTubeConsent,
+  getYouTubeVideoId,
   resolveYouTubeConsentGate,
   setYouTubeConsent,
-  subscribeYouTubeConsent,
+  useYouTubeConsent,
   type YouTubeConsent,
-} from '../youtubeConsent';
-
-/** The device's YouTube consent, re-rendering on every change (dialog, settings toggle). */
-export const useYouTubeConsent = (): YouTubeConsent =>
-  useSyncExternalStore(subscribeYouTubeConsent, getYouTubeConsent);
+} from '../../../../modules/youtube';
 
 /** A passive display (TV, phone) follows the host's answer instead of asking itself. */
 export interface PassiveConsentSource {

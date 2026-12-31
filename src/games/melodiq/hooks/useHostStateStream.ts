@@ -11,7 +11,7 @@ import { type RefObject, useCallback, useEffect, useRef } from 'react';
 import { isScreenPeer } from '../../../lib/webrtc/logic/screenPeer';
 import { useWebRTC } from '../audio/webRTCContextCore';
 import { type Song } from '../db';
-import { useYouTubeConsent } from '../gameplay/hooks/useYouTubeConsentGate';
+import { useYouTubeConsent } from '../../../modules/youtube';
 import {
   buildHostState,
   createStateStream,

@@ -99,7 +99,7 @@ export const EditGameDialog: React.FC<EditGameDialogProps> = ({
             required
           />
           <TextField
-            label={t('games.tabletop.description')}
+            label={t('games.tabletop.game_description')}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             fullWidth

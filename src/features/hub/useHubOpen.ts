@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { SPIELTISCH_SECTIONS, type CatalogEntry } from '../../lib/catalog/types';
+import { TABLE_LISTINGS, type CatalogEntry } from '../../lib/catalog/types';
 import {
   directModeOf,
   routeFor,
@@ -13,8 +13,7 @@ import {
   type TableGameEntry,
 } from '../../lib/catalog/tableCatalog';
 
-const onSpieltisch = (e: CatalogEntry) =>
-  (SPIELTISCH_SECTIONS as readonly string[]).includes(e.listing);
+const isTableGame = (e: CatalogEntry) => (TABLE_LISTINGS as readonly string[]).includes(e.listing);
 
 export function useHubOpen() {
   const navigate = useNavigate();
@@ -24,7 +23,7 @@ export function useHubOpen() {
   const resume = (entry: CatalogEntry) => navigate(routeFor(toTableEntry(entry), 'shared_device'));
 
   const open = (entry: CatalogEntry) => {
-    if (onSpieltisch(entry)) {
+    if (isTableGame(entry)) {
       const table = toTableEntry(entry);
       // Open straight away when there is nothing to ask (`directModeOf`); else ask how to play.
       const mode = directModeOf(table);

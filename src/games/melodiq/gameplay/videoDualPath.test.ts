@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getYouTubeVideoId } from './youtubeApi';
+import { getYouTubeVideoId } from '../../../modules/youtube';
 import { parseUltraStarTxt } from '../../../modules/music-score';
 
 describe('Video Dual-Path: YouTube ID Extraction', () => {

@@ -60,7 +60,7 @@ export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) 
   });
   const rules = useScriptedHeader({
     scriptId,
-    onBack: () => navigate('/games/tabletop'),
+    onBack: () => navigate('/'),
     onRestart: running ? () => dispatch({ type: 'END' }) : undefined,
     onOpenSettings: settings.open,
   });
@@ -122,7 +122,7 @@ export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) 
           players={[handover[acting]]}
           onReveal={() => setViewer(acting)}
           onRetarget={() => {}}
-          onCancel={() => navigate('/games/tabletop')}
+          onCancel={() => navigate('/')}
         />
       ) : (
         <CardTable

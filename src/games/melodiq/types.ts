@@ -1,7 +1,7 @@
 /**
  * Shared types for Melodiq game
  */
-import type { YouTubeConsent } from './gameplay/youtubeConsent';
+import type { YouTubeConsent } from '../../modules/youtube';
 
 // Color presets for player customization
 export const COLOR_PRESETS = [

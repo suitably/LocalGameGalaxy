@@ -13,9 +13,11 @@ import {
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScannerRounded';
 import { useTranslation } from 'react-i18next';
 import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
+import { readLightCodes } from './lightCodeReader';
 import { cameraFailureOf, type CameraFailure } from './cameraFailure';
 
 const SCANNER_ELEMENT_ID = 'qr-scanner-reader';
+const LIGHT_CODE_ELEMENT_ID = 'qr-scanner-light-codes';
 
 /**
  * Turns the camera off if it is on. Asks `getState()`, not `isScanning`: that one only turns true
@@ -40,6 +42,8 @@ export interface QRScannerDialogProps {
   title?: string;
   /** Replaces the default hint about what to scan (translated by the caller). */
   description?: string;
+  /** Also read light codes on a dark ground, as printed on some playing cards. */
+  lightCodes?: boolean;
   /** What to do instead when the camera does not open, if there is a way (translated by the caller). */
   withoutCamera?: string;
 }
@@ -55,6 +59,7 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
   onScan,
   title,
   description,
+  lightCodes = false,
   withoutCamera,
 }) => {
   const { t } = useTranslation();
@@ -68,6 +73,7 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
 
     let cancelled = false;
     let scanner: Html5Qrcode | null = null;
+    let stopLightCodes = () => {};
 
     const startScanner = async () => {
       setFailure(null);
@@ -102,6 +108,10 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
           return;
         }
         setIsStarting(false);
+        const viewfinder = document.getElementById(SCANNER_ELEMENT_ID);
+        if (lightCodes && viewfinder) {
+          stopLightCodes = readLightCodes(viewfinder, LIGHT_CODE_ELEMENT_ID, onScan);
+        }
       } catch (err: unknown) {
         if (!cancelled) {
           setIsStarting(false);
@@ -115,6 +125,7 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
 
     return () => {
       cancelled = true;
+      stopLightCodes();
       if (scanner) void releaseCamera(scanner);
     };
   }, [open, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -177,6 +188,7 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
           )}
           {/* html5-qrcode renders into this element */}
           <div id={SCANNER_ELEMENT_ID} style={{ width: '100%' }} />
+          {lightCodes && <div id={LIGHT_CODE_ELEMENT_ID} hidden />}
         </Box>
 
         {failure && (

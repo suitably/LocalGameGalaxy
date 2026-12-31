@@ -1,8 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { SettingSwitch } from '../../../components/settings';
-import { setYouTubeConsent } from '../gameplay/youtubeConsent';
-import { useYouTubeConsent } from '../gameplay/hooks/useYouTubeConsentGate';
+import { setYouTubeConsent, useYouTubeConsent } from '../../../modules/youtube';
 
 /** Device-local choice whether YouTube background videos may load (#645); asked once before the first such song. */
 export const YouTubeConsentSetting: React.FC = () => {

@@ -614,6 +614,80 @@
         ]
       }
     },
+    "tunetrace": {
+      "title": "TuneTrace",
+      "description": "Hört einen Song und erratet Titel, Interpret und Jahr – aus einer Playlist oder von Musikkarten mit QR-Code.",
+      "playlists": {
+        "title": "Playlists",
+        "hint": "Tippe auf eine Playlist, um zufällige Songs daraus zu hören.",
+        "unnamed": "Kartenset {{id}}",
+        "songs_one": "{{count}} Song",
+        "songs_other": "{{count}} Songs",
+        "delete": "{{name}} löschen",
+        "delete_question": "„{{name}}“ von diesem Gerät löschen?",
+        "empty": "Noch keine Playlists auf diesem Gerät. Lade die Kartensets, die du hast oder hören möchtest."
+      },
+      "scan": {
+        "title": "Musikkarten",
+        "hint": "Scanne den QR-Code auf einer Karte, um ihren Song zu hören. Fehlt das Kartenset noch, lädst du es mit einem Tipp.",
+        "button": "Karte scannen",
+        "camera": "Richte die Kamera auf den QR-Code der Karte.",
+        "no_card": "Das ist keine Musikkarte.",
+        "unknown_song": "Zur Karte {{number}} gibt es keinen Song.",
+        "no_song": "Zu dieser Karte gibt es keinen Song.",
+        "missing_title": "Kartenset laden?",
+        "missing_body": "Das Kartenset dieser Karte ist noch nicht auf diesem Gerät. Es wird von GitHub geladen; dabei erhält GitHub deine IP-Adresse.",
+        "missing_load": "Laden und abspielen",
+        "not_offered": "Dieses Kartenset gibt es in der Online-Sammlung leider nicht.",
+        "loading": "Kartenset wird geladen …"
+      },
+      "import": {
+        "done_one": "{{count}} Playlist geladen",
+        "done_other": "{{count}} Playlists geladen",
+        "incomplete": "Nicht geladen: {{names}}. Versuche es noch einmal.",
+        "offline": "Die Playlists konnten nicht geladen werden. Prüfe die Internetverbindung.",
+        "bad_files": "In den Dateien sind keine Playlists. Es gehen CSV-Dateien aus der Online-Sammlung oder songs.json und playlists.json zusammen."
+      },
+      "play": {
+        "question": "Welcher Song ist das?",
+        "play": "Abspielen",
+        "pause": "Pause",
+        "reveal": "Lösung anzeigen",
+        "next": "Nächster Song",
+        "next_card": "Nächste Karte",
+        "offline": "Der YouTube-Player lässt sich nicht laden. Prüfe die Internetverbindung oder einen Werbeblocker.",
+        "unavailable": "YouTube spielt diesen Song hier nicht ab, meist weil er in deinem Land gesperrt ist. Nimm den nächsten oder",
+        "search": "suche ihn auf YouTube (verrät die Lösung)."
+      },
+      "youtube": {
+        "title": "Songs von YouTube laden?",
+        "body": "TuneTrace spielt die Songs über YouTube ab. Dabei erhält YouTube (Google) deine IP-Adresse. Deine Wahl gilt auf diesem Gerät für alle Spiele; ändern kannst du sie in den Melodiq-Einstellungen.",
+        "allow": "Songs laden"
+      },
+      "info": {
+        "rules": [
+          "Wähle eine Playlist oder scanne den QR-Code einer Musikkarte.",
+          "Der Song spielt, das Video bleibt verdeckt. Ratet Titel, Interpret und Jahr.",
+          "Tippe auf „Lösung anzeigen“, um das Ergebnis und das Video zu sehen.",
+          "In einer Playlist kommt jeder Song einmal, bevor sich einer wiederholt.",
+          "Die Songs kommen von YouTube, dafür braucht ihr Internet."
+        ]
+      },
+      "load": {
+        "open": "Weitere Playlists laden",
+        "title": "Playlists laden",
+        "hint": "Wähle deine Kartensets aus. Danach kannst du ihre Karten scannen oder ihre Songs zufällig hören.",
+        "all": "Alle auswählen",
+        "present": "Schon auf diesem Gerät – wird aktualisiert, wenn du es auswählst",
+        "nordics": "Nordische Länder",
+        "button_one": "{{count}} Playlist laden",
+        "button_other": "{{count}} Playlists laden",
+        "source": "Die Listen pflegen Freiwillige auf GitHub:",
+        "from_files": "Stattdessen Dateien auswählen",
+        "privacy": "Kommt von GitHub; GitHub erhält dabei deine IP-Adresse.",
+        "privacy_link": "Datenschutzhinweise"
+      }
+    },
     "qwixx": {
       "title": "Farbreihen",
       "description": "Taktischer Würfel-Klassiker. Kreuze Zahlen von links nach rechts an, schließe Reihen ab und sammle die meisten Punkte.",
@@ -1619,11 +1693,10 @@
     },
     "tabletop": {
       "title": "Spieltisch",
-      "description": "Eigene und importierte Spiele, der freie Tisch und alle Karten-, Brett- und Würfelspiele an einem Ort.",
-      "subtitle": "Karten-, Brett- und Würfelspiele – auf einem Gerät für alle oder jeder am eigenen.",
+      "description": "Deine eigenen und importierten Karten-, Brett- und Würfelspiele.",
+      "subtitle": "Deine eigenen und importierten Spiele. Die Spiele der App stehen auf der Startseite.",
+      "no_own_games": "Noch keine eigenen Spiele. Unter „Spiele verwalten“ importierst du welche aus dem Steam Workshop, aus einem Ordner oder vom Companion-Server.",
       "manage_games": "Spiele verwalten",
-      "starter_games": "Klassiker & Vorlagen",
-      "custom_games": "Eigene & Importierte Spiele",
       "my_hand": "Meine Handkarten",
       "play_card": "Auf Tisch legen",
       "no_cards_in_hand": "Keine Karten auf der Hand. Ziehe eine vom Stapel.",
@@ -1637,6 +1710,7 @@
       "image_holder": "Ablage",
       "edit_title": "Spiel bearbeiten",
       "game_name": "Spielname",
+      "game_description": "Beschreibung",
       "author": "Autor / Urheber",
       "min_players": "Min. Spieler",
       "max_players": "Max. Spieler",
@@ -2005,8 +2079,6 @@
       "mode_shared_device_hint": "Ohne Verbindung. Beim Herumreichen bleiben Hände verdeckt.",
       "mode_own_devices": "Gemeinsamer Raum",
       "mode_own_devices_hint": "Jeder am eigenen Gerät – Beitritt per QR-Code oder Link.",
-      "dice_games": "Würfelspiele",
-      "score_trackers": "Punktezähler",
       "custom_game_meta": "{{min}}–{{max}} Spieler",
       "save_to_server": "Auf Server speichern",
       "local_games_title": "Auf diesem Gerät ({{count}})",
@@ -2095,7 +2167,6 @@
       "timerReset": "Timer zurücksetzen",
       "cardBack": "Kartenrückseite",
       "cardFront": "Karte",
-      "card_games": "Kartenspiele",
       "scripted": {
         "games": {
           "schwimmen": {
@@ -4164,8 +4235,8 @@
       "deny": "Nicht jetzt",
       "own_background": "Stattdessen eigenes Hintergrundbild oder -video verwenden",
       "use_own_background": "Meinen Hintergrund nutzen",
-      "setting": "YouTube-Hintergrundvideos erlauben",
-      "setting_desc": "Lädt Hintergrundvideos von YouTube (Google erhält deine IP-Adresse). Gilt nur für dieses Gerät."
+      "setting": "YouTube-Videos erlauben",
+      "setting_desc": "Lädt Hintergrundvideos in Melodiq und Songs in TuneTrace von YouTube (Google erhält deine IP-Adresse). Gilt nur für dieses Gerät."
     },
     "help": {
       "rules": [

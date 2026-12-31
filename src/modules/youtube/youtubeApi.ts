@@ -1,5 +1,5 @@
 /**
- * YouTube IFrame Player API utilities and video element adapter for Melodiq.
+ * YouTube IFrame Player API: script loader, player factory and helpers, shared by Melodiq and TuneTrace.
  */
 
 // Global script loader promise to avoid duplicate injections
@@ -36,7 +36,8 @@ export function getYouTubeVideoId(url?: string): string | null {
 }
 
 /**
- * Ensures the YouTube IFrame Player API script is loaded once.
+ * Ensures the YouTube IFrame Player API script is loaded once. Rejects when it cannot be loaded
+ * (offline, blocked); the next call then tries again.
  */
 export function ensureYouTubeIframeApi(): Promise<void> {
   if (typeof window === 'undefined') return Promise.resolve();
@@ -51,7 +52,7 @@ export function ensureYouTubeIframeApi(): Promise<void> {
   }
   if (ytApiPromise) return ytApiPromise;
 
-  ytApiPromise = new Promise<void>((resolve) => {
+  ytApiPromise = new Promise<void>((resolve, reject) => {
     const existingScript = document.getElementById('youtube-iframe-api');
     if (existingScript) {
       const interval = setInterval(() => {
@@ -66,6 +67,11 @@ export function ensureYouTubeIframeApi(): Promise<void> {
     const script = document.createElement('script');
     script.id = 'youtube-iframe-api';
     script.src = 'https://www.youtube.com/iframe_api';
+    script.onerror = () => {
+      script.remove();
+      ytApiPromise = null;
+      reject(new Error('The YouTube player could not be loaded'));
+    };
     const firstScript = document.getElementsByTagName('script')[0];
     firstScript?.parentNode?.insertBefore(script, firstScript);
 
@@ -95,6 +101,53 @@ export interface YTPlayerInstance {
   /** Undocumented but stable: unloads a player module such as the caption renderer. */
   unloadModule?: (module: string) => void;
   setOption?: (module: string, option: string, value: unknown) => void;
+}
+
+export interface YTPlayerEvent {
+  target: YTPlayerInstance;
+  data: unknown;
+}
+
+export interface YTPlayerOptions {
+  videoId: string;
+  playerVars?: Record<string, unknown>;
+  events: {
+    onReady?: (event: YTPlayerEvent) => void;
+    onError?: (event: YTPlayerEvent) => void;
+    onStateChange?: (event: YTPlayerEvent) => void;
+    onApiChange?: (event: YTPlayerEvent) => void;
+  };
+}
+
+/**
+ * Replaces `target` (element or id) with a player without YouTube's own controls, from the
+ * cookie-less host. Call it after `ensureYouTubeIframeApi()`.
+ */
+export function createYouTubePlayer(
+  target: HTMLElement | string,
+  { videoId, playerVars, events }: YTPlayerOptions,
+): YTPlayerInstance {
+  const { YT } = window as unknown as {
+    YT: { Player: new (target: HTMLElement | string, config: object) => YTPlayerInstance };
+  };
+  const { origin } = window.location;
+  return new YT.Player(target, {
+    videoId,
+    host: 'https://www.youtube-nocookie.com',
+    playerVars: {
+      autoplay: 1,
+      controls: 0,
+      disablekb: 1,
+      fs: 0,
+      modestbranding: 1,
+      rel: 0,
+      iv_load_policy: 3,
+      playsinline: 1,
+      origin: origin && origin !== 'null' ? origin : undefined,
+      ...playerVars,
+    },
+    events,
+  });
 }
 
 /** The caption module is called `captions` in the HTML5 player and `cc` in older ones. */
