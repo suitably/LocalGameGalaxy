@@ -8,10 +8,12 @@ import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOffRounded';
 import { useTranslation } from 'react-i18next';
 import type { ZoneRect } from '../../logic/hiddenZoneLogic';
+import { gripCenter, type GripSide } from '../../logic/zoneGrip';
 import { ZONE_FRAME_ATTRIBUTE } from '../../hooks/useHiddenZoneTool';
 import type { ZoneCorner } from './useHiddenZoneEditing';
 
-const HANDLE_HIT = 40;
+/** Touch target of the grip and handles, in px on the screen. */
+export const HANDLE_HIT = 40;
 const CORNERS: ZoneCorner[] = ['nw', 'ne', 'sw', 'se'];
 
 interface ToggleProps {
@@ -50,6 +52,8 @@ interface FrameProps {
   rect: ZoneRect;
   /** Zoom of the table; grip and handles keep their size on the screen. */
   scale: number;
+  /** Side of the zone the move grip lies at. */
+  side: GripSide;
   /** Selected, or edit mode: the corners can be dragged. */
   resizable: boolean;
   onGripPointerDown: (e: React.PointerEvent) => void;
@@ -59,13 +63,14 @@ interface FrameProps {
 }
 
 /**
- * Move grip above the zone and four corner handles, all with 40px touch targets. It lies above
+ * Move grip beside the zone and four corner handles, all with 40px touch targets. It lies above
  * every zone and lets everything but its controls through to the table.
  */
 export const ZoneEditFrame: React.FC<FrameProps> = ({
   zoneId,
   rect,
   scale,
+  side,
   resizable,
   onGripPointerDown,
   onCornerPointerDown,
@@ -73,8 +78,7 @@ export const ZoneEditFrame: React.FC<FrameProps> = ({
   onContextMenu,
 }) => {
   const { t } = useTranslation();
-  // At the table's top edge there is no room above the zone.
-  const above = rect.y * scale >= HANDLE_HIT;
+  const grip = gripCenter(rect, side, HANDLE_HIT / scale);
   return (
     <Box
       {...{ [ZONE_FRAME_ATTRIBUTE]: zoneId }}
@@ -119,15 +123,15 @@ export const ZoneEditFrame: React.FC<FrameProps> = ({
             onGripPointerDown(e);
           }}
           onClick={onSelect}
+          style={{
+            left: grip.x - HANDLE_HIT / 2,
+            top: grip.y - HANDLE_HIT / 2,
+            transform: `scale(${1 / scale})`,
+          }}
           sx={{
             position: 'absolute',
-            left: '50%',
-            [above ? 'bottom' : 'top']: '100%',
-            ml: `${-HANDLE_HIT / 2}px`,
             width: HANDLE_HIT,
             height: HANDLE_HIT,
-            transform: `scale(${1 / scale})`,
-            transformOrigin: above ? 'bottom center' : 'top center',
             borderRadius: '50%',
             bgcolor: 'secondary.main',
             color: 'secondary.contrastText',

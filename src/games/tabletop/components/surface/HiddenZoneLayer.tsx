@@ -6,11 +6,12 @@ import { alpha, Box, Typography, Menu, MenuItem, ListItemIcon, ListItemText } fr
 import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOffRounded';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineRounded';
-import type { HiddenZone } from '../../logic/types';
+import type { HiddenZone, TabletopWidget } from '../../logic/types';
+import { gripSide } from '../../logic/zoneGrip';
 import type { TabletopAction } from '../../logic/tabletopReducer';
 import { useTranslation } from 'react-i18next';
 import { useHiddenZoneEditing } from './useHiddenZoneEditing';
-import { ZoneEditFrame, ZoneRevealToggle } from './HiddenZoneControls';
+import { HANDLE_HIT, ZoneEditFrame, ZoneRevealToggle } from './HiddenZoneControls';
 import { ZoneDrawLayer } from './ZoneDrawLayer';
 import type { HiddenZoneTool } from '../../hooks/useHiddenZoneTool';
 
@@ -18,6 +19,8 @@ interface HiddenZoneLayerProps {
   hiddenZones?: Record<string, HiddenZone>;
   currentSeatIndex?: number;
   table: { width: number; height: number };
+  /** Pieces on the table near the view: the move grips keep off them. */
+  widgets: readonly TabletopWidget[];
   /** Zoom of the table. */
   scale: number;
   tool: HiddenZoneTool;
@@ -28,6 +31,7 @@ export const HiddenZoneLayer: React.FC<HiddenZoneLayerProps> = ({
   hiddenZones,
   currentSeatIndex,
   table,
+  widgets,
   scale,
   tool,
   dispatch,
@@ -162,7 +166,9 @@ export const HiddenZoneLayer: React.FC<HiddenZoneLayerProps> = ({
           zoneId={zone.id}
           rect={editing.getRect(zone)}
           scale={scale}
-          resizable={tool.canDragBody(zone) || tool.selectedId === zone.id}
+          // From the stored zone, so the grip stays at its side while it is dragged.
+          side={gripSide(table, zone, HANDLE_HIT / scale, widgets)}
+          resizable={tool.isResizable(zone)}
           onGripPointerDown={(e) => editing.onBodyPointerDown(e, zone)}
           onCornerPointerDown={(e, corner) => editing.onCornerPointerDown(e, zone, corner)}
           onSelect={() => tool.select(zone.id)}

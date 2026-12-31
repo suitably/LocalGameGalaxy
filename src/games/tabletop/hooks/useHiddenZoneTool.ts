@@ -54,8 +54,16 @@ export function useHiddenZoneTool(
     selectedId,
     select,
     canEdit: (zone: HiddenZone) => canEditZone(zone, viewer),
-    /** Edit mode: zones are dragged like widgets, anywhere on their body. */
-    canDragBody: (zone: HiddenZone) => viewer.editMode && canEditZone(zone, viewer),
+    /**
+     * Edit mode: zones are dragged like widgets, anywhere on their body. A revealed zone of
+     * somebody else lets presses through to its pieces; its grip moves it.
+     */
+    canDragBody: (zone: HiddenZone) =>
+      viewer.editMode &&
+      canEditZone(zone, viewer) &&
+      (!zone.revealed || (seat !== undefined && zone.ownerSeat === seat)),
+    /** The corner handles show: in edit mode always, while playing on the selected zone. */
+    isResizable: (zone: HiddenZone) => viewer.editMode || selectedId === zone.id,
     /** Ends drawing with a new zone of the viewer's seat. */
     addZone: (rect: ZoneRect) => {
       const zone = createHiddenZone(localId('hz'), rect, { ownerSeat: seat, color });

@@ -1,7 +1,8 @@
 /**
  * Covers the table while a new hidden zone is drawn [ID: GAME-TABLETOP-ZONE-DRAW-LAYER]
  *
- * Dragging selects the area; a tap places a zone of the default size there.
+ * Dragging selects the area; a tap places a zone of the default size there. A second finger is an
+ * attempt to zoom, not to draw: it drops the draft without a zone.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { alpha, Box } from '@mui/material';
@@ -22,6 +23,7 @@ export const ZoneDrawLayer: React.FC<ZoneDrawLayerProps> = ({ table, scale, onDr
 
   const handlePointerDown = (e: React.PointerEvent) => {
     e.stopPropagation(); // never pans the table below
+    if (!e.isPrimary) stopRef.current?.();
     if (!e.isPrimary || e.button > 0) return;
     e.preventDefault();
     stopRef.current?.();

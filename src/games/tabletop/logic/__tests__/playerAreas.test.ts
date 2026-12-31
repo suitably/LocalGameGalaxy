@@ -21,7 +21,7 @@ import { authorizeSeatIntent, isHostOnlyAction } from '../intentAuthorization';
 import { validateAndSanitizeGame } from '../gameValidator';
 import { getHiddenWidgetIds, isWidgetInsideZone } from '../hiddenZoneLogic';
 import { zoneAudience } from '../hiddenZoneRedaction';
-import { myAreaBounds } from '../myArea';
+import { myAreaFocus } from '../myArea';
 
 const w = (id: string, extra: Record<string, unknown>) =>
   ({ id, x: 0, y: 0, width: 60, height: 90, zIndex: 1, ...extra }) as unknown as TabletopWidget;
@@ -79,6 +79,18 @@ describe('playerAreas (#928)', () => {
     const shown = { ...game, hiddenZones: { [id]: { ...game.hiddenZones![id], revealed: true } } };
     const renamed = applyPlayerAreas(shown, 'one', [{ ...anna, name: 'Annika' }]);
     expect(renamed.hiddenZones?.[id]).toMatchObject({ revealed: true, label: 'Annika' });
+  });
+
+  it('a new area goes below a zone that a player moved onto its place (#2484)', () => {
+    const once = applyPlayerAreas(base(), 'one', [anna]);
+    const own = once.hiddenZones?.[playerAreaId(0, 'private')] as HiddenZone;
+    const place = playerAreaRect(1600, 1000, 1, 'private');
+    const moved = { ...once, hiddenZones: { [own.id]: { ...own, x: place.x - 50 } } };
+    const joined = applyPlayerAreas(moved, 'one', [anna, ben]);
+    const added = joined.hiddenZones?.[playerAreaId(1, 'private')] as HiddenZone;
+    expect(added).toMatchObject({ x: place.x, y: place.y + AREA_HEIGHT + AREA_GAP });
+    expect(joined.table.height).toBe(added.y + AREA_HEIGHT + AREA_GAP);
+    expect(applyPlayerAreas(joined, 'one', [anna, ben])).toBe(joined);
   });
 
   it('a seat that left keeps its area', () => {
@@ -180,7 +192,7 @@ describe('playerAreas (#928)', () => {
 
   it('"My area" on the phone spans the seat’s areas', () => {
     const game = applyPlayerAreas(base(), 'two', [anna]);
-    const box = myAreaBounds(game, 0);
+    const box = myAreaFocus(game, 0)?.box;
     expect(box?.y).toBe(1000 + AREA_GAP);
     expect(seatZones(game.hiddenZones, 0)).toHaveLength(2);
     expect(seatZones(game.hiddenZones, 1)).toHaveLength(0);

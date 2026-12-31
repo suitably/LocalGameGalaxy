@@ -183,6 +183,7 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
           hiddenZones={game.hiddenZones}
           currentSeatIndex={zoneSeat}
           table={game.table}
+          widgets={boardWidgets}
           scale={transform.scale}
           tool={zoneTool}
           dispatch={dispatch}
