@@ -24,7 +24,14 @@ const RETIRED_GERMAN: [RegExp, string][] = [
   [/\bJetzt nicht\b/, 'Nicht jetzt'],
   [/\bneustarten\b/i, 'neu starten'],
   [/^(So funktioniert es|Spielanleitung)$/, 'So wird gespielt'],
+  [/Gastgeber/, 'Host'],
 ];
+
+/** Texts that mean something else with a retired word: here a real host at home. */
+const OTHER_MEANING = new Set(['games.werewolf.role_descriptions.DORFMATRATZE']);
+
+/** The line under a game's name, in the hub, in the party room and on the Drawing Telephone card of GuessArt. */
+const GAME_LINE = /^(games\.\w+\.description|party\.\w+_desc|guessart\.garticShortDesc)$/;
 
 /**
  * Short English texts with more than one German text. Most need them: another meaning ("Draw"),
@@ -89,7 +96,17 @@ const severalGermanTexts = () => {
 
 describe('wording of the locale files', () => {
   it.each(RETIRED_GERMAN)('no German text matches %s (use: %s)', (retired) => {
-    expect([...german].filter(([, text]) => retired.test(text))).toEqual([]);
+    expect(
+      [...german].filter(([key, text]) => retired.test(text) && !OTHER_MEANING.has(key)),
+    ).toEqual([]);
+  });
+
+  it('describes a game by what the players do, not by technology or a chain of arrows', () => {
+    const lines = [...english, ...german].filter(([key]) => GAME_LINE.test(key));
+    expect(lines.length).toBeGreaterThan(40);
+    expect(lines.filter(([, text]) => /[➔→]|pass-and-play|\bpeer|\bmodular/i.test(text))).toEqual(
+      [],
+    );
   });
 
   it('calls the button for another attempt "Try again", not "Retry"', () => {

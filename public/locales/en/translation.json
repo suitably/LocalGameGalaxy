@@ -828,7 +828,7 @@
     },
     "storyteller": {
       "title": "Storyteller",
-      "description": "Collaborative story writing game. Write stories turn by turn with modular modifiers like Blind Mode, Time Attack, and Word Roulette.",
+      "description": "Write a story together, turn by turn. If you like: against the clock, with secret beginnings or required words.",
       "help": {
         "rules": [
           "Add the players and start a story; everyone writes one contribution per turn.",
@@ -850,7 +850,7 @@
     },
     "garticphone": {
       "title": "Drawing Telephone",
-      "description": "Pass-the-message drawing game. Write sentence ➔ Draw ➔ Guess ➔ Draw ➔ Album show.",
+      "description": "Telephone with pictures: every sentence becomes a drawing, every drawing a sentence.",
       "help": {
         "rules": [
           "Everyone plays at the same time, each on their own device. First you all write a sentence.",
@@ -3214,7 +3214,7 @@
     "liveTitle": "Live on several devices",
     "liveDesc": "Everyone plays at the same time: invite players to the lobby, the host starts.",
     "overDaysDesc": "Play over days: add the players below and send each one their own link.",
-    "garticShortDesc": "Live multiplayer: Write sentence ➔ Draw ➔ Guess ➔ Album show.",
+    "garticShortDesc": "Telephone with pictures: every sentence becomes a drawing, every drawing a sentence.",
     "playGartic": "Play Drawing Telephone",
     "writeStartingPrompt": "Write a secret starting phrase.",
     "promptStepHint": "Your phrase will be passed to the next player who must draw it.",
@@ -3466,11 +3466,11 @@
     "tab_party": "Party games",
     "tab_tabletop": "Cards & board",
     "tab_custom": "Custom games",
-    "gartic_desc": "Telephone drawing game with sketch & guess on all phones simultaneously.",
+    "gartic_desc": "Write, draw, describe – and see at the end what became of your sentence.",
     "melodiq_notes_desc": "Everyone plays their own part on their own device; the stage shows the band.",
     "melodiq_desc": "Karaoke on the TV, the guests' phones are the microphones.",
     "storyteller_desc": "Write a story together, one after the other.",
-    "guessart_desc": "Drawing and guessing game with pass-and-play or peer sync.",
+    "guessart_desc": "One draws, the next one guesses.",
     "no_custom_tabletop": "No custom party-ready tabletop games imported yet.",
     "custom_tabletop_failed": "Your games could not be loaded.",
     "custom_game_info": "{{min}}-{{max}} players • {{cards}} cards",

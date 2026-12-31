@@ -9,7 +9,7 @@ generated:
   by: claude-code
 verified:
   by: claude-code
-  at: 2026-12-30T00:00:00Z
+  at: 2026-12-31T00:00:00Z
   method: 'read src/lib/i18n.ts, public/locales/*/translation.json top-level keys, scripts/check-repo-hygiene.mjs (parity and addResourceBundle checks); grep for addResourceBundle in src finds nothing'
 sources:
   - 'src/lib/i18n.ts'
@@ -114,5 +114,10 @@ The same thing has the same name on every screen (#2379), also in the Linux host
 | What is playing                           | Now playing  | Läuft gerade                        | Wird abgespielt                                    |
 | Start again                               | Restart      | neu starten (two words)             | neustarten                                         |
 | Button for another attempt                | Try again    | Erneut versuchen                    | Retry                                              |
+| Who runs the room, or their device        | Host         | Host (der)                          | Gastgeber                                          |
 
-`src/lib/i18nWording.test.ts` fails on most of the words of the last column, and when a short English text (up to 25 characters) gets a German text that differs from the one it already has. Where the difference is right (_Draw_ is "Ziehen", "Zeichnen" or "Unentschieden"), add the German text to the list in that test. For the Linux host app, `linux/tests/test_i18n.py` fails on _Lied_ only.
+`src/lib/i18nWording.test.ts` fails on most of the words of the last column, and when a short English text (up to 25 characters) gets a German text that differs from the one it already has. Where the difference is right (_Draw_ is "Ziehen", "Zeichnen" or "Unentschieden"), add the German text to the list in that test. _Gastgeber_ stays where it means somebody's real host at home (a role text in Werewolf), and in the store text of the Linux host app.
+
+The line under a game's name (hub, party room) says what the players do, in words for a group choosing a game: no technology, no list of features, no chain of arrows (#2449). The same test checks the words found so far.
+
+For the Linux host app, `linux/tests/test_i18n.py` fails on _Lied_ only.
