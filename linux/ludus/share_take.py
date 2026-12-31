@@ -7,7 +7,8 @@ from ludus.share_session import Session, describe
 
 class TakeSession(Session):
     """`status` is the newest PullStatus or None, `items` the other host's
-    manifest (None until read), `selected` the chosen keys."""
+    manifest (None until read, then asked for again with every poll),
+    `selected` the chosen keys."""
 
     interval = 1
 
@@ -15,10 +16,16 @@ class TakeSession(Session):
         self.status = None
         self.items = None
         self.selected = frozenset()
+        self.items_error = ""  # until the manifest is read
         self._loading = False
 
     def _dropped(self):
+        self.items_error = ""
         self._loading = False
+
+    @property
+    def message(self):
+        return self.error or self.items_error or self.poll_error
 
     def _wanted(self):
         # A copy is followed to its end, so a server restart can warn.
@@ -85,10 +92,11 @@ class TakeSession(Session):
         def answered(items, error):
             self._loading = False
             if error is None:
-                self.items = items
+                self.items, self.items_error = items, ""
             else:
-                self.items = self.items or ()
-                self.error = describe(error)
+                # The code is used up: a new connection needs another one,
+                # so a passing failure must not end this one.
+                self.items_error = describe(error)
             self._update_timer()
             self.emit("changed")
 
@@ -104,6 +112,7 @@ class TakeSession(Session):
             self.poll_error = ""
             before, self.status = self.status, status
             if not status.connected:
+                self.items_error = ""
                 self.items = None
                 self.selected = frozenset()
             elif self.items is None or (before and before.running and not status.running):

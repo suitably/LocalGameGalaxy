@@ -20,13 +20,13 @@ class SharePage(SessionPage):
         intro = Adw.PreferencesGroup(
             description=_(
                 "Opens the library of this phone for one other device in the same network, "
-                "read-only and for two hours."
+                "read-only and for two hours"
             )
         )
         self.enter = Adw.PreferencesGroup(
             description=_(
                 "Enter this on the other device under “Get Songs from Another Host” "
-                "or, in the web app, “Copy from another device”."
+                "or, in the web app, “Copy from another device”"
             )
         )
         self.address = _value_row(_("Address"))
@@ -90,7 +90,7 @@ class SharePage(SessionPage):
                 title = _("{name} ({address}) is connected").format(
                     name=status.peer_name, address=status.peer_address
                 )
-            elif code:
+            elif status.code_pending:
                 title = _("Waiting for the other device")
             else:
                 title = _("The code has expired. Create a new code if no device has joined")

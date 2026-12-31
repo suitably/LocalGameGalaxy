@@ -26,7 +26,7 @@ class GetPage(SessionPage):
     def _build_connect(self):
         form = Adw.PreferencesGroup(
             description=_(
-                "Open “Share My Library” on the other device and enter its address and code here."
+                "Open “Share My Library” on the other device and enter its address and code here"
             )
         )
         self.address = Adw.EntryRow(title=_("Address, for example 192.168.1.20:3000"))
@@ -146,7 +146,7 @@ class GetPage(SessionPage):
         self.items.show_items(listed, session.selected, by_key, status.running)
         self.search.set_visible(bool(session.items))
         if session.items is None:
-            empty = _("Loading…")
+            empty = "" if session.items_error else _("Loading…")
         elif not session.items:
             empty = _("The other device shares nothing")
         elif not listed:

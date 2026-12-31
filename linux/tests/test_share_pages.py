@@ -107,3 +107,38 @@ def test_songs_are_chosen_copied_and_the_result_shown(running):
 
     page.disconnect_button.emit("clicked")
     spin_until(lambda: page.stack.get_visible_child() is page.connect_view)
+
+
+def test_a_list_that_could_not_be_read_is_asked_for_again(running):
+    """The code is used up, so the user could not simply connect again."""
+    window, _supervisor, _shown = running
+    window._share.get.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: page.stack.get_visible_child() is page.connect_view)
+    page.address.set_text("flaky:3000")
+    page.code.set_text("c0de")
+    page.connect_button.emit("clicked")
+
+    spin_until(lambda: page.banner.get_revealed())
+    assert page.banner.get_title().startswith("The other device did not answer")
+    assert not page.items.empty.get_visible()  # not "shares nothing"
+
+    spin_until(lambda: len(page.items.rows) == 2)
+    assert not page.banner.get_revealed()
+
+
+def test_a_share_opened_elsewhere_does_not_show_the_old_code(running):
+    from ludus.server import share_client
+
+    window, supervisor, _shown = running
+    window._share.share.emit("activated")
+    page = window._navigation.get_visible_page()
+    page.session.open()
+    spin_until(lambda: page.session.code)
+
+    share_client.open_share(supervisor.launch.port, supervisor.launch.token)
+    page.session.refresh()
+
+    spin_until(lambda: not page.session.code)
+    assert not page.enter.get_visible()
+    assert page.state.get_title() == "Waiting for the other device"

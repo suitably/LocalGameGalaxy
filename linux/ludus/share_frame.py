@@ -6,6 +6,10 @@ from gi.repository import Adw, GLib, Gtk
 from ludus.i18n import _
 
 
+# Lowest touch target (phosh-toolkit docs/adaptive-libadwaita.md, rule 11).
+TOUCH = 44
+
+
 def pill(label, clicked, style="suggested-action"):
     button = Gtk.Button(label=label, halign=Gtk.Align.CENTER, css_classes=["pill"])
     if style:
@@ -15,7 +19,7 @@ def pill(label, clicked, style="suggested-action"):
 
 
 def flat(label, clicked):
-    button = Gtk.Button(label=label, css_classes=["flat"])
+    button = Gtk.Button(label=label, css_classes=["flat"], height_request=TOUCH)
     button.connect("clicked", lambda *_: clicked())
     return button
 

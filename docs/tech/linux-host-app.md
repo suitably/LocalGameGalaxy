@@ -80,17 +80,17 @@ English and German, after the system's language (`ludus/i18n.py`: Python's gette
 
 ## 1c. Library sharing
 
-Two rows in the "Songs" group (`ludus/share_rows.py`), insensitive while the server is not running. They use the server's share routes with the master token ([server-security §3b](server-security.md#3b-library-share-server-to-server-adr-0015-decision-4)); the flow and the wording follow the web app's `LibraryShareCard`.
+Two rows in the "Songs" group (`ludus/share_rows.py`), insensitive while the server is not running. They use the server's share routes with the master token ([server-security §3b](server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7)); the flow and the wording follow the web app's `LibraryShareCard`.
 
-- **Share My Library** (`share_page.py`, `share_give.py`): opens a share, shows the other device's two entries (the server's address and the one-time code in groups of four), how long the code and the share last, and who joined; "New Code" and "Stop Sharing". The server tells the code only once, so the app keeps it in memory; a restart of the app loses the display, not the share.
-- **Get Songs from Another Host** (`get_page.py`, `share_items.py`, `share_take.py`): address and code, then the other host's items (songs and tabletop games) with sizes, search, "Select All / None", the copy with progress, "Cancel Copy", the result per item and "Disconnect". The list builds 100 rows at once ("Show More").
+- **Share My Library** (`share_page.py`, `share_give.py`): opens a share, shows the other device's two entries (the server's address and the one-time code in groups of four), how long the code and the share last, and who joined; "New Code" and "Stop Sharing". The server tells the code only once, so the app keeps it in memory; a code of a share that the web app opened on the same server is not shown.
+- **Get Songs from Another Host** (`get_page.py`, `share_items.py`, `share_take.py`): address and code, then the other host's items (songs and tabletop games) with sizes, search, "Select All / None", the copy with progress, "Cancel Copy", the result per item and "Disconnect". The list builds 100 rows at once ("Show More"). A list that could not be read is asked for again every second while the page is shown: the code is used up, so the user could not simply connect again.
 - **Note.** Before the first share or copy the app says that passing recordings on is the user's responsibility ([ADR-0015 decision 4](../adr/0015-two-hosts-handover-and-library-sharing.md), `share_note.py`); "Understood" is stored as `[share] note_seen`.
 - **State.** The server holds the share and the copy, so leaving a page changes nothing. The pages ask while they are shown (share every 4 s, copy every 1 s); a running copy is followed with the page closed too, so the row says "Copying…" and the restart question (§1) warns. Stopping the server ends both.
 - **Errors.** The server answers in English; `share_errors.py` turns its known messages into the app's language and shows an unknown one as it is. **A changed message in `server/src/plugins/share/` needs its entry there.**
 
 Code split: `share.py` (data and decisions, no GTK), `server/share_client.py` (calls), `share_session.py` (what both pages need of one server run).
 
-**Unverified:** tried with two servers on one computer (loopback), not between two devices and not on the phone; a phone's firewall may block the other host from reaching port 3000.
+**Unverified:** tried with two servers on one computer (loopback; songs, a tabletop game, cancelling, a share closed meanwhile), not between two devices and not on the phone; a phone's firewall may block the other host from reaching port 3000.
 
 ## 2. Running the server
 

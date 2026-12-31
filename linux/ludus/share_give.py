@@ -25,6 +25,8 @@ class GiveSession(Session):
         status = self.status
         if not (self._opened and status and status.active and status.code_pending):
             return ""
+        if status.expires_at != self._opened.expires_at:
+            return ""  # the web app on this phone has opened another share
         return self._opened.code
 
     def minutes(self):

@@ -4,6 +4,7 @@ from gi.repository import Adw, GLib, Gtk
 
 from ludus import share
 from ludus.i18n import _
+from ludus.share_frame import TOUCH
 
 # Rows built at once; a large library has thousands of songs.
 PAGE = 100
@@ -50,7 +51,9 @@ class ItemList(Gtk.Box):
             selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"]
         )
         self.empty = Gtk.Label(wrap=True, css_classes=["dim-label"])
-        self.more = Gtk.Button(label=_("Show More"), halign=Gtk.Align.CENTER)
+        self.more = Gtk.Button(
+            label=_("Show More"), halign=Gtk.Align.CENTER, height_request=TOUCH
+        )
         self.more.connect("clicked", lambda *_: self._show_more())
         for child in (self._list, self.empty, self.more):
             self.append(child)

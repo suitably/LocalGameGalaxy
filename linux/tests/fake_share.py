@@ -1,6 +1,7 @@
 """The sharing routes of the stand-in server: one share, and another host
 that shares two songs. The code "c0de" connects; a copy finishes after two
-status reads, and the second song fails."""
+status reads, and the second song fails. A host named "flaky" fails to
+give its list twice."""
 import time
 
 CODE = "c0ffee00c0ffee00c0ffee00"
@@ -19,6 +20,7 @@ class Share:
         self.connected = False
         self.jobs = []
         self.reads = 0
+        self.list_failures = 0
 
     def _status(self):
         return {
@@ -65,7 +67,11 @@ class Share:
             if body["code"] != "c0de":
                 return 400, {"error": "The share has ended or the code was wrong."}
             self.connected, self.jobs = True, []
+            self.list_failures = 2 if body["address"].startswith("flaky") else 0
         elif path == "/api/share/pull/manifest":
+            if self.list_failures:
+                self.list_failures -= 1
+                return 400, {"error": "The other server did not answer."}
             return 200, {"items": ITEMS}
         elif path == "/api/share/pull/start":
             self.reads = 0

@@ -303,7 +303,7 @@ msgid "Tabletop game"
 msgstr "Tabletop-Spiel"
 
 msgid "Copying"
-msgstr "Kopiert"
+msgstr "Wird kopiert"
 
 msgid "Copied"
 msgstr "Kopiert"
@@ -394,11 +394,11 @@ msgstr "Verstanden"
 msgid "Share My Library"
 msgstr "Meine Bibliothek teilen"
 
-msgid "Opens the library of this phone for one other device in the same network, read-only and for two hours."
-msgstr "Öffnet die Bibliothek dieses Telefons für ein anderes Gerät im selben Netzwerk, nur lesend und für zwei Stunden."
+msgid "Opens the library of this phone for one other device in the same network, read-only and for two hours"
+msgstr "Öffnet die Bibliothek dieses Telefons für ein anderes Gerät im selben Netzwerk, nur lesend und für zwei Stunden"
 
-msgid "Enter this on the other device under “Get Songs from Another Host” or, in the web app, “Copy from another device”."
-msgstr "Gib das auf dem anderen Gerät unter „Songs von anderem Gastgeber holen“ ein oder in der Web-App unter „Von einem anderen Gerät kopieren“."
+msgid "Enter this on the other device under “Get Songs from Another Host” or, in the web app, “Copy from another device”"
+msgstr "Gib das auf dem anderen Gerät unter „Songs von anderem Gastgeber holen“ ein oder in der Web-App unter „Von einem anderen Gerät kopieren“"
 
 msgid "Address"
 msgstr "Adresse"
@@ -449,8 +449,8 @@ msgstr "Mehr anzeigen"
 msgid "Get Songs"
 msgstr "Songs holen"
 
-msgid "Open “Share My Library” on the other device and enter its address and code here."
-msgstr "Öffne auf dem anderen Gerät „Meine Bibliothek teilen“ und gib hier dessen Adresse und Code ein."
+msgid "Open “Share My Library” on the other device and enter its address and code here"
+msgstr "Öffne auf dem anderen Gerät „Meine Bibliothek teilen“ und gib hier dessen Adresse und Code ein"
 
 msgid "Address, for example 192.168.1.20:3000"
 msgstr "Adresse, zum Beispiel 192.168.1.20:3000"
