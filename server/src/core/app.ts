@@ -13,6 +13,9 @@ import { serverConfig } from '../config';
 import { SIGNALING_PATH } from './signaling';
 import { SERVER_VERSION } from './version';
 import { registerShareRoutes } from '../plugins/share';
+import { grantStore } from '../plugins/share/grants';
+import { HostPairing } from '../plugins/share/pairing';
+import { trustStore } from './hostLink/trustStore';
 import { shareStore } from '../plugins/share/store';
 import { registerSharePullRoutes } from '../plugins/share/pullRoutes';
 import { pullManager } from '../plugins/share/pullManager';
@@ -124,13 +127,16 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
 
   // Library sharing with one other device on the LAN (ADR-0015); only where a library exists.
   if (config.activePlugins.some((p) => ['melodiq', 'tabletop'].includes(p.trim().toLowerCase()))) {
+    const grants = config.grantStore ?? grantStore;
+    const pairing = new HostPairing(grants, trustStore, () => config.hostLinkInfo?.() ?? null);
     registerShareRoutes(
       app,
       config.shareStore ?? shareStore,
-      config.grantStore,
+      grants,
       config.processService ?? processService,
+      pairing,
     );
-    registerSharePullRoutes(app, config.pullManager ?? pullManager);
+    registerSharePullRoutes(app, config.pullManager ?? pullManager, pairing);
     const runner = config.processRunner ?? processRunner;
     registerAskRoutes(app, runner);
     // requests that were open when the server stopped go on, once the library is read

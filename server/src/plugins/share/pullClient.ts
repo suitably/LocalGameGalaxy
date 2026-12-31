@@ -7,6 +7,9 @@ import type { ShareFileWithHash, ShareItem, ShareItemDetail, ShareItemKind } fro
 import { hashFile } from './hash';
 import { isLanAddress } from './lan';
 import { parseItemDetail, parseManifest, partPath } from './pullPlan';
+import type { LinkOffer } from './pairing';
+import { FINGERPRINT } from '../../core/hostLink/trustStore';
+import type { LinkStatus } from '../../core/hostLink/entryState';
 
 export interface RemoteShare {
   /** Origin of the sharing server, e.g. `http://192.168.1.20:3000`. */
@@ -22,6 +25,8 @@ interface ReceivedGrant {
   grantId: string;
   secret: string;
   scopes: string[];
+  /** The other host's fingerprint; missing when either host cannot be paired. */
+  link?: LinkOffer;
 }
 
 /** An error whose message may be shown to the owner as it is. */
@@ -31,6 +36,8 @@ export class PullError extends Error {}
 export class UnreachableError extends PullError {}
 
 const REQUEST_TIMEOUT_MS = 15_000;
+/** A list of devices does not wait long for one that is away. */
+const LINK_TIMEOUT_MS = 3_000;
 
 /**
  * The origin of a sharing server from what the owner typed; the host must be on the local
@@ -81,6 +88,16 @@ export const failure = async (res: Response): Promise<PullError> => {
 
 export const auth = (share: RemoteShare) => ({ Authorization: `Bearer ${share.token}` });
 
+const parseLink = (raw: unknown): LinkOffer | undefined => {
+  const { fingerprint, nonce } = (raw ?? {}) as Record<string, unknown>;
+  return typeof fingerprint === 'string' &&
+    FINGERPRINT.test(fingerprint) &&
+    typeof nonce === 'string' &&
+    /^[0-9a-f]{32}$/.test(nonce)
+    ? { fingerprint, nonce }
+    : undefined;
+};
+
 const parseGrant = (raw: unknown): ReceivedGrant | undefined => {
   const g = raw as Record<string, unknown> | undefined;
   const { id, serverId, secret, name, scopes } = g ?? {};
@@ -91,6 +108,7 @@ const parseGrant = (raw: unknown): ReceivedGrant | undefined => {
     secret: secret as string,
     name: typeof name === 'string' ? name.slice(0, 60) : '',
     scopes: Array.isArray(scopes) ? scopes.filter((s): s is string => typeof s === 'string') : [],
+    link: parseLink(g?.link),
   };
 };
 
@@ -110,26 +128,73 @@ const postJson = (url: string, value: unknown) =>
     body: JSON.stringify(value),
   });
 
-/** `deviceId` says that this server can keep a grant, should the other owner give one. */
-export async function redeemShare(url: string, code: string, name: string, deviceId?: string) {
-  const res = await postJson(`${url}/api/share/redeem`, { code, name, deviceId });
+/**
+ * `deviceId` says that this server can keep a grant, should the other owner give one;
+ * `fingerprint` that it can be paired for the encrypted connection.
+ */
+export async function redeemShare(
+  url: string,
+  code: string,
+  name: string,
+  deviceId?: string,
+  fingerprint?: string,
+) {
+  const res = await postJson(`${url}/api/share/redeem`, { code, name, deviceId, fingerprint });
   if (!res.ok) throw await failure(res);
   return shareAnswer(url, res);
 }
 
+interface RememberedGrant {
+  id: string;
+  grantId: string;
+  secret: string;
+}
+
 /**
- * Connects with a lasting grant. The secret is only sent after the server at this address said
- * that it is the remembered one: addresses in a home network change hands.
+ * The secret is only sent after the server at this address said that it is the remembered one:
+ * addresses in a home network change hands.
  */
-export async function openRememberedShare(
-  url: string,
-  host: { id: string; grantId: string; secret: string },
-): Promise<RemoteShare> {
-  const known = await request(`${url}/api/share/host`, {});
+async function expectHost(url: string, id: string, signal?: AbortSignal): Promise<void> {
+  const known = await request(`${url}/api/share/host`, {}, signal);
   const answer = (await known.json().catch(() => null)) as { serverId?: unknown } | null;
-  if (!known.ok || answer?.serverId !== host.id) {
+  if (!known.ok || answer?.serverId !== id) {
     throw new UnreachableError('Another device answers at this address.');
   }
+}
+
+/** Whether the granting host still waits for its owner, or null when it cannot tell. */
+export async function askLinkState(
+  url: string,
+  host: RememberedGrant,
+): Promise<LinkStatus['state'] | null> {
+  const signal = AbortSignal.timeout(LINK_TIMEOUT_MS);
+  try {
+    await expectHost(url, host.id, signal);
+    const res = await request(
+      `${url}/api/share/link`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: host.grantId, secret: host.secret }),
+      },
+      signal,
+    );
+    if (res.status === 401) return 'none';
+    const { state } = (await res.json()) as { state?: unknown };
+    return res.ok && (state === 'confirmed' || state === 'pending' || state === 'none')
+      ? state
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Connects with a lasting grant. */
+export async function openRememberedShare(
+  url: string,
+  host: RememberedGrant,
+): Promise<RemoteShare> {
+  await expectHost(url, host.id);
   const res = await postJson(`${url}/api/share/session`, {
     id: host.grantId,
     secret: host.secret,

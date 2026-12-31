@@ -12,6 +12,7 @@ import { isForwarded, isLanAddress } from './lan';
 import { buildManifest, describeItem, isShareItemKind, resolveItemFile } from './manifest';
 import { grantStore, type GrantStore } from './grants';
 import { registerGrantRoutes } from './grantRoutes';
+import { HostPairing } from './pairing';
 import type { ShareStore } from './store';
 import { ProcessService, processService } from './process/service';
 import { registerProcessRoutes } from './process/routes';
@@ -42,6 +43,7 @@ export function registerShareRoutes(
   store: ShareStore,
   grants: GrantStore = grantStore,
   processing: ProcessService = processService,
+  pairing: HostPairing = new HostPairing(grants),
 ): void {
   const lanOnly: MiddlewareHandler<HonoEnv> = async (c, next) => {
     if (isForwarded((name) => c.req.header(name)) || !isLanAddress(clientIdOf(c))) {
@@ -82,7 +84,12 @@ export function registerShareRoutes(
   app.post('/api/share/redeem', lanOnly, async (c) => {
     c.header('Cache-Control', 'no-store');
     // an unreadable body counts as an empty (invalid) code below
-    const body = await readJsonObject<{ code: unknown; name: unknown; deviceId: unknown }>(c);
+    const body = await readJsonObject<{
+      code: unknown;
+      name: unknown;
+      deviceId: unknown;
+      fingerprint: unknown;
+    }>(c);
     const code = typeof body.code === 'string' ? body.code.trim() : '';
     const device = sanitizeDeviceLabel(body.name) || 'Device';
     const result = store.redeem(code, clientIdOf(c), device);
@@ -95,20 +102,29 @@ export function registerShareRoutes(
     audit('share.redeemed', c, { device });
     // only a puller that can keep a grant sends its id; an older one gets none
     const deviceId = sanitizeDeviceLabel(body.deviceId);
-    const grant =
-      result.remember && deviceId
-        ? { ...grants.issue(device, deviceId), name: os.hostname().slice(0, 60) }
-        : undefined;
+    const before = deviceId ? grants.idOf(deviceId) : null;
+    const issued = result.remember && deviceId ? grants.issue(device, deviceId) : undefined;
     // also a device remembered earlier: revoking it ends this share too
-    const held = grant?.id ?? (deviceId ? grants.idOf(deviceId) : null);
+    const held = issued?.id ?? before;
     if (held) store.notePeerGrant(held);
-    if (grant) {
-      audit('share.remembered', c, { device, grant: grant.id });
+    let grant;
+    if (issued) {
+      // a new grant replaces the device's old one, with its fingerprint
+      if (before) await pairing.dropCaller(before);
+      // the code is used up: a fingerprint that cannot be stored costs only the pairing
+      const link = await pairing
+        .offer({ id: issued.id, name: device, scopes: issued.scopes }, body.fingerprint)
+        .catch(() => {
+          console.warn('[Share] The fingerprint could not be stored.');
+          return undefined;
+        });
+      grant = { ...issued, name: os.hostname().slice(0, 60), link };
+      audit('share.remembered', c, { device, grant: issued.id });
     }
     return c.json({ token: result.token, expiresAt: result.expiresAt, grant });
   });
 
-  registerGrantRoutes(app, store, grants, lanOnly, (id) => processing.endGrant(id));
+  registerGrantRoutes(app, store, pairing, lanOnly, (id) => processing.endGrant(id));
   registerProcessRoutes(app, store, grants, processing, lanOnly);
 
   app.get('/api/share/manifest', lanOnly, requireShare, async (c) =>

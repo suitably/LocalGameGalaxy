@@ -23,6 +23,7 @@ import {
   type TxtPatch,
 } from './pullMerge';
 import { hostStore, type HostStore } from './hosts';
+import type { HostPairing } from './pairing';
 import { targetFolderName, targetPath } from './pullPlan';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
 import { getSongCache, refreshSongFolder } from '../../plugins/melodiq/services/scanner';
@@ -144,7 +145,7 @@ export class PullManager {
     };
   }
 
-  async connect(address: string, code: string): Promise<PullStatus> {
+  async connect(address: string, code: string, pairing?: HostPairing): Promise<PullStatus> {
     if (this.abort) throw new PullError('A download is running.');
     const url = await resolveShareUrl(address);
     const name = os.hostname().slice(0, 60);
@@ -153,12 +154,16 @@ export class PullManager {
       code,
       name,
       orUnremembered(() => this.hosts.deviceId()),
+      pairing?.ownFingerprint(),
     );
     if (grant) {
-      const { serverId: id, ...rest } = grant;
-      orUnremembered(() =>
-        this.hosts.save({ ...rest, id, name: grant.name || new URL(url).host, url }),
-      );
+      const { serverId: id, link, ...rest } = grant;
+      const name = grant.name || new URL(url).host;
+      orUnremembered(() => this.hosts.save({ ...rest, id, name, url }));
+      // like the grant itself, a pin that cannot be stored costs only the remembering
+      await pairing
+        ?.accept({ id, name, scopes: grant.scopes }, link)
+        .catch(() => console.warn('[Share] The fingerprint could not be stored.'));
     }
     return this.adopt(share);
   }

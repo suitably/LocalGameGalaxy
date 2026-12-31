@@ -1,5 +1,6 @@
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
 import { checkIsInstalled } from '../../plugins/melodiq/services/separator';
+import { grantStore } from '../../plugins/share/grants';
 import { melodiqStateDir } from '../../plugins/melodiq/services/stateDir';
 import { SERVER_VERSION } from '../version';
 import { createHostLinkApp, type HostFacts } from './app';
@@ -32,7 +33,9 @@ export async function startConfiguredHostLink(activePlugins: string[]): Promise<
   if (port === null) return null;
   try {
     const identity = loadHostIdentity(melodiqStateDir());
-    const app = createHostLinkApp(trustStore, hostFacts(activePlugins));
+    const app = createHostLinkApp(trustStore, hostFacts(activePlugins), (id) =>
+      grantStore.get(id),
+    );
     return await startHostLink(app, identity, port);
   } catch (e: unknown) {
     console.warn(

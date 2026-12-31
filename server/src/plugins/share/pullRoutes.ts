@@ -3,7 +3,8 @@ import type { HonoEnv } from '../../core/types';
 import { requireAuth, requireMasterToken } from '../../core/auth';
 import { readJsonObject } from '../../utils/body';
 import { isShareItemKind } from './manifest';
-import { PullError } from './pullClient';
+import { askLinkState, PullError } from './pullClient';
+import type { HostPairing } from './pairing';
 import type { PullManager, PullSelection } from './pullManager';
 
 const parseSelection = (raw: unknown): PullSelection[] =>
@@ -16,11 +17,16 @@ const parseSelection = (raw: unknown): PullSelection[] =>
 /**
  * The pulling side of a library share (TWO-HOSTS slice 8), owner only (master token or
  * management key): `POST /api/share/pull/connect` `{ address, code }` or `{ hostId, address? }`,
- * `GET /api/share/pull/hosts`, `DELETE /api/share/pull/hosts/:id` (forget a remembered host),
+ * `GET /api/share/pull/hosts` (with the state of each pinned fingerprint),
+ * `DELETE /api/share/pull/hosts/:id` (forget a remembered host),
  * `GET /api/share/pull/manifest`, `POST /api/share/pull/start` `{ items: [{ kind, id }] }`,
  * `GET /api/share/pull/status`, `POST /api/share/pull/cancel`, `POST /api/share/pull/disconnect`.
  */
-export function registerSharePullRoutes(app: Hono<HonoEnv>, manager: PullManager): void {
+export function registerSharePullRoutes(
+  app: Hono<HonoEnv>,
+  manager: PullManager,
+  pairing: HostPairing,
+): void {
   app.use('/api/share/pull/*', requireAuth, requireMasterToken);
 
   /** Errors the owner can act on are 400 with their text; anything else is a server error. */
@@ -42,16 +48,35 @@ export function registerSharePullRoutes(app: Hono<HonoEnv>, manager: PullManager
       return guarded(c, () => manager.connectRemembered(hostId, address));
     }
     if (!address || !code) return c.json({ error: 'address and code are required' }, 400);
-    return guarded(c, () => manager.connect(address, code));
+    return guarded(c, () => manager.connect(address, code, pairing));
   });
 
-  app.get('/api/share/pull/hosts', (c) => c.json({ hosts: manager.hosts.list() }));
+  const devices = () => ({
+    hosts: manager.hosts
+      .list()
+      .map((host) => ({ ...host, link: pairing.status('host', host.id) })),
+    linkAvailable: !!pairing.ownFingerprint(),
+  });
 
-  app.delete('/api/share/pull/hosts/:id', (c) =>
-    manager.hosts.forget(c.req.param('id'))
-      ? c.json({ hosts: manager.hosts.list() })
-      : c.json({ error: 'Device not found' }, 404),
-  );
+  app.get('/api/share/pull/hosts', async (c) => {
+    // a pairing that waits here may have been confirmed or refused on the other device
+    await Promise.all(
+      manager.hosts.list().map(async ({ id }) => {
+        const host = manager.hosts.get(id);
+        if (!host || pairing.status('host', id).state !== 'pending') return;
+        const state = await askLinkState(host.url, host);
+        if (state) await pairing.settle(id, state);
+      }),
+    );
+    return c.json(devices());
+  });
+
+  app.delete('/api/share/pull/hosts/:id', async (c) => {
+    const id = c.req.param('id');
+    if (!manager.hosts.forget(id)) return c.json({ error: 'Device not found' }, 404);
+    await pairing.forgetHost(id);
+    return c.json(devices());
+  });
 
   app.get('/api/share/pull/manifest', (c) =>
     guarded(c, async () => ({ items: await manager.list() })),

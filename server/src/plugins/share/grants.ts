@@ -97,6 +97,12 @@ export class GrantStore {
     return this.read().grants.find((g) => g.deviceId === deviceId)?.id ?? null;
   }
 
+  /** One grant as the owner sees it. */
+  get(id: string): GrantInfo | null {
+    const grant = this.read().grants.find((g) => g.id === id);
+    return grant ? info(grant) : null;
+  }
+
   issue(name: string, deviceId: string): IssuedGrant {
     const state = this.read();
     const secret = crypto.randomBytes(32).toString('hex');

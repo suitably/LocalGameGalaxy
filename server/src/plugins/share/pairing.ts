@@ -1,0 +1,149 @@
+import crypto from 'node:crypto';
+import { checkCode } from '../../core/hostLink/checkCode';
+import { CONFIRM_WITHIN_MS, type LinkStatus } from '../../core/hostLink/entryState';
+import type { HostLinkInfo } from '../../core/hostLink/listener';
+import {
+  FINGERPRINT,
+  trustStore,
+  type TrustedHost,
+  type TrustRole,
+  type TrustStore,
+} from '../../core/hostLink/trustStore';
+import { grantStore, type GrantInfo, type GrantStore } from './grants';
+
+/** What the granting host adds to a grant, so that the other one can pin it. */
+export interface LinkOffer {
+  fingerprint: string;
+  nonce: string;
+}
+
+/**
+ * Pairing over "My devices" (ADR-0015 decision 4): when a device is remembered, both hosts store
+ * each other's fingerprint. The entry stays pending until the user confirms the check code on the
+ * granting host. The grant and its fingerprint are one device: they change and go together.
+ */
+export class HostPairing {
+  constructor(
+    readonly grants: GrantStore = grantStore,
+    private readonly trust: TrustStore = trustStore,
+    /** This host's port for paired hosts, null while it is not open. */
+    private readonly link: () => HostLinkInfo | null = () => null,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  /** This host's fingerprint, when it can be paired at all. */
+  ownFingerprint(): string | undefined {
+    return this.link()?.fingerprint;
+  }
+
+  private async pend(
+    role: TrustRole,
+    ref: string,
+    other: { fingerprint: string; name: string; scopes: string[] },
+    codeOf: { granter: string; grantee: string; nonce: string },
+  ): Promise<void> {
+    const check = await checkCode(codeOf);
+    const pending = { check, until: this.now() + CONFIRM_WITHIN_MS };
+    await this.trust.add({ ...other, role, ref, pending });
+  }
+
+  /**
+   * Granting side: stores the fingerprint the other host sent with its code. Undefined when
+   * either host cannot be paired; the grant then works as before.
+   */
+  async offer(grant: Omit<GrantInfo, 'createdAt' | 'lastUsedAt'>, theirs: unknown) {
+    const own = this.ownFingerprint();
+    if (!own || typeof theirs !== 'string' || !FINGERPRINT.test(theirs) || theirs === own) {
+      return undefined;
+    }
+    const nonce = crypto.randomBytes(16).toString('hex');
+    await this.pend(
+      'caller',
+      grant.id,
+      { fingerprint: theirs, name: grant.name, scopes: grant.scopes },
+      { granter: own, grantee: theirs, nonce },
+    );
+    return { fingerprint: own, nonce } satisfies LinkOffer;
+  }
+
+  /** Receiving side: pins the granting host; without an offer, an earlier pin goes. */
+  async accept(
+    host: { id: string; name: string; scopes: string[] },
+    offer: LinkOffer | undefined,
+  ): Promise<void> {
+    const own = this.ownFingerprint();
+    if (!own || !offer || offer.fingerprint === own) {
+      await this.trust.removeByRef('host', host.id);
+      return;
+    }
+    await this.pend(
+      'host',
+      host.id,
+      { fingerprint: offer.fingerprint, name: host.name, scopes: host.scopes },
+      { granter: offer.fingerprint, grantee: own, nonce: offer.nonce },
+    );
+  }
+
+  /** The state of one device; a lapsed confirmation counts as never paired. */
+  status(role: TrustRole, ref: string): LinkStatus {
+    // the side that only pins waits for the other one's answer, however late it is read
+    const entry: TrustedHost | null | undefined =
+      role === 'host'
+        ? this.trust.list().find((h) => h.role === role && h.ref === ref)
+        : this.trust.byRef(role, ref);
+    if (!entry) return { state: 'none' };
+    return entry.pending
+      ? { state: 'pending', check: entry.pending.check }
+      : { state: 'confirmed' };
+  }
+
+  /** "My devices": the grants with the state of their fingerprint. */
+  devices() {
+    return this.grants.list().map((grant) => {
+      const used = this.trust.byRef('caller', grant.id)?.lastUsedAt ?? null;
+      return {
+        ...grant,
+        lastUsedAt: used === null ? grant.lastUsedAt : Math.max(used, grant.lastUsedAt ?? 0),
+        link: this.status('caller', grant.id),
+      };
+    });
+  }
+
+  /** The user saw the same code on both devices. False when that code no longer waits. */
+  confirm(grantId: string, check: string): Promise<boolean> {
+    return this.trust.confirm('caller', grantId, check);
+  }
+
+  /** Changes the scope on the grant and on the fingerprint; false without such a device. */
+  async setScope(grantId: string, scope: string, allowed: boolean): Promise<boolean> {
+    const grant = this.grants.get(grantId);
+    if (!grant) return false;
+    const others = grant.scopes.filter((s) => s !== scope);
+    await this.trust.setScopes('caller', grantId, allowed ? [...others, scope] : others);
+    return this.grants.setScope(grantId, scope, allowed);
+  }
+
+  /** Removes the fingerprint first: a failure then leaves the device listed, not half trusted. */
+  async revoke(grantId: string): Promise<boolean> {
+    await this.trust.removeByRef('caller', grantId);
+    return this.grants.revoke(grantId);
+  }
+
+  /** Forgets the fingerprint of a grant that another one replaced. */
+  async dropCaller(grantId: string): Promise<void> {
+    await this.trust.removeByRef('caller', grantId);
+  }
+
+  /** Receiving side: what the granting host answered about a pending pin. */
+  async settle(hostId: string, state: LinkStatus['state']): Promise<void> {
+    const entry = this.trust.list().find((h) => h.role === 'host' && h.ref === hostId);
+    if (!entry?.pending) return;
+    if (state === 'confirmed') await this.trust.confirm('host', hostId, entry.pending.check);
+    if (state === 'none') await this.trust.removeByRef('host', hostId);
+  }
+
+  async forgetHost(hostId: string): Promise<void> {
+    await this.trust.removeByRef('host', hostId);
+  }
+}
+
