@@ -112,6 +112,7 @@ export const TvAppPairing: React.FC<{ screenRoute: string }> = ({ screenRoute })
       <QRScannerDialog
         open={scanning}
         onClose={() => setScanning(false)}
+        withoutCamera={t('secondScreen.tvAppWithoutCamera')}
         onScan={(text) => {
           setScanning(false);
           setInput(parsePairingInput(text) ?? text);
