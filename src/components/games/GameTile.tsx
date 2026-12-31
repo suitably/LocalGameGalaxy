@@ -92,7 +92,8 @@ export const GameTile: React.FC<GameTileProps> = ({
                 </Typography>
               </Box>
             )}
-            <Typography variant="h5" component={titleLevel}>
+            {/* Own games are often named after a file: one long word breaks instead of being cut off. */}
+            <Typography variant="h5" component={titleLevel} sx={{ overflowWrap: 'anywhere' }}>
               {title}
             </Typography>
             <Typography
