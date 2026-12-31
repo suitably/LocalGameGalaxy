@@ -4,12 +4,12 @@ import TransferWithinAStationRoundedIcon from '@mui/icons-material/TransferWithi
 import { useTranslation } from 'react-i18next';
 import { useIsPhone } from '../../../hooks/useBreakpoint';
 
-/** Header badge: the host plays this one turn locally, then it reverts to the remote player. */
-export const TemporaryTurnChip: React.FC = () => {
+/** Header badge: the host plays this one turn locally, then `name` plays on their own device again. */
+export const TemporaryTurnChip: React.FC<{ name: string }> = ({ name }) => {
   const { t } = useTranslation();
   const isSmallScreen = useIsPhone();
   return (
-    <Tooltip title={t('guessart.temporaryTurnDesc')}>
+    <Tooltip title={t('guessart.temporaryTurnDesc', { name })}>
       <Chip
         icon={<TransferWithinAStationRoundedIcon fontSize="small" />}
         label={isSmallScreen ? t('guessart.temporaryTurnShort') : t('guessart.temporaryTurnChip')}

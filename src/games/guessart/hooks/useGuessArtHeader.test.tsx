@@ -1,9 +1,13 @@
 // @vitest-environment happy-dom
-/** The rules open from the header of a running GuessArt game, for every player (#2361). */
+/**
+ * The header of a running GuessArt game: the rules for every player (#2361), and in plain words
+ * where the turn is played (#2448).
+ */
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import type { MenuItem } from '../../../context/headerLayoutContextCore';
+import { localeT } from '../../../lib/testing/localeT';
 import type { GuessArtGameRecord, GuessArtRound } from '../logic/types';
 import { useGuessArtHeader } from './useGuessArtHeader';
 
@@ -26,30 +30,53 @@ vi.mock('react-i18next', async (original) => ({
 const game = { id: 'g', players: [{ id: 'a', name: 'Anna' }] } as GuessArtGameRecord;
 const round = { roundNumber: 1, status: 'drawing' } as GuessArtRound;
 
-it.each([true, false])('offers the rules in a running game (host: %s)', (isHost) => {
+/** Opens the game, hands the header menu to `look` and closes it again. */
+function withHeader(
+  options: { isHost: boolean; isCurrentTurnLocal: boolean; onOpenRules?: () => void },
+  look: (items: MenuItem[]) => void,
+) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  const onOpenRules = vi.fn();
   const noop = () => {};
   const Game = () => {
     useGuessArtHeader({
       game,
       round,
-      isHost,
-      isCurrentTurnLocal: true,
       isTemporaryTurn: false,
       onToggleLocalRemote: noop,
       onExit: noop,
       onOpenHistory: noop,
       onEditGame: noop,
-      onOpenRules,
+      onOpenRules: noop,
       onOpenShareLinks: noop,
+      ...options,
     });
     return null;
   };
   const root = createRoot(document.createElement('div'));
   act(() => root.render(<Game />));
-  (header.items as MenuItem[]).find((item) => item.label === 'common.how_to_play')!.action();
-  expect(onOpenRules).toHaveBeenCalledOnce();
+  look(header.items as MenuItem[]);
   act(() => root.unmount());
   vi.unstubAllGlobals();
+}
+
+it.each([true, false])('offers the rules in a running game (host: %s)', (isHost) => {
+  const onOpenRules = vi.fn();
+  withHeader({ isHost, isCurrentTurnLocal: true, onOpenRules }, (items) =>
+    items.find((item) => item.label === 'common.how_to_play')!.action(),
+  );
+  expect(onOpenRules).toHaveBeenCalledOnce();
+});
+
+it.each([
+  ['de', true, 'Anna spielt am eigenen Handy', 'Spiel-Link teilen'],
+  ['de', false, 'Hier als Anna spielen', 'Spiel-Link teilen'],
+  ['en', true, 'Anna plays on their own phone', 'Share game link'],
+  ['en', false, 'Play here as Anna', 'Share game link'],
+] as const)('says where the turn goes (%s, here: %s)', (lang, isCurrentTurnLocal, move, share) => {
+  const { t } = stable;
+  stable.t = localeT(lang);
+  withHeader({ isHost: true, isCurrentTurnLocal }, (items) =>
+    expect(items.map((item) => item.label)).toEqual(expect.arrayContaining([move, share])),
+  );
+  stable.t = t;
 });

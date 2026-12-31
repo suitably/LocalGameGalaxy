@@ -60,17 +60,17 @@ export function useGuessArtHeader(options: GuessArtHeaderOptions): void {
   );
 
   useEffect(() => {
-    setCustomHeaderActions(isTemporaryTurn ? <TemporaryTurnChip /> : null);
-  }, [isTemporaryTurn, setCustomHeaderActions]);
+    setCustomHeaderActions(isTemporaryTurn ? <TemporaryTurnChip name={switchName} /> : null);
+  }, [isTemporaryTurn, switchName, setCustomHeaderActions]);
 
   const hasRound = Boolean(round);
   useEffect(() => {
     const items: MenuItem[] = [];
     if (isHost && hasRound) {
       items.push({
-        label: isCurrentTurnLocal
-          ? t('guessart.switchToRemote', { name: switchName })
-          : t('guessart.switchToLocal', { name: switchName }),
+        label: t(isCurrentTurnLocal ? 'common.playsOnOwnPhone' : 'common.playHereAs', {
+          name: switchName,
+        }),
         icon: isCurrentTurnLocal ? (
           <PhonelinkRingRoundedIcon />
         ) : (

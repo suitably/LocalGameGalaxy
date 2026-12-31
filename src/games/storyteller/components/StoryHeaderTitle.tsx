@@ -39,7 +39,7 @@ export const StoryHeaderTitle: React.FC<StoryHeaderTitleProps> = ({ game, isCurr
         <Box component="strong" sx={{ color: 'secondary.main' }}>
           {activePlayer.name}
         </Box>
-        {!isCurrentTurnLocal && ` (${t('storyteller.remotePlayer')})`}
+        {!isCurrentTurnLocal && ` (${t('common.remotePlayer')})`}
       </Typography>
     </Box>
   );
