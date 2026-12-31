@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Alert, Box, Button, List, ListItem, ListItemText, Typography } from '@mui/material';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
 
-export interface DeviceRow {
+interface DeviceRow {
   id: string;
   name: string;
   details: string;
