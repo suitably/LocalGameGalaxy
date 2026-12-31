@@ -1053,7 +1053,7 @@
         "detected": "{{count}} notes · detected as {{inst}}",
         "keys_keyboard": "A S D F G H J K = white keys · W E T Y U = black keys",
         "keys_strings": "1 to {{count}} = strings from the top",
-        "keys_drums": "D cymbal · F hi-hat · J snare · K L ; ' toms (from the left) · G percussion · Space kick",
+        "keys_drums": "{{cymbal}} cymbal · {{hihat}} hi-hat · {{snare}} snare · {{toms}} toms (from the left) · {{percussion}} percussion · Space kick",
         "keys_pitch": "Mouse up/down = pitch, hold to sing · arrow keys and Space work too",
         "keys_switch": "Tab hands the computer keys to the next player",
         "touch_keys": "Tap the keys on the screen",
