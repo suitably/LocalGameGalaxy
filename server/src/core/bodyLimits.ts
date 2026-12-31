@@ -13,8 +13,12 @@ const PUBLIC_BYTES = 256 * 1024;
 const DEFAULT_BYTES = 5 * MIB;
 
 const PUBLIC_ROUTES = /^\/api\/(pair|share\/redeem|relay\/.*|drawpot(\/.*)?)$/;
-/** Limited after the token check: `/api/tabletop/*` by its plugin, song uploads by their routes. */
-const OWN_LIMIT = /^\/api\/(tabletop\/.*|songs\/[^/]+\/(files|video))$/;
+/**
+ * Limited after the token check: `/api/tabletop/*` by its plugin, song uploads and files to process
+ * by their routes.
+ */
+const OWN_LIMIT =
+  /^\/api\/(tabletop\/.*|songs\/[^/]+\/(files|video)|share\/process\/requests\/[^/]+\/files)$/;
 
 /** Answers 413 to a request whose body is larger than `maxSize` bytes. */
 export const limitBody = (maxSize: number): MiddlewareHandler<HonoEnv> =>

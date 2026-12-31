@@ -72,6 +72,8 @@ The "Downloads" row of the "Songs" group shows the counts (e.g. "1 running, 2 wa
 
 `ludus/downloads_monitor.py` asks `GET /api/usdb/jobs` every 3 s through `phosh_toolkit.tasks`, only while the server is running and the window is mapped and not suspended; the row and the open page share that one poll. After a failed request the last list stays.
 
+**Separation on another host** ([ADR-0015 decision 4](../adr/0015-two-host-devices.md), scope `process`). Ludus has no per-song list, so the action is on the finished downloads: a row whose song still lacks stems (`separable` in `GET /api/usdb/jobs`) has "Separate Vocals on <host>" for every remembered host that takes it, then the request's state with "Cancel Separation". With none, one line above the list says what is missing. Songs that are not in the downloads list cannot be sent from the app; the web app can. `separation.py` (texts, no GTK), `separation_watch.py` (asks every 3 s, the hosts every 30 s, while the page is shown; the server does the work), `separation_box.py` (the row's buttons). **Unverified:** not tried on the phone.
+
 ## 1b. Languages
 
 English and German, after the system's language (`ludus/i18n.py`: Python's gettext, domain `ludus`, `linux/po/`). `use()` also tells phosh-toolkit's `i18n`, so its texts (Report a Problem, the Style row) follow. meson compiles the catalogue and merges German into the desktop file and the metainfo.

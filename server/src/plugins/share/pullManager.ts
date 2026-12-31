@@ -12,7 +12,6 @@ import {
   stageFile,
   type RemoteShare,
 } from './pullClient';
-import { hostStore, type HostStore } from './hosts';
 import {
   applyMerge,
   fitsSongFolder,
@@ -23,6 +22,7 @@ import {
   type StagedFile,
   type TxtPatch,
 } from './pullMerge';
+import { hostStore, type HostStore } from './hosts';
 import { targetFolderName, targetPath } from './pullPlan';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
 import { getSongCache, refreshSongFolder } from '../../plugins/melodiq/services/scanner';

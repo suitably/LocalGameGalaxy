@@ -34,7 +34,7 @@ const isGameDefinition = (name: string): boolean => /^[^/]+\.json$/i.test(name);
 const readText = (file: string): Promise<string> => fs.promises.readFile(file, 'utf-8');
 
 /** The full recording a `.txt` names; after a separation `#MP3` is the instrumental. */
-const recordingOf = (txt: string): string =>
+export const recordingOf = (txt: string): string =>
   headerValue(txt, 'ORIGINAL') || headerValue(txt, 'ORIGINALAUDIO') || namedAudio(txt);
 
 /**

@@ -590,3 +590,103 @@ msgstr "Dieses Gerät ist nicht mehr gemerkt"
 #: ludus/share_errors.py
 msgid "This device was removed already"
 msgstr "Dieses Gerät wurde schon entfernt"
+
+#: ludus/separation.py
+msgid "Sending the song"
+msgstr "Song wird gesendet"
+
+#: ludus/separation.py
+msgid "Waiting for its turn"
+msgstr "Wartet, bis er an der Reihe ist"
+
+#: ludus/separation.py
+msgid "Separating vocals"
+msgstr "Gesang wird getrennt"
+
+#: ludus/separation.py
+msgid "Fetching the stems"
+msgstr "Tonspuren werden geholt"
+
+#: ludus/separation.py
+msgid "Cancelling"
+msgstr "Wird abgebrochen"
+
+#: ludus/separation.py
+msgid "Vocals separated"
+msgstr "Gesang getrennt"
+
+#: ludus/separation.py
+msgid "Separation cancelled"
+msgstr "Trennung abgebrochen"
+
+#: ludus/separation.py
+msgid "“{name}” does not allow this phone to separate vocals there. Allow it there under “My devices”."
+msgstr "„{name}“ erlaubt diesem Telefon dort keine Gesangstrennung. Erlaube sie dort unter „Meine Geräte“."
+
+#: ludus/separation.py
+msgid "Vocal separation is not installed on “{name}”."
+msgstr "Auf „{name}“ ist die Gesangstrennung nicht installiert."
+
+#: ludus/separation.py
+msgid "“{name}” has no song folder."
+msgstr "„{name}“ hat keinen Songordner."
+
+#: ludus/separation.py
+msgid "“{name}” cannot be reached in the network."
+msgstr "„{name}“ ist im Netzwerk nicht erreichbar."
+
+#: ludus/separation.py
+msgid "“{name}” no longer remembers this phone."
+msgstr "„{name}“ kennt dieses Telefon nicht mehr."
+
+#: ludus/separation.py
+msgid "“{name}” needs an update before it can do this."
+msgstr "„{name}“ braucht dafür zuerst ein Update."
+
+#: ludus/separation.py
+msgid "To separate vocals on a computer, first let it remember this phone under “Get Songs”."
+msgstr "Um den Gesang auf einem Computer zu trennen, lass dieses Telefon zuerst unter „Songs holen“ dort merken."
+
+#: ludus/separation.py
+msgid "Separation failed: {error}"
+msgstr "Trennung fehlgeschlagen: {error}"
+
+#: ludus/separation.py
+msgid "“{name}” does not answer. Asking again later"
+msgstr "„{name}“ antwortet nicht. Es wird später erneut gefragt"
+
+#: ludus/separation_box.py
+msgid "Cancel Separation"
+msgstr "Trennung abbrechen"
+
+#: ludus/separation_box.py
+msgid "Separate Vocals on {name}"
+msgstr "Gesang auf {name} trennen"
+
+#: ludus/share_errors.py
+msgid "The other device does not allow this phone to separate vocals there"
+msgstr "Das andere Gerät erlaubt diesem Telefon keine Gesangstrennung"
+
+#: ludus/share_errors.py
+msgid "The other device is busy. Try again later"
+msgstr "Das andere Gerät ist beschäftigt. Versuche es später erneut"
+
+#: ludus/share_errors.py
+msgid "Vocal separation is not installed on the other device"
+msgstr "Auf dem anderen Gerät ist die Gesangstrennung nicht installiert"
+
+#: ludus/share_errors.py
+msgid "The other device has no song folder"
+msgstr "Das andere Gerät hat keinen Songordner"
+
+#: ludus/share_errors.py
+msgid "This song already has separated vocals"
+msgstr "Bei diesem Song ist der Gesang schon getrennt"
+
+#: ludus/share_errors.py
+msgid "This song has no recording to send"
+msgstr "Dieser Song hat keine Aufnahme zum Senden"
+
+#: ludus/share_errors.py
+msgid "The recording of this song was changed meanwhile"
+msgstr "Die Aufnahme dieses Songs wurde inzwischen geändert"

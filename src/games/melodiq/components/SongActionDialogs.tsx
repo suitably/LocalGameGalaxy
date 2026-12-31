@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type SongMeta } from '../db';
 import { isOnThisDevice } from '../logic/localSongMeta';
@@ -6,6 +6,7 @@ import { useSongActions } from '../hooks/useSongActions';
 import { useSongLibrary } from '../hooks/useSongLibrary';
 import { YouTubeSearchDialog } from './YouTubeSearchDialog';
 import { SongActionMenu } from './SongActionMenu';
+import { RemoteSeparationEntry } from './RemoteSeparationEntry';
 import { SongPlaylistDialogs } from './SongPlaylistDialogs';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { songArchiveUrl } from '../../../lib/companion/notesLibraryApi';
@@ -57,6 +58,7 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
   // a phone asks through the host, whose key counts
   const mayEdit = isClient || rights.allowSongEditing;
   const hasStems = a.hasVocals || !!song?.instrumentalAudio;
+  const reload = useCallback(() => void refreshSongs(), [refreshSongs]);
   const openVideoSearch = () => {
     setQueueDialogOpen(false);
     a.setYouTubeSearchDialogOpen(true);
@@ -86,6 +88,12 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
         onChangeVideo={mayEdit ? openVideoSearch : undefined}
         onSeparateVocals={mayEdit || !hasStems ? a.handleSeparateVocalsClick : undefined}
         onFullSync={mayEdit ? a.handleFullSync : undefined}
+        remoteSeparation={
+          // the host asks its own server, for a song on it that has no stems yet
+          queueDialogOpen && song && !isClient && !hasStems && !isOnThisDevice(song) ? (
+            <RemoteSeparationEntry key={song.id} songId={song.id} onDone={reload} />
+          ) : undefined
+        }
         onDelete={a.handleDeleteSong}
         // a phone reaches the server only through the host, so only the host gets the plain link
         archiveUrl={

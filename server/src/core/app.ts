@@ -16,7 +16,10 @@ import { registerShareRoutes } from '../plugins/share';
 import { shareStore } from '../plugins/share/store';
 import { registerSharePullRoutes } from '../plugins/share/pullRoutes';
 import { pullManager } from '../plugins/share/pullManager';
-import { getScanState } from '../plugins/melodiq/services/scanner';
+import { processService } from '../plugins/share/process/service';
+import { registerAskRoutes } from '../plugins/share/process/askRoutes';
+import { processRunner } from '../plugins/share/process/runner';
+import { getScanState, initialScan } from '../plugins/melodiq/services/scanner';
 
 export async function createGalaxyServer(config: ServerConfig): Promise<Hono<HonoEnv>> {
   const app = new Hono<HonoEnv>();
@@ -119,8 +122,19 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
 
   // Library sharing with one other device on the LAN (ADR-0015); only where a library exists.
   if (config.activePlugins.some((p) => ['melodiq', 'tabletop'].includes(p.trim().toLowerCase()))) {
-    registerShareRoutes(app, config.shareStore ?? shareStore, config.grantStore);
+    registerShareRoutes(
+      app,
+      config.shareStore ?? shareStore,
+      config.grantStore,
+      config.processService ?? processService,
+    );
     registerSharePullRoutes(app, config.pullManager ?? pullManager);
+    const runner = config.processRunner ?? processRunner;
+    registerAskRoutes(app, runner);
+    // requests that were open when the server stopped go on, once the library is read
+    if (config.activePlugins.some((p) => p.trim().toLowerCase() === 'melodiq')) {
+      void initialScan().then(() => runner.resume());
+    }
   }
 
   return app;

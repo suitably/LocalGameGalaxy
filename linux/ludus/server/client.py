@@ -89,7 +89,9 @@ def pairing_code(port, token, timeout=5):
 class Job:
     """One download of the server. `status` is "pending", "running",
     "done" or "error"; `progress` is 0 to 100. The server's `log` lines
-    are deliberately left out: they may hold paths."""
+    are deliberately left out: they may hold paths. `song_id` is the song
+    a finished download is now ("" without one), `separable` whether it
+    still lacks separated vocals."""
 
     job_id: str
     artist: str
@@ -97,6 +99,8 @@ class Job:
     status: str
     progress: float
     error: str
+    song_id: str = ""
+    separable: bool = False
 
 
 def download_jobs(port, token, timeout=5):
@@ -127,4 +131,6 @@ def _job(item, token):
         status=text("status"),
         progress=float(min(100, max(0, progress))),
         error=output.redact(text("error"), token),
+        song_id=text("librarySongId"),
+        separable=item.get("separable") is True,
     )

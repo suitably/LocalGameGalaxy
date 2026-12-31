@@ -26,6 +26,24 @@ class Share:
         self.hosts = [{"id": "h1", "name": "Desktop", "url": "http://192.168.1.30:3000",
                        "createdAt": 1_800_000_000_000, "lastUsedAt": 1_800_000_000_000}]
         self.list_failures = 0
+        self.requests = []
+
+    def _process(self, path, body):
+        if path == "/api/share/pull/process/hosts":
+            return 200, {"hosts": [{"hostId": "h1", "name": "Desktop", "available": True,
+                                    "reason": None}]}
+        if path == "/api/share/pull/process" and body is None:
+            return 200, {"tasks": self.requests}
+        if path == "/api/share/pull/process":
+            task = {"songId": body["songId"], "hostName": "Desktop", "state": "running",
+                    "unreachable": False, "progress": 50, "bytesDone": 0, "bytesTotal": 0,
+                    "error": None}
+            self.requests = [task]
+            return 200, task
+        # DELETE of one request
+        task = next(t for t in self.requests if path.endswith("/" + t["songId"]))
+        task["state"] = "cancelled"
+        return 200, task
 
     def _status(self):
         return {
@@ -61,6 +79,8 @@ class Share:
     def handle(self, path, body):
         """(status, answer) of a request; `body` is None for a GET."""
         now = int(time.time() * 1000)
+        if path.startswith("/api/share/pull/process"):
+            return self._process(path, body)
         if path == "/api/share/grants":
             return 200, {"grants": self.grants}
         if path.startswith("/api/share/grants/"):

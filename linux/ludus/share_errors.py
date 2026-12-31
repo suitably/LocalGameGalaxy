@@ -39,6 +39,22 @@ _KNOWN = {
     ),
     "This device is not remembered.": N_("This device is not remembered any more"),
     "Device not found": N_("This device was removed already"),
+    "This device may not ask for vocal separation here. Its owner can allow it under "
+    '"My devices".': N_("The other device does not allow this phone to separate vocals there"),
+    "The other device is busy: try again later.": N_(
+        "The other device is busy. Try again later"
+    ),
+    "Vocal separation is not installed on the other device.": N_(
+        "Vocal separation is not installed on the other device"
+    ),
+    "The other device has no library folder for songs.": N_(
+        "The other device has no song folder"
+    ),
+    "This song already has separated vocals.": N_("This song already has separated vocals"),
+    "This song has no recording in its folder.": N_("This song has no recording to send"),
+    "The recording of this song was changed meanwhile.": N_(
+        "The recording of this song was changed meanwhile"
+    ),
 }
 _FILE = (
     (

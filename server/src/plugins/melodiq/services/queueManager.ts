@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import path from 'node:path';
 import { AI_JOB_DENIED, needsEditRight } from './aiJobRights';
 import { cancelDownloadJob, enqueueDownloadJobs } from './download';
 import { resolveDownloadRequest, type DownloadJobRequest } from './downloadRequest';
@@ -25,7 +26,7 @@ import { getSongCache } from './scanner';
 import { separationFiles, type SeparatorJobRequest } from './separatorRequest';
 import { findSongById } from './songIds';
 import { NO_VIDEO_URL, hasRefusedVideoUrl, youTubeVideoUrl } from './videoUrl';
-import type { DownloadJob, SeparatorJob } from '../../../core/types';
+import type { DownloadJob, SeparatorJob, Song } from '../../../core/types';
 
 /** What the caller of `addDownloadJobs` may do, nothing without it, and which key it has. */
 export type DownloadRights = Pick<DownloadJob, 'mayInstallTools' | 'mayEditSongs' | 'requestedBy'>;
@@ -115,8 +116,29 @@ export function addDownloadJobs(
   return { jobIds, refused };
 }
 
+/**
+ * The song a finished download is in the library now, and whether it still lacks stems: what the
+ * Linux host app needs to ask another device for them. `songs` are the library's by `.txt` path.
+ */
+function downloadedSong(
+  job: DownloadJob,
+  songs: ReadonlyMap<string, Song>,
+): { librarySongId?: string; separable?: boolean } {
+  if (job.status !== 'done') return {};
+  const { songDir, safeName } = downloadTarget(job);
+  const song = songs.get(path.resolve(songDir, `${safeName}.txt`));
+  return song ? { librarySongId: song.id, separable: !song.hasSeparation } : {};
+}
+
 export function getDownloadJobsList() {
-  return Array.from(DOWNLOAD_JOBS.values()).map((j) => ({
+  const jobs = Array.from(DOWNLOAD_JOBS.values());
+  // clients ask every few seconds: the library is gone through once, not once per job
+  const library = jobs.some((j) => j.status === 'done') ? getSongCache() : [];
+  const songs = new Map(
+    library.filter((s) => s.txtPath).map((s) => [path.resolve(s.txtPath), s] as const),
+  );
+  return jobs.map((j) => ({
+    ...downloadedSong(j, songs),
     jobId: j.jobId,
     usdbId: j.usdbId,
     artist: j.artist,
