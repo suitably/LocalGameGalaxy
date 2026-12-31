@@ -4,10 +4,9 @@
 import { useTranslation } from 'react-i18next';
 import type { QwixxRoomState } from './logic/qwixxRoom';
 
-/** Status line for everyone: who rolls, who still has to finish, or game over. */
+/** Status line for everyone: who rolls, or who still has to finish. */
 export function useQwixxRoomStatus(state: QwixxRoomState, myId: string): string {
   const { t } = useTranslation();
-  if (state.isGameOver) return t('games.qwixx.room_game_over');
   if (state.rolled) {
     if (!state.done.includes(myId) && state.players.some((p) => p.id === myId))
       return t('games.qwixx.room_cross');

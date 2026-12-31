@@ -33,6 +33,8 @@ interface KniffelBoardProps {
   /** Tapping a name renames the player; without it (party room) the whole head switches. */
   onRenamePlayer?: (index: number) => void;
   disabled?: boolean;
+  /** Nobody's turn any more: no column is marked. */
+  gameOver?: boolean;
   showDice: boolean;
   /** Scoring rules (bonus points per further Kniffel); default the house rules. */
   rules?: KniffelRules;
@@ -50,6 +52,7 @@ export const KniffelBoard: React.FC<KniffelBoardProps> = ({
   onSwitchPlayer,
   onRenamePlayer,
   disabled = false,
+  gameOver = false,
   showDice,
   rules = 'kniffel',
 }) => {
@@ -129,7 +132,7 @@ export const KniffelBoard: React.FC<KniffelBoardProps> = ({
             name={p.name}
             total={getTotalScore(asMap(p.scores), rules)}
             slot={idx}
-            isActive={idx === activePlayerIndex}
+            isActive={!gameOver && idx === activePlayerIndex}
             onSwitch={() => onSwitchPlayer(idx)}
             onRename={onRenamePlayer && (() => onRenamePlayer(idx))}
           />
