@@ -125,12 +125,17 @@ export function SongFilesDialog({ song: initial, rights, onClose }: SongFilesDia
             <Typography variant="body2">{k('no_scores')}</Typography>
           )}
           {scores.length > 0 && (
-            <Stack direction="row" spacing={1} alignItems="center">
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1}
+              alignItems={{ xs: 'flex-start', sm: 'center' }}
+            >
               <Button
                 variant="outlined"
                 size="small"
                 disabled={busy || !aligner.canAlignAll}
                 onClick={() => void aligner.alignAll()}
+                sx={{ flexShrink: 0 }}
               >
                 {k('files_align_all')}
               </Button>
