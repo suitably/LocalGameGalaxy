@@ -36,7 +36,9 @@ gh attestation verify nexumia-server-linux.tar.gz -R suitably/LocalGameGalaxy
 gh attestation verify nexumia.apk -R suitably/LocalGameGalaxy
 ```
 
-The same works for `nexumia-server-linux-arm64.tar.gz`, `nexumia-server-macos.tar.gz`, `nexumia-server-macos-arm64.tar.gz`, `nexumia-server-win.zip` and the SBOM files. To make sure the file came from a tag release and not from another workflow, add `--signer-workflow suitably/LocalGameGalaxy/.github/workflows/release.yml`.
+The same works for `nexumia-server-linux-arm64.tar.gz`, `nexumia-server-macos.tar.gz`, `nexumia-server-macos-arm64.tar.gz`, `nexumia-server-win.zip` and the SBOM files. To make sure the file came from a tag release and not from another workflow, add `--signer-workflow suitably/LocalGameGalaxy/.github/workflows/release.yml` (`macos-arm64.yml` for the macOS arm64 files since #2297).
+
+A macOS arm64 file that the release page shows as "(still from v1.5.0)" is the build of that earlier release: the check names its tag. The release gets its own file as soon as GitHub has a runner for it.
 
 A successful check prints `✓ Verification succeeded!` and the workflow, commit and ref that built the file. A modified file fails with "no matching attestations found".
 

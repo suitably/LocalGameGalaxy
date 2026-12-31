@@ -8,6 +8,7 @@ on:
         'listener/**',
         'scripts/pipeline/smoke-desktop-app.sh',
         '.github/workflows/desktop-app.yml',
+        '.github/workflows/desktop-package.yml',
       ]
   pull_request:
     paths:
@@ -16,6 +17,7 @@ on:
         'listener/**',
         'scripts/pipeline/smoke-desktop-app.sh',
         '.github/workflows/desktop-app.yml',
+        '.github/workflows/desktop-package.yml',
       ]
   workflow_dispatch:
   # release.yml: packs the server archives of the same run instead of building the server again
@@ -41,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, windows-2022, macos-15]
+        runner: [ubuntu-24.04, windows-2022, macos-15-intel]
     defaults:
       run:
         shell: bash
@@ -63,15 +65,22 @@ jobs:
         run: go vet ./...
       - name: Test
         run: go test -count=1 ./...
+      # its tests and package run in macos-arm64.yml, which pull requests do not wait for
+      - name: Compile for Apple Silicon
+        if: runner.os == 'macOS'
+        env:
+          CGO_ENABLED: '1'
+          GOARCH: arm64
+        run: go build -o /dev/null .
       - name: Race detector
         if: runner.os == 'Linux'
         run: go test -race -count=1 ./...
 
+  # macOS arm64 is built by macos-arm64.yml: GitHub often has no such runner free, and a job that
+  # gets none is cancelled, which would turn a pull request red (#2297)
   package:
     name: Package (${{ matrix.file }})
     needs: test
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -87,11 +96,6 @@ jobs:
             goarch: amd64
             archive: nexumia-server-macos.tar.gz
             file: nexumia-host-macos.dmg
-          - runner: macos-15
-            goos: darwin
-            goarch: arm64
-            archive: nexumia-server-macos-arm64.tar.gz
-            file: nexumia-host-macos-arm64.dmg
           - runner: ubuntu-24.04
             goos: linux
             goarch: amd64
@@ -102,71 +106,12 @@ jobs:
             goarch: arm64
             archive: nexumia-server-linux-arm64.tar.gz
             file: nexumia-host-linux-arm64.AppImage
-    defaults:
-      run:
-        shell: bash
-    env:
-      GOOS_TARGET: ${{ matrix.goos }}
-      GOARCH_TARGET: ${{ matrix.goarch }}
-      ARCHIVE: ${{ matrix.archive }}
-      FILE: ${{ matrix.file }}
-      VERSION: ${{ inputs.version || 'v0.0.0-dev' }}
-      RELEASE_ARCHIVES: ${{ inputs.release_archives }}
-    steps:
-      # shell scripts with Windows line ends do not run
-      - name: Keep Line Ends
-        if: runner.os == 'Windows'
-        run: git config --global core.autocrlf false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # a release builds its tag, also on a manual run (#1477)
-          ref: ${{ inputs.release_archives && format('refs/tags/{0}', inputs.version) || '' }}
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: 'npm'
-          cache-dependency-path: server/package-lock.json
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: stable
-          cache-dependency-path: |
-            desktop/go.sum
-            listener/go.sum
-      # the licence texts of the server's packages come from here too
-      - name: Install Server Dependencies
-        working-directory: server
-        run: npm ci
-      - name: Install Packaging Tools (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y desktop-file-utils
-      - name: Install Packaging Tools (Windows)
-        if: runner.os == 'Windows'
-        run: |
-          nsis='/c/Program Files (x86)/NSIS'
-          [ -x "$nsis/makensis.exe" ] || choco install nsis -y --no-progress
-          cygpath -w "$nsis" >> "$GITHUB_PATH"
-
-      - name: Download Release Archives
-        if: inputs.release_archives
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: server-archive*
-          merge-multiple: true
-          path: archives
-
-      - name: Stage Server
-        run: |
-          archive=""
-          if [ "$RELEASE_ARCHIVES" = true ]; then archive="archives/$ARCHIVE"; fi
-          desktop/packaging/stage-server.sh "$GOOS_TARGET" "$GOARCH_TARGET" desktop/build/server "$archive"
-      - name: Build Package
-        run: desktop/packaging/build.sh "$GOOS_TARGET" "$GOARCH_TARGET" desktop/build/server "$VERSION"
-      - name: Smoke-Test Package
-        run: scripts/pipeline/smoke-desktop-app.sh "desktop/build/$FILE"
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: desktop-${{ matrix.file }}
-          path: desktop/build/${{ matrix.file }}
-          retention-days: 14
+    uses: ./.github/workflows/desktop-package.yml
+    with:
+      runner: ${{ matrix.runner }}
+      goos: ${{ matrix.goos }}
+      goarch: ${{ matrix.goarch }}
+      archive: ${{ matrix.archive }}
+      file: ${{ matrix.file }}
+      version: ${{ inputs.version || 'v0.0.0-dev' }}
+      release_archives: ${{ inputs.release_archives || false }}

@@ -16,7 +16,9 @@ case "$file" in
   *.dmg)
     mount="$(mktemp -d)"
     hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mount" "$file"
-    trap 'hdiutil detach -quiet -force "$mount"' EXIT
+    # Unmounting is clean-up: the image can still be busy right after the app ends (exit code 16),
+    # and a failing trap would turn a passed self-test into a failed release.
+    trap 'hdiutil detach -quiet -force "$mount" || echo "smoke-desktop-app: $mount is still mounted" >&2' EXIT
     "$mount/Nexumia Host.app/Contents/MacOS/nexumia-host" --self-test
     ;;
   *.exe)

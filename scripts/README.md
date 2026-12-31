@@ -113,6 +113,10 @@ Changelog and docs-log fragments (#593): `check`, `next-version`, `collect`, `co
   npm run changelog -- next-version --bump auto
   ```
 
+### `macos-arm64.mjs`
+
+Release files for macOS arm64, which come later than the rest of a release (#2297): `stand-in <tag>` (`release.yml`), `attach <tag> <dir>` and `retry` (`macos-arm64.yml`). Needs `gh` with `GH_TOKEN` and `GITHUB_REPOSITORY`, and changes releases. Pure logic in `lib/macos-arm64.mjs`. See [ci-cd-pipelines.md](../docs/workflows/ci-cd-pipelines.md#macos-arm64-files-macos-arm64yml).
+
 ### `check-audit.mjs`
 
 Production dependency audit (root, `server/`, `signaling/`): fails on high/critical advisories not accepted in `audit-allowlist.json` (reason + expiry). Blocking in `release.yml`, advisory in `ci.yml`. See [ci-cd-pipelines.md](../docs/workflows/ci-cd-pipelines.md#supply-chain-provenance-sbom-dependency-audit).
