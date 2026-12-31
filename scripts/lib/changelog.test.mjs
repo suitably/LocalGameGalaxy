@@ -217,6 +217,7 @@ test('CLI: release flow from fragments to a verified version', () => {
     assert.equal(cli(root, 'next-version'), '1.3.0\n');
     assert.equal(cli(root, 'next-version', '--bump', 'patch'), '1.2.1\n');
     assert.equal(cli(root, 'next-version', '--version', '2.0.0'), '2.0.0\n');
+    assert.equal(cli(root, 'next-version', '--user-visible'), '1.3.0\n');
 
     cli(root, 'release', '1.3.0', '--date', '2026-11-02');
     assert.deepEqual(fs.readdirSync(path.join(root, 'changelog.d')), ['README.md']);
@@ -251,6 +252,23 @@ test('CLI: release flow from fragments to a verified version', () => {
     );
     assert.match(cli(root, 'verify', '1.3.0'), /agree on 1\.3\.0/);
     assert.equal(cli(root, 'next-version'), '');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CLI: the daily release waits for a change users notice (#2503)', () => {
+  const root = makeRepo();
+  try {
+    fs.writeFileSync(path.join(root, 'changelog.d/two.added.md'), '- Groundwork.\n');
+    assert.equal(cli(root, 'next-version', '--user-visible'), '');
+    assert.equal(cli(root, 'next-version'), '1.3.0\n');
+    // the bump still follows every fragment, not only those with a line for users
+    fs.writeFileSync(
+      path.join(root, 'changelog.d/one.fixed.md'),
+      'en: Fixed.\nde: Heil.\n\n- A fix.\n',
+    );
+    assert.equal(cli(root, 'next-version', '--user-visible'), '1.3.0\n');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

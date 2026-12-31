@@ -1,12 +1,12 @@
 name: Changelog Release PR & Tag
 
 # #593: collects changelog.d/ and docs/log.d/ fragments into a "release/vX.Y.Z" pull request
-# (weekly or by hand) and tags vX.Y.Z when that PR lands on main; release.yml then builds.
+# (every day when a fragment has a line for users, or by hand) and tags vX.Y.Z when that PR lands on main; release.yml then builds.
 # Pushes, PRs and tags use RELEASE_TOKEN: anything GITHUB_TOKEN creates starts no workflow.
 
 on:
   schedule:
-    - cron: '23 4 * * 1' # Mondays 04:23 UTC
+    - cron: '23 4 * * *' # daily, 04:23 UTC
   workflow_dispatch:
     inputs:
       bump:
@@ -67,18 +67,40 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      # The release branch is written anew each time. The daily run must not throw away what a reviewer
+      # added to an open release PR (a fix, a merge of main); a run by hand does.
+      - name: Look for a Release PR With Commits of Its Own
+        id: edited
+        if: steps.token.outputs.has_token == 'true' && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          numbers=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" --paginate --jq '
+            .[] | select(.head.repo.full_name == env.GITHUB_REPOSITORY)
+                | select(.head.ref | startswith("release/v")) | .number')
+          for n in $numbers; do
+            others=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$n/commits?per_page=100" --jq '
+              map(select(.commit.author.email != "41898282+github-actions[bot]@users.noreply.github.com")) | length')
+            if [ "$others" -gt 0 ]; then
+              echo "::notice::Release PR #$n has $others commit(s) of its own: left as it is. Merge it, or run this workflow by hand to write it anew."
+              echo "number=$n" >> "$GITHUB_OUTPUT"
+              break
+            fi
+          done
+
       - name: Compute Next Version
         id: version
-        if: steps.token.outputs.has_token == 'true'
+        if: steps.token.outputs.has_token == 'true' && steps.edited.outputs.number == ''
         env:
           BUMP: ${{ inputs.bump || 'auto' }}
           OVERRIDE: ${{ inputs.version }}
         run: |
           args=(--bump "$BUMP")
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then args+=(--user-visible); fi
           if [ -n "$OVERRIDE" ]; then args+=(--version "${OVERRIDE#v}"); fi
           NEXT=$(node scripts/changelog.mjs next-version "${args[@]}")
           if [ -z "$NEXT" ]; then
-            echo "::notice::No changelog fragments or [Unreleased] entries on main: nothing to release."
+            echo "::notice::Nothing to release: no changelog fragments on main, or (daily run) none with a line for users."
           else
             echo "Next version: $NEXT"
           fi
