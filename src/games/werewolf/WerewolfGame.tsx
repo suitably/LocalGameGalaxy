@@ -7,6 +7,7 @@ import { NightPhase } from './components/NightPhase';
 import { DayPhase } from './components/DayPhase';
 import { VotingPhase } from './components/VotingPhase';
 import { GameOver } from './components/GameOver';
+import { PlayerRoles } from './components/PlayerRoles';
 import { HunterShotView } from './components/HunterShotView';
 import { ContinueGameDialog } from './components/ContinueGameDialog';
 import { GameHelpDialog } from '../../components/common/GameHelp';
@@ -158,7 +159,15 @@ const WerewolfGameContent: React.FC = () => {
               winner={gameState.winner}
               customRoles={gameState.customRoles}
               onPlayAgain={resetGame}
-            />
+            >
+              <PlayerRoles
+                players={gameState.players}
+                roles={Object.fromEntries(
+                  gameState.players.map((p: Player) => [p.id, p.role ?? 'VILLAGER']),
+                )}
+                customRoles={gameState.customRoles}
+              />
+            </GameOver>
           )}
         </Box>
       )}
