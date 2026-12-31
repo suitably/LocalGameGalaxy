@@ -63,9 +63,17 @@ const GAME_FORMATS: readonly TabletopGameFormat[] = [
   'unknown',
 ];
 
-export function validateAndSanitizeGame(raw: RawTabletopGameInput): TabletopGameDefinition {
-  const name = (raw.name || '').trim() || 'Unbenanntes Spiel';
-  const id = (raw.id || '').trim() || sanitizeGameSlug(name);
+/** Id of a game without id and name. Stored games have it: never change or translate it. */
+const UNNAMED_GAME_ID = 'unbenanntes-spiel';
+
+/** `fallbackName`: name of a game without one, in the app language (the caller has the texts). */
+export function validateAndSanitizeGame(
+  raw: RawTabletopGameInput,
+  fallbackName = 'Untitled game',
+): TabletopGameDefinition {
+  const ownName = (raw.name || '').trim();
+  const name = ownName || fallbackName;
+  const id = (raw.id || '').trim() || (ownName ? sanitizeGameSlug(ownName) : UNNAMED_GAME_ID);
 
   const count = (v: unknown, fallback: number): number =>
     typeof v === 'number' && Number.isInteger(v) ? v : fallback;
@@ -139,6 +147,8 @@ export function validateAndSanitizeGame(raw: RawTabletopGameInput): TabletopGame
     ) {
       const fc = widgetCopy.frontContent as Record<string, unknown>;
       if (typeof fc.value === 'string') fc.value = sanitizeLegacyUrl(fc.value);
+      // a card without text is blank; the card face needs a string
+      if (fc.type === 'text') fc.value ??= '';
       if (fc.spriteSheet && typeof fc.spriteSheet === 'object') {
         const ss = fc.spriteSheet as Record<string, unknown>;
         if (typeof ss.url === 'string') ss.url = sanitizeLegacyUrl(ss.url);

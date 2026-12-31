@@ -51,6 +51,7 @@ export async function parseServerGame(
   serverId: string,
   rawJson: string,
   assetMap: Record<string, string>,
+  fallbackName?: string,
 ): Promise<TabletopGameDefinition> {
   let parsed: unknown = null;
   try {
@@ -60,18 +61,25 @@ export async function parseServerGame(
   }
   if (isNativeGameDefinition(parsed)) {
     // keyed by the server id, so playing and saving again address the same game
-    return replaceMediaUrls(validateAndSanitizeGame({ ...parsed, id: serverId }), assetMap);
+    return replaceMediaUrls(
+      validateAndSanitizeGame({ ...parsed, id: serverId }, fallbackName),
+      assetMap,
+    );
   }
   // the same for imported files; `legacyId` finds what was stored under the importer's id (#1329)
-  const game = await parsePcioFile(rawJson, { assetFiles: assetMap });
+  const game = await parsePcioFile(rawJson, { assetFiles: assetMap, fallbackName });
   return { ...game, id: serverId, legacyId: game.id };
 }
 
-export async function loadServerGame(id: string): Promise<TabletopGameDefinition> {
+/** `fallbackName`: name of a game whose file has none, in the app language. */
+export async function loadServerGame(
+  id: string,
+  fallbackName?: string,
+): Promise<TabletopGameDefinition> {
   const data = await companionRequest<TabletopRawResponse>(
     `/api/tabletop/games/${encodeURIComponent(id)}/raw`,
   );
-  return parseServerGame(id, data.rawJson, data.assetMap);
+  return parseServerGame(id, data.rawJson, data.assetMap, fallbackName);
 }
 
 /** Saves a new game (no id) or overwrites a saved one; returns the server's entry. */
