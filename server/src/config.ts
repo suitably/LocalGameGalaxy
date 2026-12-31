@@ -237,8 +237,9 @@ export class ConfigManager {
       : `"port" in ${this.activeConfigFile}`;
   }
 
+  /** An empty `"port": null` in config.json means the default, as for the HTTP server. */
   get port(): number {
-    return this.currentConfig.port;
+    return this.currentConfig.port ?? defaultConfig.port;
   }
 
   set port(value: number) {
