@@ -5,6 +5,7 @@
  * the host answers only that phone with `library.results` (`to` = the request's `from`, same
  * `reqId`). The phone keeps just the reply of its latest request.
  */
+import { songTags } from '../../../modules/song-library';
 import type { SongMeta } from '../db';
 
 export const LIBRARY_SEARCH_LIMIT = 50;
@@ -50,6 +51,10 @@ export type LibraryEvent = LibrarySearchEvent | LibraryResultsEvent;
 const nonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0;
 
+/** Whether a header with one or more values names the wanted one (case-insensitive). */
+const hasTag = (value: string | undefined, wanted: string) =>
+  songTags(value).some((tag) => tag.toLowerCase() === wanted.toLowerCase());
+
 /** Filters the song list: genre, year/decade, language, then title/artist text (all case-insensitive). */
 export function searchLibrary(
   songs: SongMeta[],
@@ -60,8 +65,8 @@ export function searchLibrary(
   let results = songs;
 
   if (filters.genre && filters.genre !== 'All') {
-    const genre = filters.genre.toLowerCase();
-    results = results.filter((s) => s.genre && s.genre.toLowerCase() === genre);
+    const { genre } = filters;
+    results = results.filter((s) => hasTag(s.genre, genre));
   }
   if (filters.year && filters.year !== 'All') {
     // Decades: 2010s -> years starting with 201; otherwise exact match.
@@ -74,8 +79,8 @@ export function searchLibrary(
     }
   }
   if (filters.language && filters.language !== 'All') {
-    const language = filters.language.toLowerCase();
-    results = results.filter((s) => s.language && s.language.toLowerCase() === language);
+    const { language } = filters;
+    results = results.filter((s) => hasTag(s.language, language));
   }
   if (words.length > 0) {
     results = results.filter((s) => {
