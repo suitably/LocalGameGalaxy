@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import {
   Box,
   Typography,
@@ -46,6 +46,8 @@ export const RoleEditDialog: React.FC<RoleEditDialogProps> = ({
   onSave,
 }) => {
   const { t } = useTranslation();
+  const inheritsLabelId = useId();
+  const alignmentLabelId = useId();
   /** The role as the form showed it when it opened. */
   const [initialRole, setInitialRole] = useState(
     () => editingRole && withShownWords(editingRole, t),
@@ -128,8 +130,11 @@ export const RoleEditDialog: React.FC<RoleEditDialogProps> = ({
             fullWidth
           />
           <FormControl fullWidth>
-            <InputLabel>{t('games.werewolf.ui.editor.inherits_from')}</InputLabel>
+            <InputLabel id={inheritsLabelId}>
+              {t('games.werewolf.ui.editor.inherits_from')}
+            </InputLabel>
             <Select
+              labelId={inheritsLabelId}
               value={currentRole.inheritsFrom || ''}
               label={t('games.werewolf.ui.editor.inherits_from')}
               onChange={(e) =>
@@ -172,8 +177,9 @@ export const RoleEditDialog: React.FC<RoleEditDialogProps> = ({
             helperText={t('games.werewolf.ui.editor.narrator_text_hint')}
           />
           <FormControl fullWidth>
-            <InputLabel>{t('games.werewolf.ui.editor.alignment')}</InputLabel>
+            <InputLabel id={alignmentLabelId}>{t('games.werewolf.ui.editor.alignment')}</InputLabel>
             <Select
+              labelId={alignmentLabelId}
               value={currentRole.alignment || 'VILLAGER'}
               label={t('games.werewolf.ui.editor.alignment')}
               onChange={(e) =>

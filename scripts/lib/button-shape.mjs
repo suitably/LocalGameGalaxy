@@ -24,7 +24,7 @@ function setsRadius(text) {
 }
 
 /** The text from an opening brace to the one that closes it. */
-function readBraces(code, open) {
+export function readBraces(code, open) {
   let depth = 0;
   for (let i = open; i < code.length; i += 1) {
     if (code[i] === '{') depth += 1;

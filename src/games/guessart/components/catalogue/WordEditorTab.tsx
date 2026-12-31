@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import {
   Box,
   Button,
@@ -31,6 +31,7 @@ interface WordEditorTabProps {
 
 export const WordEditorTab: React.FC<WordEditorTabProps> = ({ categories, words, onChange }) => {
   const { t } = useTranslation();
+  const categoryLabelId = useId();
   const s = useWordEditorState(categories, words, onChange);
   const wordToDelete = words.find((w) => w.id === s.wordToDelete);
   const deleteName = useLastShown(wordToDelete && wordLabel(wordToDelete));
@@ -39,8 +40,9 @@ export const WordEditorTab: React.FC<WordEditorTabProps> = ({ categories, words,
     <Box sx={{ py: 1 }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} mb={2} alignItems="center">
         <FormControl size="small" sx={{ minWidth: 180, width: { xs: '100%', sm: 'auto' } }}>
-          <InputLabel>{t('guessart.categoryFilter')}</InputLabel>
+          <InputLabel id={categoryLabelId}>{t('guessart.categoryFilter')}</InputLabel>
           <Select
+            labelId={categoryLabelId}
             value={s.selectedCategory}
             label={t('guessart.categoryFilter')}
             onChange={(e) => s.changeCategory(e.target.value)}

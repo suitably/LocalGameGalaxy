@@ -78,6 +78,7 @@ export const StoryModifierCard: React.FC<StoryModifierCardProps> = ({
                 <Select
                   size="small"
                   value={modifiers.timeAttack.timeLimitSeconds}
+                  inputProps={{ 'aria-label': t('storyteller.modTimeTitle') }}
                   onChange={(e) =>
                     onUpdateModifier('timeAttack', { timeLimitSeconds: Number(e.target.value) })
                   }

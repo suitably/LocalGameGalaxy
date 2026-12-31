@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import {
   Alert,
   Box,
@@ -55,6 +55,8 @@ export const WordFormDialog: React.FC<WordFormDialogProps> = ({
   onSave,
 }) => {
   const { t } = useTranslation();
+  const categoryLabelId = useId();
+  const difficultyLabelId = useId();
   const set = (patch: Partial<WordFormValues>) => onChange({ ...form, ...patch });
 
   return (
@@ -74,8 +76,9 @@ export const WordFormDialog: React.FC<WordFormDialogProps> = ({
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <FormControl size="small" fullWidth>
-              <InputLabel>{t('guessart.categoryFilter')}</InputLabel>
+              <InputLabel id={categoryLabelId}>{t('guessart.categoryFilter')}</InputLabel>
               <Select
+                labelId={categoryLabelId}
                 value={form.categoryId}
                 label={t('guessart.categoryFilter')}
                 onChange={(e) => set({ categoryId: e.target.value })}
@@ -89,8 +92,9 @@ export const WordFormDialog: React.FC<WordFormDialogProps> = ({
             </FormControl>
 
             <FormControl size="small" fullWidth>
-              <InputLabel>{t('guessart.difficulty')}</InputLabel>
+              <InputLabel id={difficultyLabelId}>{t('guessart.difficulty')}</InputLabel>
               <Select
+                labelId={difficultyLabelId}
                 value={form.difficulty}
                 label={t('guessart.difficulty')}
                 onChange={(e) => set({ difficulty: Number(e.target.value) })}
