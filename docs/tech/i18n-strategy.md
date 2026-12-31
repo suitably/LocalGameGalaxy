@@ -97,6 +97,13 @@ Plural forms use the `_one` / `_other` suffix convention supported by i18next:
 "player_count_other": "{{count}} Players"
 ```
 
+Several names in one sentence: pass them as an array and write `{{names, list}}`; i18next joins them with `Intl.ListFormat` in the language of the text ("Anna und Ben", "Anna and Ben"). Pass `count` as well when the verb changes, never both forms ("ist/sind", #2446):
+
+```tsx
+// Key: "died_night_other": "{{names, list}} sind heute Nacht gestorben."
+t('games.werewolf.narrator.died_night', { names, count: names.length });
+```
+
 ## 7. Word list: one thing, one name
 
 The same thing has the same name on every screen (#2379), also in the Linux host app (`linux/po/de.po`, #2408). New texts take these words:
