@@ -27,6 +27,9 @@ interface ReceivedGrant {
 /** An error whose message may be shown to the owner as it is. */
 export class PullError extends Error {}
 
+/** The other server cannot be reached right now; what was asked may work later. */
+export class UnreachableError extends PullError {}
+
 const REQUEST_TIMEOUT_MS = 15_000;
 
 /**
@@ -54,7 +57,11 @@ export async function resolveShareUrl(input: string): Promise<string> {
   return url.origin;
 }
 
-async function request(url: string, init: RequestInit, signal?: AbortSignal): Promise<Response> {
+export async function request(
+  url: string,
+  init: RequestInit,
+  signal?: AbortSignal,
+): Promise<Response> {
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   try {
     return await fetch(url, {
@@ -64,11 +71,11 @@ async function request(url: string, init: RequestInit, signal?: AbortSignal): Pr
     });
   } catch (e: unknown) {
     if (signal?.aborted) throw e;
-    throw new PullError('The other server did not answer.');
+    throw new UnreachableError('The other server did not answer.');
   }
 }
 
-const failure = async (res: Response): Promise<PullError> => {
+export const failure = async (res: Response): Promise<PullError> => {
   if (res.status === 401) return new PullError('The share has ended or the code was wrong.');
   if (res.status === 429) return new PullError('Too many attempts. Try again in a minute.');
   const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
@@ -76,7 +83,7 @@ const failure = async (res: Response): Promise<PullError> => {
   return new PullError(`The other server answered ${res.status}${detail}`);
 };
 
-const auth = (share: RemoteShare) => ({ Authorization: `Bearer ${share.token}` });
+export const auth = (share: RemoteShare) => ({ Authorization: `Bearer ${share.token}` });
 
 const parseGrant = (raw: unknown): ReceivedGrant | undefined => {
   const g = raw as Record<string, unknown> | undefined;
@@ -125,7 +132,7 @@ export async function openRememberedShare(
   const known = await request(`${url}/api/share/host`, {});
   const answer = (await known.json().catch(() => null)) as { serverId?: unknown } | null;
   if (!known.ok || answer?.serverId !== host.id) {
-    throw new PullError('Another device answers at this address.');
+    throw new UnreachableError('Another device answers at this address.');
   }
   const res = await postJson(`${url}/api/share/session`, {
     id: host.grantId,
@@ -155,7 +162,7 @@ export async function fetchItem(
   const res = await fetch(itemUrl(share, kind, id), { headers: auth(share), signal }).catch(
     (e: unknown) => {
       if (signal?.aborted) throw e;
-      throw new PullError('The other server did not answer.');
+      throw new UnreachableError('The other server did not answer.');
     },
   );
   if (!res.ok) throw await failure(res);
@@ -208,7 +215,7 @@ export async function stageFile(
       const headers = { ...auth(share), ...(offset > 0 ? { Range: `bytes=${offset}-` } : {}) };
       const res = await fetch(url, { headers, signal, redirect: 'error' }).catch((e: unknown) => {
         if (signal?.aborted) throw e;
-        throw new PullError('The other server did not answer.');
+        throw new UnreachableError('The other server did not answer.');
       });
       if (!res.ok || !res.body) throw await failure(res);
       // 200 instead of 206: the server sent the whole file, so the partial file is replaced

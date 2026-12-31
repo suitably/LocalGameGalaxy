@@ -13,6 +13,8 @@ import { buildManifest, describeItem, isShareItemKind, resolveItemFile } from '.
 import { grantStore, type GrantStore } from './grants';
 import { registerGrantRoutes } from './grantRoutes';
 import type { ShareStore } from './store';
+import { ProcessService, processService } from './process/service';
+import { registerProcessRoutes } from './process/routes';
 
 const LAN_ONLY = 'Library sharing works only on the local network, without a proxy or tunnel.';
 
@@ -33,12 +35,13 @@ const bearerOf = (c: Context<HonoEnv>): string | null => {
  * Other device (LAN only): `POST /api/share/redeem` trades the code for a share token; with it
  * `GET /api/share/manifest`, `GET /api/share/items/:kind/:id` (files with hashes) and
  * `GET /api/share/items/:kind/:id/file?name=` (ranged). Read-only: there is no route that writes.
- * Remembered devices: `./grantRoutes`.
+ * Remembered devices: `./grantRoutes`. Separation for a remembered device: `./process/routes`.
  */
 export function registerShareRoutes(
   app: Hono<HonoEnv>,
   store: ShareStore,
   grants: GrantStore = grantStore,
+  processing: ProcessService = processService,
 ): void {
   const lanOnly: MiddlewareHandler<HonoEnv> = async (c, next) => {
     if (isForwarded((name) => c.req.header(name)) || !isLanAddress(clientIdOf(c))) {
@@ -103,7 +106,8 @@ export function registerShareRoutes(
     return c.json({ token: result.token, expiresAt: result.expiresAt, grant });
   });
 
-  registerGrantRoutes(app, store, grants, lanOnly);
+  registerGrantRoutes(app, store, grants, lanOnly, (id) => processing.endGrant(id));
+  registerProcessRoutes(app, store, grants, processing, lanOnly);
 
   app.get('/api/share/manifest', lanOnly, requireShare, async (c) =>
     c.json({ expiresAt: store.status().expiresAt, items: await buildManifest() }),

@@ -1,0 +1,41 @@
+import type { Context, Hono } from 'hono';
+import type { HonoEnv } from '../../../core/types';
+import { readJsonObject } from '../../../utils/body';
+import { PullError } from '../pullClient';
+import { processHosts } from './hostCapabilities';
+import type { ProcessRunner } from './runner';
+
+/**
+ * The asking side, owner only (guarded by `registerSharePullRoutes`):
+ * `GET /api/share/pull/process/hosts` (which remembered server can separate, and why not),
+ * `GET /api/share/pull/process` (the requests), `POST /api/share/pull/process`
+ * `{ songId, hostId }`, `DELETE /api/share/pull/process/:songId` (cancel).
+ */
+export function registerAskRoutes(app: Hono<HonoEnv>, runner: ProcessRunner): void {
+  const guarded = async (c: Context<HonoEnv>, work: () => Promise<object> | object) => {
+    try {
+      return c.json(await work());
+    } catch (e: unknown) {
+      if (e instanceof PullError) return c.json({ error: e.message }, 400);
+      throw e;
+    }
+  };
+
+  app.get('/api/share/pull/process/hosts', (c) =>
+    guarded(c, async () => ({ hosts: await processHosts(runner.hosts) })),
+  );
+
+  app.get('/api/share/pull/process', (c) => c.json({ tasks: runner.list() }));
+
+  app.post('/api/share/pull/process', async (c) => {
+    const { songId, hostId } = await readJsonObject<{ songId: unknown; hostId: unknown }>(c);
+    if (typeof songId !== 'string' || typeof hostId !== 'string') {
+      return c.json({ error: 'songId and hostId are required' }, 400);
+    }
+    return guarded(c, () => runner.start(songId, hostId));
+  });
+
+  app.delete('/api/share/pull/process/:songId', (c) =>
+    guarded(c, () => runner.cancel(c.req.param('songId'))),
+  );
+}
