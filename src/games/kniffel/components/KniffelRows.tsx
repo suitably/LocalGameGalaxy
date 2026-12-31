@@ -83,7 +83,7 @@ export const KniffelScoreCell: React.FC<ScoreCellProps> = ({
   const { t } = useTranslation();
   const scored = value !== null;
   const offered = highlight && !scored ? potential : undefined;
-  const spoken = offered ? t('games.kniffel.cell_worth', { points: offered }) : value;
+  const spoken = offered ? t('games.kniffel.cell_worth', { count: Number(offered) }) : value;
   return (
     <Box
       component="button"

@@ -1,0 +1,65 @@
+// @vitest-environment happy-dom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { libraryShareApi } from '../../../../../lib/companion/libraryShareApi';
+import { MyDevices } from '../MyDevices';
+import { RememberedHosts } from '../RememberedHosts';
+
+vi.mock('react-i18next', () => {
+  const t = (key: string) => key;
+  return { useTranslation: () => ({ t, i18n: { language: 'en' } }) };
+});
+vi.mock('../../../../../lib/companion/libraryShareApi', () => ({
+  libraryShareApi: { grants: vi.fn(), revokeGrant: vi.fn(), hosts: vi.fn(), forgetHost: vi.fn() },
+}));
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+let container: HTMLElement;
+let root: Root;
+
+beforeEach(() => {
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+const click = async (label: string) => {
+  const button = [...document.querySelectorAll('button')]
+    .reverse()
+    .find((b) => b.textContent === label);
+  expect(button, label).toBeDefined();
+  await act(async () => button?.click());
+};
+
+it('revokes a device only after asking', async () => {
+  vi.mocked(libraryShareApi.grants).mockResolvedValue([
+    { id: 'g1', name: 'Phone', createdAt: 1, lastUsedAt: null },
+  ]);
+  vi.mocked(libraryShareApi.revokeGrant).mockResolvedValue([]);
+  await act(async () => root.render(<MyDevices />));
+  expect(container.textContent).toContain('Phone');
+  expect(container.textContent).toContain('server.library_share.never_used');
+
+  await click('server.library_share.revoke');
+  expect(libraryShareApi.revokeGrant).not.toHaveBeenCalled();
+  await click('server.library_share.revoke');
+  expect(libraryShareApi.revokeGrant).toHaveBeenCalledWith('g1');
+  expect(container.textContent).not.toContain('Phone');
+});
+
+it('connects to a remembered device with the typed address', async () => {
+  vi.mocked(libraryShareApi.hosts).mockResolvedValue([
+    { id: 'h1', name: 'Laptop', url: 'http://192.168.1.20:3000', createdAt: 1, lastUsedAt: 2 },
+  ]);
+  const onConnect = vi.fn().mockResolvedValue(undefined);
+  await act(async () =>
+    root.render(<RememberedHosts busy={false} address="192.168.1.30" onConnect={onConnect} />),
+  );
+  await click('server.library_share.connect');
+  expect(onConnect).toHaveBeenCalledWith('h1', '192.168.1.30');
+});

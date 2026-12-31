@@ -108,7 +108,13 @@ export function SessionBar(props: SessionBarProps) {
         title={k('players_title')}
         subtitle={
           song
-            ? `${song.artist ? `${song.artist} · ` : ''}${k('song_meta', { bars: song.measureStarts.length, parts: song.parts.length })}`
+            ? [
+                song.artist,
+                k('song_bars', { count: song.measureStarts.length }),
+                k('song_tracks', { count: song.parts.length }),
+              ]
+                .filter(Boolean)
+                .join(' · ')
             : undefined
         }
       >

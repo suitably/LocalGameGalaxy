@@ -15,7 +15,8 @@ const parseSelection = (raw: unknown): PullSelection[] =>
 
 /**
  * The pulling side of a library share (TWO-HOSTS slice 8), owner only (master token or
- * management key): `POST /api/share/pull/connect` `{ address, code }`,
+ * management key): `POST /api/share/pull/connect` `{ address, code }` or `{ hostId, address? }`,
+ * `GET /api/share/pull/hosts`, `DELETE /api/share/pull/hosts/:id` (forget a remembered host),
  * `GET /api/share/pull/manifest`, `POST /api/share/pull/start` `{ items: [{ kind, id }] }`,
  * `GET /api/share/pull/status`, `POST /api/share/pull/cancel`, `POST /api/share/pull/disconnect`.
  */
@@ -33,12 +34,24 @@ export function registerSharePullRoutes(app: Hono<HonoEnv>, manager: PullManager
   };
 
   app.post('/api/share/pull/connect', async (c) => {
-    const body = await readJsonObject<{ address: unknown; code: unknown }>(c);
+    const body = await readJsonObject<{ address: unknown; code: unknown; hostId: unknown }>(c);
     const address = typeof body.address === 'string' ? body.address.trim() : '';
     const code = typeof body.code === 'string' ? body.code.trim() : '';
+    const { hostId } = body;
+    if (typeof hostId === 'string') {
+      return guarded(c, () => manager.connectRemembered(hostId, address));
+    }
     if (!address || !code) return c.json({ error: 'address and code are required' }, 400);
     return guarded(c, () => manager.connect(address, code));
   });
+
+  app.get('/api/share/pull/hosts', (c) => c.json({ hosts: manager.hosts.list() }));
+
+  app.delete('/api/share/pull/hosts/:id', (c) =>
+    manager.hosts.forget(c.req.param('id'))
+      ? c.json({ hosts: manager.hosts.list() })
+      : c.json({ error: 'Device not found' }, 404),
+  );
 
   app.get('/api/share/pull/manifest', (c) =>
     guarded(c, async () => ({ items: await manager.list() })),

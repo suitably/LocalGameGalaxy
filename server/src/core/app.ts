@@ -119,8 +119,8 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
 
   // Library sharing with one other device on the LAN (ADR-0015); only where a library exists.
   if (config.activePlugins.some((p) => ['melodiq', 'tabletop'].includes(p.trim().toLowerCase()))) {
-    registerShareRoutes(app, config.shareStore ?? shareStore);
-    registerSharePullRoutes(app, pullManager);
+    registerShareRoutes(app, config.shareStore ?? shareStore, config.grantStore);
+    registerSharePullRoutes(app, config.pullManager ?? pullManager);
   }
 
   return app;

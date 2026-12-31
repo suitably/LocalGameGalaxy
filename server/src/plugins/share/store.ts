@@ -25,6 +25,8 @@ export interface ShareStatus {
   expiresAt: number | null;
   /** A code is waiting to be redeemed (no device joined yet). */
   codePending: boolean;
+  /** The device that redeems the code will be remembered ("My devices"). */
+  remember: boolean;
   /** The one device that redeemed the code. */
   peer: { name: string; address: string; since: number } | null;
 }
@@ -32,21 +34,31 @@ export interface ShareStatus {
 interface Share {
   expiresAt: number;
   codeExpiresAt: number;
-  peer: { token: string; name: string; address: string; since: number } | null;
+  remember: boolean;
+  peer: { token: string; name: string; address: string; since: number; grantId?: string } | null;
 }
 
 export type ShareRedeemResult =
-  | { ok: true; token: string; expiresAt: number }
+  | { ok: true; token: string; expiresAt: number; remember: boolean }
   | { ok: false; reason: 'invalid' | 'rate_limited' };
+
+/** A remembered device that is connected: its token works like a share token. */
+interface Session {
+  token: string;
+  address: string;
+  expiresAt: number;
+}
 
 /**
  * The library share of this server (ADR-0015 decision 4), in memory only: at most one share,
  * for one device. The owner opens it and gets a one-time code; the device that redeems the code
  * gets a share token, valid only from its address and only until the share expires. The token
  * is not an API key: `requireAuth` does not know it, so it opens nothing but the share routes.
+ * A remembered device gets such a token without a code (`openSession`), one per grant.
  */
 export class ShareStore {
   private share: Share | null = null;
+  private readonly sessions = new Map<string, Session>();
   private readonly codes: PairingStore;
   private readonly shareTtlMs: number;
   private readonly now: () => number;
@@ -59,10 +71,15 @@ export class ShareStore {
   }
 
   /** Opens a share and replaces any earlier one (its code and its device's token end). */
-  open(): ShareOpened {
+  open(remember = false): ShareOpened {
     const { code, expiresAt: codeExpiresAt } = this.codes.issue();
     const expiresAt = this.now() + this.shareTtlMs;
-    this.share = { expiresAt, codeExpiresAt: Math.min(codeExpiresAt, expiresAt), peer: null };
+    this.share = {
+      expiresAt,
+      codeExpiresAt: Math.min(codeExpiresAt, expiresAt),
+      remember,
+      peer: null,
+    };
     return { code, codeExpiresAt: this.share.codeExpiresAt, expiresAt };
   }
 
@@ -87,7 +104,43 @@ export class ShareStore {
     }
     const token = crypto.randomBytes(32).toString('hex');
     share.peer = { token, name, address: clientId, since: this.now() };
-    return { ok: true, token, expiresAt: share.expiresAt };
+    return { ok: true, token, expiresAt: share.expiresAt, remember: share.remember };
+  }
+
+  /** A token for the remembered device of `grantId`; replaces its earlier one. */
+  openSession(grantId: string, address: string): { token: string; expiresAt: number } {
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiresAt = this.now() + this.shareTtlMs;
+    this.sessions.set(grantId, { token, address: normalizeAddress(address), expiresAt });
+    return { token, expiresAt };
+  }
+
+  /** The device that redeemed the code now holds this grant. */
+  notePeerGrant(grantId: string): void {
+    if (this.share?.peer) this.share.peer.grantId = grantId;
+  }
+
+  /** Ends what the grant's device has open: its session, and the share it joined by code. */
+  closeSession(grantId: string): void {
+    this.sessions.delete(grantId);
+    if (this.share?.peer?.grantId === grantId) this.close();
+  }
+
+  /**
+   * The grant whose session `token` is, from this address. Each use moves its end, so that a long
+   * copy is not cut off; revoking the grant ends it at once.
+   */
+  sessionGrant(token: string | null, address: string): string | null {
+    if (!token) return null;
+    for (const [grantId, session] of this.sessions) {
+      if (session.expiresAt <= this.now()) this.sessions.delete(grantId);
+      else if (safeEqual(token, session.token)) {
+        if (normalizeAddress(address) !== session.address) return null;
+        session.expiresAt = this.now() + this.shareTtlMs;
+        return grantId;
+      }
+    }
+    return null;
   }
 
   /** True when `token` is the live share's token and the request comes from its device. */
@@ -99,12 +152,15 @@ export class ShareStore {
 
   status(): ShareStatus {
     const share = this.live();
-    if (!share) return { active: false, expiresAt: null, codePending: false, peer: null };
+    if (!share) {
+      return { active: false, expiresAt: null, codePending: false, remember: false, peer: null };
+    }
     const { peer } = share;
     return {
       active: true,
       expiresAt: share.expiresAt,
       codePending: !peer && share.codeExpiresAt > this.now(),
+      remember: share.remember,
       peer: peer ? { name: peer.name, address: peer.address, since: peer.since } : null,
     };
   }

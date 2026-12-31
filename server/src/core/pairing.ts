@@ -27,6 +27,41 @@ export interface PairingStoreOptions {
   now?: () => number;
 }
 
+/** Failed attempts per client in a sliding window, so that a secret cannot be guessed by trying. */
+export class FailureLimiter {
+  private readonly failures = new Map<string, { count: number; windowStart: number }>();
+  private readonly maxAttempts: number;
+  private readonly windowMs: number;
+  private readonly now: () => number;
+
+  constructor(options: Omit<PairingStoreOptions, 'ttlMs'> = {}) {
+    this.maxAttempts = options.maxAttempts ?? PAIRING_MAX_ATTEMPTS;
+    this.windowMs = options.windowMs ?? PAIRING_WINDOW_MS;
+    this.now = options.now ?? Date.now;
+  }
+
+  blocked(clientId: string): boolean {
+    const entry = this.failures.get(clientId);
+    return Boolean(
+      entry && this.now() - entry.windowStart < this.windowMs && entry.count >= this.maxAttempts,
+    );
+  }
+
+  fail(clientId: string): void {
+    const now = this.now();
+    const entry = this.failures.get(clientId);
+    if (!entry || now - entry.windowStart >= this.windowMs) {
+      this.failures.set(clientId, { count: 1, windowStart: now });
+    } else {
+      entry.count += 1;
+    }
+  }
+
+  clear(clientId: string): void {
+    this.failures.delete(clientId);
+  }
+}
+
 /**
  * One-time pairing codes (in memory only). At most one code is live: issuing a new one
  * replaces the old. A code is single-use and expires after `ttlMs`; failed redemptions are
@@ -34,17 +69,14 @@ export interface PairingStoreOptions {
  */
 export class PairingStore {
   private current: PairingCode | null = null;
-  private readonly failures = new Map<string, { count: number; windowStart: number }>();
+  private readonly limiter: FailureLimiter;
   private readonly ttlMs: number;
-  private readonly maxAttempts: number;
-  private readonly windowMs: number;
   private readonly now: () => number;
 
   constructor(options: PairingStoreOptions = {}) {
     this.ttlMs = options.ttlMs ?? PAIRING_CODE_TTL_MS;
-    this.maxAttempts = options.maxAttempts ?? PAIRING_MAX_ATTEMPTS;
-    this.windowMs = options.windowMs ?? PAIRING_WINDOW_MS;
     this.now = options.now ?? Date.now;
+    this.limiter = new FailureLimiter(options);
   }
 
   issue(): PairingCode {
@@ -57,24 +89,17 @@ export class PairingStore {
 
   redeem(code: string, clientId: string): RedeemResult {
     const now = this.now();
-    const entry = this.failures.get(clientId);
-    if (entry && now - entry.windowStart < this.windowMs && entry.count >= this.maxAttempts) {
-      return 'rate_limited';
-    }
+    if (this.limiter.blocked(clientId)) return 'rate_limited';
 
     const live = this.current;
     if (live && live.expiresAt <= now) this.current = null;
     if (this.current && code && safeEqual(code, this.current.code)) {
       this.current = null; // single use
-      this.failures.delete(clientId);
+      this.limiter.clear(clientId);
       return 'ok';
     }
 
-    if (!entry || now - entry.windowStart >= this.windowMs) {
-      this.failures.set(clientId, { count: 1, windowStart: now });
-    } else {
-      entry.count += 1;
-    }
+    this.limiter.fail(clientId);
     return 'invalid';
   }
 }

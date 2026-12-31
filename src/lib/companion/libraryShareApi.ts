@@ -14,6 +14,8 @@ export interface ShareStatus {
   /** A code is waiting; no device joined yet. */
   codePending: boolean;
   peer: { name: string; address: string; since: number } | null;
+  /** The device that joins will be remembered; missing on an older server. */
+  remember?: boolean;
   /** What the other device enters to reach this server (`<LAN address>:<port>`). */
   address: string;
 }
@@ -59,12 +61,53 @@ export interface PullStatus {
   items: PullItemState[];
 }
 
+/** A device this server remembers: it may connect without a code until it is revoked. */
+export interface ShareGrant {
+  id: string;
+  name: string;
+  createdAt: number;
+  lastUsedAt: number | null;
+}
+
+/** A server that remembers this one. */
+export interface RememberedHost {
+  id: string;
+  name: string;
+  url: string;
+  createdAt: number;
+  lastUsedAt: number;
+}
+
 const post = (value: unknown = {}) => jsonBody('POST', value);
 
 export const libraryShareApi = {
   shareStatus: () => companionRequest<ShareStatus>('/api/share/status'),
-  openShare: () => companionRequest<ShareOpened>('/api/share/open', post()),
+  openShare: (remember = false) =>
+    companionRequest<ShareOpened>('/api/share/open', post({ remember })),
   closeShare: () => companionRequest<ShareStatus>('/api/share/close', post()),
+
+  grants: () =>
+    companionRequest<{ grants: ShareGrant[] }>('/api/share/grants').then((body) => body.grants),
+  revokeGrant: (id: string) =>
+    companionRequest<{ grants: ShareGrant[] }>(`/api/share/grants/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }).then((body) => body.grants),
+
+  hosts: () =>
+    companionRequest<{ hosts: RememberedHost[] }>('/api/share/pull/hosts').then(
+      (body) => body.hosts,
+    ),
+  forgetHost: (id: string) =>
+    companionRequest<{ hosts: RememberedHost[] }>(
+      `/api/share/pull/hosts/${encodeURIComponent(id)}`,
+      { method: 'DELETE' },
+    ).then((body) => body.hosts),
+  /** `address` only when the other server has a new one. */
+  connectRemembered: (hostId: string, address?: string) =>
+    companionRequest<PullStatus>('/api/share/pull/connect', {
+      ...post({ hostId, address }),
+      timeoutMs: RELAYED_LIMIT_MS,
+    }),
 
   pullStatus: () => companionRequest<PullStatus>('/api/share/pull/status'),
   connect: (address: string, code: string) =>
