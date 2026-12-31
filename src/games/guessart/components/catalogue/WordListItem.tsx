@@ -4,6 +4,7 @@ import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import { useTranslation } from 'react-i18next';
 import type { CategoryItem, WordItem } from '../../logic/types';
+import { categoryLabel } from '../../logic/wordEditing';
 
 interface WordListItemProps {
   word: WordItem;
@@ -36,8 +37,7 @@ export const WordListItem: React.FC<WordListItemProps> = ({
   const en = word.translations?.en?.canonical || word.word || '-';
   const enSyn = word.translations?.en?.synonyms || [];
   const cat = categories.find((c) => String(c.id) === String(word.categoryId));
-  const catName =
-    cat?.translations?.find((tr) => tr.languageCode === 'de')?.name || cat?.name || word.categoryId;
+  const catName = cat ? categoryLabel(cat) : word.categoryId;
 
   return (
     <Card variant="outlined" sx={{ borderRadius: 2 }}>

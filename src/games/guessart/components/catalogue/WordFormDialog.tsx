@@ -17,7 +17,7 @@ import LanguageRoundedIcon from '@mui/icons-material/LanguageRounded';
 import { useTranslation } from 'react-i18next';
 import { FormDialogActions } from './FormDialogActions';
 import type { CategoryItem } from '../../logic/types';
-import type { WordFormValues } from '../../logic/wordEditing';
+import { categoryLabel, type WordFormValues } from '../../logic/wordEditing';
 
 interface WordFormDialogProps {
   open: boolean;
@@ -85,7 +85,7 @@ export const WordFormDialog: React.FC<WordFormDialogProps> = ({
               >
                 {categories.map((c) => (
                   <MenuItem key={c.id} value={String(c.id)}>
-                    {c.translations?.find((tr) => tr.languageCode === 'de')?.name || c.name}
+                    {categoryLabel(c)}
                   </MenuItem>
                 ))}
               </Select>

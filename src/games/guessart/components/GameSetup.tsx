@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
-import { alpha, Box, Button, Card, CardContent, TextField, Typography } from '@mui/material';
-import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
+import { Box, Button, Card, CardContent, TextField, Typography } from '@mui/material';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
-import PhoneIphoneRoundedIcon from '@mui/icons-material/PhoneIphoneRounded';
 import { useTranslation } from 'react-i18next';
 import { ActiveGamesList } from './ActiveGamesList';
 import { PlayerManagerCard, SETUP_CARD_PADDING } from '../../../modules/player-management';
@@ -26,7 +24,6 @@ interface GameSetupProps {
   onEditGame?: (game: GuessArtGameRecord) => void;
   onOpenShareLinks?: (game: GuessArtGameRecord) => void;
   onOpenCatalogue?: () => void;
-  onOpenGartic?: () => void;
 }
 
 export const GameSetup: React.FC<GameSetupProps> = ({
@@ -43,7 +40,6 @@ export const GameSetup: React.FC<GameSetupProps> = ({
   onEditGame,
   onOpenShareLinks,
   onOpenCatalogue,
-  onOpenGartic,
 }) => {
   const { t, i18n } = useTranslation();
   const [gameName, setGameName] = useState('');
@@ -87,51 +83,6 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         onEditGame={onEditGame}
         onOpenShareLinks={onOpenShareLinks}
       />
-
-      {/* Gartic Phone Banner */}
-      {onOpenGartic && (
-        <Card
-          variant="outlined"
-          sx={{
-            bgcolor: (theme) => alpha(theme.palette.piece.pink, 0.08),
-            border: 1,
-            borderColor: (theme) => alpha(theme.palette.piece.pink, 0.4),
-          }}
-        >
-          <CardContent
-            sx={{
-              p: 2,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 1.5,
-            }}
-          >
-            <Box display="flex" alignItems="center" gap={1.5}>
-              <PhoneIphoneRoundedIcon sx={{ fontSize: 36, color: 'secondary.main' }} />
-              <Box>
-                <Typography variant="subtitle1" fontWeight={800}>
-                  Gartic Phone (Flüsterpost)
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {t('guessart.garticShortDesc')}
-                </Typography>
-              </Box>
-            </Box>
-
-            <Button
-              variant="contained"
-              color="primary"
-              startIcon={<PlayArrowRoundedIcon />}
-              onClick={onOpenGartic}
-              sx={{ fontWeight: 700 }}
-            >
-              {t('guessart.playGartic')}
-            </Button>
-          </CardContent>
-        </Card>
-      )}
 
       {/* Live (party room) or per-player links over days */}
       <PlayModeCard />
