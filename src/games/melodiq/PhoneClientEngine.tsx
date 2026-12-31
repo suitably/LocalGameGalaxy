@@ -77,8 +77,11 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
     updateClientProfile,
   });
 
-  const { isConnected, statusMessage, sendData, addMessageListener, resendIdentity } =
-    usePhoneConnection(partyId, trackerUrls, { onMessage: handleMessage, getIdentity });
+  const { isConnected, status, sendData, addMessageListener, resendIdentity } = usePhoneConnection(
+    partyId,
+    trackerUrls,
+    { onMessage: handleMessage, getIdentity },
+  );
 
   // Signal connection state for melodiqFetch waitForPhoneHostConnection()
   useEffect(() => {
@@ -137,7 +140,6 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const value: ClientEngineContextType = {
     isConnected,
-    statusMessage,
     isSessionPlaying,
     activeSongId,
     sendClientCommand,
@@ -164,9 +166,9 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
     <ClientEngineContext.Provider value={value}>
       {/* A phone that now hosts has no host to wait for: `PhoneHostOffer` shows instead */}
       <Box sx={{ position: 'relative', height: '100%' }}>
-        {!isConnected && !hostsRoom && (
+        {status !== 'connected' && !hostsRoom && (
           <ConnectionOverlay
-            message={statusMessage}
+            status={status}
             partyRoom={isPartyRoomCode(partyId) ? partyId : null}
           />
         )}
