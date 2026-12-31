@@ -129,18 +129,29 @@ describe('MqttMailboxService against repeated messages', () => {
     expect(after.seen).toEqual([{ state: 1 }]);
   });
 
-  it('takes the messages of an older version, which have no number', async () => {
+  /** As versions before #2194 sent it, or as somebody who has the key can send it. */
+  const withoutNumber = async (wire: string) => {
+    const text = decompressText((await decryptPayload(wire, KEY)) ?? '');
+    const envelope = JSON.parse(text) as MqttEnvelope<Msg>;
+    delete envelope.number;
+    return encryptPayload(JSON.stringify(envelope), KEY);
+  };
+
+  it('drops a move without a number and takes the numbered one after it (#2225)', async () => {
     await moves(1, 2);
-    const old = await Promise.all(
-      recorded().map(async (wire) => {
-        const text = decompressText((await decryptPayload(wire, KEY)) ?? '');
-        const envelope = JSON.parse(text) as MqttEnvelope<Msg>;
-        delete envelope.number;
-        return encryptPayload(JSON.stringify(envelope), KEY);
-      }),
-    );
+    const [first, second] = recorded();
     const host = open();
-    await deliver(...old, old[0]);
-    expect(host.seen).toEqual([{ move: 1 }, { move: 2 }]);
+    await deliver(await withoutNumber(first), second);
+    expect(host.seen).toEqual([{ move: 2 }]);
+  });
+
+  it('takes a kept state, which never has a number, once', async () => {
+    await guest.publish('ch', { state: 1 });
+    const [state] = recorded();
+    const text = decompressText((await decryptPayload(state, KEY)) ?? '');
+    expect(JSON.parse(text)).not.toHaveProperty('number');
+    const host = open();
+    await deliver(state, state);
+    expect(host.seen).toEqual([{ state: 1 }]);
   });
 });

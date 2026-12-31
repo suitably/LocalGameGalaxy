@@ -96,7 +96,7 @@ export const RoundSuccessModal: React.FC<RoundSuccessModalProps> = ({
           </Box>
 
           <Typography variant="body2" color="text.secondary">
-            {t('guessart.roundStats', { round: roundNumber, guesses: guessesCount })}
+            {t('guessart.roundStats', { round: roundNumber, count: guessesCount })}
           </Typography>
 
           {incorrectGuesses.length > 0 && (

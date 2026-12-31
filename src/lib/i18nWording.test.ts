@@ -26,6 +26,7 @@ const RETIRED_GERMAN: [RegExp, string][] = [
   [/\bneustarten\b/i, 'neu starten'],
   [/\bRemote\b|\bAsync|Fernspieler/i, 'eigenes Handy, anderes Gerät'],
   [/\bist\/sind\b|\bsind\/ist\b/, 'the plural forms _one and _other'],
+  [/\p{L}\((n|e|en|er|s)\)/u, 'the plural forms _one and _other'],
   [/^(So funktioniert es|Spielanleitung)$/, 'So wird gespielt'],
   [/Gastgeber/, 'Host'],
 ];
@@ -79,7 +80,6 @@ const SEVERAL_GERMAN_TEXTS: Record<string, string[]> = {
   'Time is up': ['Die Zeit ist um', 'Zeit ist um'],
   Timing: ['Timing', 'Zeitpunkt'],
   Y: ['Ge', 'Y'],
-  '{{count}} cards': ['Karten: {{count}}', '{{count}} Karten'],
 };
 
 const LONGEST_SHORT_TEXT = 25;
@@ -114,6 +114,10 @@ describe('wording of the locale files', () => {
 
   it('calls the button for another attempt "Try again", not "Retry"', () => {
     expect(english.filter(([, text]) => text === 'Retry')).toEqual([]);
+  });
+
+  it('has plural forms instead of "card(s)" (#2442)', () => {
+    expect(english.filter(([, text]) => /[a-z]\(e?s\)/i.test(text))).toEqual([]);
   });
 
   it('says "their own phone" or "another device", not "remote" (#2448)', () => {

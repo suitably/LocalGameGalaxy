@@ -45,7 +45,7 @@ export function LibraryRescanButton({ onDone }: { onDone: () => void }) {
       </Button>
       {state.kind === 'done' && (
         <Typography variant="caption" color="text.secondary">
-          {k('rescan_done', { songs: state.songs, migrated: state.migrated })}
+          {k('rescan_songs', { count: state.songs })} {k('rescan_moved', { count: state.migrated })}
         </Typography>
       )}
       {state.kind === 'failed' && (

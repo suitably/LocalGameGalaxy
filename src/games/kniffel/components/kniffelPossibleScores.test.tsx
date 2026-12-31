@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18next from 'i18next';
@@ -16,7 +17,7 @@ beforeAll(async () => {
   await i18next.use(initReactI18next).init({ lng: 'en', resources: { en: { translation: en } } });
 });
 
-const board = (props: { disabled?: boolean; rollCount?: number } = {}) =>
+const board = (props: Partial<ComponentProps<typeof KniffelBoard>> = {}) =>
   renderToStaticMarkup(
     <ThemeProvider theme={baseTheme}>
       <KniffelBoard
@@ -37,6 +38,12 @@ const cell = (html: string, category: string) =>
   new RegExp(`data-room-target="kniffel\\.score\\.${category}\\.0"[^>]*>([^<]*)<`).exec(html)?.[1];
 
 describe('Five Dice after a roll (#1289)', () => {
+  it('says "1 point possible", not "1 points" (#2442)', () => {
+    const html = board({ possibleScores: evaluatePossibleScores([1, 2, 2, 3, 6]) });
+    expect(html).toContain(': 1 point possible"');
+    expect(html).toContain(': 4 points possible"');
+  });
+
   it('shows the points in the fields that can be scored', () => {
     const html = board();
     expect(cell(html, 'fives')).toBe('15');
