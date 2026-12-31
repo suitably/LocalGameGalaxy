@@ -26,8 +26,8 @@ const PAGES = [
   '/settings/connectivity',
   '/privacy.html',
   ...['cards', 'darts', 'drawpot', 'garticphone', 'guessart', 'imposter', 'kniffel', 'knister'],
-  ...['melodiq', 'melodiq-notes', 'qwixx', 'storyteller', 'sudoku', 'tabletop', 'werewolf'],
-  ...['whisperword', 'wordle'],
+  ...['melodiq', 'melodiq-notes', 'qwixx', 'storyteller', 'sudoku', 'tabletop', 'tunetrace'],
+  ...['werewolf', 'whisperword', 'wordle'],
 ].map((page) => (page.startsWith('/') ? page : `/games/${page}`));
 
 let failed = 0;
