@@ -2,7 +2,7 @@
   "id": "standard-cards",
   "name": "Standard Kartendeck (52)",
   "description": "Klassisches 52-Karten-Deck für Mau-Mau, Skat, Poker, Rommé oder eigene Regeln mit geteiltem Spieltisch und privaten Handkarten.",
-  "author": "LocalGameGalaxy",
+  "author": "Nexumia",
   "version": "1.0.0",
   "minPlayers": 1,
   "maxPlayers": 6,

@@ -103,6 +103,11 @@ describe('wording of the locale files', () => {
     expect(technical).toEqual([['melodiq.remote', 'Remote']]); // the remote control of the TV
   });
 
+  it('calls the app Nexumia, not by the name of its repository (#2451)', () => {
+    const repository = /local\s?game\s?galaxy/i;
+    expect([...german, ...english].filter(([, text]) => repository.test(text))).toEqual([]);
+  });
+
   it('gives a short English text one German text, except those listed', () => {
     expect(severalGermanTexts()).toEqual(SEVERAL_GERMAN_TEXTS);
   });

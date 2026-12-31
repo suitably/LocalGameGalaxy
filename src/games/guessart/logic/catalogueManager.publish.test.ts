@@ -85,6 +85,7 @@ describe('publishCatalogueToGit', () => {
     expect(pr.prBody).toContain('- **Words:** 1 added, 0 modified, 0 deleted');
     expect(pr.prBody).toContain('- `cat_new`:  (DE: Neu)');
     expect(pr.prBody).toContain('- **New** (DE: Neu, Category: `cat_new`, Difficulty: 2)');
+    expect(pr.prBody).toContain('*Created with the word catalogue editor of Nexumia.*');
   });
 
   it('lists at most 20 modified words and honours a custom title', async () => {

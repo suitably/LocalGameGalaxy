@@ -93,6 +93,17 @@ describe('notificationMessageBuilder', () => {
       expect(msg.action).toBe('draw');
     });
 
+    it('names the app when the game has no name', () => {
+      const msg = buildTurnNotificationMessage({
+        gameType: 'guessart',
+        gameId: 'game-123',
+        actionType: 'draw',
+        targetPlayerName: 'Alice',
+        targetPlayerId: 'player-1',
+      });
+      expect(msg.title).toBe('Nexumia: Du bist am Zeichnen');
+    });
+
     it('formats draw notification without actor name', () => {
       const msg = buildTurnNotificationMessage({
         gameType: 'guessart',
