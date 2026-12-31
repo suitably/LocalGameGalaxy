@@ -177,11 +177,7 @@ export async function buildManifest(): Promise<ShareItem[]> {
   // a server that just started still reads its library: half a list would pass as the whole one
   await initialScan();
   const items: ShareItem[] = [];
-  const add = async (
-    item: LocalItem['item'],
-    files: () => Promise<LocalFile[]>,
-    song?: Song,
-  ) => {
+  const add = async (item: LocalItem['item'], files: () => Promise<LocalFile[]>, song?: Song) => {
     try {
       const list = await files();
       const summary = summarize({ item, files: list });

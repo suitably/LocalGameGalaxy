@@ -218,15 +218,20 @@ test('the songs of another server are listed, streamed and downloaded', async (t
     await reader.read();
     const before = (await state()).revision;
     await stopB('SIGKILL');
-    await assert.rejects(async () => {
-      let read = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        read += value.length;
-      }
-      assert.fail(`the stream ended as complete after ${read} of ${fs.statSync(path.join(big, 'Big.mp3')).size}`);
-    }, (e) => e.code !== 'ERR_ASSERTION');
+    await assert.rejects(
+      async () => {
+        let read = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          read += value.length;
+        }
+        assert.fail(
+          `the stream ended as complete after ${read} of ${fs.statSync(path.join(big, 'Big.mp3')).size}`,
+        );
+      },
+      (e) => e.code !== 'ERR_ASSERTION',
+    );
     const away = await state();
     assert.strictEqual(away.devices[0].state, 'away');
     assert.strictEqual(away.devices[0].reason, 'unreachable');
@@ -252,7 +257,10 @@ test('the songs of another server are listed, streamed and downloaded', async (t
     assert.ok(fs.existsSync(path.join(dirs.aSongs, 'Band - Nested', 'Nested.mp3')));
     scanner.scanSongs();
     await waitFor(() => !scanner.isScanning(), 'the scan');
-    assert.ok(scanner.getSongCache().some((s) => s.id === id), 'the id survives a scan');
+    assert.ok(
+      scanner.getSongCache().some((s) => s.id === id),
+      'the id survives a scan',
+    );
   });
 
   await t.test('a revoked scope takes its songs away', async () => {

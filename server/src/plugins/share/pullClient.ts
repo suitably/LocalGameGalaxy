@@ -137,7 +137,8 @@ export async function openRememberedShare(
     id: host.grantId,
     secret: host.secret,
   });
-  if (res.status === 401) throw new ForgottenError('The other device no longer remembers this one.');
+  if (res.status === 401)
+    throw new ForgottenError('The other device no longer remembers this one.');
   if (!res.ok) throw await failure(res);
   return (await shareAnswer(url, res)).share;
 }
