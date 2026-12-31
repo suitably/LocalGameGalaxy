@@ -79,8 +79,14 @@ export const replacedExcalidrawChromeSx = (sketching: boolean) =>
 /**
  * Bigger icons in Excalidraw's own toolbar, for fingers. `!important` beats Excalidraw's size
  * classes; selectors checked against @excalidraw/excalidraw 0.18.
+ *
+ * "Web Embed" is hidden, as nothing is embedded (#2142). The Mermaid entry has the same test id,
+ * so the entry is found by its place after the frame tool.
  */
 export const excalidrawToolIconSx = {
+  '& .excalidraw [data-testid="toolbar-frame"] + [data-testid="toolbar-embeddable"]': {
+    display: 'none',
+  },
   '& .excalidraw .ToolIcon__icon': { width: '2rem !important', height: '2rem !important' },
   '& .excalidraw .ToolIcon__icon svg': { width: '100% !important', height: '100% !important' },
 } satisfies SxProps<Theme>;
