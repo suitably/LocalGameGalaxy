@@ -19,20 +19,30 @@ export function deckId(code: string): string {
 
 export const cardNumber = (digits: string): string => digits.padStart(5, '0');
 
-/** Deck and song number of a card's QR code, or null when it is some other code. */
+/** Deck, song number and region of a card's QR code, or null when it is some other code. */
 export function parseCard(text: string): SongCard | null {
   const code = text.trim();
   const url = CARD_URL.exec(code);
-  if (url) return { deck: deckId(url[2] ?? url[1]), number: cardNumber(url[3]) };
-  const other = NORDICS_URL.exec(code) ?? SHORT_CODE.exec(code);
-  return other && { deck: deckId(other[1]), number: cardNumber(other[2]) };
+  if (url) {
+    const region = url[1].toLowerCase();
+    return { deck: deckId(url[2] ?? region), number: cardNumber(url[3]), region };
+  }
+  const nordics = NORDICS_URL.exec(code);
+  if (nordics) {
+    const region = nordics[1].toLowerCase();
+    return { deck: region, number: cardNumber(nordics[2]), region };
+  }
+  const short = SHORT_CODE.exec(code);
+  return short && { deck: deckId(short[1]), number: cardNumber(short[2]) };
 }
 
 export function lookUpCard(text: string, decks: readonly Deck[]): CardLookup {
   const card = parseCard(text);
   if (!card) return { type: 'no_card' };
   const deck = decks.find(({ id }) => id === card.deck);
-  if (!deck) return { type: 'unknown_deck', deck: card.deck };
+  if (!deck) return { type: 'unknown_deck', card };
   const song = deck.cards[card.number];
-  return song ? { type: 'song', song } : { type: 'unknown_song', number: card.number };
+  if (song) return { type: 'song', song };
+  // Only cards of the user so far: the collection may have the deck's list by now.
+  return { type: deck.isOwn ? 'unknown_deck' : 'unknown_song', card };
 }

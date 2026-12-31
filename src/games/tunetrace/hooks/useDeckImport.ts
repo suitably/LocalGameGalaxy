@@ -3,14 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../../hooks/notifyContextCore';
 import { parseDeckFiles } from '../logic/deckFiles';
 import { fetchCatalogue, fetchDecks } from '../logic/deckSource';
-import { saveDecks, withCorrections } from '../logic/library';
+import { saveDecks, withOwnChanges } from '../logic/library';
 import type { Deck, DeckOffer } from '../logic/types';
 
 interface Loaded {
   decks: Deck[];
   failed?: DeckOffer[];
-  /** Why there are no decks, when it is not the usual problem. */
-  reason?: string;
+  /** The collection does not have the deck; the caller says so. */
+  isUnknown?: boolean;
 }
 
 /** Puts decks on this device, from the online collection or from files; toasts tell the result. */
@@ -24,7 +24,7 @@ export function useDeckImport() {
     async (load: () => Promise<Loaded>, problem: string) => {
       setBusy(true);
       try {
-        const { decks, failed = [], reason = problem } = await load();
+        const { decks, failed = [], isUnknown } = await load();
         if (decks.length) {
           await saveDecks(decks);
           notify(t('games.tunetrace.import.done', { count: decks.length }), 'success');
@@ -32,10 +32,10 @@ export function useDeckImport() {
         if (failed.length) {
           const names = failed.map(({ name }) => name).join(', ');
           notify(t('games.tunetrace.import.incomplete', { names }), 'error');
-        } else if (!decks.length) {
-          notify(reason, 'error');
+        } else if (!decks.length && !isUnknown) {
+          notify(problem, 'error');
         }
-        return await withCorrections(decks);
+        return await withOwnChanges(decks);
       } catch {
         notify(problem, 'error');
         return [];
@@ -52,15 +52,17 @@ export function useDeckImport() {
     [run, t],
   );
 
-  /** The deck of a scanned card. */
+  /** The deck of a scanned card; null when the collection does not have it. */
   const importDeck = useCallback(
-    (id: string) =>
-      run(async () => {
+    async (id: string): Promise<Deck[] | null> => {
+      let isUnknown = false;
+      const decks = await run(async () => {
         const offer = (await fetchCatalogue()).find((deck) => deck.id === id);
-        return offer
-          ? fetchDecks([offer])
-          : { decks: [], reason: t('games.tunetrace.scan.not_offered') };
-      }, t('games.tunetrace.import.offline')),
+        isUnknown = !offer;
+        return offer ? fetchDecks([offer]) : { decks: [], isUnknown };
+      }, t('games.tunetrace.import.offline'));
+      return isUnknown ? null : decks;
+    },
     [run, t],
   );
 

@@ -12,6 +12,8 @@ interface ForkFile {
    * `text` is too unless it comes from the open pull request.
    */
   edit: (text: string, base: string) => string;
+  /** The file may not exist yet: `edit` gets an empty text for it, and it is created. */
+  isNew?: boolean;
 }
 
 export interface ForkPullRequest {
@@ -91,16 +93,24 @@ export async function openForkPullRequest(request: ForkPullRequest): Promise<str
   );
   const open = pulls.find((pull) => pull.head.repo);
 
-  const read = async (repo: string, path: string, ref: string) => {
-    const { sha, content } = await call<{ sha: string; content: string }>(
-      `/repos/${repo}/contents/${path}?ref=${encodeURIComponent(ref)}`,
-    );
-    return { sha, text: decode(content) };
+  const read = async (repo: string, { path, isNew }: ForkFile, ref: string) => {
+    try {
+      const { sha, content } = await call<{ sha: string; content: string }>(
+        `/repos/${repo}/contents/${path}?ref=${encodeURIComponent(ref)}`,
+      );
+      return { sha, text: decode(content) };
+    } catch (error) {
+      const isMissing = error instanceof GitHubApiError && error.status === 404;
+      if (!isNew || !isMissing) throw error;
+      // GitHub creates a file that is sent without a `sha`.
+      return { sha: undefined, text: '' };
+    }
   };
   const changes = [];
-  for (const { path, message, edit } of files) {
-    const own = await read(repository, path, base);
-    const file = open?.head.repo ? await read(open.head.repo.full_name, path, branch) : own;
+  for (const entry of files) {
+    const { path, message, edit } = entry;
+    const own = await read(repository, entry, base);
+    const file = open?.head.repo ? await read(open.head.repo.full_name, entry, branch) : own;
     const after = edit(file.text, own.text);
     if (after !== file.text) changes.push({ path, message, sha: file.sha, content: encode(after) });
   }
