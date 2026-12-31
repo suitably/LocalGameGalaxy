@@ -110,6 +110,7 @@ The same thing has the same name on every screen (#2379), also in the Linux host
 
 | Thing                                                            | English                           | German                              | Not                                                |
 | ---------------------------------------------------------------- | --------------------------------- | ----------------------------------- | -------------------------------------------------- |
+| The app                                                          | Nexumia                           | Nexumia                             | LocalGameGalaxy (the repository)                   |
 | A piece of music, its words                                      | song, lyrics                      | Song (der), Songtext                | Lied, Liedtext                                     |
 | Title of the rules (`common.how_to_play`)                        | How to play                       | So wird gespielt                    | So funktioniert es, Spielanleitung                 |
 | End of a game                                                    | Game over                         | Spiel vorbei                        | Spiel beendet, Game Over                           |
