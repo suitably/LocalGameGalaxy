@@ -109,7 +109,7 @@ export const PartyGamePickerModal: React.FC<PartyGamePickerModalProps> = ({
                   desc={t('party.custom_game_info', {
                     min: g.minPlayers,
                     max: g.maxPlayers,
-                    cards: g.cardCount,
+                    count: g.cardCount,
                   })}
                   chip={t('party.party_ready')}
                   onClick={pick('tabletop', g.id)}
