@@ -12,7 +12,7 @@
  * moved or drawn a zone onto that place (#2484), a new area goes below it.
  */
 import type { CardWidget, HiddenZone, TabletopGameDefinition, TabletopWidget } from './types';
-import { isWidgetInsideZone, isWidgetLocked } from './hiddenZoneLogic';
+import { isWidgetInsideZone, isWidgetLocked, overlapArea } from './hiddenZoneLogic';
 
 export type PlayerAreaMode = 'off' | 'one' | 'two';
 /** `public`: everyone sees it when it is made; `private`: only its player. */
@@ -94,10 +94,6 @@ export function playerAreaRect(
   };
 }
 
-type Rect = Pick<HiddenZone, 'x' | 'y' | 'width' | 'height'>;
-const overlaps = (a: Rect, b: Rect) =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-
 /** Whether any widget lies (by its centre) at or below `top`. */
 const usesStrip = (widgets: Record<string, TabletopWidget>, top: number) =>
   Object.values(widgets).some((w) => !w.parent && w.y + w.height / 2 >= top);
@@ -152,7 +148,8 @@ export function applyPlayerAreas<G extends AreaGame>(
         continue;
       }
       const rect = playerAreaRect(game.table.width, top, seat, kind);
-      while (Object.values(zones).some((z) => overlaps(z, rect))) rect.y += AREA_HEIGHT + AREA_GAP;
+      while (Object.values(zones).some((z) => overlapArea(z, rect) > 0))
+        rect.y += AREA_HEIGHT + AREA_GAP;
       zones[id] = {
         id,
         ...rect,

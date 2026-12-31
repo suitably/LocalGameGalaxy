@@ -56,6 +56,8 @@ interface FrameProps {
   side: GripSide;
   /** Selected, or edit mode: the corners can be dragged. */
   resizable: boolean;
+  /** Dragged over a place the zone may not have: the area turns red, above every cover. */
+  blocked: boolean;
   onGripPointerDown: (e: React.PointerEvent) => void;
   onCornerPointerDown: (e: React.PointerEvent, corner: ZoneCorner) => void;
   onSelect: () => void;
@@ -72,6 +74,7 @@ export const ZoneEditFrame: React.FC<FrameProps> = ({
   scale,
   side,
   resizable,
+  blocked,
   onGripPointerDown,
   onCornerPointerDown,
   onSelect,
@@ -86,6 +89,18 @@ export const ZoneEditFrame: React.FC<FrameProps> = ({
       style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
       sx={{ position: 'absolute', zIndex: 9200, pointerEvents: 'none' }}
     >
+      {blocked && (
+        <Box
+          data-testid="zone-blocked"
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            border: `${2 / scale}px dashed`,
+            borderColor: 'error.main',
+            bgcolor: (theme) => alpha(theme.palette.error.main, 0.25),
+          }}
+        />
+      )}
       {resizable &&
         CORNERS.map((corner) => (
           <Box
