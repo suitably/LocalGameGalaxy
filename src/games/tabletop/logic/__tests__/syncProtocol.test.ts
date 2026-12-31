@@ -11,7 +11,7 @@ import {
   isTabletopSyncEnvelope,
 } from '../syncProtocol';
 
-const game = { widgets: {}, hiddenZones: {} };
+const game = { table: { width: 1000, height: 800 }, widgets: {}, hiddenZones: {} };
 const player = { spectator: false, seat: 0 };
 const spectator = { spectator: true, seat: null };
 

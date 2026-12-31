@@ -6,6 +6,7 @@
   "app_version": {
     "title": "App version",
     "installed": "Installed: {{version}}.",
+    "installed_dated": "Installed: {{version}} of {{date}}.",
     "desc": "If there is a newer version, the app downloads it and asks before it reloads.",
     "idle": "Check for updates",
     "checking": "Checking…",
@@ -1966,6 +1967,7 @@
       "drawZoneHint": "Drag over the table to choose the area. A tap places a zone of the usual size.",
       "cancelDrawZone": "Cancel drawing the hidden zone",
       "moveZone": "Move zone",
+      "zonePlaceTaken": "Another zone already lies here. Choose a free place.",
       "selectedCount": "{{count}} selected",
       "selectedCount_one": "{{count}} selected",
       "selectedCount_other": "{{count}} selected",

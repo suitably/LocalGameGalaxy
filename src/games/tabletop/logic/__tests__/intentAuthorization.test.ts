@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { TabletopAction } from '../tabletopReducer';
+import { tabletopReducer, type TabletopAction, type TabletopGameState } from '../tabletopReducer';
+import { isWidgetHiddenForViewer } from '../hiddenZoneLogic';
 import type { HiddenZone, TabletopGameDefinition, TabletopWidget } from '../types';
 import { authorizeSeatIntent, isHostOnlyAction, type IntentSender } from '../intentAuthorization';
 import { acceptIntent } from '../syncProtocol';
@@ -18,7 +19,9 @@ const zone = (id: string, ownerSeat?: number): HiddenZone => ({
   ownerSeat,
 });
 
-const game: Pick<TabletopGameDefinition, 'widgets' | 'hiddenZones'> = {
+const table = { width: 1000, height: 800 };
+const game: Pick<TabletopGameDefinition, 'table' | 'widgets' | 'hiddenZones'> = {
+  table,
   widgets: {
     deck: w('deck', { type: 'deck', cardIds: ['d1'] }),
     d1: w('d1', { type: 'card' }),
@@ -108,7 +111,9 @@ describe('intentAuthorization (#685)', () => {
   });
 
   it('a phone changes only its own hidden zones and never their owner', () => {
-    expect(ok({ type: 'ADD_HIDDEN_ZONE', payload: { zone: zone('n', 0) } })).toBe(true);
+    expect(ok({ type: 'ADD_HIDDEN_ZONE', payload: { zone: { ...zone('n', 0), x: 600 } } })).toBe(
+      true,
+    );
     expect(ok({ type: 'ADD_HIDDEN_ZONE', payload: { zone: zone('n', 1) } })).toBe(false);
     expect(ok({ type: 'ADD_HIDDEN_ZONE', payload: { zone: zone('n') } })).toBe(false);
     expect(ok({ type: 'TOGGLE_ZONE_REVEAL', payload: { id: 'z0' } })).toBe(true);
@@ -212,7 +217,8 @@ describe('widgets in a hidden zone (#1726)', () => {
     action: TabletopAction,
     zones: Record<string, HiddenZone>,
     seat: number | null = 0,
-  ) => authorizeSeatIntent(action, { spectator: false, seat }, { widgets, hiddenZones: zones });
+  ) =>
+    authorizeSeatIntent(action, { spectator: false, seat }, { table, widgets, hiddenZones: zones });
   const taking: TabletopAction[] = [
     { type: 'MOVE_WIDGET', payload: { id: 'c', x: 900, y: 600 } },
     { type: 'MOVE_WIDGETS', payload: { ids: ['open', 'c'], dx: 1, dy: 1 } },
@@ -252,11 +258,40 @@ describe('widgets in a hidden zone (#1726)', () => {
 
   it('an own zone laid over it cannot carry the pieces away', () => {
     const mine = { ...area(0), id: 'mine', x: 110 };
-    const moveZone: TabletopAction = {
+    const zones = { z: area(1), mine };
+    const move = (id: string): TabletopAction => ({
       type: 'MOVE_HIDDEN_ZONE',
-      payload: { id: 'mine', dx: 300, dy: 0 },
-    };
-    expect(may(moveZone, { z: area(1), mine })).toBe(false);
-    expect(may(moveZone, { mine })).toBe(true);
+      payload: { id, dx: 300, dy: 0 },
+    });
+    // #2490: both may take their zone away; what the other zone covers stays where it lies.
+    for (const [seat, id] of [
+      [0, 'mine'],
+      [1, 'z'],
+    ] as const) {
+      expect(may(move(id), zones, seat)).toBe(true);
+      const start = { game: { table, widgets, hiddenZones: zones }, flyingCards: [] };
+      const after = tabletopReducer(start as unknown as TabletopGameState, move(id)).game;
+      expect(after.hiddenZones![id].x).toBe(zones[id].x + 300);
+      expect(after.widgets.c).toEqual(widgets.c);
+      expect(isWidgetHiddenForViewer(after.widgets.c, after.hiddenZones, seat)).toBe(true);
+    }
+  });
+
+  it('no zone is drawn, moved, enlarged or patched onto the zone of another player (#2490)', () => {
+    const mine = { ...area(0), id: 'mine', x: 300 };
+    const onto: TabletopAction[] = [
+      { type: 'ADD_HIDDEN_ZONE', payload: { zone: { ...mine, id: 'n', x: 150 } } },
+      { type: 'MOVE_HIDDEN_ZONE', payload: { id: 'mine', dx: -150, dy: 0 } },
+      {
+        type: 'RESIZE_HIDDEN_ZONE',
+        payload: { id: 'mine', x: 190, y: 0, width: 210, height: 100 },
+      },
+      { type: 'UPDATE_HIDDEN_ZONE', payload: { id: 'mine', changes: { x: 150 } } },
+    ];
+    for (const action of onto) {
+      expect(may(action, { z: area(1), mine })).toBe(false);
+      expect(may(action, { z: area(), mine })).toBe(false);
+      expect(may(action, { z: { ...area(0), id: 'z' }, mine })).toBe(true);
+    }
   });
 });

@@ -58,7 +58,7 @@ describe('filterLibrary', () => {
     expect(filterLibrary(songs, 'nothing')).toEqual([]);
   });
 
-  it.each(ACCENT_QUERIES)('finds "%s" with or without its accents (#2437)', (query, id) => {
+  it.each(ACCENT_QUERIES)('finds "%s" with or without its accents (#2437, #2483)', (query, id) => {
     expect(filterLibrary(ACCENT_SONGS, query).map((s) => s.id)).toEqual([id]);
   });
 });

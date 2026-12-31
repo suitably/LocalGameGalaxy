@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-test('GET /api/songs?search= finds a name with or without its accents (#2437)', async (t) => {
+test('GET /api/songs?search= finds a name with or without its accents (#2437, #2483)', async (t) => {
   const { serverConfig } = require('../dist/config.js');
   const { createGalaxyServer } = require('../dist/core/app.js');
   const { initialScan } = require('../dist/plugins/melodiq/services/scanner.js');
@@ -31,6 +31,12 @@ test('GET /api/songs?search= finds a name with or without its accents (#2437)', 
     'song.json',
     JSON.stringify({ version: 1, id: 'cafe', title: 'Café', artist: 'Zoë' }),
   );
+  // Letters Unicode does not split into a base letter and an accent.
+  addSong('6', 'Eple', 'Røyksopp');
+  addSong('7', 'Auf der Straße', 'Die Toten');
+  addSong('8', 'Ænema', 'Tool');
+  addSong('9', 'Comme des enfants', 'Cœur de pirate');
+  addSong('10', 'Łzy', 'Đorđe');
   serverConfig.directories.push(library);
   t.after(() => {
     serverConfig.directories = serverConfig.directories.filter((d) => d !== library);
@@ -49,6 +55,14 @@ test('GET /api/songs?search= finds a name with or without its accents (#2437)', 
     ['halo beyonce', ['Halo']],
     ['english', ['Halo']],
     ['zoe cafe', ['Café']],
+    ['Royksopp', ['Eple']],
+    ['RØYKSOPP', ['Eple']],
+    ['Strasse', ['Auf der Straße']],
+    ['STRAẞE', ['Auf der Straße']],
+    ['Aenema', ['Ænema']],
+    ['Coeur', ['Comme des enfants']],
+    ['Lzy', ['Łzy']],
+    ['Dorde', ['Łzy']],
     ['!!!', ['Heart of Hearts']],
     ['beyonce spades', []],
   ]) {

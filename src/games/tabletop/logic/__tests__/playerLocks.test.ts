@@ -23,7 +23,8 @@ const widgets: Record<string, TabletopWidget> = {
   kept: w('kept', { type: 'card' }),
   discard: w('discard', { type: 'holder', dropTarget: true, childIds: [] }),
 };
-const game: Pick<TabletopGameDefinition, 'widgets' | 'lockedHandRequests'> = {
+const game: Pick<TabletopGameDefinition, 'table' | 'widgets' | 'lockedHandRequests'> = {
+  table: { width: 1000, height: 800 },
   widgets,
   lockedHandRequests: ['offer'],
 };

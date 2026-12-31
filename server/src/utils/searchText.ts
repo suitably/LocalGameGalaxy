@@ -2,12 +2,24 @@
  * Text comparison of the song search; same rules as `src/lib/utils/searchText.ts` in the app (a
  * separate package): change both together.
  */
-/** Case, accents, punctuation and extra spaces do not make two texts different. */
+
+/** Lower-case letters that NFKD does not split into a base letter and an accent (#2483). */
+const UNSPLIT_LETTERS: Record<string, string> = {
+  ß: 'ss',
+  ø: 'o',
+  æ: 'ae',
+  œ: 'oe',
+  ł: 'l',
+  đ: 'd',
+};
+
+/** Case, accents, letters like ß and ø, punctuation and extra spaces make no difference. */
 function normaliseSearchText(text: string): string {
   return text
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
+    .replace(/[ßøæœłđ]/g, (letter) => UNSPLIT_LETTERS[letter])
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 }

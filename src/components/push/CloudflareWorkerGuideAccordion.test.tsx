@@ -1,7 +1,8 @@
-/** The commands for an own push worker are explained in the app's language (#2441). */
+/** The commands for an own push worker are explained in the app's language (#2441) and readable (#2492). */
 // @vitest-environment happy-dom
 import { expect, it } from 'vitest';
 import { realTexts } from '../../lib/testing/deleteQuestion';
+import { contrastOf, renderInMode } from '../../lib/testing/lightContrast';
 import { mountForTests } from '../../lib/testing/mountForTests';
 import { CloudflareWorkerGuideAccordion } from './CloudflareWorkerGuideAccordion';
 
@@ -43,4 +44,11 @@ it.each([
   const lines = document.querySelector('pre')!.textContent!.split('\n').filter(Boolean);
   expect(lines.filter((line) => line.startsWith('#'))).toEqual(comments);
   expect(lines.filter((line) => !line.startsWith('#'))).toEqual(COMMANDS);
+});
+
+it.each(['light', 'dark'] as const)('worker commands are readable in %s mode', (mode) => {
+  const cleanUp = renderInMode(mode, <CloudflareWorkerGuideAccordion />);
+  const contrast = contrastOf(document.querySelector('pre')!);
+  cleanUp();
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
 });
