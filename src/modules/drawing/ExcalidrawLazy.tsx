@@ -17,9 +17,6 @@ declare global {
 /** Excalidraw's code for the app's language; it loads those texts as a chunk of our own build. */
 const excalidrawLanguage = (language = ''): string => (language.startsWith('de') ? 'de-DE' : 'en');
 
-/** Links shown as a frame on the canvas: only what `frame-src` in `public/_headers` allows (#1395). */
-const EMBEDDABLE_HOSTS = ['youtube.com', 'youtu.be'];
-
 type ExcalidrawLazyProps = Record<string, unknown> & {
   /** Must be stable. Told whether Excalidraw shows its phone layout. */
   onMobileChange?: (isMobile: boolean) => void;
@@ -100,7 +97,9 @@ export const ExcalidrawLazy = React.lazy(async () => {
       <ExcalidrawComponent
         {...props}
         langCode={excalidrawLanguage(i18n.language)}
-        validateEmbeddable={EMBEDDABLE_HOSTS}
+        // No frames: every player's device would load them unasked. A pasted link stays text, a link
+        // embed already in a drawing shows as a box (#2142); `iframe` elements: excalidrawScene.ts
+        validateEmbeddable={false}
         excalidrawAPI={handleApi}
         libraryReturnUrl={typeof window !== 'undefined' ? window.location.href : undefined}
       >
