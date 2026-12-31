@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { searchLibrary } from './librarySearch';
 import type { SongMeta } from '../db';
+import { ACCENT_QUERIES, ACCENT_SONGS } from '../../../lib/utils/searchText.fixture';
 
 const songs = [{ id: '1', title: 'Dancing Queen', artist: 'ABBA' }] as SongMeta[];
 
@@ -11,6 +12,9 @@ describe('searchLibrary audit', () => {
   });
   it('matches words across title and artist', () => {
     expect(searchLibrary(songs, 'abba dancing')).toHaveLength(1);
+  });
+  it.each(ACCENT_QUERIES)('finds "%s" with or without its accents (#2437)', (query, id) => {
+    expect(searchLibrary(ACCENT_SONGS as SongMeta[], query).map((s) => s.id)).toEqual([id]);
   });
   it('finds a song by any of its languages and genres (#2387)', () => {
     const mixed = [

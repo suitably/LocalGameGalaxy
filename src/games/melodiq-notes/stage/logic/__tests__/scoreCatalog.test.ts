@@ -5,7 +5,6 @@ import {
   catalogKey,
   findSongFolder,
   loadScoreCatalog,
-  matchesQuery,
   scoreFormatOf,
 } from '../scoreCatalog';
 import { pickRecording } from '../../serverScoreLoad';
@@ -107,13 +106,6 @@ describe('buildScoreCatalog (#568: one entry per song folder)', () => {
     const entries = buildScoreCatalog([song('1', 'Zebra', 'B'), song('2', 'Alpha', 'B')]);
     expect(entries.map((e) => e.title)).toEqual(['Alpha', 'Zebra']);
     expect(catalogKey('Café', 'Björk')).toBe(catalogKey('cafe', 'BJORK'));
-  });
-
-  it('matches every query word, ignoring case, accents and an empty query', () => {
-    expect(matchesQuery('The Beatles Hey Jude', 'beatles JUDE')).toBe(true);
-    expect(matchesQuery('Björk Army of Me', 'bjork army')).toBe(true);
-    expect(matchesQuery('The Beatles Hey Jude', 'beatles yes')).toBe(false);
-    expect(matchesQuery('anything', ' ')).toBe(true);
   });
 
   it('tells the format by the file extension', () => {

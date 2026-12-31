@@ -5,6 +5,7 @@
  * the host answers only that phone with `library.results` (`to` = the request's `from`, same
  * `reqId`). The phone keeps just the reply of its latest request.
  */
+import { queryMatcher } from '../../../lib/utils/searchText';
 import { songTags } from '../../../modules/song-library';
 import type { SongMeta } from '../db';
 
@@ -55,13 +56,12 @@ const nonEmptyString = (value: unknown): value is string =>
 const hasTag = (value: string | undefined, wanted: string) =>
   songTags(value).some((tag) => tag.toLowerCase() === wanted.toLowerCase());
 
-/** Filters the song list: genre, year/decade, language, then title/artist text (all case-insensitive). */
+/** Filters the song list: genre, year/decade, language, then every word of the query in title/artist. */
 export function searchLibrary(
   songs: SongMeta[],
   query: string,
   filters: LibrarySearchFilters = {},
 ): LibrarySearchResult[] {
-  const words = (query || '').toLowerCase().split(/\s+/).filter(Boolean);
   let results = songs;
 
   if (filters.genre && filters.genre !== 'All') {
@@ -82,12 +82,8 @@ export function searchLibrary(
     const { language } = filters;
     results = results.filter((s) => hasTag(s.language, language));
   }
-  if (words.length > 0) {
-    results = results.filter((s) => {
-      const hay = `${s.title} ${s.artist}`.toLowerCase();
-      return words.every((w) => hay.includes(w));
-    });
-  }
+  const matches = queryMatcher(query || '');
+  results = results.filter((s) => matches(`${s.title} ${s.artist}`));
 
   return results.slice(0, LIBRARY_SEARCH_LIMIT).map((s) => ({
     id: s.id,

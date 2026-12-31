@@ -311,7 +311,7 @@ export async function readScoreOnlySong(dir: string, dirFiles: string[]): Promis
     recordings,
     labels: meta.labels,
     partSettings: meta.parts,
-    searchString: `${meta.title} ${meta.artist}`.toLowerCase(),
+    searchString: `${meta.title} ${meta.artist}`,
   };
 }
 
