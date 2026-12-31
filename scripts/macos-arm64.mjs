@@ -13,7 +13,13 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { newestRelease, pendingFiles, standInLabel, standInsFor } from './lib/macos-arm64.mjs';
+import {
+  attachableFiles,
+  newestRelease,
+  pendingFiles,
+  standInLabel,
+  standInsFor,
+} from './lib/macos-arm64.mjs';
 
 const WORKFLOW = 'macos-arm64.yml';
 const REPO = process.env.GITHUB_REPOSITORY;
@@ -78,10 +84,10 @@ function replaceFile(tag, source) {
 }
 
 function attach(tag, dir) {
-  const pending = pendingFiles(findRelease(listReleases(), tag));
+  const attachable = attachableFiles(findRelease(listReleases(), tag));
   for (const file of fs.readdirSync(dir)) {
-    if (pending.includes(file)) replaceFile(tag, path.join(dir, file));
-    console.log(`${file}: ${pending.includes(file) ? 'attached to' : 'not needed by'} ${tag}`);
+    if (attachable.includes(file)) replaceFile(tag, path.join(dir, file));
+    console.log(`${file}: ${attachable.includes(file) ? 'attached to' : 'not needed by'} ${tag}`);
   }
 }
 

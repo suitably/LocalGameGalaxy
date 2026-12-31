@@ -181,7 +181,7 @@ flowchart LR
 
 GitHub cancels a job that gets no macOS arm64 runner within 15 minutes. `v1.6.0` stayed a draft because of that, and pull requests turned red (#2297). So nothing else waits for such a runner:
 
-- **Start:** `release.yml` starts the workflow on the tag as soon as the draft exists. It builds `nexumia-server-macos-arm64.tar.gz`, then `nexumia-host-macos-arm64.dmg`, attests what it has and attaches it, to the draft or to the published release.
+- **Start:** `release.yml` starts the workflow on the tag as soon as the draft exists. It builds `nexumia-server-macos-arm64.tar.gz`, then `nexumia-host-macos-arm64.dmg`, attests what it has and attaches it, to the draft or to the published release. It does not matter whether the Intel files are there yet (#2513): in `v1.7.0` the arm64 package was ready first and was thrown away.
 - **Until then:** `node scripts/macos-arm64.mjs stand-in <tag>` copies the file of the last earlier release that has its own into the new release under the same name, so `releases/latest/download/…` (setup screen, `quick-install.sh`) never leads to a missing file. The release page shows it as "… (still from v1.5.0)"; that label also marks it as a stand-in. A file no earlier release has stays missing.
 - **Again:** every two hours `macos-arm64.mjs retry` starts the workflow on the tag of the newest published release while a file is missing or a stand-in, unless a run is under way. A build that really fails is red and is started again as well; a fix reaches users with the next release. By hand: `gh workflow run macos-arm64.yml --ref v1.7.0`.
 - **Swap:** the new file is uploaded under a temporary name and then renamed, so a broken upload keeps the old one.

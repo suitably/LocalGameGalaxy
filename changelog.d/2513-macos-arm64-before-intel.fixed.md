@@ -1,0 +1,1 @@
+- **A macOS arm64 package that is ready before the Intel one is attached to the release** (#2513): `macos-arm64.yml` threw it away because the draft had no Intel file yet, so `v1.7.0` was published without `nexumia-host-macos-arm64.dmg`.
