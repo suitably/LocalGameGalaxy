@@ -9,9 +9,9 @@ import { readStateFile, writeStateFile } from './stateFile';
  * What a remembered device may do. Only `pull` (read the library) exists; a grant stores a list,
  * so that a later scope fits the same file. Scopes this version does not know are kept.
  */
-export type GrantScope = 'pull' | (string & {});
+type GrantScope = 'pull' | (string & {});
 
-export interface Grant {
+interface Grant {
   id: string;
   /** Stable random id of the other server; a new grant for it replaces the old one. */
   deviceId: string;

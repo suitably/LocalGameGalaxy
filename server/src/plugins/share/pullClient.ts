@@ -16,7 +16,7 @@ export interface RemoteShare {
 }
 
 /** What the other server gives when its owner remembers this one. */
-export interface ReceivedGrant {
+interface ReceivedGrant {
   serverId: string;
   name: string;
   grantId: string;
