@@ -77,7 +77,13 @@ export const AudioSettingsSection: React.FC<SettingsSectionProps> = ({
       {show('micLatency') && (
         <Box sx={{ mt: 2 }}>
           <Box
-            sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 2,
+              mb: 0.5,
+            }}
           >
             <Typography gutterBottom sx={{ mb: 0, fontVariantNumeric: 'tabular-nums' }}>
               {t('melodiq.settings_panel.mic_latency')}: {settings.micLatency ?? 0} ms
@@ -87,6 +93,7 @@ export const AudioSettingsSection: React.FC<SettingsSectionProps> = ({
               variant="outlined"
               startIcon={<SpeedIcon />}
               onClick={() => setCalibratorOpen(true)}
+              sx={{ flexShrink: 0 }}
             >
               {t('melodiq.settings_panel.calibrate')}
             </Button>
