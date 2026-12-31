@@ -89,10 +89,11 @@ export const YouTubeBackgroundPlayer: React.FC<YouTubeBackgroundPlayerProps> = (
             // Fires when the caption module loads, which can be after onReady
             onApiChange: (event: YTPlayerEvent) => disableYouTubeCaptions(event.target),
             onStateChange: (event: YTPlayerEvent) => {
-              // Fade in player only once actively playing to prevent paused thumbnail / play icon flash
-              if (event.data === 1 && isMounted) {
-                setIsPlayerVisible(true);
-              }
+              if (!isMounted) return;
+              // Shown only while it runs: a paused player carries YouTube's own play button, next
+              // to the stage's (#2505), an ended one suggests other videos
+              if (event.data === 1) setIsPlayerVisible(true);
+              else if (event.data === 2 || event.data === 0) setIsPlayerVisible(false);
             },
             onError: (event: YTPlayerEvent) => {
               console.warn('[YouTubeBackgroundPlayer] YouTube Player error:', event.data);
@@ -138,7 +139,8 @@ export const YouTubeBackgroundPlayer: React.FC<YouTubeBackgroundPlayerProps> = (
         overflow: 'hidden',
         pointerEvents: 'none',
         opacity: isPlayerVisible ? 1 : 0,
-        transition: 'opacity 0.4s ease-in-out',
+        // Fades in, but leaves at once: YouTube's button would show meanwhile
+        transition: isPlayerVisible ? 'opacity 0.4s ease-in-out' : 'none',
       }}
     >
       <div

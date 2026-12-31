@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import type { SongWithNotes } from '../PitchVisualizer';
+import { pauseMedia } from '../logic/askedPlayback';
 import { totalScore } from '../logic/noteScoring';
 import { isSongSungOut } from '../logic/songSungOut';
 import type { PlayerRuntime } from './PlayerRuntime';
@@ -55,7 +56,7 @@ export function useSessionNext({
     if (!isSungOut) return pauseForNext();
 
     // `handleSongEnd` sets `isPlaying` together with `isFinished`, as at the end of the audio
-    for (const media of [audio, vocalsRef.current, videoRef.current]) media?.pause();
+    for (const media of [audio, vocalsRef.current, videoRef.current]) pauseMedia(media);
     void handleSongEnd();
     return true;
   }, [
