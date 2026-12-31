@@ -2135,6 +2135,7 @@
         "newMatch": "Neues Spiel",
         "play": "Spielen",
         "trump": "Trumpf {{suit}}",
+        "connecting": "Verbinde mit dem Party-Raum …",
         "tableHint": "Das ist der gemeinsame Tisch. Handkarten und Züge hat jeder auf dem eigenen Gerät.",
         "setup": {
           "title": "Wer spielt mit?",

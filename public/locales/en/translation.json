@@ -2135,6 +2135,7 @@
         "newMatch": "New game",
         "play": "Play",
         "trump": "Trump {{suit}}",
+        "connecting": "Connecting to the party room…",
         "tableHint": "This is the shared table. Everyone has their hand and moves on their own device.",
         "setup": {
           "title": "Who is playing?",

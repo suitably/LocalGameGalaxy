@@ -5,10 +5,11 @@
  * table, spectators) shows the public table, made for casting to the TV.
  */
 import React from 'react';
-import { Box, CircularProgress, Stack } from '@mui/material';
+import { Box, Stack } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ShowOnTvDialog } from '../../../../components/common/ShowOnTvDialog';
+import { GameLayout } from '../../../../components/Layout/GameLayout';
 import { useScreenFocus } from '../../../../components/Layout/useScreenFocus';
 import { useWakeLock } from '../../../../hooks/useWakeLock';
 import { TvThemeProvider } from '../../../../components/common/TvThemeProvider';
@@ -16,6 +17,7 @@ import {
   PartyDeviceNotice,
   PartyGameWait,
   PartyHelpNotice,
+  PartyRoomConnecting,
   SkipAwayPlayers,
   useFollowPartyLobby,
 } from '../../../../modules/party';
@@ -74,11 +76,9 @@ export const RoomScriptedGame: React.FC<{ scriptId: string; roomId: string }> = 
     onShowOnTv: room.isHost ? () => setTvOpen(true) : undefined,
     onOpenHelp: seat !== null && running ? help.openDialog : undefined,
   });
-  const header = (
+  const dialogs = (
     <>
       {rules}
-      <PartyGameWait roomId={roomId} />
-      <PartyDeviceNotice roomId={roomId} />
       {settings.dialog}
       {room.isHost && (
         <ShowOnTvDialog
@@ -88,7 +88,6 @@ export const RoomScriptedGame: React.FC<{ scriptId: string; roomId: string }> = 
           mirrorSafe={seat === null && help.helpedId === null}
         />
       )}
-      <PartyHelpNotice roomId={roomId} myId={room.myId} players={room.members} />
       <CardHelpDialog
         open={help.dialogOpen}
         onClose={help.closeDialog}
@@ -101,12 +100,22 @@ export const RoomScriptedGame: React.FC<{ scriptId: string; roomId: string }> = 
 
   if (!synced) {
     return (
-      <Stack alignItems="center" py={6}>
-        {header}
-        <CircularProgress />
-      </Stack>
+      <>
+        {dialogs}
+        <GameLayout dense maxWidth="sm">
+          <PartyRoomConnecting label={t('games.tabletop.scripted.connecting')} roomId={roomId} />
+        </GameLayout>
+      </>
     );
   }
+  const header = (
+    <>
+      <PartyGameWait roomId={roomId} />
+      <PartyDeviceNotice roomId={roomId} />
+      <PartyHelpNotice roomId={roomId} myId={room.myId} players={room.members} />
+      {dialogs}
+    </>
+  );
   if (!view || !packet) {
     return (
       <>
