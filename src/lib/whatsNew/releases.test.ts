@@ -79,6 +79,7 @@ describe('what the sheet shows', () => {
 
 it('reads and shortens versions', () => {
   expect(releaseVersion('1.6.0 (ab12cd34)')).toBe('1.6.0');
+  expect(releaseVersion('1.6.0+57 (ab12cd34)')).toBe('1.6.0');
   expect(releaseVersion('dev')).toBeNull();
   expect(shortVersion('1.6.0')).toBe('1.6');
   expect(shortVersion('1.10.0')).toBe('1.10');
