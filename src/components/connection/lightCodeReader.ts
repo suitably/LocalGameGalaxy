@@ -7,6 +7,12 @@ import { Html5Qrcode } from 'html5-qrcode';
 /** Pause between two pictures; every one is decoded on the main thread. */
 const PAUSE_MS = 300;
 const MAX_SIDE = 640;
+/**
+ * `scanFile` never releases the object URL it makes for a picture, so every picture stays in memory
+ * until the page closes: a camera picture is about 600 kB as PNG and a fraction of that as JPEG.
+ */
+const PICTURE_TYPE = 'image/jpeg';
+const PICTURE_QUALITY = 0.8;
 
 /** The middle square of the picture, where the viewfinder is, with inverted colours. */
 function invertedPicture(video: HTMLVideoElement): Promise<Blob | null> {
@@ -23,7 +29,7 @@ function invertedPicture(video: HTMLVideoElement): Promise<Blob | null> {
   context.globalCompositeOperation = 'difference';
   context.fillStyle = 'white';
   context.fillRect(0, 0, width, width);
-  return new Promise((resolve) => canvas.toBlob(resolve));
+  return new Promise((resolve) => canvas.toBlob(resolve, PICTURE_TYPE, PICTURE_QUALITY));
 }
 
 /**
@@ -44,7 +50,7 @@ export function readLightCodes(
     const picture = video && (await invertedPicture(video));
     if (picture && !stopped) {
       try {
-        const file = new File([picture], 'camera.png', { type: picture.type });
+        const file = new File([picture], 'camera.jpg', { type: picture.type });
         const text = await reader.scanFile(file, false);
         if (!stopped) onScan(text);
       } catch {

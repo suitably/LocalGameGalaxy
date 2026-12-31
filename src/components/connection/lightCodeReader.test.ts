@@ -48,6 +48,16 @@ it('waits for the camera, goes on after pictures without a code and stops for go
   expect(scanFile).toHaveBeenCalledTimes(2);
 });
 
+it('takes small pictures, because the decoder never releases them', async () => {
+  const toBlob = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob');
+  showCamera();
+  scanFile.mockRejectedValue('no code');
+  const stop = readLightCodes(viewfinder, 'reader', vi.fn());
+  await vi.advanceTimersByTimeAsync(0);
+  stop();
+  expect(toBlob).toHaveBeenCalledExactlyOnceWith(expect.any(Function), 'image/jpeg', 0.8);
+});
+
 it('drops a result that comes after it was stopped', async () => {
   showCamera();
   let decoded = (_: string) => {};
