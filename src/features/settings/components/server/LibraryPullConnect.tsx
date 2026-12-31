@@ -1,14 +1,20 @@
 import React, { useState } from 'react';
 import { Box, Button, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { RememberedHosts } from './RememberedHosts';
 
 interface LibraryPullConnectProps {
   busy: boolean;
   onConnect: (address: string, code: string) => Promise<void>;
+  onConnectRemembered: (hostId: string, address?: string) => Promise<void>;
 }
 
 /** "Copy from another device": address and one-time code of the sharing server. */
-export const LibraryPullConnect: React.FC<LibraryPullConnectProps> = ({ busy, onConnect }) => {
+export const LibraryPullConnect: React.FC<LibraryPullConnectProps> = ({
+  busy,
+  onConnect,
+  onConnectRemembered,
+}) => {
   const { t } = useTranslation();
   const [address, setAddress] = useState('');
   const [code, setCode] = useState('');
@@ -51,6 +57,7 @@ export const LibraryPullConnect: React.FC<LibraryPullConnectProps> = ({ busy, on
           {t(busy ? 'server.library_share.connecting' : 'server.library_share.connect')}
         </Button>
       </Box>
+      <RememberedHosts busy={busy} address={address} onConnect={onConnectRemembered} />
     </Box>
   );
 };

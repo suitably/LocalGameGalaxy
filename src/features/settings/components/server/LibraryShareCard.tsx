@@ -11,6 +11,7 @@ import { useCopyrightNote } from './useCopyrightNote';
 import { LibraryShareGive } from './LibraryShareGive';
 import { LibraryPullConnect } from './LibraryPullConnect';
 import { LibraryPullList } from './LibraryPullList';
+import { MyDevices } from './MyDevices';
 
 /**
  * Library sharing between two companion servers on one network (ADR-0015 decision 4): this
@@ -43,14 +44,24 @@ const LibraryShareContent: React.FC = () => {
       )}
 
       {share.status && (
-        <LibraryShareGive share={share} onOpen={() => note.guard(() => void share.open())} />
+        <>
+          <LibraryShareGive
+            share={share}
+            onOpen={(remember) => note.guard(() => void share.open(remember))}
+          />
+          <MyDevices joinedAt={share.status.peer?.since} />
+        </>
       )}
       {share.status && pull.status && <Divider sx={{ my: 3 }} />}
       {pull.status &&
         (pull.status.connected ? (
           <LibraryPullList pull={pull} onStart={() => note.guard(() => void pull.start())} />
         ) : (
-          <LibraryPullConnect busy={pull.busy} onConnect={pull.connect} />
+          <LibraryPullConnect
+            busy={pull.busy}
+            onConnect={pull.connect}
+            onConnectRemembered={pull.connectRemembered}
+          />
         ))}
 
       <ConfirmDialog

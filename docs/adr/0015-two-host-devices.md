@@ -68,6 +68,17 @@ While both are in the room, hosts keep one small shared list of what was used: s
 - **Manifest first.** The sharing server lists items with file counts and sizes; an item's files with content hashes (SHA-256) come from a route per item, because hashing a whole library for one list would read every media file. The puller chooses items, downloads with resume, verifies the hash, and skips what it already has.
 - **Copyright stays with the user.** The app copies only what a user picked; it never copies foreign media automatically, and the UI says once that sharing recordings is the user's responsibility.
 
+#### Amendment 2026-12-31 (by maintainer instruction): "My devices"
+
+The one-time code stays the default, and is the only way for other people's hosts. In addition, the owner can mark the redeeming host as one of their own devices ("Remember this device", off by default). This serves the product direction without a central server: every host has its own library, and one person's phone and computer pull from each other without a new code each time.
+
+- **Lasting grant.** When the share was opened with "remember", redeeming its code gives the other server a grant for that host. No expiry. The owner lists the devices (name, created, last use) and revokes each one; revoking ends its open access at once.
+- **Secret.** The granting server stores only a SHA-256 hash of the grant secret; the receiving server stores the secret in a file of its own in its state folder. Never in `config.json`, never in a log, never sent to a browser.
+- **Same limits as a share:** LAN only, read-only, the share routes only. A grant is not an API key.
+- **Scopes.** A grant carries a list of scopes. Only `pull` is built. A later scope `process` (ask this host to download and separate a song) fits the list without a format change.
+- **The puller can forget** a remembered host. That deletes its secret; the entry on the granting host stays until revoked there.
+- **Accepted limit:** the servers speak plain HTTP ([server-security](../tech/server-security.md)), so someone who can read the home network's traffic can copy the secret and read the library until the device is revoked. Before sending it, the puller asks the server for its id, which catches an address that now belongs to another device, not an attacker.
+
 ### 5. A device is known by its key
 
 Decided with #1228 (2026-12-22, by the agent on the maintainer's instruction). Every message in a room only claims a player id. In games with secrets the claim has to be proven:

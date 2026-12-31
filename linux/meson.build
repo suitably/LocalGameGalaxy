@@ -30,6 +30,8 @@ python.install_sources(
   'ludus/restart_dialog.py',
   'ludus/settings_file.py',
   'ludus/share.py',
+  'ludus/share_device_rows.py',
+  'ludus/share_devices.py',
   'ludus/share_errors.py',
   'ludus/share_frame.py',
   'ludus/share_give.py',

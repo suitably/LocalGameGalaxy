@@ -18,7 +18,8 @@ export interface LibraryShareState {
   minutes: number;
   busy: boolean;
   error: string | null;
-  open: () => Promise<void>;
+  /** `remember`: the device that joins keeps its access ("My devices"). */
+  open: (remember: boolean) => Promise<void>;
   close: () => Promise<void>;
 }
 
@@ -67,7 +68,7 @@ export function useLibraryShare(): LibraryShareState {
   );
 
   const open = useCallback(
-    () => run(async () => setOpened(await libraryShareApi.openShare())),
+    (remember: boolean) => run(async () => setOpened(await libraryShareApi.openShare(remember))),
     [run],
   );
   const close = useCallback(

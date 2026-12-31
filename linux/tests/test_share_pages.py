@@ -109,6 +109,59 @@ def test_songs_are_chosen_copied_and_the_result_shown(running):
     spin_until(lambda: page.stack.get_visible_child() is page.connect_view)
 
 
+def test_a_device_is_remembered_and_revoked_after_asking(running):
+    window, _supervisor, shown = running
+    window._share.share.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: len(page.devices.rows) == 1)
+    assert page.devices.rows[0].get_title() == "Laptop"
+    assert page.devices.rows[0].get_subtitle().endswith("Not used yet")
+
+    page.remember.set_active(True)
+    page.open_button.emit("clicked")
+    shown[0].emit("response::understood", "understood")
+    spin_until(lambda: page.session.status and page.session.status.remember)
+
+    page.devices.buttons[0].emit("clicked")
+    assert shown[1].get_heading() == "Revoke Access?"
+    assert len(page.session.devices) == 1  # nothing before the answer
+    shown[1].emit("response::remove", "remove")
+    spin_until(lambda: not page.devices.get_visible())
+
+
+def test_the_remember_switch_is_off_again_after_a_server_restart(running):
+    window, supervisor, _shown = running
+    window._share.share.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: page.stack.get_visible_child() is page.content)
+    page.remember.set_active(True)
+
+    supervisor.stop()
+    run_until(supervisor, {State.STOPPED})
+    supervisor.start()
+    run_until(supervisor, {State.RUNNING, State.FAILED})
+    spin_until(lambda: page.stack.get_visible_child() is page.content)
+    assert not page.remember.get_active() and not page.session.remember
+
+
+def test_a_remembered_host_connects_without_a_code_and_is_forgotten(running):
+    window, _supervisor, shown = running
+    window._share.get.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: len(page.hosts.rows) == 1)
+    page.address.set_text("192.168.1.99")
+
+    page.hosts.rows[0].emit("activated")
+    spin_until(lambda: len(page.items.rows) == 2)
+    assert page.address.get_text() == ""  # not used for the next host
+    page.disconnect_button.emit("clicked")
+    spin_until(lambda: page.stack.get_visible_child() is page.connect_view)
+
+    page.hosts.buttons[0].emit("clicked")
+    shown[0].emit("response::remove", "remove")
+    spin_until(lambda: not page.hosts.get_visible())
+
+
 def test_a_row_names_the_files_that_were_left_out(running):
     from ludus import share
     from ludus.share_items import ItemRow
