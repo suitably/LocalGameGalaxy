@@ -32,7 +32,7 @@ export async function sendCorrection(
       .map(({ file }) => ({
         path: file,
         message: `${title} (${file})`,
-        edit: (csv, base) => correctDeckCsv(csv, base, song, video?.title ?? ''),
+        edit: (csv, base) => correctDeckCsv(csv, base, song, video),
       })),
   });
 }
