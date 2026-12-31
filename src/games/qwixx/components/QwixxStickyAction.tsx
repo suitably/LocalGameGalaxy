@@ -11,7 +11,9 @@ export const QwixxStickyAction: React.FC<{ children: React.ReactNode }> = ({ chi
       position: 'sticky',
       bottom: safeBottom(12),
       display: 'flex',
+      flexWrap: 'wrap',
       justifyContent: 'center',
+      gap: 1,
       mt: 2,
       zIndex: 2,
     }}

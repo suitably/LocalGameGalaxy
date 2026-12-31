@@ -2,7 +2,7 @@
  * Scoreboard, cover and "<name> fertig" for several sheets on one device [ID: GAME-QWIXX-TABLE-BAR]
  */
 import React, { useState } from 'react';
-import { Chip, Stack } from '@mui/material';
+import { Chip, Fab, Stack } from '@mui/material';
 import EditIcon from '@mui/icons-material/EditRounded';
 import { useTranslation } from 'react-i18next';
 import { RenamePlayerDialog } from '../../../modules/player-management';
@@ -65,12 +65,23 @@ export const QwixxTableBar: React.FC<{ table: LocalTable }> = ({ table }) => {
 
 /** "<name> fertig" at the end of the sheet, kept in reach of the thumb while scrolling. */
 export const QwixxTableSwitch: React.FC<{ table: LocalTable }> = ({ table }) => {
-  const { scores, activeId, handover } = table;
-  if (scores.length < 2) return null;
+  const { t } = useTranslation();
+  const { scores, activeId, handover, isOver, resultShown } = table;
+  // With the ranking on screen nobody has a turn to finish; the chips still open every sheet.
+  if (scores.length < 2 || resultShown) return null;
   const current = scores.find((s) => s.id === activeId);
   return (
     <QwixxStickyAction>
       <SwitchPlayerButton onClick={handover.startSwitch} currentName={current?.name} />
+      {isOver && (
+        <Fab
+          variant="extended"
+          onClick={table.showResult}
+          sx={{ minHeight: 48, fontWeight: 800, textTransform: 'none' }}
+        >
+          {t('games.qwixx.local_show_result')}
+        </Fab>
+      )}
     </QwixxStickyAction>
   );
 };
