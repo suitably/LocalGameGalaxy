@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import de from '../../public/locales/de/translation.json';
 import en from '../../public/locales/en/translation.json';
+import hostAppGerman from '../../linux/po/de.po?raw';
 
 /**
  * One thing has one name (#2379). The word list is in docs/tech/i18n-strategy.md §7.
@@ -124,6 +125,17 @@ describe('wording of the locale files', () => {
     const repository = /local\s?game\s?galaxy/i;
     expect([...german, ...english].filter(([, text]) => repository.test(text))).toEqual([]);
   });
+
+  it.each(['server.setup.guides.party_games.pair', 'server.setup.autodetect.status_unpaired'])(
+    '%s names the button of the Linux host app as it is written there (#2439)',
+    (key) => {
+      const button = 'Open Game';
+      const translated = new RegExp(`^msgid "${button}"\\nmsgstr "(.+)"$`, 'm').exec(hostAppGerman);
+      expect(translated).not.toBeNull();
+      expect(new Map(english).get(key)).toContain(`“${button}”`);
+      expect(german.get(key)).toContain(`„${translated?.[1]}“`);
+    },
+  );
 
   it('gives a short English text one German text, except those listed', () => {
     expect(severalGermanTexts()).toEqual(SEVERAL_GERMAN_TEXTS);
