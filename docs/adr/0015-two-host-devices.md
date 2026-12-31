@@ -74,8 +74,15 @@ The one-time code stays the default, and is the only way for other people's host
 
 - **Lasting grant.** When the share was opened with "remember", redeeming its code gives the other server a grant for that host. No expiry. The owner lists the devices (name, created, last use) and revokes each one; revoking ends its open access at once.
 - **Secret.** The granting server stores only a SHA-256 hash of the grant secret; the receiving server stores the secret in a file of its own in its state folder. Never in `config.json`, never in a log, never sent to a browser.
-- **Same limits as a share:** LAN only, read-only, the share routes only. A grant is not an API key.
-- **Scopes.** A grant carries a list of scopes. Only `pull` is built. A later scope `process` (ask this host to download and separate a song) fits the list without a format change.
+- **Same limits as a share:** LAN only, the share routes only; read-only except for scope `process`. A grant is not an API key.
+- **Scopes.** A grant carries a list of scopes: `pull` (read the library) and `process` (ask this host to separate the vocals of a song, below).
+- **Scope `process`** (maintainer decision 2026-12-31). No central server and no separate, stateless worker: the processing host is a normal host and keeps the song in its library.
+  - Off by default; the owner of the processing host allows it per device. Removing it, or revoking the grant, ends that device's open requests and stops their jobs. LAN only.
+  - The host tells a grant holder whether it can separate, and why not.
+  - The asking host names the song with the content hash of its recording. The same recording there means no upload, and existing stems are returned without a run. Otherwise it uploads recording, `.txt`, `song.json` and pictures, and the song is imported as a normal song. The stems are always made from the asking host's exact recording, never from a download of the processing host.
+  - The ordinary separation queue runs the job; size and open requests are limited. A lost connection does not end it: the asking host asks again later.
+  - The stems come back through the pull path, merged file by file; nothing is replaced.
+  - A request has a `type`; only `separate` exists, AI lyrics sync can become the second one.
 - **The puller can forget** a remembered host. That deletes its secret; the entry on the granting host stays until revoked there.
 - **Accepted limit:** the servers speak plain HTTP ([server-security](../tech/server-security.md)), so someone who can read the home network's traffic can copy the secret and read the library until the device is revoked. Before sending it, the puller asks the server for its id, which catches an address that now belongs to another device, not an attacker.
 

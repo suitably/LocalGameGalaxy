@@ -67,6 +67,8 @@ export interface ShareGrant {
   name: string;
   createdAt: number;
   lastUsedAt: number | null;
+  /** `process`: it may ask this server to separate vocals; an older server sends no list. */
+  scopes?: string[];
 }
 
 /** A server that remembers this one. */
@@ -88,6 +90,11 @@ export const libraryShareApi = {
 
   grants: () =>
     companionRequest<{ grants: ShareGrant[] }>('/api/share/grants').then((body) => body.grants),
+  allowProcessing: (id: string, process: boolean) =>
+    companionRequest<{ grants: ShareGrant[] }>(
+      `/api/share/grants/${encodeURIComponent(id)}`,
+      jsonBody('PUT', { process }),
+    ).then((body) => body.grants),
   revokeGrant: (id: string) =>
     companionRequest<{ grants: ShareGrant[] }>(`/api/share/grants/${encodeURIComponent(id)}`, {
       method: 'DELETE',

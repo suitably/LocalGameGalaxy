@@ -7,7 +7,7 @@ import urllib.error
 from urllib.parse import quote
 import urllib.request
 
-from ludus import share, share_devices
+from ludus import separation, share, share_devices
 from ludus.server import output
 from ludus.server.client import _opener, _url
 
@@ -157,3 +157,42 @@ def cancel(port, token):
 
 def disconnect(port, token):
     return _call(port, token, "/api/share/pull/disconnect", {}, parse=share.parse_pull_status)
+
+
+_PROCESS = "/api/share/pull/process"
+
+
+def separation_hosts(port, token):
+    """Which remembered hosts can separate vocals for this phone. The
+    server asks each of them."""
+    return _call(
+        port,
+        token,
+        f"{_PROCESS}/hosts",
+        timeout=_RELAYED_TIMEOUT,
+        parse=separation.parse_hosts,
+    )
+
+
+def separation_tasks(port, token):
+    return _call(port, token, _PROCESS, parse=separation.parse_tasks)
+
+
+def separate(port, token, song_id, host_id):
+    return _call(
+        port,
+        token,
+        _PROCESS,
+        {"songId": song_id, "hostId": host_id},
+        parse=separation.parse_task,
+    )
+
+
+def cancel_separation(port, token, song_id):
+    return _call(
+        port,
+        token,
+        f"{_PROCESS}/{quote(song_id, safe='')}",
+        method="DELETE",
+        parse=separation.parse_task,
+    )

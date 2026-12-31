@@ -45,6 +45,9 @@ async function main(): Promise<void> {
     (info) => portOpened(info),
   );
   exitOnListenError(server as HttpServer, port, serverConfig.portSetting);
+  // Node ends a request that takes longer than 5 minutes to arrive, also while it is still coming
+  // in: too short for a song with a video over a slow Wi-Fi. The headers keep Node's 60 s.
+  (server as HttpServer).requestTimeout = 60 * 60 * 1000;
 
   // WebRTC signaling tracker on the same port, so one public URL covers API and signaling.
   attachSignaling(server as HttpServer);

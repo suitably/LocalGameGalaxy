@@ -9,6 +9,7 @@ from ludus.headline import Headline
 from ludus.i18n import N_, _
 from ludus.log_page import LogPage
 from ludus.restart_dialog import ask_restart
+from ludus.separation_watch import SeparationWatch
 from ludus.server import client, links
 from ludus.server.supervisor import State
 from ludus.share_rows import ShareRows
@@ -174,7 +175,8 @@ class Window(Adw.ApplicationWindow):
         self._downloads.set_sensitive(available)
 
     def _on_show_downloads(self, *_args):
-        self._navigation.push(DownloadsPage(self._monitor))
+        watch = SeparationWatch(self._supervisor)
+        self._navigation.push(DownloadsPage(self._monitor, watch))
 
     def _refresh_rooms(self, running):
         """Ask the server once per run whether direct party rooms work."""

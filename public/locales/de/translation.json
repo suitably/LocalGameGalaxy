@@ -3291,7 +3291,8 @@
       "revoke_text": "„{{name}}“ kann diese Bibliothek dann nur noch mit einem neuen Code lesen.",
       "forget": "Vergessen",
       "forget_title": "Gerät vergessen?",
-      "forget_text": "Zum Verbinden mit „{{name}}“ brauchst du dann einen neuen Code. Um den Zugriff auch dort zu beenden, entziehe ihn auf diesem Gerät."
+      "forget_text": "Zum Verbinden mit „{{name}}“ brauchst du dann einen neuen Code. Um den Zugriff auch dort zu beenden, entziehe ihn auf diesem Gerät.",
+      "allow_processing": "Dieses Gerät darf um Gesangstrennung bitten"
     },
     "setup_new": "Einrichten",
     "connect": {
@@ -4886,6 +4887,31 @@
       "delete_desc": "Song von diesem Gerät entfernen",
       "count_one": "{{count}} Song",
       "count_other": "{{count}} Songs"
+    },
+    "remote_separation": {
+      "title": "Gesang auf {{name}} trennen",
+      "desc": "Schickt den Song dorthin und holt die Tonspuren hierher zurück.",
+      "unreachable": "Keine Verbindung zum anderen Gerät; es wird später erneut gefragt.",
+      "failed": "Fehlgeschlagen: {{reason}}",
+      "state": {
+        "sending": "Song wird gesendet",
+        "queued": "Wartet, bis er an der Reihe ist",
+        "running": "Wird getrennt",
+        "fetching": "Tonspuren werden geholt",
+        "cancelling": "Wird abgebrochen",
+        "done": "Fertig",
+        "failed": "Fehlgeschlagen",
+        "cancelled": "Abgebrochen"
+      },
+      "missing": {
+        "no_device": "Um auf einem anderen Gerät zu trennen, merke zuerst eines unter Einstellungen → Konnektivität → Bibliothek teilen.",
+        "not_allowed": "„{{name}}“ erlaubt diesem Gerät keine Gesangstrennung: dort unter „Meine Geräte“ einschalten.",
+        "not_installed": "Auf „{{name}}“ ist die Gesangstrennung nicht installiert.",
+        "no_library": "„{{name}}“ hat keinen Bibliotheksordner für Songs.",
+        "unreachable": "„{{name}}“ ist im Netzwerk nicht erreichbar.",
+        "forgotten": "„{{name}}“ kennt dieses Gerät nicht mehr.",
+        "unsupported": "„{{name}}“ braucht ein Update, um für andere den Gesang zu trennen."
+      }
     }
   },
   "localNetwork": {

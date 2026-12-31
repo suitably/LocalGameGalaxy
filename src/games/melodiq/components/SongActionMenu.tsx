@@ -45,6 +45,8 @@ interface SongActionMenuProps extends SongAiMenuEntriesProps {
   /** None hides the entry: the server key may not change songs (#2227). */
   onChangeVideo?: () => void;
   onDelete: () => void;
+  /** Separation on another of the owner's devices; none hides it. */
+  remoteSeparation?: React.ReactNode;
   /** Link that downloads the song folder as a ZIP (#569); none hides the entry. */
   archiveUrl?: string;
 }
@@ -161,6 +163,7 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
                 </ListItemButton>
               )}
               <SongAiMenuEntries {...props} />
+              {props.remoteSeparation}
               {props.archiveUrl && (
                 <ListItemButton component="a" href={props.archiveUrl} download>
                   <ListItemIcon>

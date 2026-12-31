@@ -6,6 +6,8 @@ export interface DeviceList<T> {
   devices: T[];
   error: string | null;
   remove: (id: string) => Promise<void>;
+  /** Any other change that answers with the new list. */
+  change: (request: () => Promise<T[]>) => Promise<void>;
 }
 
 /**
@@ -32,17 +34,18 @@ export function useDeviceList<T>(
     };
   }, [load, reloadKey]);
 
-  const remove = useCallback(
-    async (id: string) => {
+  const change = useCallback(
+    async (request: () => Promise<T[]>) => {
       setError(null);
       try {
-        setDevices(await drop(id));
+        setDevices(await request());
       } catch (e: unknown) {
         setError(companionErrorText(t, e));
       }
     },
-    [drop, t],
+    [t],
   );
+  const remove = useCallback((id: string) => change(() => drop(id)), [change, drop]);
 
-  return { devices, error, remove };
+  return { devices, error, remove, change };
 }
