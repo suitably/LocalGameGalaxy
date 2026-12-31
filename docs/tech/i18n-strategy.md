@@ -134,3 +134,5 @@ The same thing has the same name on every screen (#2379), also in the Linux host
 The line under a game's name (hub, party room) says what the players do, in words for a group choosing a game: no technology, no list of features, no chain of arrows (#2449). The same test checks the words found so far.
 
 For the Linux host app, `linux/tests/test_i18n.py` fails on _Lied_ only.
+
+A text that names a button of the Linux host app quotes it as that app shows it, in German the text of `linux/po/de.po` ("Spiel öffnen", not "Open Game"). `src/lib/i18nWording.test.ts` compares the two setup texts that do so with that file, so renaming the button there means changing them too (#2439).
