@@ -33,8 +33,8 @@ const RETIRED_GERMAN: [RegExp, string][] = [
 /** Texts that mean something else with a retired word: here a real host at home. */
 const OTHER_MEANING = new Set(['games.werewolf.role_descriptions.DORFMATRATZE']);
 
-/** The line under a game's name, in the hub, in the party room and on the Drawing Telephone card of GuessArt. */
-const GAME_LINE = /^(games\.\w+\.description|party\.\w+_desc|guessart\.garticShortDesc)$/;
+/** The line under a game's name, in the hub and in the party room. */
+const GAME_LINE = /^(games\.\w+\.description|party\.\w+_desc)$/;
 
 /**
  * Short English texts with more than one German text. Most need them: another meaning ("Draw"),
