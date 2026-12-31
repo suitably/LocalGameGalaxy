@@ -101,6 +101,8 @@ Plural forms use the `_one` / `_other` suffix convention supported by i18next:
 "player_count_other": "{{count}} Players"
 ```
 
+i18next picks the form by the option `count` only, so the number goes in under that name, as a number: with a string or without `count` the screen shows the raw key. A text with two counts becomes two keys, joined in the component ("1 bar · 2 tracks": `song_bars`, `song_tracks`). "card(s)" and "Karte(n)" are no plural forms; `src/lib/i18nWording.test.ts` fails on them (#2442). Test plurals with a real i18next instance (`src/lib/i18nCountOne.test.ts`): `localeT` does not resolve them.
+
 Several names in one sentence: pass them as an array and write `{{names, list}}`; i18next joins them with `Intl.ListFormat` in the language of the text ("Anna und Ben", "Anna and Ben"). Pass `count` as well when the verb changes, never both forms ("ist/sind", #2446):
 
 ```tsx
