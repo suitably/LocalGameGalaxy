@@ -9,6 +9,7 @@ import { ModifierRouletteBar } from './ModifierRouletteBar';
 import { ModifierTimerBar } from './ModifierTimerBar';
 import { extractPrecedingContext, evaluateRouletteWords } from '../logic/modifiers';
 import { loadStoryDraft, saveStoryDraft, storyDraftSlot } from '../logic/storyDraft';
+import { timeoutLine } from '../logic/timeoutLines';
 import { useStoryTurnSubmit } from '../hooks/useStoryTurnSubmit';
 import { useTurnTimer } from '../hooks/useTurnTimer';
 import type { StoryEntry, StoryGameRecord, StoryTurnOptions } from '../types';
@@ -68,9 +69,12 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
     return trimmed ? trimmed.split(/\s+/).length : 0;
   }, [text]);
 
-  // Time is up: the turn passes on with what was written, or with a fallback sentence.
-  const handleTimerExpire = () =>
-    void submit(text.trim() || t('storyteller.timeoutFallback'), { timedOut: true });
+  // Time is up: the turn passes on with what was written, or with a line the next writer can use.
+  const handleTimerExpire = () => {
+    const lines = t('storyteller.timeoutLines', { returnObjects: true }) as unknown;
+    const line = timeoutLine(lines, game.turnNumber) ?? t('storyteller.timeoutFallback');
+    void submit(text.trim() || line, { timedOut: true });
+  };
 
   const canSend =
     !submitting && !loading && (timeoutUnsent || (Boolean(text.trim()) && allRouletteWordsMet));
