@@ -833,7 +833,7 @@
     },
     "storyteller": {
       "title": "Geschichtenschreiber",
-      "description": "Schreibt gemeinsam eine Geschichte – Zug um Zug mit modularen Spielregeln wie Blind Mode, Time Attack und Word Roulette.",
+      "description": "Schreibt gemeinsam eine Geschichte, Zug um Zug. Auf Wunsch gegen die Uhr, blind oder mit Pflichtwörtern.",
       "help": {
         "rules": [
           "Spieler hinzufügen und eine Geschichte starten; jeder schreibt pro Runde einen Beitrag.",
@@ -855,7 +855,7 @@
     },
     "garticphone": {
       "title": "Zeichen-Stille-Post",
-      "description": "Flüsterpost-Zeichenspiel. Satz schreiben ➔ Zeichnen ➔ Raten ➔ Zeichnen ➔ Album-Show.",
+      "description": "Stille Post mit Bildern: Aus jedem Satz wird eine Zeichnung, aus jeder Zeichnung ein Satz.",
       "help": {
         "rules": [
           "Alle spielen gleichzeitig, jeder auf dem eigenen Gerät. Zuerst schreibt ihr alle einen Satz.",
@@ -2146,7 +2146,7 @@
           "hostPlays": "Ich spiele mit",
           "tableOnly": "Dieses Gerät ist nur der Tisch (z. B. am Fernseher)",
           "tableOnlyHint": "Für den Fernseher: Bildschirm dieses Geräts übertragen. Alle Spieler nutzen ihr eigenes Handy für Handkarten und Züge.",
-          "waitingForHost": "Der Gastgeber startet das Spiel gleich …",
+          "waitingForHost": "Der Host startet das Spiel gleich …",
           "addBack": "{{name}} wieder mitspielen lassen"
         },
         "schwimmen": {
@@ -2355,7 +2355,7 @@
           "nextMatch": "Gilt ab dem nächsten Spiel und wird auf diesem Gerät gespeichert.",
           "appliesNow": "Änderungen gelten sofort im laufenden Spiel.",
           "appliesAll": "Änderungen gelten sofort für alle Geräte am Tisch.",
-          "hostOnly": "Nur der Gastgeber kann die Einstellungen ändern."
+          "hostOnly": "Nur der Host kann die Einstellungen ändern."
         },
         "help": {
           "menu": "Jemand soll mir helfen",
@@ -3223,7 +3223,7 @@
     "liveTitle": "Live auf mehreren Geräten",
     "liveDesc": "Alle spielen gleichzeitig: Mitspieler in die Lobby einladen, der Host startet.",
     "overDaysDesc": "Über Tage spielen: Mitspieler unten eintragen und jedem einen eigenen Link schicken.",
-    "garticShortDesc": "Live Multiplayer: Satz schreiben ➔ Zeichnen ➔ Raten ➔ Album-Show.",
+    "garticShortDesc": "Stille Post mit Bildern: Aus jedem Satz wird eine Zeichnung, aus jeder Zeichnung ein Satz.",
     "playGartic": "Zeichen-Stille-Post spielen",
     "writeStartingPrompt": "Schreibe einen geheimen Satz.",
     "promptStepHint": "Dein Satz wird an den nächsten Spieler weitergegeben, der ihn zeichnen muss.",
@@ -3473,11 +3473,11 @@
     "tab_party": "Party-Spiele",
     "tab_tabletop": "Karten & Brett",
     "tab_custom": "Eigene Spiele",
-    "gartic_desc": "Stille Post mit Zeichnen und Raten auf allen Handys gleichzeitig.",
+    "gartic_desc": "Schreiben, zeichnen, beschreiben – und am Ende sehen, was aus deinem Satz wurde.",
     "melodiq_notes_desc": "Jeder spielt seine Stimme auf dem eigenen Gerät, die Bühne zeigt die Band.",
     "melodiq_desc": "Karaoke auf dem Fernseher, die Handys der Gäste sind die Mikrofone.",
     "storyteller_desc": "Schreibt gemeinsam eine Geschichte, einer nach dem anderen.",
-    "guessart_desc": "Montagsmaler mit Pass-and-Play oder Peer-Synchronisation.",
+    "guessart_desc": "Eine Person zeichnet, die nächste rät.",
     "no_custom_tabletop": "Noch keine eigenen Party-fähigen Tabletop-Spiele importiert.",
     "custom_tabletop_failed": "Deine Spiele konnten nicht geladen werden.",
     "custom_game_info": "{{min}}-{{max}} Spieler • {{cards}} Karten",
@@ -3734,7 +3734,7 @@
       "start": "Runde starten",
       "next_round": "Nächste Runde",
       "end_round": "Runde beenden",
-      "waiting_start": "Der Gastgeber startet gleich die Runde.",
+      "waiting_start": "Der Host startet gleich die Runde.",
       "table_hint": "Du schaust zu und spielst ab der nächsten Runde mit.",
       "host_hint": "Du leitest die Runde, ohne mitzuspielen.",
       "already_guessed": "Schon geraten",
