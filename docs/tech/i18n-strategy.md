@@ -108,6 +108,15 @@ Several names in one sentence: pass them as an array and write `{{names, list}}`
 t('games.werewolf.narrator.died_night', { names, count: names.length });
 ```
 
+Numbers in a text: pass them already written with `toLocaleString(i18n.language, …)`; `toFixed` always writes a decimal point, German needs a comma (#1559, #2444):
+
+```tsx
+const oneDecimal = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+t('latencyCalibrator.threshold', { percent: percent.toLocaleString(i18n.language, oneDecimal) });
+```
+
+A pure function in `logic/` takes the language as a parameter (`markCheckText`). Lists of names are sorted with `localeCompare` or a collator, never with a bare `.sort()`.
+
 ## 7. Word list: one thing, one name
 
 The same thing has the same name on every screen (#2379), also in the Linux host app (`linux/po/de.po`, #2408). New texts take these words:
