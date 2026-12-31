@@ -5,12 +5,14 @@ import type { ShareItem, ShareItemKind } from './manifest';
 import {
   fetchItem,
   fetchManifest,
+  openRememberedShare,
   PullError,
   redeemShare,
   resolveShareUrl,
   stageFile,
   type RemoteShare,
 } from './pullClient';
+import { hostStore, type HostStore } from './hosts';
 import {
   applyMerge,
   fitsSongFolder,
@@ -111,6 +113,8 @@ export class PullManager {
   private abort: AbortController | null = null;
   private manifest: ShareItem[] = [];
 
+  constructor(readonly hosts: HostStore = hostStore) {}
+
   private live(): RemoteShare | null {
     if (this.share && this.share.expiresAt <= Date.now() && !this.abort) this.share = null;
     return this.share;
@@ -129,7 +133,28 @@ export class PullManager {
   async connect(address: string, code: string): Promise<PullStatus> {
     if (this.abort) throw new PullError('A download is running.');
     const url = await resolveShareUrl(address);
-    this.share = await redeemShare(url, code, os.hostname().slice(0, 60));
+    const name = os.hostname().slice(0, 60);
+    const { share, grant } = await redeemShare(url, code, name, this.hosts.deviceId());
+    if (grant) {
+      const { serverId: id, ...rest } = grant;
+      this.hosts.save({ ...rest, id, name: grant.name || new URL(url).host, url });
+    }
+    return this.adopt(share);
+  }
+
+  /** Connects to a remembered host, without a code; `address` when it has a new one. */
+  async connectRemembered(id: string, address?: string): Promise<PullStatus> {
+    if (this.abort) throw new PullError('A download is running.');
+    const host = this.hosts.get(id);
+    if (!host) throw new PullError('This device is not remembered.');
+    const url = await resolveShareUrl(address || host.url);
+    const share = await openRememberedShare(url, host);
+    this.hosts.used(id, url);
+    return this.adopt(share);
+  }
+
+  private adopt(share: RemoteShare): PullStatus {
+    this.share = share;
     this.items = [];
     this.manifest = [];
     return this.status();

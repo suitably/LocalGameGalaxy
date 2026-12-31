@@ -15,6 +15,15 @@ export interface RemoteShare {
   expiresAt: number;
 }
 
+/** What the other server gives when its owner remembers this one. */
+export interface ReceivedGrant {
+  serverId: string;
+  name: string;
+  grantId: string;
+  secret: string;
+  scopes: string[];
+}
+
 /** An error whose message may be shown to the owner as it is. */
 export class PullError extends Error {}
 
@@ -69,18 +78,62 @@ const failure = async (res: Response): Promise<PullError> => {
 
 const auth = (share: RemoteShare) => ({ Authorization: `Bearer ${share.token}` });
 
-export async function redeemShare(url: string, code: string, name: string): Promise<RemoteShare> {
-  const res = await request(`${url}/api/share/redeem`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code, name }),
-  });
-  if (!res.ok) throw await failure(res);
+const parseGrant = (raw: unknown): ReceivedGrant | undefined => {
+  const g = raw as Record<string, unknown> | undefined;
+  const { id, serverId, secret, name, scopes } = g ?? {};
+  if ([id, serverId, secret].some((v) => typeof v !== 'string' || !v)) return undefined;
+  return {
+    serverId: serverId as string,
+    grantId: id as string,
+    secret: secret as string,
+    name: typeof name === 'string' ? name.slice(0, 60) : '',
+    scopes: Array.isArray(scopes) ? scopes.filter((s): s is string => typeof s === 'string') : [],
+  };
+};
+
+const shareAnswer = async (url: string, res: Response) => {
   const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
   if (typeof body?.token !== 'string' || typeof body.expiresAt !== 'number') {
     throw new PullError('The other server sent an unreadable answer.');
   }
-  return { url, token: body.token, expiresAt: body.expiresAt };
+  const share: RemoteShare = { url, token: body.token, expiresAt: body.expiresAt };
+  return { share, grant: parseGrant(body.grant) };
+};
+
+const postJson = (url: string, value: unknown) =>
+  request(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(value),
+  });
+
+/** `deviceId` says that this server can keep a grant, should the other owner give one. */
+export async function redeemShare(url: string, code: string, name: string, deviceId: string) {
+  const res = await postJson(`${url}/api/share/redeem`, { code, name, deviceId });
+  if (!res.ok) throw await failure(res);
+  return shareAnswer(url, res);
+}
+
+/**
+ * Connects with a lasting grant. The secret is only sent after the server at this address said
+ * that it is the remembered one: addresses in a home network change hands.
+ */
+export async function openRememberedShare(
+  url: string,
+  host: { id: string; grantId: string; secret: string },
+): Promise<RemoteShare> {
+  const known = await request(`${url}/api/share/host`, {});
+  const answer = (await known.json().catch(() => null)) as { serverId?: unknown } | null;
+  if (!known.ok || answer?.serverId !== host.id) {
+    throw new PullError('Another device answers at this address.');
+  }
+  const res = await postJson(`${url}/api/share/session`, {
+    id: host.grantId,
+    secret: host.secret,
+  });
+  if (res.status === 401) throw new PullError('The other device no longer remembers this one.');
+  if (!res.ok) throw await failure(res);
+  return (await shareAnswer(url, res)).share;
 }
 
 export async function fetchManifest(share: RemoteShare): Promise<ShareItem[]> {
