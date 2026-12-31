@@ -1,5 +1,6 @@
 import { useCallback, useRef, useEffect } from 'react';
 import { createLogger } from '../../../../lib/logger';
+import { pauseMedia, playMedia } from '../logic/askedPlayback';
 import { isAutoplayBlocked } from '../logic/autoplayPolicy';
 import { videoSeekTarget, videoTimeAt } from '../logic/videoGap';
 
@@ -50,7 +51,7 @@ export function usePlaybackControls({
 
   const pauseForScore = useCallback(() => {
     if (audioRef.current) {
-      audioRef.current.pause();
+      pauseMedia(audioRef.current);
       if (vocalsRef.current) vocalsRef.current.pause();
       if (videoRef.current) videoRef.current.pause();
     }
@@ -111,14 +112,12 @@ export function usePlaybackControls({
       const playPromises: Promise<void>[] = [];
       // The browser blocks play() without a user gesture (a song a phone started, #1025): the
       // session must then stay "paused", or the next play command would pause it.
-      let audioStarted = true;
       if (audioRef.current) {
         playPromises.push(
-          audioRef.current.play().catch((e: unknown) => {
+          playMedia(audioRef.current).catch((e: unknown) => {
             console.warn('Audio play failed', e);
             // A pause or a new source interrupted this play(); a later one may be under way
             const isInterrupted = (e as { name?: unknown } | null)?.name === 'AbortError';
-            audioStarted = isInterrupted && !audioRef.current?.paused;
             if (!isInterrupted && !isAutoplayBlocked(e)) markAudioFailed();
           }),
         );
@@ -141,7 +140,8 @@ export function usePlaybackControls({
       }
       playPromiseRef.current = Promise.all(playPromises).then(() => {});
       await playPromiseRef.current;
-      setIsPlaying(audioStarted);
+      // Read only now: the song may have been stopped while the vocals still loaded
+      setIsPlaying(audioRef.current?.paused === false);
     } catch (error: unknown) {
       if (error instanceof Error && error.name === 'AbortError') {
         log.debug('Playback aborted (likely fast skip)');
@@ -170,7 +170,7 @@ export function usePlaybackControls({
 
     if (audioRef.current) {
       if (isPlaying) {
-        audioRef.current.pause();
+        pauseMedia(audioRef.current);
         if (vocalsRef.current) vocalsRef.current.pause();
         if (videoRef.current) videoRef.current.pause();
         setIsPlaying(false);
