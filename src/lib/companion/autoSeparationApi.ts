@@ -6,7 +6,7 @@ import { companionRequest, jsonBody } from './companionHttp';
 import { RELAYED_LIMIT_MS } from './companionRequest';
 import type { RemoteSeparationBlock } from './remoteSeparationApi';
 
-export type AutoSeparationBlock = RemoteSeparationBlock | 'no_device' | 'choose_device' | 'busy';
+type AutoSeparationBlock = RemoteSeparationBlock | 'no_device' | 'choose_device' | 'busy';
 
 export interface AutoSeparationItem {
   songId: string;

@@ -4,7 +4,7 @@ import type { AutoBlock } from './device';
 import { sendOrder } from './logic';
 import type { AutoState } from './store';
 
-export interface AutoViewItem {
+interface AutoViewItem {
   songId: string;
   title: string;
   artist: string;

@@ -270,7 +270,12 @@ export class AutoSeparation {
       return;
     }
     this.watchNetwork();
-    const due = nextItem(state.items, this.playQueue, this.now());
+    // one this server separates itself right now does not hold back the others
+    const free = state.items.filter((i) => {
+      const song = songById(i.songId);
+      return !song || !separatingHere(song);
+    });
+    const due = nextItem(free, this.playQueue, this.now());
     if (due && this.now() >= this.askAfter) return this.send(due.songId, state.hostId);
     this.sleep(this.options.watchMs ?? 10_000);
   }
@@ -312,7 +317,6 @@ export class AutoSeparation {
     const item = state.items.find((i) => i.songId === songId);
     const song = songById(songId);
     if (this.stopped || !state.enabled || state.paused || !item || item.failed || !song) return;
-    if (separatingHere(song)) return this.sleep(this.options.pollMs ?? 3000);
     this.change(songId, (i) => ({ ...i, sent: true, error: null }));
     try {
       await this.runner.start(songId, target.host.hostId);
