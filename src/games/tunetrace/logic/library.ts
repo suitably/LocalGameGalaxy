@@ -1,59 +1,67 @@
 /**
- * Imported decks, corrected songs and added cards of this device (IndexedDB) [ID: GAME-TUNETRACE-LIBRARY]
+ * Imported decks and what the user changed in them on this device (IndexedDB) [ID: GAME-TUNETRACE-LIBRARY]
  */
 import Dexie, { type Table } from 'dexie';
 import { applyCorrections, changedFields, correctionId, listedSong } from './corrections';
-import { additionsFor, mergeAdded } from './additions';
-import type { AddedCard, Correction, Deck, DeckAdditions, Song, SongCard } from './types';
+import { additionsFor, mergeAdded, songOfCard } from './additions';
+import { applyRemovals } from './removals';
+import type { AddedCard, Correction, Deck, DeckAdditions, Removal, Song, SongCard } from './types';
 
 const db = new Dexie('TuneTraceDB') as Dexie & {
   decks: Table<Deck, string>;
   corrections: Table<Correction, string>;
   added: Table<AddedCard, [deck: string, number: string]>;
+  removed: Table<Removal, [deck: string, number: string]>;
+  /** Videos YouTube refused to play on this device. */
+  unplayable: Table<{ id: string }, string>;
 };
 // Version 1 (songs and playlists apart) was never released.
 db.version(2).stores({ decks: 'id' });
 db.version(3).stores({ decks: 'id', corrections: 'id' });
 db.version(4).stores({ decks: 'id', corrections: 'id', added: '[deck+number], deck' });
+db.version(5).stores({ removed: '[deck+number], deck', unplayable: 'id' });
 
 /** Adds decks; one that is already there is replaced. */
 export const saveDecks = async (decks: readonly Deck[]): Promise<void> => {
   await db.decks.bulkPut([...decks]);
 };
 
-/** Every deck, by name, with the user's corrections and added cards. */
+/** Every deck, by name, with what the user changed. */
 export const loadDecks = async (): Promise<Deck[]> => {
   const label = ({ name, id }: Deck) => name ?? id;
-  const [decks, corrections, added] = await Promise.all([
+  const [decks, corrections, added, removed] = await Promise.all([
     db.decks.toArray(),
     db.corrections.toArray(),
     db.added.toArray(),
+    db.removed.toArray(),
   ]);
-  return mergeAdded(applyCorrections(decks, corrections), added).sort((a, b) =>
-    label(a).localeCompare(label(b)),
+  return mergeAdded(applyCorrections(applyRemovals(decks, removed), corrections), added).sort(
+    (a, b) => label(a).localeCompare(label(b)),
   );
 };
 
-/** Decks as they were loaded, with the corrections and added cards of this device. */
+/** Decks as they were loaded, with what the user changed on this device. */
 export const withOwnChanges = async (decks: readonly Deck[]): Promise<Deck[]> => {
-  const [corrections, added] = await Promise.all([
+  const ids = decks.map(({ id }) => id);
+  const [corrections, added, removed] = await Promise.all([
     db.corrections.toArray(),
-    db.added
-      .where('deck')
-      .anyOf(decks.map(({ id }) => id))
-      .toArray(),
+    db.added.where('deck').anyOf(ids).toArray(),
+    db.removed.where('deck').anyOf(ids).toArray(),
   ]);
-  return mergeAdded(applyCorrections(decks, corrections), added);
+  return mergeAdded(applyCorrections(applyRemovals(decks, removed), corrections), added);
 };
 
-/** Deletes a deck and the cards the user added to it. */
+/** Deletes a deck with the cards the user added to it or took out of it. */
 export const deleteDeck = (id: string): Promise<void> =>
-  db.transaction('rw', db.decks, db.added, async () => {
+  db.transaction('rw', db.decks, db.added, db.removed, async () => {
     await db.decks.delete(id);
     await db.added.where('deck').equals(id).delete();
+    await db.removed.where('deck').equals(id).delete();
   });
 
-const fieldsOf = ({ title, artist, year, youtubeId }: Song): Correction['song'] => ({
+type Fields = Correction['song'];
+
+const fieldsOf = ({ title, artist, year, youtubeId }: Song): Fields => ({
   title,
   artist,
   year,
@@ -68,10 +76,43 @@ export const saveCorrection = async (before: Song, song: Song | null): Promise<v
   await db.corrections.put({ id, song: fieldsOf(song), listed: fieldsOf(listed) });
 };
 
-/** Keeps a card the lists do not have; one that is already there is replaced. */
-export const saveAddedCard = async (card: Omit<AddedCard, 'sent'>): Promise<void> => {
-  await db.added.put({ ...card, song: fieldsOf(card.song) });
-};
+/** Not one song with a mended title or another video. */
+const isOtherSong = (a: Fields, b: Fields) => a.title !== b.title && a.youtubeId !== b.youtubeId;
+
+/**
+ * Keeps a card the user entered and returns its song. One that is already there is replaced; one
+ * the deck's list has after all, such as a card taken out before, is back with a corrected song.
+ * Another song for a card taken out is no correction, which would change it in every deck: the
+ * list's card stays out, and this one takes its place.
+ */
+export const saveCard = (card: Omit<AddedCard, 'sent'>): Promise<Song> =>
+  db.transaction('rw', db.decks, db.corrections, db.added, db.removed, async () => {
+    const { deck, number } = card;
+    const song = fieldsOf(card.song);
+    const listed = (await db.decks.get(deck))?.cards[number];
+    const removal = await db.removed.get([deck, number]);
+    const isOut = listed !== undefined && removal?.id === correctionId(listed);
+    const isReplaced = isOut && isOtherSong(song, listed);
+    if (!isReplaced) await db.removed.delete([deck, number]);
+    if (!listed || isReplaced) {
+      await db.added.put({ ...card, song });
+      return songOfCard({ ...card, song });
+    }
+    await saveCorrection(listed, { ...listed, ...song });
+    return changedFields(song, listed).length ? { ...listed, ...song, original: listed } : listed;
+  });
+
+/** Takes a card out of a deck; loading the deck again does not bring it back. */
+export const removeCard = ({ deck, number }: SongCard, song: Song): Promise<void> =>
+  db.transaction('rw', db.added, db.removed, async () => {
+    // The user's own card for this number, which the list's one had replaced, must not reappear.
+    await db.added.delete([deck, number]);
+    if (!song.added) await db.removed.put({ deck, number, id: correctionId(listedSong(song)) });
+  });
+
+/** Brings back a card that was taken out. */
+export const restoreCard = ({ deck, number }: SongCard): Promise<void> =>
+  db.removed.delete([deck, number]);
 
 /** Changes the song of an added card, which then has to be submitted again. */
 export const changeAddedCard = async ({ deck, number }: SongCard, song: Song): Promise<void> => {
@@ -93,3 +134,13 @@ export const markSent = (cards: readonly AddedCard[], url: string): Promise<void
         await db.added.update([deck, number], { sent: url });
     }
   });
+
+/** Remembers whether YouTube plays a video here; it depends on the country and changes. */
+export const rememberPlayable = async (id: string, isPlayable: boolean): Promise<void> => {
+  if (isPlayable) await db.unplayable.delete(id);
+  else await db.unplayable.put({ id });
+};
+
+/** The videos that did not play the last time they were tried on this device. */
+export const loadUnplayable = async (): Promise<Set<string>> =>
+  new Set(await db.unplayable.toCollection().primaryKeys());

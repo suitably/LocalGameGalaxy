@@ -20,8 +20,8 @@ const NUMBER = /^\d{1,5}$/;
 
 function toSong(fields: Record<'title' | 'artist' | 'year' | 'type' | 'video', unknown>) {
   const title = text(fields.title);
-  const youtubeId = getYouTubeVideoId(text(fields.video));
-  if (!title || !youtubeId) return null;
+  if (!title) return null;
+  const youtubeId = getYouTubeVideoId(text(fields.video)) ?? '';
   const year = text(fields.year);
   const artistType = text(fields.type);
   const song: Song = {
@@ -40,6 +40,17 @@ function parseDeckFileName(file: string): Pick<DeckOffer, 'id' | 'region' | 'fil
   return match && { id: deckId(match[2] ?? match[1]), region: match[1], file };
 }
 
+type DeckCards = Pick<Deck, 'cards' | 'incomplete'>;
+
+/** Keeps the cards without a usable video apart, so that nothing tries to play them. */
+function sortCards(all: ReadonlyArray<readonly [string, Song]>): DeckCards {
+  const incomplete = all.filter(([, song]) => !song.youtubeId);
+  return {
+    cards: Object.fromEntries(all.filter(([, song]) => song.youtubeId)),
+    ...(incomplete.length > 0 && { incomplete: Object.fromEntries(incomplete) }),
+  };
+}
+
 /** The collection's `playlists.csv`: which decks there are. */
 export function parseCatalogue(csv: string): DeckOffer[] {
   return csvRecords(csv).flatMap(({ File: file = '', Game: name = '' }) => {
@@ -48,9 +59,8 @@ export function parseCatalogue(csv: string): DeckOffer[] {
   });
 }
 
-/** The cards of a deck file; those without a usable video are left out. */
-export function parseDeckCsv(csv: string): Deck['cards'] {
-  return Object.fromEntries(
+export function parseDeckCards(csv: string): DeckCards {
+  return sortCards(
     csvRecords(csv).flatMap((row) => {
       const number = row['Card#'] ?? '';
       const song = toSong({
@@ -60,10 +70,13 @@ export function parseDeckCsv(csv: string): Deck['cards'] {
         type: '',
         video: row.URL,
       });
-      return song && NUMBER.test(number) ? [[cardNumber(number), song]] : [];
+      return song && NUMBER.test(number) ? [[cardNumber(number), song] as const] : [];
     }),
   );
 }
+
+/** The cards of a deck file; those without a usable video are left out. */
+export const parseDeckCsv = (csv: string): Deck['cards'] => parseDeckCards(csv).cards;
 
 /** TuneTrace's `songs.json` and `playlists.json`, which only make decks together. */
 function parseJson(texts: readonly string[]): Deck[] {
@@ -91,7 +104,7 @@ function parseJson(texts: readonly string[]): Deck[] {
       return song && NUMBER.test(number) ? [[cardNumber(number), song] as const] : [];
     });
     const name = text(playlistName);
-    return [{ id: deckId(code), ...(name && { name }), cards: Object.fromEntries(cards) }];
+    return [{ id: deckId(code), ...(name && { name }), ...sortCards(cards) }];
   });
 }
 
@@ -110,7 +123,7 @@ export function parseDeckFiles(files: readonly DeckFile[]): Deck[] {
   const decks = csv.flatMap(({ name, text: content }) => {
     const deck = parseDeckFileName(name);
     if (!deck) return [];
-    return [{ id: deck.id, name: names.get(deck.id), cards: parseDeckCsv(content) }];
+    return [{ id: deck.id, name: names.get(deck.id), ...parseDeckCards(content) }];
   });
   const json = parseJson(files.filter((file) => !isCsv(file)).map((file) => file.text));
   return [...json, ...decks].filter((deck) => Object.keys(deck.cards).length > 0);

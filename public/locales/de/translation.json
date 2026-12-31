@@ -680,7 +680,8 @@
           "Der Song spielt, das Video bleibt verdeckt. Ratet Titel, Interpret und Jahr.",
           "Tippe auf „Lösung anzeigen“, um das Ergebnis und das Video zu sehen.",
           "In einer Playlist kommt jeder Song einmal, bevor sich einer wiederholt.",
-          "Die Songs kommen von YouTube, dafür braucht ihr Internet."
+          "Die Songs kommen von YouTube, dafür braucht ihr Internet.",
+          "Der Stift neben einer Playlist öffnet alle ihre Karten, um Songs zu korrigieren, hinzuzufügen oder zu entfernen."
         ]
       },
       "load": {
@@ -716,7 +717,8 @@
         "save_failed": "Die Korrektur konnte nicht gespeichert werden.",
         "saved": "Gespeichert. Auf diesem Gerät gilt ab jetzt deine Korrektur.",
         "done": "Fertig",
-        "reset": "Korrektur zurücknehmen"
+        "reset": "Korrektur zurücknehmen",
+        "try": "Dieses Video abspielen"
       },
       "report": {
         "hint": "Möchtest du die Korrektur auch für alle anderen melden? Es öffnet sich eine fertig ausgefüllte Meldung bei GitHub, die du nur noch absenden musst. Du brauchst dafür ein GitHub-Konto; die Meldung ist öffentlich.",
@@ -767,6 +769,47 @@
         "hint_key": "Die App legt in deinem GitHub-Konto eine Kopie der Sammlung an und öffnet einen Pull Request mit deinen Karten. Beides ist öffentlich.",
         "sent": "Eingereicht. Sobald der Pull Request angenommen ist, bekommen alle deine Karten.",
         "nothing": "Es gibt nichts einzureichen: Die Sammlung hat diese Karten schon oder das Kartenset gehört nicht dazu. Lade das Set neu."
+      },
+      "edit": {
+        "open": "Karten von {{name}} bearbeiten",
+        "spoiler_title": "Alle Lösungen anzeigen?",
+        "spoiler": "Beim Bearbeiten siehst du Titel, Interpret und Jahr aller Karten in diesem Set. Öffne es nicht, wenn du diese Songs noch erraten möchtest.",
+        "spoiler_open": "Trotzdem bearbeiten",
+        "hint": "Deine Änderungen bleiben auf diesem Gerät, auch wenn du das Set neu lädst. Hinzugefügte Karten kannst du auf dem Startbildschirm für alle einreichen.",
+        "scan": "Karten nacheinander scannen",
+        "scan_next": "Karte {{number}} ist gespeichert. Scanne die nächste Karte.",
+        "scan_known": "Karte {{number}} ist schon in diesem Set. Scanne eine andere.",
+        "scan_other_deck": "Diese Karte gehört zu einem anderen Kartenset.",
+        "add": "Karte hinzufügen",
+        "card": "Karte {{number}}",
+        "number": "Kartennummer",
+        "number_used": "In diesem Set gibt es schon eine Karte mit dieser Nummer.",
+        "save": "Speichern",
+        "save_next": "Speichern und weiter",
+        "save_scan": "Speichern und weiterscannen",
+        "remove": "Karte aus dem Set entfernen",
+        "undo": "Änderung an Karte {{number}} zurücknehmen",
+        "delete_question": "Karte {{number}} löschen? Du hast sie selbst eingetragen, sie lässt sich nicht wiederherstellen.",
+        "unplayable": "YouTube hat dieses Video hier zuletzt nicht abgespielt. Nimm besser ein anderes.",
+        "search": "Titel, Interpret oder Nummer suchen",
+        "filters": "Nur anzeigen",
+        "filter": {
+          "all": "Alle",
+          "no_video": "Ohne Video",
+          "unplayable": "Spielt nicht",
+          "no_year": "Ohne Jahr",
+          "changed": "Geändert"
+        },
+        "mark": {
+          "corrected": "Korrigiert",
+          "added": "Hinzugefügt",
+          "removed": "Entfernt",
+          "no_video": "Ohne Video",
+          "unplayable": "Spielt nicht",
+          "no_year": "Ohne Jahr"
+        },
+        "no_match": "Keine Karte passt dazu.",
+        "empty": "Dieses Set hat noch keine Karten. Scanne die erste oder füge sie mit ihrer Nummer hinzu."
       }
     },
     "qwixx": {

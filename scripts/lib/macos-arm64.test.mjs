@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { newestRelease, pendingFiles, standInLabel, standInsFor } from './macos-arm64.mjs';
+import {
+  attachableFiles,
+  newestRelease,
+  pendingFiles,
+  standInLabel,
+  standInsFor,
+} from './macos-arm64.mjs';
 
 const SERVER = 'nexumia-server-macos-arm64.tar.gz';
 const HOST = 'nexumia-host-macos-arm64.dmg';
@@ -32,6 +38,13 @@ test('a stand-in and a broken upload still count as missing', () => {
     SERVER,
     HOST,
   ]);
+});
+
+test('a build may attach its files before the Intel ones are there (#2513)', () => {
+  const draft = (assets) => release('v1.7.0', assets, { draft: true });
+  assert.deepEqual(attachableFiles(draft([])), [SERVER, HOST]);
+  assert.deepEqual(attachableFiles(draft([INTEL[0], SERVER, standIn(HOST, 'v1.6.0')])), [HOST]);
+  assert.deepEqual(attachableFiles(draft([SERVER, HOST])), []);
 });
 
 test('a release from before the desktop app does not wait for its package', () => {

@@ -30,6 +30,9 @@ const takePhoto = () =>
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
 
+const closeForm = () =>
+  act(async () => document.querySelector<HTMLElement>('[role=dialog] button[aria-label]')!.click());
+
 beforeEach(async () => {
   read.mockReset();
   await deleteDeck('deck1');
@@ -82,8 +85,34 @@ it('stops reading when the form is closed', async () => {
   await shows('games.tunetrace.photo.reading');
   const signal: AbortSignal = read.mock.calls[0][1];
   expect(signal.aborted).toBe(false);
-  await act(async () =>
-    document.querySelector<HTMLElement>('[role=dialog] button[aria-label]')!.click(),
-  );
+  await closeForm();
   await vi.waitFor(() => expect(signal.aborted).toBe(true));
+});
+
+it('is in the form of a new card in the deck editor, not in that of a listed one', async () => {
+  const noDialog = () =>
+    vi.waitFor(async () => {
+      await act(async () => {});
+      expect(document.querySelector('[role=dialog]')).toBeNull();
+    });
+  await closeForm();
+  await noDialog();
+  await act(async () =>
+    document
+      .querySelector<HTMLElement>('[aria-label="games.tunetrace.edit.open My deck"]')!
+      .click(),
+  );
+  await press('games.tunetrace.edit.spoiler_open');
+  await noDialog();
+  await act(async () => document.querySelector<HTMLElement>('li [role=button]')!.click());
+  await shows('games.tunetrace.edit.card 1');
+  expect(document.querySelector('input[type=file]')).toBeNull();
+  await closeForm();
+  await noDialog();
+
+  await press('games.tunetrace.edit.add');
+  read.mockResolvedValue({ title: 'Paper Lanterns', artist: 'The Tin Harbour', year: '1984' });
+  await takePhoto();
+  await shows('games.tunetrace.photo.check');
+  expect(song()).toEqual(['Paper Lanterns', 'The Tin Harbour', '1984']);
 });
