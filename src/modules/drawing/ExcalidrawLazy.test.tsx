@@ -42,7 +42,7 @@ it("shows Excalidraw in the app's language, also after it is changed (#1358)", a
   act(() => root.unmount());
 });
 
-it('embeds only links whose frame the content security policy allows (#1395)', async () => {
+it('embeds no link, pasted or already in a drawing (#2142)', async () => {
   const root = createRoot(document.createElement('div'));
   await act(async () =>
     root.render(
@@ -51,6 +51,6 @@ it('embeds only links whose frame the content security policy allows (#1395)', a
       </Suspense>,
     ),
   );
-  await vi.waitFor(() => expect(app.embeddable).toEqual(['youtube.com', 'youtu.be']));
+  await vi.waitFor(() => expect(app.embeddable).toBe(false));
   act(() => root.unmount());
 });

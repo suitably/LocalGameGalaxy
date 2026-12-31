@@ -130,6 +130,56 @@ async function loadYouTube() {
   );
 }
 
+const FOREIGN_PAGE = '<img src="https://foreign.example/x.png">';
+
+/** What Excalidraw puts on the clipboard for `elements`, side by side. */
+const copiedElements = (elements) =>
+  JSON.stringify({
+    type: 'excalidraw/clipboard',
+    elements: elements.map((element, index) => ({
+      ...{ id: `e${index}`, x: index * 320, y: 0, width: 300, height: 200, angle: 0, opacity: 100 },
+      ...{ strokeColor: '#1e1e1e', strokeWidth: 2, groupIds: [], version: 1, versionNonce: 1 },
+      ...element,
+    })),
+  });
+
+async function pasteOnCanvas(page, { x, y, width, height }, text) {
+  await page.keyboard.press('v');
+  await page.mouse.click(x + width / 2, y + height / 2);
+  const picture = () => page.locator('canvas.static').evaluate((c) => c.toDataURL());
+  const before = await picture();
+  await page.evaluate((copied) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', copied);
+    document.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true }));
+  }, text);
+  await page.waitForTimeout(1_000);
+  // A frame lies above the canvas, whose picture stays the same
+  const framed = (await page.locator('iframe').count()) > 0;
+  if (!framed && (await picture()) === before) throw new Error('nothing was pasted');
+}
+
+/** Hands the drawing over; the guesser's screen shows it on the same device. */
+async function showToGuesser(page) {
+  await page.getByRole('button', { name: 'Done drawing' }).click();
+  await page.getByPlaceholder('What was drawn?').waitFor({ timeout: TIMEOUT });
+  await page.locator('canvas.static').waitFor({ timeout: TIMEOUT });
+  await page.waitForTimeout(SETTLE_MS);
+}
+
+/** Answers the hosts that embeds name, and lists the requests to them. */
+async function watchForeign(context) {
+  const urls = [];
+  await context.route(
+    /^https:\/\/([\w-]+\.)*(youtube\.com|youtu\.be|foreign\.example)\//,
+    (route) => {
+      urls.push(route.request().url());
+      return route.fulfill({ contentType: 'text/html', body: '<p>video</p>' });
+    },
+  );
+  return urls;
+}
+
 function scenarios(site) {
   const open = async (page, route) => {
     await page.goto(`${site.url}${route}`);
@@ -182,25 +232,31 @@ function scenarios(site) {
       },
     ],
     [
-      'drawing: a pasted link becomes a frame only for YouTube',
+      'drawing: a pasted link stays text, for the guesser too (#2142)',
       async (page, context) => {
-        await context.route(/youtube|vimeo/, (route) =>
-          route.fulfill({ contentType: 'text/html', body: '<p>video</p>' }),
-        );
-        const { x, y, width, height } = await openCanvas(page);
-        const framesAfter = async (link) => {
-          await page.keyboard.press('v');
-          await page.mouse.click(x + width / 2, y + height / 2);
-          await page.evaluate((text) => {
-            const clipboardData = new DataTransfer();
-            clipboardData.setData('text/plain', text);
-            document.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true }));
-          }, link);
-          await page.waitForTimeout(1_000);
-          return page.locator('iframe').count();
-        };
-        const other = await framesAfter('https://vimeo.com/76979871');
-        return other === 0 && (await framesAfter('https://youtu.be/dQw4w9WgXcQ')) === 1;
+        const contacted = await watchForeign(context);
+        await pasteOnCanvas(page, await openCanvas(page), 'https://youtu.be/dQw4w9WgXcQ');
+        const drawn = await page.locator('iframe').count();
+        await showToGuesser(page);
+        return drawn + (await page.locator('iframe').count()) + contacted.length === 0;
+      },
+    ],
+    [
+      'drawing: embeds already in it load nothing for the guesser (#2142)',
+      async (page, context) => {
+        const contacted = await watchForeign(context);
+        const embeds = [
+          { type: 'embeddable', link: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+          {
+            type: 'iframe',
+            customData: { generationData: { status: 'done', html: FOREIGN_PAGE } },
+          },
+        ];
+        await pasteOnCanvas(page, await openCanvas(page), copiedElements(embeds));
+        // The canvas of who pastes the second one does show it
+        contacted.length = 0;
+        await showToGuesser(page);
+        return (await page.locator('iframe').count()) + contacted.length === 0;
       },
     ],
     [

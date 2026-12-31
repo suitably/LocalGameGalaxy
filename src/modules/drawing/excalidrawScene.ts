@@ -39,6 +39,12 @@ export interface ExcalidrawScenePayload {
   files: Record<string, unknown>;
 }
 
+/**
+ * Never part of a drawing. An `iframe` element holds a page of its own, which could load anything on
+ * every player's device; Excalidraw shows it whatever `validateEmbeddable` says (#2142).
+ */
+const DROPPED_TYPES = ['selection', 'iframe'];
+
 const sanitizeElementsList = (elements: unknown): ElementLike[] => {
   if (!Array.isArray(elements)) {
     return [];
@@ -48,10 +54,8 @@ const sanitizeElementsList = (elements: unknown): ElementLike[] => {
       if (!element || typeof element !== 'object') {
         return false;
       }
-      if ((element as ElementLike).type === 'selection' || (element as ElementLike).isDeleted) {
-        return false;
-      }
-      return true;
+      const { type, isDeleted } = element as ElementLike;
+      return !isDeleted && !DROPPED_TYPES.includes(type ?? '');
     })
     .map((element) => {
       if ('isSelected' in element) {
