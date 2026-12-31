@@ -1966,6 +1966,7 @@
       "drawZoneHint": "Drag over the table to choose the area. A tap places a zone of the usual size.",
       "cancelDrawZone": "Cancel drawing the hidden zone",
       "moveZone": "Move zone",
+      "zonePlaceTaken": "Another zone already lies here. Choose a free place.",
       "selectedCount": "{{count}} selected",
       "selectedCount_one": "{{count}} selected",
       "selectedCount_other": "{{count}} selected",
