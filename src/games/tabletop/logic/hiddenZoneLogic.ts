@@ -6,6 +6,8 @@ import type { TabletopWidget, HiddenZone, TabletopGameDefinition } from './types
 export const MIN_ZONE_SIZE = 80;
 
 export type ZoneRect = { x: number; y: number; width: number; height: number };
+type Size = { width: number; height: number };
+type Point = { x: number; y: number };
 
 /** A widget is locked when pinned or explicitly not movable. */
 export function isWidgetLocked(widget: Pick<TabletopWidget, 'pinned' | 'movable'>): boolean {
@@ -16,6 +18,21 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
+/** The area two rectangles share; 0 when they only touch. */
+export function overlapArea(a: ZoneRect, b: ZoneRect): number {
+  const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const height = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return Math.max(0, width) * Math.max(0, height);
+}
+
+/** Where a zone lies after a move by (dx, dy), clamped to the table. */
+export function movedZonePlace(table: Size, zone: ZoneRect, dx: number, dy: number): Point {
+  return {
+    x: clamp(zone.x + dx, 0, Math.max(0, table.width - zone.width)),
+    y: clamp(zone.y + dy, 0, Math.max(0, table.height - zone.height)),
+  };
+}
+
 export interface ZoneMoveResult {
   zone: Pick<HiddenZone, 'x' | 'y'>;
   widgets: Record<string, { x: number; y: number }>;
@@ -23,6 +40,8 @@ export interface ZoneMoveResult {
 
 /**
  * Moves a zone by (dx, dy), clamped to the table, together with contained unlocked widgets.
+ * What another zone hides from the zone's owner stays where it lies (#2490): so a player can always
+ * take the own zone away from under or over another one, and never carries off what is covered.
  * Returns null when the zone is unknown or nothing would move.
  */
 export function moveZoneWithContents(
@@ -33,14 +52,16 @@ export function moveZoneWithContents(
 ): ZoneMoveResult | null {
   const zone = game.hiddenZones?.[zoneId];
   if (!zone) return null;
-  const x = clamp(zone.x + dx, 0, Math.max(0, game.table.width - zone.width));
-  const y = clamp(zone.y + dy, 0, Math.max(0, game.table.height - zone.height));
+  const { x, y } = movedZonePlace(game.table, zone, dx, dy);
   const ex = x - zone.x;
   const ey = y - zone.y;
   if (ex === 0 && ey === 0) return null;
+  const { ownerSeat } = zone;
+  const staysCovered = (w: TabletopWidget) =>
+    ownerSeat !== undefined && isWidgetHiddenForViewer(w, game.hiddenZones, ownerSeat);
   const widgets: ZoneMoveResult['widgets'] = {};
   for (const w of Object.values(game.widgets)) {
-    if (isWidgetLocked(w) || !isWidgetInsideZone(w, zone)) continue;
+    if (isWidgetLocked(w) || !isWidgetInsideZone(w, zone) || staysCovered(w)) continue;
     widgets[w.id] = { x: w.x + ex, y: w.y + ey };
   }
   return { zone: { x, y }, widgets };
@@ -57,9 +78,6 @@ export function resizeZone(table: { width: number; height: number }, rect: ZoneR
     y: clamp(rect.y, 0, Math.max(0, table.height - height)),
   };
 }
-
-type Size = { width: number; height: number };
-type Point = { x: number; y: number };
 
 /** The zone drawn by dragging from `from` to `to`, in any direction: the pressed corner stays. */
 export function zoneRectBetween(table: Size, from: Point, to: Point): ZoneRect {

@@ -12,7 +12,7 @@ describe('normaliseSearchText', () => {
 });
 
 describe('queryMatcher', () => {
-  it.each(ACCENT_QUERIES)('finds "%s" with or without its accents (#2437)', (query, id) => {
+  it.each(ACCENT_QUERIES)('finds "%s" with or without its accents (#2437, #2483)', (query, id) => {
     const found = ACCENT_SONGS.filter((s) => matches(`${s.artist} ${s.title}`, query));
     expect(found.map((s) => s.id)).toEqual([id]);
   });

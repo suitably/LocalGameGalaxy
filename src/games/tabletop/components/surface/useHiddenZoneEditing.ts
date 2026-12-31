@@ -15,6 +15,10 @@ interface Options {
   canEdit: (zone: HiddenZone) => boolean;
   onMove: (id: string, dx: number, dy: number) => void;
   onResize: (id: string, rect: ZoneRect) => void;
+  /** Whether the zone may be dropped at `rect` (`logic/zonePlacement.ts`). */
+  canPlace: (zone: HiddenZone, rect: ZoneRect) => boolean;
+  /** The zone was dropped where it may not lie; it stays where it was. */
+  onBlocked: () => void;
 }
 
 export function computeZoneRect(
@@ -44,12 +48,13 @@ export function computeZoneRect(
   return resizeZone(table, out);
 }
 
-export function useHiddenZoneEditing({ table, canEdit, onMove, onResize }: Options) {
+export function useHiddenZoneEditing(options: Options) {
+  const { canEdit, canPlace } = options;
   const [preview, setPreview] = useState<{ id: string; rect: ZoneRect } | null>(null);
   const cleanup = useRef<(() => void) | null>(null);
-  const latest = useRef({ table, onMove, onResize });
+  const latest = useRef(options);
   useEffect(() => {
-    latest.current = { table, onMove, onResize };
+    latest.current = options;
   });
 
   useEffect(() => () => cleanup.current?.(), []);
@@ -79,7 +84,8 @@ export function useHiddenZoneEditing({ table, canEdit, onMove, onResize }: Optio
         done();
         if (!drag.moved) return;
         const rect = rectAt(drag);
-        if (corner) latest.current.onResize(id, rect);
+        if (!latest.current.canPlace(zone, rect)) latest.current.onBlocked();
+        else if (corner) latest.current.onResize(id, rect);
         else latest.current.onMove(id, rect.x - x, rect.y - y);
       },
       onCancel: done,
@@ -97,6 +103,8 @@ export function useHiddenZoneEditing({ table, canEdit, onMove, onResize }: Optio
 
   return {
     getRect,
+    /** The zone is being dragged over a place it may not have. */
+    isBlocked: (zone: HiddenZone) => preview?.id === zone.id && !canPlace(zone, preview.rect),
     onBodyPointerDown: (e: React.PointerEvent, zone: HiddenZone) => begin(e, zone, null),
     onCornerPointerDown: (e: React.PointerEvent, zone: HiddenZone, corner: ZoneCorner) =>
       begin(e, zone, corner),

@@ -13,10 +13,12 @@ interface ZoneDrawLayerProps {
   table: { width: number; height: number };
   /** Zoom of the table: the outline keeps its width on the screen. */
   scale: number;
+  /** Whether a new zone may lie there; the draft is red where not. */
+  isFree: (rect: ZoneRect) => boolean;
   onDraw: (rect: ZoneRect) => void;
 }
 
-export const ZoneDrawLayer: React.FC<ZoneDrawLayerProps> = ({ table, scale, onDraw }) => {
+export const ZoneDrawLayer: React.FC<ZoneDrawLayerProps> = ({ table, scale, isFree, onDraw }) => {
   const [draft, setDraft] = useState<ZoneRect | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
   useEffect(() => () => stopRef.current?.(), []);
@@ -31,6 +33,7 @@ export const ZoneDrawLayer: React.FC<ZoneDrawLayerProps> = ({ table, scale, onDr
       onMove: ({ from, to, moved }) => moved && setDraft(zoneRectBetween(table, from, to)),
       onEnd: ({ from, to, moved }) => {
         stopRef.current = null;
+        setDraft(null);
         onDraw(moved ? zoneRectBetween(table, from, to) : zoneRectAround(table, from));
       },
       onCancel: () => {
@@ -40,6 +43,7 @@ export const ZoneDrawLayer: React.FC<ZoneDrawLayerProps> = ({ table, scale, onDr
     });
   };
 
+  const tone = draft && !isFree(draft) ? 'error' : 'secondary';
   return (
     <Box
       data-testid="zone-draw-layer"
@@ -59,8 +63,8 @@ export const ZoneDrawLayer: React.FC<ZoneDrawLayerProps> = ({ table, scale, onDr
           sx={{
             position: 'absolute',
             border: `${2 / scale}px dashed`,
-            borderColor: 'secondary.main',
-            bgcolor: (theme) => alpha(theme.palette.secondary.main, 0.25),
+            borderColor: `${tone}.main`,
+            bgcolor: (theme) => alpha(theme.palette[tone].main, 0.25),
           }}
         />
       )}

@@ -82,7 +82,7 @@ export const isSyncedIntent = (action: TabletopAction): boolean =>
 export const acceptIntent = (
   action: TabletopAction,
   sender: IntentSender,
-  game: Pick<TabletopGameDefinition, 'widgets' | 'hiddenZones' | 'lockedHandRequests'>,
+  game: Pick<TabletopGameDefinition, 'table' | 'widgets' | 'hiddenZones' | 'lockedHandRequests'>,
 ): boolean =>
   isSyncedIntent(action) &&
   !sender.spectator &&
