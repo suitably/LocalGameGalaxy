@@ -82,6 +82,15 @@ class Handler(BaseHTTPRequestHandler):
                 },
             )
 
+    def do_PUT(self):
+        if not self.path.startswith("/api/share/"):
+            self._send(404, {})
+            return
+        length = int(self.headers.get("Content-Length") or 0)
+        body = json.loads(self.rfile.read(length) or b"{}")
+        if self._authorized():
+            self._send(*SHARE.handle(self.path, body))
+
     def do_DELETE(self):
         if not self.path.startswith("/api/share/"):
             self._send(404, {})
