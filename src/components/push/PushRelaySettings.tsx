@@ -90,7 +90,7 @@ export const PushRelaySettings: React.FC = () => {
         fullWidth
         value={relayUrl}
         onChange={handleRelayUrlChange}
-        placeholder="https://galaxy-push-relay.dein-name.workers.dev"
+        placeholder="https://galaxy-push-relay.example.workers.dev"
         label={t('settings.relay_url_label')}
       />
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
