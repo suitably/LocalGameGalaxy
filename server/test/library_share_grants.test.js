@@ -63,6 +63,20 @@ test('grant store: a scope this version does not know is kept and opens nothing 
   assert.deepStrictEqual(grants.list()[0].scopes, ['process']);
 });
 
+test('the ids are written once, not with every question', (t) => {
+  const dir = tempDir(t, 'grants-');
+  for (const [file, ask] of [
+    ['share-grants.json', () => new GrantStore(() => dir).serverId()],
+    ['share-hosts.json', () => new HostStore(() => dir).deviceId()],
+  ]) {
+    const id = ask();
+    const { ino, mtimeMs } = fs.statSync(path.join(dir, file));
+    assert.strictEqual(ask(), id);
+    const after = fs.statSync(path.join(dir, file));
+    assert.deepStrictEqual([after.ino, after.mtimeMs], [ino, mtimeMs], file);
+  }
+});
+
 test('grant store: a damaged file is set aside and remembers nobody', (t) => {
   const dir = tempDir(t, 'grants-');
   const file = path.join(dir, 'share-grants.json');
@@ -194,6 +208,31 @@ test('remembered devices: routes', async (t) => {
     assert.strictEqual(await manifest(token), 401);
     assert.strictEqual(await manifest(joined), 401);
     assert.strictEqual((await session(grant)).status, 401);
+  });
+
+  await t.test('revoking also ends a share the device joined with an ordinary code', async () => {
+    const { grant } = await redeem(true, 'device-2');
+    const { token, grant: none } = await redeem(false, 'device-2');
+    assert.strictEqual(none, undefined);
+    assert.strictEqual(await manifest(token), 200);
+    const url = `/api/share/grants/${grant.id}`;
+    assert.strictEqual((await call(url, { method: 'DELETE', headers: master })).status, 200);
+    assert.strictEqual(await manifest(token), 401);
+  });
+
+  await t.test('a code still connects where nothing can be remembered', async (t) => {
+    const server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' });
+    await once(server, 'listening');
+    t.after(() => server.close());
+    const warnings = t.mock.method(console, 'warn', () => {});
+    // the state "folder" is a file, so neither reading nor writing in it works
+    const blocked = path.join(dir, 'not-a-folder');
+    fs.writeFileSync(blocked, '');
+    const unable = new PullManager(new HostStore(() => blocked));
+    const { code } = store.open(true);
+    const address = `127.0.0.1:${server.address().port}`;
+    assert.strictEqual((await unable.connect(address, code)).connected, true);
+    assert.ok(warnings.mock.callCount() > 0);
   });
 
   await t.test('the puller keeps the secret, connects without a code and forgets', async (t) => {

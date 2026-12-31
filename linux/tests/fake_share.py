@@ -20,12 +20,12 @@ class Share:
         self.connected = False
         self.jobs = []
         self.reads = 0
-        self.list_failures = 0
         self.remember = False
         self.grants = [{"id": "g1", "name": "Laptop", "createdAt": 1_800_000_000_000,
                         "lastUsedAt": None}]
         self.hosts = [{"id": "h1", "name": "Desktop", "url": "http://192.168.1.30:3000",
                        "createdAt": 1_800_000_000_000, "lastUsedAt": 1_800_000_000_000}]
+        self.list_failures = 0
         self.requests = []
 
     def _process(self, path, body):

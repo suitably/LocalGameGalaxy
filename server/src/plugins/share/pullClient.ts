@@ -111,7 +111,7 @@ const postJson = (url: string, value: unknown) =>
   });
 
 /** `deviceId` says that this server can keep a grant, should the other owner give one. */
-export async function redeemShare(url: string, code: string, name: string, deviceId: string) {
+export async function redeemShare(url: string, code: string, name: string, deviceId?: string) {
   const res = await postJson(`${url}/api/share/redeem`, { code, name, deviceId });
   if (!res.ok) throw await failure(res);
   return shareAnswer(url, res);

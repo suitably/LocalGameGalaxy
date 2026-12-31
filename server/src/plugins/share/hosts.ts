@@ -57,6 +57,8 @@ export class HostStore {
 
   /** This server's stable id as a puller; sent when it asks to be remembered. */
   deviceId(): string {
+    const raw = readStateFile(this.file());
+    if (typeof raw.deviceId === 'string') return raw.deviceId;
     const state = this.read();
     writeStateFile(this.file(), state);
     return state.deviceId;

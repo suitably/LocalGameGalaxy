@@ -103,6 +103,20 @@ async function indexItem(kind: ShareItemKind, folder: string): Promise<void> {
 }
 
 /**
+ * Runs `work` on the file of remembered hosts. A folder that cannot be written costs only the
+ * remembering: a connection works without it, and its one-time code would be used up.
+ */
+function orUnremembered<T>(work: () => T): T | undefined {
+  try {
+    return work();
+  } catch (e: unknown) {
+    const reason = (e as NodeJS.ErrnoException).code ?? 'unknown error';
+    console.warn(`[Share] The remembered devices could not be stored (${reason}).`);
+    return undefined;
+  }
+}
+
+/**
  * The pulling side of a library share (ADR-0015 decision 4, TWO-HOSTS slice 8), in memory: one
  * connection to a sharing server and one download job at a time. Items are copied one after
  * another; no file here is replaced, only a song's `.txt` may get the headers of added stems.
@@ -134,10 +148,17 @@ export class PullManager {
     if (this.abort) throw new PullError('A download is running.');
     const url = await resolveShareUrl(address);
     const name = os.hostname().slice(0, 60);
-    const { share, grant } = await redeemShare(url, code, name, this.hosts.deviceId());
+    const { share, grant } = await redeemShare(
+      url,
+      code,
+      name,
+      orUnremembered(() => this.hosts.deviceId()),
+    );
     if (grant) {
       const { serverId: id, ...rest } = grant;
-      this.hosts.save({ ...rest, id, name: grant.name || new URL(url).host, url });
+      orUnremembered(() =>
+        this.hosts.save({ ...rest, id, name: grant.name || new URL(url).host, url }),
+      );
     }
     return this.adopt(share);
   }
@@ -149,7 +170,7 @@ export class PullManager {
     if (!host) throw new PullError('This device is not remembered.');
     const url = await resolveShareUrl(address || host.url);
     const share = await openRememberedShare(url, host);
-    this.hosts.used(id, url);
+    orUnremembered(() => this.hosts.used(id, url));
     return this.adopt(share);
   }
 

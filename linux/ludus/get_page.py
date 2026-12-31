@@ -154,6 +154,8 @@ class GetPage(SessionPage):
             return
         if self.code.get_text():
             self.code.set_text("")  # a code works once
+        if self.address.get_text():
+            self.address.set_text("")  # else it replaced a remembered host's
         self.source.set_label(_("Connected to {url}").format(url=status.url))
         started = status.running or progress.finished
         self.bar.set_visible(started)
