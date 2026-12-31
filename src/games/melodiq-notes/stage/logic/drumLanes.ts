@@ -66,23 +66,21 @@ export function drumKitOf(
   };
 }
 
-/** Computer keys for the fixed pads; the tom keys play the shown toms from left to right. */
-const FIXED_KEYS: Record<number, { key: string; code: string }> = {
-  0: { key: 'D', code: 'KeyD' },
-  1: { key: 'F', code: 'KeyF' },
-  2: { key: 'J', code: 'KeyJ' },
-  [DRUM_PERCUSSION_LANE]: { key: 'G', code: 'KeyG' },
-  [DRUM_KICK_LANE]: { key: '␣', code: 'Space' },
+/**
+ * Computer keys (`KeyboardEvent.code`) for the fixed pads; the tom keys play the shown toms from
+ * left to right. What is printed on them depends on the keyboard: `drumKeyLabels.ts`.
+ */
+const FIXED_KEYS: Record<number, string> = {
+  0: 'KeyD',
+  1: 'KeyF',
+  2: 'KeyJ',
+  [DRUM_PERCUSSION_LANE]: 'KeyG',
+  [DRUM_KICK_LANE]: 'Space',
 };
-const TOM_KEYS = [
-  { key: 'K', code: 'KeyK' },
-  { key: 'L', code: 'KeyL' },
-  { key: ';', code: 'Semicolon' },
-  { key: "'", code: 'Quote' },
-];
+export const TOM_KEYS: readonly string[] = ['KeyK', 'KeyL', 'Semicolon', 'Quote'];
 
-/** The computer key that plays `lane` with these pads, or null. */
-export function drumKeyOf(lane: number, pads: readonly number[]) {
+/** The computer key (`KeyboardEvent.code`) that plays `lane` with these pads, or null. */
+export function drumKeyOf(lane: number, pads: readonly number[]): string | null {
   if (!DRUM_TOM_LANES.includes(lane)) return FIXED_KEYS[lane] ?? null;
   const i = pads.filter((l) => DRUM_TOM_LANES.includes(l)).indexOf(lane);
   return TOM_KEYS[i] ?? null;
@@ -90,7 +88,6 @@ export function drumKeyOf(lane: number, pads: readonly number[]) {
 
 /** The lane a physical key (`KeyboardEvent.code`) plays with these pads, or -1. */
 export function drumLaneOfKey(code: string, pads: readonly number[]): number {
-  for (const lane of [...pads, DRUM_KICK_LANE])
-    if (drumKeyOf(lane, pads)?.code === code) return lane;
+  for (const lane of [...pads, DRUM_KICK_LANE]) if (drumKeyOf(lane, pads) === code) return lane;
   return -1;
 }

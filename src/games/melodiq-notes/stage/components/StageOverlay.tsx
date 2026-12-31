@@ -2,6 +2,8 @@ import { alpha, Box, Button, Stack, Typography, type Theme } from '@mui/material
 import { useTranslation } from 'react-i18next';
 import { useComputerKeys } from '../../hooks/useComputerKeys';
 import type { StageEngine } from '../engine/StageEngine';
+import { useDrumKeyLabel } from '../../hooks/useDrumKeyLabel';
+import { drumHelpKeys } from '../logic/drumKeyLabels';
 import { startHint } from '../logic/startHint';
 import { playerResults, weakestSection } from '../engine/results';
 import { measureIndexAt } from '../../../../modules/music-score';
@@ -33,6 +35,7 @@ export function StageOverlay({ engine, onStart, onPractise }: StageOverlayProps)
   const { t } = useTranslation();
   const sectionName = useSectionName(engine);
   const computerKeys = useComputerKeys();
+  const drumKey = useDrumKeyLabel();
   const k = (key: string, opts?: Record<string, unknown>) =>
     t(`games.melodiq_notes.stage.${key}`, opts ?? {});
   const { state, song, players, focus, mode } = engine;
@@ -116,7 +119,7 @@ export function StageOverlay({ engine, onStart, onPractise }: StageOverlayProps)
               borderRadius: 2,
             }}
           >
-            {k(hint.key, { count: hint.count })}
+            {k(hint.key, { count: hint.count, ...drumHelpKeys(drumKey) })}
             {several ? ` · ${k(computerKeys ? 'keys_switch' : 'touch_switch')}` : ''}
           </Typography>
         )}
