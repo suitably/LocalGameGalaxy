@@ -102,11 +102,14 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({
 
   const handleClear = () => {
     setToken('');
-    setOwner(DEFAULT_OWNER);
-    setRepo(DEFAULT_REPO);
     storage.remove(STORAGE_KEYS.GITHUB_TOKEN);
-    storage.remove(STORAGE_KEYS.GITHUB_OWNER);
-    storage.remove(STORAGE_KEYS.GITHUB_REPO);
+    // The repository is not shown there, so it stays.
+    if (!keyOnly) {
+      setOwner(DEFAULT_OWNER);
+      setRepo(DEFAULT_REPO);
+      storage.remove(STORAGE_KEYS.GITHUB_OWNER);
+      storage.remove(STORAGE_KEYS.GITHUB_REPO);
+    }
     setTestStatus('idle');
     setTestMsg('');
     onConfigChange?.();

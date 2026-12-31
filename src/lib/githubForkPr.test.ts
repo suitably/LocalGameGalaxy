@@ -71,7 +71,7 @@ it('changes the files in a fork and opens a pull request', async () => {
 it('adds to the pull request that is open', async () => {
   answers[`GET ${REPO}/pulls?state=open&head=me%3Afixes`] = [
     200,
-    [{ number: 1, html_url: PULL, body: 'old' }],
+    [{ number: 1, html_url: PULL, body: 'old', head: { repo: { full_name: 'me/list' } } }],
   ];
   answers[`GET ${FORK}/contents/a.csv?ref=fixes`] = [200, { sha: 'A2', content: base64('ä') }];
   answers[`GET ${FORK}/contents/b.csv?ref=fixes`] = [200, { sha: 'B', content: base64('b') }];
@@ -79,6 +79,21 @@ it('adds to the pull request that is open', async () => {
   expect(await openForkPullRequest(request)).toBe(PULL);
   expect(bodyOf(`PATCH ${REPO}/pulls/1`)).toEqual({ title: 'Several', body: 'old\n\n---\n\nnew' });
   expect(bodyOf(`POST ${FORK}/git/refs`)).toBeUndefined();
+
+  // The commit is in the pull request: a failure of the description is no failure.
+  answers[`PATCH ${REPO}/pulls/1`] = [502, {}];
+  expect(await openForkPullRequest(request)).toBe(PULL);
+});
+
+it('shows the edit the text of the repository next to that of the open pull request', async () => {
+  const pull = { number: 1, html_url: PULL, body: '', head: { repo: { full_name: 'me/list' } } };
+  answers[`GET ${REPO}/pulls?state=open&head=me%3Afixes`] = [200, [pull]];
+  answers[`GET ${FORK}/contents/a.csv?ref=fixes`] = [200, { sha: 'A2', content: base64('ö') }];
+  answers[`PATCH ${REPO}/pulls/1`] = [200, {}];
+  const edit = vi.fn(() => 'ü');
+  await openForkPullRequest({ ...request, files: [{ path: 'a.csv', message: 'm', edit }] });
+  expect(edit).toHaveBeenCalledWith('ö', '\uFEFFä\r\n');
+  expect(bodyOf(`PUT ${FORK}/contents/a.csv`)).toMatchObject({ sha: 'A2', content: base64('ü') });
 });
 
 it('waits for a new fork and starts an old branch again', async () => {
@@ -97,7 +112,7 @@ it('writes nothing when there is nothing to change or the key is refused', async
   await expect(
     openForkPullRequest({ ...request, files: [request.files[1]] }),
   ).rejects.toBeInstanceOf(NothingToChangeError);
-  expect(calls.some(({ call }) => /^(PUT|PATCH)|refs/.test(call))).toBe(false);
+  expect(calls.some(({ call }) => /^(PUT|PATCH|POST)|refs/.test(call))).toBe(false);
   answers['GET /user'] = [401, { message: 'Bad credentials' }];
   await expect(openForkPullRequest(request)).rejects.toThrow('Bad credentials');
 });

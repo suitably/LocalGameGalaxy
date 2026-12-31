@@ -70,9 +70,43 @@ it('changes only the cells of the song in the deck file', () => {
   const file = (row: string) =>
     `\uFEFFCard#,Title,Artist,Year,URL,Hash,Youtube-Title,ISRC\r\n${row}\r\n2,"Other, ""x""",X,1990,https://youtu.be/abcdefghijk,h2,"T",\r\n`;
   const before = file('1,A | B,"X",1990,https://youtu.be/abcdefghijk,h1,Old,I');
-  expect(correctDeckCsv(before, { ...RIGHT, original: WRONG }, 'New, "live"')).toBe(
+  expect(correctDeckCsv(before, before, { ...RIGHT, original: WRONG }, 'New, "live"')).toBe(
     file('1,A | B,"X",,https://www.youtube.com/watch?v=bcdefghijkl,h1,"New, ""live""",I'),
   );
   const mended = file('1,A | B,X,1990,https://youtu.be/zzzzzzzzzzz,h1,Old,I');
-  expect(correctDeckCsv(mended, { ...RIGHT, original: WRONG }, '')).toBe(mended);
+  expect(correctDeckCsv(mended, mended, { ...RIGHT, original: WRONG }, '')).toBe(mended);
+});
+
+it('replaces an earlier correction that is still in an open pull request', () => {
+  const file = (row: string) => `Card#,Title,Artist,Year,URL,Youtube-Title\n${row}\n`;
+  const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
+  const base = file(`1,A | B,X,1990,${video('abcdefghijk')},Old`);
+  const first = { ...WRONG, title: 'A', youtubeId: 'bcdefghijkl', original: WRONG };
+  const sent = correctDeckCsv(base, base, first, 'First');
+  expect(sent).toBe(file(`1,A,X,1990,${video('bcdefghijkl')},First`));
+  const second = { ...first, title: 'C', youtubeId: 'cdefghijklm' };
+  expect(correctDeckCsv(sent, base, second, 'Second')).toBe(
+    file(`1,C,X,1990,${video('cdefghijklm')},Second`),
+  );
+  // The list's own video was right after all.
+  const third = { ...WRONG, year: '1985', original: WRONG };
+  expect(correctDeckCsv(sent, base, third, '')).toBe(
+    file(`1,A | B,X,1985,${video('abcdefghijk')},Old`),
+  );
+});
+
+it('changes only what the user changed where decks or a mended list say something else', async () => {
+  const later = { ...WRONG, year: '1991' };
+  await saveDecks([{ id: 'a', name: 'First', cards: { '00001': WRONG } }]);
+  await saveDecks([{ id: 'b', name: 'Second', cards: { '00012': later } }]);
+  await saveCorrection(WRONG, { ...WRONG, year: '1985', youtubeId: 'bcdefghijkl' });
+  expect(await songs()).toEqual([
+    [{ ...WRONG, year: '1985', youtubeId: 'bcdefghijkl', original: WRONG }],
+    [{ ...later, youtubeId: 'bcdefghijkl', original: later }],
+  ]);
+  // The year was all that was wrong, and the list has another one now.
+  await saveCorrection(WRONG, { ...WRONG, year: '1985' });
+  expect((await songs())[1]).toEqual([later]);
+  await saveCorrection(WRONG, WRONG);
+  expect((await songs())[0]).toEqual([WRONG]);
 });

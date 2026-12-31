@@ -15,6 +15,8 @@ export interface Song {
 export interface Correction {
   id: string;
   song: Pick<Song, 'title' | 'artist' | 'year' | 'youtubeId'>;
+  /** What the list said when the user corrected it. */
+  listed: Correction['song'];
 }
 
 /** A playlist; the imported ones are the decks of song cards. */

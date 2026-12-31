@@ -7,8 +7,11 @@ import { githubApiFetch } from './github';
 interface ForkFile {
   path: string;
   message: string;
-  /** The new text; the same text leaves the file out. */
-  edit: (text: string) => string;
+  /**
+   * The new text; the same text leaves the file out. `base` is the repository's own text, which
+   * `text` is too unless it comes from the open pull request.
+   */
+  edit: (text: string, base: string) => string;
 }
 
 export interface ForkPullRequest {
@@ -42,6 +45,8 @@ interface OpenPull {
   number: number;
   html_url: string;
   body: string | null;
+  /** Without a repository when the user has deleted the fork. */
+  head: { repo: { full_name: string } | null };
 }
 
 const RETRIES = 6;
@@ -77,26 +82,34 @@ export async function openForkPullRequest(request: ForkPullRequest): Promise<str
   const { login } = await call<{ login: string }>('/user');
   const { default_branch: base } = await call<{ default_branch: string }>(`/repos/${repository}`);
   const head = `${login}:${branch}`;
-  const [open] = await call<OpenPull[]>(
+  const pulls = await call<OpenPull[]>(
     `/repos/${repository}/pulls?state=open&head=${encodeURIComponent(head)}`,
   );
-  const isOwn = repository.split('/')[0].toLowerCase() === login.toLowerCase();
-  // For somebody who has a fork already, GitHub answers with that one.
-  const fork = isOwn
-    ? repository
-    : (await call<{ full_name: string }>(`/repos/${repository}/forks`, 'POST', {})).full_name;
+  const open = pulls.find((pull) => pull.head.repo);
 
-  const source = open ? { repo: fork, ref: branch } : { repo: repository, ref: base };
+  const read = async (repo: string, path: string, ref: string) => {
+    const { sha, content } = await call<{ sha: string; content: string }>(
+      `/repos/${repo}/contents/${path}?ref=${encodeURIComponent(ref)}`,
+    );
+    return { sha, text: decode(content) };
+  };
   const changes = [];
   for (const { path, message, edit } of files) {
-    const file = await call<{ sha: string; content: string }>(
-      `/repos/${source.repo}/contents/${path}?ref=${encodeURIComponent(source.ref)}`,
-    );
-    const before = decode(file.content);
-    const after = edit(before);
-    if (after !== before) changes.push({ path, message, sha: file.sha, content: encode(after) });
+    const own = await read(repository, path, base);
+    const file = open?.head.repo ? await read(open.head.repo.full_name, path, branch) : own;
+    const after = edit(file.text, own.text);
+    if (after !== file.text) changes.push({ path, message, sha: file.sha, content: encode(after) });
   }
   if (!changes.length) throw new NothingToChangeError('Nothing to change');
+
+  // Only now: a fork is public, so there is none without something to send.
+  const isOwn = repository.split('/')[0].toLowerCase() === login.toLowerCase();
+  const fork =
+    open?.head.repo?.full_name ??
+    (isOwn
+      ? repository
+      : // For somebody who has a fork already, GitHub answers with that one.
+        (await call<{ full_name: string }>(`/repos/${repository}/forks`, 'POST', {})).full_name);
 
   if (!open) {
     const { object } = await call<{ object: { sha: string } }>(
@@ -138,7 +151,8 @@ export async function openForkPullRequest(request: ForkPullRequest): Promise<str
     await call(`/repos/${repository}/pulls/${open.number}`, 'PATCH', {
       title: request.titleOfSeveral,
       body: [open.body, request.body].filter(Boolean).join('\n\n---\n\n'),
-    });
+      // The commits are in the pull request already; only its description is missing something.
+    }).catch(() => {});
     return open.html_url;
   }
   const { html_url: address } = await call<OpenPull>(`/repos/${repository}/pulls`, 'POST', {

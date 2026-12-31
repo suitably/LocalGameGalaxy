@@ -2,7 +2,7 @@
  * Imported decks and corrected songs of this device (IndexedDB) [ID: GAME-TUNETRACE-LIBRARY]
  */
 import Dexie, { type Table } from 'dexie';
-import { applyCorrections, correctionId, listedSong } from './corrections';
+import { applyCorrections, changedFields, correctionId, listedSong } from './corrections';
 import type { Correction, Deck, Song } from './types';
 
 const db = new Dexie('TuneTraceDB') as Dexie & {
@@ -25,12 +25,23 @@ export const loadDecks = async (): Promise<Deck[]> => {
   return applyCorrections(decks, corrections).sort((a, b) => label(a).localeCompare(label(b)));
 };
 
+/** Decks as they were loaded, with the corrections of this device. */
+export const withCorrections = async (decks: readonly Deck[]): Promise<Deck[]> =>
+  applyCorrections(decks, await db.corrections.toArray());
+
 export const deleteDeck = (id: string): Promise<void> => db.decks.delete(id);
+
+const fieldsOf = ({ title, artist, year, youtubeId }: Song): Correction['song'] => ({
+  title,
+  artist,
+  year,
+  youtubeId,
+});
 
 /** Keeps `song` as the corrected `before`; null goes back to what the list says. */
 export const saveCorrection = async (before: Song, song: Song | null): Promise<void> => {
-  const id = correctionId(listedSong(before));
-  if (!song) return db.corrections.delete(id);
-  const { title, artist, year, youtubeId } = song;
-  await db.corrections.put({ id, song: { title, artist, year, youtubeId } });
+  const listed = listedSong(before);
+  const id = correctionId(listed);
+  if (!song || !changedFields(song, listed).length) return db.corrections.delete(id);
+  await db.corrections.put({ id, song: fieldsOf(song), listed: fieldsOf(listed) });
 };

@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { DialogTitleBar } from '../../../components/common/DialogTitleBar';
 import { useNotify } from '../../../hooks/notifyContextCore';
 import { useIsPhone } from '../../../hooks/useBreakpoint';
-import { listedSong } from '../logic/corrections';
+import { changedFields, listedSong } from '../logic/corrections';
 import type { Deck, Song } from '../logic/types';
 import { CorrectionReport } from './CorrectionReport';
 import { VideoPicker } from './VideoPicker';
@@ -45,10 +45,11 @@ export const CorrectionDialog: React.FC<CorrectionDialogProps> = ({
     year: year.trim() || undefined,
     youtubeId: videoId,
   };
-  const isChanged = (['title', 'artist', 'year', 'youtubeId'] as const).some(
-    (field) => edited[field] !== song[field],
-  );
-  const canSave = isChanged && !isWrongYear && edited.title !== '' && edited.artist !== '';
+  const canSave =
+    changedFields(edited, song).length > 0 &&
+    !isWrongYear &&
+    edited.title !== '' &&
+    edited.artist !== '';
 
   const store = async (next: Song | null) => {
     try {
@@ -110,7 +111,8 @@ export const CorrectionDialog: React.FC<CorrectionDialogProps> = ({
           size="large"
           fullWidth
           disabled={!canSave}
-          onClick={() => void store(edited)}
+          // Back to what the list says is no correction, and there is nothing to report.
+          onClick={() => void store(changedFields(edited, listedSong(song)).length ? edited : null)}
         >
           {t('games.tunetrace.correct.save')}
         </Button>

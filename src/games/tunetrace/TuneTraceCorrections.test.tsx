@@ -16,6 +16,8 @@ import {
   type,
   youtube,
 } from './testing/gameHarness';
+// After the harness, which brings the IndexedDB it opens.
+import { saveCorrection } from './logic/library';
 
 const send = vi.hoisted(() => vi.fn());
 vi.mock('./logic/correctionPr', () => ({ sendCorrection: send }));
@@ -105,4 +107,29 @@ it('takes a key on the spot and submits the correction as a pull request', async
     'key',
   );
   expect(link('games.tunetrace.report.view').href).toBe('https://github.com/o/r/pull/7');
+});
+
+it('plays the corrected song when its card loads another deck with it', async () => {
+  const listed = { title: 'New song', artist: 'X', year: '1999', youtubeId: 'bbbbbbbbbbb' };
+  await saveCorrection(listed, { ...listed, youtubeId: 'hhhhhhhhhhh' });
+  await press('games.tunetrace.scan.button');
+  await press('games.tunetrace.youtube.allow');
+  await act(async () => camera.scan('https://www.hitstergame.com/en/bbbb0001/00001'));
+  await press('games.tunetrace.scan.missing_load');
+  await shows('games.tunetrace.play.question');
+  expect(youtube.videos).toEqual(['hhhhhhhhhhh']);
+  await saveCorrection(listed, null);
+});
+
+it('reports nothing when a song is set back to what the list says', async () => {
+  await saveCorrection(SONGS[0], { ...SONGS[0], year: '1985' });
+  await press('games.tunetrace.scan.button');
+  await press('games.tunetrace.youtube.allow');
+  await act(async () => camera.scan('deck1/1'));
+  await press('games.tunetrace.play.reveal');
+  await press('games.tunetrace.correct.title');
+  await type('games.tunetrace.correct.year', '1984');
+  await press('games.tunetrace.correct.save');
+  await vi.waitFor(() => expect(document.querySelector('[role=dialog]')).toBeNull());
+  expect(text()).not.toContain('games.tunetrace.correct.saved');
 });
