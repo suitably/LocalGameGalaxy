@@ -33,6 +33,7 @@ class ShareStatus:
     peer_name: str = ""
     peer_address: str = ""
     address: str = ""
+    remember: bool = False
 
 
 @dataclass(frozen=True)
@@ -138,6 +139,7 @@ def parse_share_status(body):
         peer_name=_text(peer, "name"),
         peer_address=_text(peer, "address"),
         address=_text(body, "address"),
+        remember=body.get("remember") is True,
     )
 
 

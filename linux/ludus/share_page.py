@@ -3,6 +3,7 @@ enters and how long it lasts, and end it."""
 from gi.repository import Adw, Gtk
 
 from ludus import share, share_note
+from ludus.share_device_rows import DeviceGroup
 from ludus.i18n import _, ngettext
 from ludus.share_frame import SessionPage, flat, pill
 
@@ -37,8 +38,24 @@ class SharePage(SessionPage):
         state = Adw.PreferencesGroup()
         state.add(self.state)
         self._state_group = state
+        self.remember = Adw.SwitchRow(
+            title=_("Remember This Device"),
+            subtitle_lines=0,
+            active=session.remember,
+        )
+        self.remember.connect("notify::active", lambda *_: self._on_remember())
+        intro.add(self.remember)
+        self.devices = DeviceGroup(
+            _("My Devices"),
+            (
+                _("Revoke"),
+                _("Revoke Access?"),
+                _("“{name}” can no longer read this library without a new code"),
+            ),
+            session.revoke,
+        )
         self.content = Adw.PreferencesPage()
-        for group in (intro, self.enter, state):
+        for group in (intro, self.enter, state, self.devices):
             self.content.add(group)
         self.stack.add_child(self.content)
 
@@ -48,6 +65,10 @@ class SharePage(SessionPage):
         self.new_button.set_tooltip_text(_("Ends the current share"))
         for button in (self.open_button, self.stop_button, self.new_button):
             self.buttons.append(button)
+        self.update()
+
+    def _on_remember(self):
+        self.session.remember = self.remember.get_active()
         self.update()
 
     def _on_open(self):
@@ -61,6 +82,12 @@ class SharePage(SessionPage):
             self.show_status("" if session.message else _("Loading…"))
             return
         active = status.active
+        if active and status.remember != session.remember:
+            note = _("Applies from the next code")
+        else:
+            note = _("For your own devices: later without a code, until you revoke it")
+        self.remember.set_subtitle(note)
+        self.devices.show_devices(session.devices, not session.busy)
         code = session.code
         self.enter.set_visible(bool(code))
         if code:

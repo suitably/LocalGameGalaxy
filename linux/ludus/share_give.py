@@ -8,13 +8,16 @@ from ludus.share_session import Session, describe
 
 class GiveSession(Session):
     """`status` is the newest ShareStatus or None; the code is kept from
-    opening the share, because the server does not tell it again."""
+    opening the share, because the server does not tell it again. `devices`
+    are the remembered ones; `remember` is for the next code."""
 
     interval = 4
 
     def _reset(self):
         self.status = None
         self._opened = None
+        self.devices = ()
+        self.remember = False
 
     def _wanted(self):
         return self.watched
@@ -46,7 +49,7 @@ class GiveSession(Session):
             self.status = None  # of the share before: not this code's
             self.refresh()  # `busy` is over by now
 
-        self._action(share_client.open_share, opened)
+        self._action(share_client.open_share, opened, self.remember)
 
     def close(self):
         def closed(_result):
@@ -56,13 +59,22 @@ class GiveSession(Session):
 
         self._action(share_client.close_share, closed)
 
+    def revoke(self, device_id):
+        def revoked(devices):
+            self.devices = devices
+            self.status = None  # revoking may have ended the share
+            self.refresh()  # `busy` is over by now
+
+        self._action(share_client.revoke_grant, revoked, device_id)
+
     def _poll(self):
-        def answered(status, error):
+        def answered(overview, error):
             self._asking = False
             if error is None:
-                self.status, self.poll_error = status, ""
+                self.status, self.devices = overview
+                self.poll_error = ""
             else:
                 self.poll_error = describe(error)
             self.emit("changed")
 
-        self._call(share_client.share_status, answered)
+        self._call(share_client.give_overview, answered)

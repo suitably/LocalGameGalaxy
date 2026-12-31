@@ -152,3 +152,39 @@ def test_a_share_opened_elsewhere_does_not_show_the_old_code(running):
     spin_until(lambda: not page.session.code)
     assert not page.enter.get_visible()
     assert page.state.get_title() == "Waiting for the other device"
+
+
+def test_a_device_is_remembered_and_revoked_after_asking(running):
+    window, _supervisor, shown = running
+    window._share.share.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: len(page.devices.rows) == 1)
+    assert page.devices.rows[0].get_title() == "Laptop"
+    assert page.devices.rows[0].get_subtitle().endswith("Not used yet")
+
+    page.remember.set_active(True)
+    page.open_button.emit("clicked")
+    shown[0].emit("response::understood", "understood")
+    spin_until(lambda: page.session.status and page.session.status.remember)
+
+    page.devices.buttons[0].emit("clicked")
+    assert shown[1].get_heading() == "Revoke Access?"
+    assert len(page.session.devices) == 1  # nothing before the answer
+    shown[1].emit("response::remove", "remove")
+    spin_until(lambda: not page.devices.get_visible())
+
+
+def test_a_remembered_host_connects_without_a_code_and_is_forgotten(running):
+    window, _supervisor, shown = running
+    window._share.get.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: len(page.hosts.rows) == 1)
+
+    page.hosts.rows[0].emit("activated")
+    spin_until(lambda: len(page.items.rows) == 2)
+    page.disconnect_button.emit("clicked")
+    spin_until(lambda: page.stack.get_visible_child() is page.connect_view)
+
+    page.hosts.buttons[0].emit("clicked")
+    shown[0].emit("response::remove", "remove")
+    spin_until(lambda: not page.hosts.get_visible())

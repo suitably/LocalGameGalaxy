@@ -5,6 +5,7 @@ import dataclasses
 from gi.repository import Adw, GLib, Gtk
 
 from ludus import share, share_note
+from ludus.share_device_rows import DeviceGroup
 from ludus.i18n import _, ngettext
 from ludus.share_errors import plain
 from ludus.share_frame import SessionPage, flat, pill
@@ -41,6 +42,20 @@ class GetPage(SessionPage):
         self._last_copy.add(self._last_summary)
         self.connect_view = Adw.PreferencesPage()
         self.connect_view.add(form)
+        self.hosts = DeviceGroup(
+            _("Remembered Devices"),
+            (
+                _("Forget"),
+                _("Forget This Device?"),
+                _("You then need a new code to connect to “{name}”"),
+            ),
+            self.session.forget,
+            self._on_host,
+        )
+        self.hosts.set_description(
+            _("Tap to connect. If an address has changed, enter the new one above first")
+        )
+        self.connect_view.add(self.hosts)
         self.connect_view.add(self._last_copy)
         self.stack.add_child(self.connect_view)
 
@@ -80,6 +95,9 @@ class GetPage(SessionPage):
         address, code = self.address.get_text().strip(), self.code.get_text().strip()
         if address and code:
             self.session.connect_to(address, code)
+
+    def _on_host(self, host_id):
+        self.session.connect_remembered(host_id, self.address.get_text())
 
     def _on_copy(self):
         share_note.guard(self, self.session.start)
@@ -129,6 +147,7 @@ class GetPage(SessionPage):
         jobs = status.items
         progress = share.progress(jobs)
         if not status.connected:
+            self.hosts.show_devices(session.hosts, not session.busy)
             self._last_copy.set_visible(bool(jobs))
             self._last_summary.set_label(share.summary_text(progress.counts))
             self.stack.set_visible_child(self.connect_view)

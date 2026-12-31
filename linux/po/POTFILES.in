@@ -9,6 +9,7 @@ ludus/preferences.py
 ludus/restart_dialog.py
 ludus/server/supervisor.py
 ludus/share.py
+ludus/share_device_rows.py
 ludus/share_errors.py
 ludus/share_frame.py
 ludus/share_items.py

@@ -1,7 +1,7 @@
 """The sharing routes of the stand-in server: one share, and another host
 that shares two songs. The code "c0de" connects; a copy finishes after two
 status reads, and the second song fails. A host named "flaky" fails to
-give its list twice."""
+give its list twice. One device is remembered on each side."""
 import time
 
 CODE = "c0ffee00c0ffee00c0ffee00"
@@ -21,6 +21,11 @@ class Share:
         self.jobs = []
         self.reads = 0
         self.list_failures = 0
+        self.remember = False
+        self.grants = [{"id": "g1", "name": "Laptop", "createdAt": 1_800_000_000_000,
+                        "lastUsedAt": None}]
+        self.hosts = [{"id": "h1", "name": "Desktop", "url": "http://192.168.1.30:3000",
+                       "createdAt": 1_800_000_000_000, "lastUsedAt": 1_800_000_000_000}]
 
     def _status(self):
         return {
@@ -29,6 +34,7 @@ class Share:
             "codePending": bool(self.expires),
             "peer": None,
             "address": "192.168.1.20:3000",
+            "remember": self.remember,
         }
 
     def _pull(self):
@@ -55,7 +61,18 @@ class Share:
     def handle(self, path, body):
         """(status, answer) of a request; `body` is None for a GET."""
         now = int(time.time() * 1000)
+        if path == "/api/share/grants":
+            return 200, {"grants": self.grants}
+        if path.startswith("/api/share/grants/"):
+            self.grants = [g for g in self.grants if not path.endswith("/" + g["id"])]
+            return 200, {"grants": self.grants}
+        if path == "/api/share/pull/hosts":
+            return 200, {"hosts": self.hosts}
+        if path.startswith("/api/share/pull/hosts/"):
+            self.hosts = [h for h in self.hosts if not path.endswith("/" + h["id"])]
+            return 200, {"hosts": self.hosts}
         if path == "/api/share/open":
+            self.remember = body["remember"]
             self.expires = now + 7_200_000
             return 200, {"code": CODE, "codeExpiresAt": now + 600_000, "expiresAt": self.expires}
         if path == "/api/share/close":
@@ -64,10 +81,10 @@ class Share:
         if path == "/api/share/status":
             return 200, self._status()
         if path == "/api/share/pull/connect":
-            if body["code"] != "c0de":
+            if "hostId" not in body and body["code"] != "c0de":
                 return 400, {"error": "The share has ended or the code was wrong."}
             self.connected, self.jobs = True, []
-            self.list_failures = 2 if body["address"].startswith("flaky") else 0
+            self.list_failures = 2 if body.get("address", "").startswith("flaky") else 0
         elif path == "/api/share/pull/manifest":
             if self.list_failures:
                 self.list_failures -= 1
