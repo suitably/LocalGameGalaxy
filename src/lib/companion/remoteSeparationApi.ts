@@ -6,7 +6,7 @@
 import { companionRequest, jsonBody } from './companionHttp';
 import { RELAYED_LIMIT_MS } from './companionRequest';
 
-type RemoteSeparationBlock =
+export type RemoteSeparationBlock =
   'not_allowed' | 'not_installed' | 'no_library' | 'unreachable' | 'forgotten' | 'unsupported';
 
 export interface RemoteSeparationHost {

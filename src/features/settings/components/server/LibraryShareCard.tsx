@@ -12,6 +12,7 @@ import { LibraryShareGive } from './LibraryShareGive';
 import { LibraryPullConnect } from './LibraryPullConnect';
 import { LibraryPullList } from './LibraryPullList';
 import { MyDevices } from './MyDevices';
+import { AutoSeparationSection } from './AutoSeparationSection';
 
 /**
  * Library sharing between two companion servers on one network (ADR-0015 decision 4): this
@@ -63,6 +64,8 @@ const LibraryShareContent: React.FC = () => {
             onConnectRemembered={pull.connectRemembered}
           />
         ))}
+
+      {pull.status && <AutoSeparationSection reloadKey={pull.status.connected} />}
 
       <ConfirmDialog
         open={note.open}
