@@ -122,3 +122,20 @@ it('writes nothing when there is nothing to change or the key is refused', async
   const refused = await openForkPullRequest(request).catch(forkFailureOf);
   expect(refused).toEqual({ code: 'denied', error: 'Bad credentials' });
 });
+
+it('creates a file that may be missing, and refuses any other missing file', async () => {
+  const fresh = { path: 'new.csv', message: 'm', edit: (text: string) => `${text}x`, isNew: true };
+  answers[`GET ${REPO}/contents/new.csv?ref=main`] = [404, { message: 'Not Found' }];
+  answers[`PUT ${FORK}/contents/new.csv`] = [201, {}];
+  expect(await openForkPullRequest({ ...request, files: [fresh] })).toBe(PULL);
+  expect(bodyOf(`PUT ${FORK}/contents/new.csv`)).toEqual({
+    message: 'm',
+    branch: 'fixes',
+    content: base64('x'),
+  });
+
+  const missing = openForkPullRequest({ ...request, files: [{ ...fresh, isNew: false }] });
+  await expect(missing).rejects.toThrow('Not Found');
+  answers[`GET ${REPO}/contents/new.csv?ref=main`] = [502, { message: 'Bad gateway' }];
+  await expect(openForkPullRequest({ ...request, files: [fresh] })).rejects.toThrow('Bad gateway');
+});

@@ -11,6 +11,8 @@ import { SongPlayer } from './SongPlayer';
 interface RoundViewProps {
   round: Round;
   decks: readonly Deck[];
+  /** Another dialog plays a video. */
+  isSilent: boolean;
   onReveal: () => void;
   /** Next song of the playlist, or the next card to scan. */
   onNext: () => void;
@@ -21,6 +23,7 @@ interface RoundViewProps {
 export const RoundView: React.FC<RoundViewProps> = ({
   round,
   decks,
+  isSilent,
   onReveal,
   onNext,
   onCorrect,
@@ -38,8 +41,8 @@ export const RoundView: React.FC<RoundViewProps> = ({
       <Typography variant="h5" component="h2" align="center">
         {t('games.tunetrace.play.question')}
       </Typography>
-      {/* Silent while another video is tried in the dialog. */}
-      {!correcting && (
+      {/* Silent while another video is tried in a dialog. */}
+      {!correcting && !isSilent && (
         <SongPlayer
           key={song.youtubeId}
           song={song}

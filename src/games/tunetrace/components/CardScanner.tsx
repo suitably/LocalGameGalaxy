@@ -4,17 +4,24 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QRScannerDialog } from '../../../components/connection/QRScannerDialog';
-import type { CardLookup } from '../logic/types';
+import type { CardLookup, SongCard } from '../logic/types';
 
 interface CardScannerProps {
   onScan: (code: string) => CardLookup;
   onClose: () => void;
   /** The card belongs to a deck that is not on this device. */
-  onUnknownDeck: (code: string, deck: string) => void;
+  onUnknownDeck: (code: string, card: SongCard) => void;
+  /** Its deck is on this device, but without this card. */
+  onUnknownSong: (card: SongCard) => void;
 }
 
 /** Render it only while scanning: every opening starts with the plain hint again. */
-export const CardScanner: React.FC<CardScannerProps> = ({ onScan, onClose, onUnknownDeck }) => {
+export const CardScanner: React.FC<CardScannerProps> = ({
+  onScan,
+  onClose,
+  onUnknownDeck,
+  onUnknownSong,
+}) => {
   const { t } = useTranslation();
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -26,9 +33,9 @@ export const CardScanner: React.FC<CardScannerProps> = ({ onScan, onClose, onUnk
       case 'no_card':
         return setProblem(t('games.tunetrace.scan.no_card'));
       case 'unknown_deck':
-        return onUnknownDeck(code, found.deck);
+        return onUnknownDeck(code, found.card);
       case 'unknown_song':
-        return setProblem(t('games.tunetrace.scan.unknown_song', { number: found.number }));
+        return onUnknownSong(found.card);
     }
   };
 
