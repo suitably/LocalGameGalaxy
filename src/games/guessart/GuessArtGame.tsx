@@ -181,11 +181,7 @@ const GuessArtLocalGame: React.FC = () => {
         <GuessArtDialogs
           {...dialogProps}
           editGame={editGameRecord}
-          isHost={
-            editGameRecord?.players[0]
-              ? playerAssignment.isLocal(editGameRecord, editGameRecord.players[0].id)
-              : true
-          }
+          isHost={!editGameRecord || playerAssignment.isHost(editGameRecord)}
           localPlayerIds={editGameRecord ? playerAssignment.localPlayerIds(editGameRecord) : []}
           historyGameId={historyGameId}
         />
@@ -204,7 +200,7 @@ const GuessArtLocalGame: React.FC = () => {
         language={language}
         seat={seat}
         completedRound={completedRound}
-        actions={{ selectWord, submitDrawing, requestHint, refresh }}
+        actions={{ selectWord, submitDrawing, requestHint }}
         onExit={handleExitActiveGame}
         onOpenHistory={() => handleOpenHistory(activeGameId)}
         onEditGame={() => handleOpenEdit(game)}

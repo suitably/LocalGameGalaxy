@@ -17,7 +17,7 @@ interface GuessArtSessionViewProps {
   language: string;
   seat: ReturnType<typeof useGuessArtTurnSeat>;
   completedRound: ReturnType<typeof useCompletedRound>;
-  actions: Pick<GameApi, 'selectWord' | 'submitDrawing' | 'requestHint' | 'refresh'>;
+  actions: Pick<GameApi, 'selectWord' | 'submitDrawing' | 'requestHint'>;
   onExit: () => void;
   onOpenHistory: () => void;
   onEditGame: () => void;
@@ -51,6 +51,7 @@ export const GuessArtSessionView: React.FC<GuessArtSessionViewProps> = ({
     game,
     round,
     isHost: seat.isHost,
+    canToggleTurn: seat.canToggleTurn,
     isCurrentTurnLocal: seat.isCurrentTurnLocal,
     isTemporaryTurn: seat.isTemporaryTurn,
     onToggleLocalRemote: seat.handleToggleLocalRemote,
@@ -92,8 +93,7 @@ export const GuessArtSessionView: React.FC<GuessArtSessionViewProps> = ({
           onRequestHint={actions.requestHint}
           onOpenCatalogue={onOpenCatalogue}
           onOpenShareLinks={shareHandler}
-          triggerLocalUpdate={seat.triggerLocalUpdate}
-          refresh={actions.refresh}
+          onClaimPlayer={seat.claimPlayer}
         />
       </Box>
 

@@ -40,13 +40,6 @@ export const WaitingForDrawerView: React.FC<WaitingForDrawerViewProps> = ({
     guesser !== undefined &&
     (roomPlayerId ? guesser.id === roomPlayerId : playerAssignment.isLocal(game, guesser.id));
 
-  const handleClaim = () => {
-    playerAssignment.claimTurnTemporary(game.id, round.drawnById);
-    if (onClaimPlayer) {
-      onClaimPlayer(round.drawnById);
-    }
-  };
-
   return (
     <Box
       sx={{
@@ -134,7 +127,7 @@ export const WaitingForDrawerView: React.FC<WaitingForDrawerViewProps> = ({
               <Tooltip title={t('guessart.drawHereInstead', { name: drawerName })}>
                 <IconButton
                   color="primary"
-                  onClick={handleClaim}
+                  onClick={() => onClaimPlayer(round.drawnById)}
                   aria-label={t('guessart.drawHereInstead', { name: drawerName })}
                   sx={{
                     bgcolor: 'action.hover',
