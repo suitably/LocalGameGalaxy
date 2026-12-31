@@ -3291,7 +3291,8 @@
       "revoke_text": "“{{name}}” can no longer read this library without a new code.",
       "forget": "Forget",
       "forget_title": "Forget this device?",
-      "forget_text": "You then need a new code to connect to “{{name}}”. To end the access there too, revoke it on that device."
+      "forget_text": "You then need a new code to connect to “{{name}}”. To end the access there too, revoke it on that device.",
+      "allow_processing": "This device may ask for vocal separation"
     },
     "setup_new": "Set up",
     "connect": {
@@ -4887,6 +4888,31 @@
       "delete_desc": "Remove the song from this device",
       "count_one": "{{count}} song",
       "count_other": "{{count}} songs"
+    },
+    "remote_separation": {
+      "title": "Separate vocals on {{name}}",
+      "desc": "Sends the song there and brings the stems back here.",
+      "unreachable": "No connection to the other device; asking again later.",
+      "failed": "Failed: {{reason}}",
+      "state": {
+        "sending": "Sending the song",
+        "queued": "Waiting for its turn",
+        "running": "Separating",
+        "fetching": "Fetching the stems",
+        "cancelling": "Cancelling",
+        "done": "Done",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "missing": {
+        "no_device": "To separate on another device, first remember one under Settings → Connectivity → Share library.",
+        "not_allowed": "“{{name}}” has not allowed this device to ask for vocal separation: switch it on there under “My devices”.",
+        "not_installed": "Vocal separation is not installed on “{{name}}”.",
+        "no_library": "“{{name}}” has no library folder for songs.",
+        "unreachable": "“{{name}}” cannot be reached on the network.",
+        "forgotten": "“{{name}}” no longer remembers this device.",
+        "unsupported": "“{{name}}” needs an update before it can separate vocals for others."
+      }
     }
   },
   "localNetwork": {

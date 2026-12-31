@@ -6,10 +6,10 @@ import { melodiqStateDir } from '../../plugins/melodiq/services/stateDir';
 import { readStateFile, writeStateFile } from './stateFile';
 
 /**
- * What a remembered device may do. Only `pull` (read the library) exists; a grant stores a list,
- * so that a later scope fits the same file. Scopes this version does not know are kept.
+ * What a remembered device may do: `pull` (read the library) and `process` (ask this server to
+ * separate vocals, off until the owner allows it). Scopes this version does not know are kept.
  */
-type GrantScope = 'pull' | (string & {});
+type GrantScope = 'pull' | 'process' | (string & {});
 
 interface Grant {
   id: string;
@@ -127,6 +127,17 @@ export class GrantStore {
   /** True while the grant exists and carries `scope`. */
   has(id: string, scope: GrantScope): boolean {
     return this.read().grants.some((g) => g.id === id && g.scopes.includes(scope));
+  }
+
+  /** Adds or removes `scope`; false when there is no such grant. */
+  setScope(id: string, scope: GrantScope, allowed: boolean): boolean {
+    const state = this.read();
+    const grant = state.grants.find((g) => g.id === id);
+    if (!grant) return false;
+    const others = grant.scopes.filter((s) => s !== scope);
+    grant.scopes = allowed ? [...others, scope] : others;
+    writeStateFile(this.file(), state);
+    return true;
   }
 
   list(): GrantInfo[] {

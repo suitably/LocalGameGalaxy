@@ -42,6 +42,8 @@ melodiq-jobs.json*
 # Remembered devices of library sharing (hashes on one side, secrets on the other)
 share-grants.json*
 share-hosts.json*
+share-process.json*
+share-tasks.json*
 .push_subscriptions.json
 .vapid_keys.json
 server/models/

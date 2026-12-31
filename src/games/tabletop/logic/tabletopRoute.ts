@@ -6,6 +6,7 @@
  * phone controller.
  */
 import { findEntry } from '../../../lib/catalog/views';
+import { roomKeyFragment } from '../../../modules/sync/roomKeys';
 
 export interface TabletopRoute {
   roomId: string | null;
@@ -45,10 +46,13 @@ export function parseTabletopRoute(params: URLSearchParams): TabletopRoute {
 export const gameListRoute = (gameId: string): string =>
   findEntry(gameId) ? '/' : '/games/tabletop';
 
-/** Route a TV opens to show the shared table of a room. */
-export function buildScreenRoute(roomId: string, gameId: string): string {
+/**
+ * Route a TV opens to show the shared table of a room. The room's key is in the fragment, which no
+ * web server sees (ADR 0009); without it the TV cannot read the room (#2474).
+ */
+export function buildScreenRoute(roomId: string, gameId: string, roomKey: string | null): string {
   const q = new URLSearchParams({ room: roomId, gameId, role: 'screen' });
-  return `/games/tabletop?${q.toString()}`;
+  return `/games/tabletop?${q.toString()}${roomKeyFragment(roomKey)}`;
 }
 
 /** The same query with the host's seat set (`null` removes it). */

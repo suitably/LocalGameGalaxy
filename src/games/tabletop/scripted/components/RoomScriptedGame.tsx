@@ -21,6 +21,7 @@ import {
   SkipAwayPlayers,
   useFollowPartyLobby,
 } from '../../../../modules/party';
+import { getRoomKey } from '../../../../modules/sync/roomKeys';
 import { usePartyLobbyReturn } from '../../hooks/usePartyLobbyReturn';
 import { newSeed } from '../../logic/rng';
 import { buildScreenRoute } from '../../logic/tabletopRoute';
@@ -84,7 +85,7 @@ export const RoomScriptedGame: React.FC<{ scriptId: string; roomId: string }> = 
         <ShowOnTvDialog
           open={tvOpen}
           onClose={() => setTvOpen(false)}
-          screenRoute={buildScreenRoute(roomId, scriptId)}
+          screenRoute={buildScreenRoute(roomId, scriptId, getRoomKey(roomId))}
           mirrorSafe={seat === null && help.helpedId === null}
         />
       )}

@@ -1,0 +1,33 @@
+import type { HostStore } from '../hosts';
+import { openRememberedShare, PullError, UnreachableError } from '../pullClient';
+import { fetchCapability } from './client';
+import type { ProcessBlock } from './types';
+
+export interface ProcessHost {
+  hostId: string;
+  name: string;
+  available: boolean;
+  /** Why not; null when available. `unsupported`: an older server. */
+  reason: ProcessBlock | 'unreachable' | 'forgotten' | 'unsupported' | null;
+}
+
+/** Asks every remembered server whether it takes separation requests of this one. */
+export function processHosts(hosts: HostStore): Promise<ProcessHost[]> {
+  return Promise.all(
+    hosts.list().map(async ({ id, name }): Promise<ProcessHost> => {
+      const none = { hostId: id, name, available: false };
+      const host = hosts.get(id);
+      if (!host) return { ...none, reason: 'forgotten' };
+      try {
+        const capability = await fetchCapability(await openRememberedShare(host.url, host));
+        if (!capability) return { ...none, reason: 'unsupported' };
+        const { available, reason } = capability;
+        return { ...none, available, reason };
+      } catch (e: unknown) {
+        if (e instanceof UnreachableError) return { ...none, reason: 'unreachable' };
+        if (e instanceof PullError) return { ...none, reason: 'forgotten' };
+        throw e;
+      }
+    }),
+  );
+}

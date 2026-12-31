@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { buildScreenUrl } from '../../../lib/secondScreen';
+import { acceptScreenRoute } from '../../../lib/tvPairing';
 import {
   buildScreenRoute,
   gameListRoute,
@@ -45,7 +47,16 @@ describe('parseTabletopRoute', () => {
 
 describe('screen route and seat helpers', () => {
   it('builds the screen route', () => {
-    expect(buildScreenRoute('AB', 'dice')).toBe('/games/tabletop?room=AB&gameId=dice&role=screen');
+    const route = '/games/tabletop?room=AB&gameId=dice&role=screen';
+    expect(buildScreenRoute('AB', 'dice', null)).toBe(route);
+  });
+  it('carries the room key in the fragment, also to the TV app (#2474)', () => {
+    const key = 'k'.repeat(43);
+    const route = buildScreenRoute('AB', 'dice', key);
+    expect(route).toBe(`/games/tabletop?room=AB&gameId=dice&role=screen#key=${key}`);
+    expect(acceptScreenRoute(route)).toBe(route);
+    const url = new URL(buildScreenUrl(route, { native: true, origin: 'https://localhost' }));
+    expect([url.search.includes(key), url.hash]).toEqual([false, `#key=${key}`]);
   });
   it('sets and removes the seat', () => {
     const p = new URLSearchParams('room=AB&role=tv');
