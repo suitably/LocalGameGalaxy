@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { pauseMedia } from '../logic/askedPlayback';
 
 interface UseAudioFailureProps {
   audioRef: React.RefObject<HTMLAudioElement | null>;
@@ -29,7 +30,7 @@ export function useAudioFailure({
     // A passive screen plays and pauses with the host only
     if (isPassive) return;
     // An element whose source failed is not `paused` by itself, and phones and TV are told that
-    for (const ref of [audioRef, vocalsRef, videoRef]) ref.current?.pause();
+    for (const ref of [audioRef, vocalsRef, videoRef]) pauseMedia(ref.current);
     setIsPlaying(false);
   }, [audioSrc, isPassive, setIsPlaying, audioRef, vocalsRef, videoRef]);
 

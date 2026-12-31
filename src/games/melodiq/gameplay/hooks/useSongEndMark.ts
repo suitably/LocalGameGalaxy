@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { pauseMedia } from '../logic/askedPlayback';
 
 interface UseSongEndMarkProps {
   audioRef: React.RefObject<HTMLAudioElement | null>;
@@ -29,7 +30,7 @@ export function useSongEndMark({ audioRef, audioSrc, endSec, onEnd }: UseSongEnd
       }
       // At the end of the file `ended` reports it
       if (audio.paused || audio.ended) return;
-      audio.pause(); // stem and video follow (useLocalMediaSync)
+      pauseMedia(audio); // stem and video follow (useLocalMediaSync)
       if (hasEnded) return;
       hasEnded = true;
       onEndRef.current();
