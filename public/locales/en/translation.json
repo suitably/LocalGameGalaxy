@@ -6,6 +6,7 @@
   "app_version": {
     "title": "App version",
     "installed": "Installed: {{version}}.",
+    "installed_dated": "Installed: {{version}} of {{date}}.",
     "desc": "If there is a newer version, the app downloads it and asks before it reloads.",
     "idle": "Check for updates",
     "checking": "Checking…",
