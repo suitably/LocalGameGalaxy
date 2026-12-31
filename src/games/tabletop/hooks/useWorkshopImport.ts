@@ -3,6 +3,7 @@
  */
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useMissingImagesNotice } from './useMissingImagesNotice';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { parsePcioFile } from '../logic/pcioParser';
 import { tabletopErrorText } from '../logic/tabletopErrors';
@@ -53,6 +54,7 @@ export interface WorkshopImportState {
 
 export function useWorkshopImport() {
   const { t } = useTranslation();
+  const tellMissing = useMissingImagesNotice();
   const errorText = useCallback(
     (err: unknown): string =>
       err instanceof WorkshopError
@@ -100,6 +102,7 @@ export function useWorkshopImport() {
       setState((s) => ({ ...s, status: 'storing' }));
       try {
         const entry = await storeWorkshopGameOnServer(workshopId, parsed);
+        tellMissing(entry);
         setState((s) => ({ ...s, storedOnServer: true }));
         return { game: { ...parsed, id: entry.id }, serverCopy: true };
       } catch (err) {
@@ -108,7 +111,7 @@ export function useWorkshopImport() {
         return { game: parsed };
       }
     },
-    [errorText],
+    [errorText, tellMissing],
   );
 
   const reset = useCallback(() => {

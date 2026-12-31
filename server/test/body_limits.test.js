@@ -58,7 +58,9 @@ test('request bodies are limited', async (t) => {
         assert.strictEqual(res.status, 413, path);
         assert.deepStrictEqual(JSON.parse(res.text), { error: 'Request body too large' });
         assert.ok(res.headers['access-control-allow-origin'], 'readable for the web app');
-        assert.notStrictEqual((await send('POST', path, 200 * KIB, { chunked })).status, 413, path);
+        // reaches the route; the draw pot then refuses more than 64 KB itself, with its own 413
+        const smaller = await send('POST', path, 200 * KIB, { chunked });
+        assert.notStrictEqual(smaller.text, res.text, path);
       }
     });
 

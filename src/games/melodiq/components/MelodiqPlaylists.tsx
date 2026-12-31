@@ -3,6 +3,7 @@ import { Box, Button, List, Switch, FormControlLabel } from '@mui/material';
 import AddIcon from '@mui/icons-material/AddRounded';
 import PlaylistPlayIcon from '@mui/icons-material/PlaylistPlayRounded';
 import { useTranslation } from 'react-i18next';
+import { useLastShown } from '../../../hooks/useLastShown';
 import { usePlaylists } from '../hooks/usePlaylists';
 import { type LibraryPlaylist as Playlist } from '../../../modules/song-library';
 import { PlaylistRow } from './PlaylistRow';
@@ -33,7 +34,8 @@ export const MelodiqPlaylists: React.FC<MelodiqPlaylistsProps> = ({ onSelectPlay
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editPlaylist, setEditPlaylist] = useState<Playlist | null>(null);
   const [editName, setEditName] = useState('');
-  const [playlistToDelete, setPlaylistToDelete] = useState<string | null>(null);
+  const [playlistToDelete, setPlaylistToDelete] = useState<Playlist | null>(null);
+  const deleteName = useLastShown(playlistToDelete?.name);
 
   const handleCreate = async () => {
     const name = normalizePlaylistName(newPlaylistName);
@@ -70,7 +72,6 @@ export const MelodiqPlaylists: React.FC<MelodiqPlaylistsProps> = ({ onSelectPlay
           variant="contained"
           startIcon={<AddIcon />}
           onClick={() => setCreateDialogOpen(true)}
-          sx={{ borderRadius: 999, px: 3 }}
         >
           {t('melodiq.create_playlist')}
         </Button>
@@ -107,7 +108,7 @@ export const MelodiqPlaylists: React.FC<MelodiqPlaylistsProps> = ({ onSelectPlay
                   setEditName(playlist.name);
                   setEditDialogOpen(true);
                 }}
-                onDelete={() => setPlaylistToDelete(playlist.id)}
+                onDelete={() => setPlaylistToDelete(playlist)}
               />
             ))}
           </List>
@@ -138,12 +139,12 @@ export const MelodiqPlaylists: React.FC<MelodiqPlaylistsProps> = ({ onSelectPlay
       <ConfirmDialog
         open={Boolean(playlistToDelete)}
         title={t('melodiq.delete_playlist')}
-        message={t('melodiq.confirm_delete_playlist')}
+        message={t('melodiq.confirm_delete_playlist', { name: deleteName })}
         confirmColor="error"
         confirmText={t('common.delete')}
         onConfirm={() => {
           if (playlistToDelete) {
-            deletePlaylist(playlistToDelete);
+            deletePlaylist(playlistToDelete.id);
             setPlaylistToDelete(null);
           }
         }}

@@ -3,7 +3,9 @@ import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import { logger } from 'hono/logger';
 import type { ServerConfig, HonoEnv } from './types';
+import { registerAdminRoutes } from './adminRoutes';
 import { registerBodyLimits } from './bodyLimits';
+import { redactQuery } from './logSecrets';
 import { loadPlugins } from './pluginLoader';
 import { pairingStore, registerPairingRoutes } from './pairing';
 import { registerRoomListenerRoutes } from './roomListener';
@@ -14,12 +16,16 @@ import { registerShareRoutes } from '../plugins/share';
 import { shareStore } from '../plugins/share/store';
 import { registerSharePullRoutes } from '../plugins/share/pullRoutes';
 import { pullManager } from '../plugins/share/pullManager';
+import { getScanState } from '../plugins/melodiq/services/scanner';
 
 export async function createGalaxyServer(config: ServerConfig): Promise<Hono<HonoEnv>> {
   const app = new Hono<HonoEnv>();
 
-  // Middleware: Logger & CORS
-  app.use('*', logger());
+  // Middleware: Logger & CORS. Media addresses carry the caller's key, so the log hides it (#2195).
+  app.use(
+    '*',
+    logger((line) => console.log(redactQuery(line))),
+  );
 
   // Private Network Access (PNA) header
   app.use('*', async (c, next) => {
@@ -104,6 +110,9 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
 
   // Room listener (ADR-0014 path A): tells the paired host page how to reach the helper.
   registerRoomListenerRoutes(app, config.roomListenerInfo ?? (() => null));
+
+  // Rights of the caller, API keys and feedback: on every server, whatever plugins run
+  registerAdminRoutes(app, getScanState);
 
   // Load requested plugins
   await loadPlugins(app, config);

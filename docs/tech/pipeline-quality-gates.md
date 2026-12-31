@@ -1,3 +1,22 @@
+---
+type: Reference
+title: 'Pipeline quality gates and deterministic tools'
+description: 'What each CI gate checks (lint, types, architecture, budget, duplication, coverage, dead code, docs sync, security) and how GitHub Actions and GitLab CI run them.'
+tags: [ci, quality-gates, eslint, jscpd, knip, coverage]
+status: stable
+generated:
+  at: 2026-12-25T12:00:00+00:00
+  by: claude-code
+verified:
+  by: claude-code
+  at: 2026-12-25T00:00:00Z
+  method: 'read against package.json (ci:gates, lint-staged), .github/workflows/{ci,release}.yml, .gitlab-ci.yml, tsconfig.app.json'
+sources:
+  - 'package.json'
+  - '.github/workflows/ci.yml'
+  - '.gitlab-ci.yml'
+---
+
 # Pipeline Quality Gates & Deterministic Tools Analysis
 
 This document outlines the deterministic tools and quality gates implemented in the CI/CD pipelines (both GitHub Actions and GitLab CI) to ensure code quality, prevent architecture degradation, enforce documentation, and maintain security.
@@ -10,7 +29,7 @@ The following deterministic tools have been evaluated and integrated into our pi
 
 - **ESLint (`npm run lint`)**: Enforces code style, prevents common errors, and ensures React best practices are followed. Errors fail the lint step; warnings are held by a per-file ratchet (`npm run check:lint-budget`, see [coding-conventions](coding-conventions.md#eslint-warning-budget)) so they can only decrease.
 - **TypeScript Compiler (`tsc -b`)**: Provides strict static typing (`strict: true` in `tsconfig.app.json`, which includes `noImplicitAny` — explicit `any` is still allowed by the compiler and only warned by ESLint), preventing runtime type errors and ensuring contract compliance between modules.
-- **Prettier**: Ensures consistent code formatting across the entire codebase.
+- **Prettier (`npm run check:format`)**: The pre-commit hook (`lint-staged`) formats staged files. `prettier --check` over `src`, `server/src`, `server/test`, `signaling/src` and `scripts` fails the CI `lint` job and `ci:gates` on an unformatted file; `npx prettier --write <file>` fixes it. JSON is excluded (`.prettierignore`).
 
 ### Architecture & Spaghetti Code Prevention
 
@@ -29,7 +48,7 @@ To prevent "spaghetti code" and enforce our Anti-God-Component Architecture, we 
 
 ### Browser Smoke Test
 
-- **`npm run build && npm run e2e:smoke`** (`scripts/e2e/smoke.mjs`): serves `dist/` and checks in Chromium that the hub shows its tiles, a local game takes a move, and it and a game never opened before load offline from the service worker. The GitHub job "Browser Smoke Test (built app)" also runs `e2e:offline-host`; it is deliberately not in `ci-ok` `needs` yet (#1615). Scripts: [`scripts/e2e/README.md`](../../scripts/e2e/README.md).
+- **`npm run build && npm run e2e:smoke`** (`scripts/e2e/smoke.mjs`): serves `dist/` and checks in Chromium that the hub shows its tiles, a local game takes a move, `/.well-known/security.txt` is served and has not expired, and the local game and a game never opened before load offline from the service worker, and the rules text of an imported game file stays inside its dialog (`importedRules.mjs`, #2193), and the button that adds a game folder holds its text at phone and desktop size in both languages, with the tunnel chip above it inside its card, also at 150 % text size and every path in the lists of game and song folders readable to its end beside its delete button (`gameFolders.mjs`, #2310, #2315, #2318), and a keyboard player keeps the focus after a roll and a start and never has it behind the Start bar (`keyboardFocus.mjs`, #2212), and the scores of four darts players are above the number pad at 360 x 640 and 390 x 664, also in extra large text (`dartsScores.mjs`, #2277), and the boards of Sudoku and Word Guess are large and fit with their controls in laptop windows and keep their size on phones (`boardSize.mjs`, #2276), and an emulated contrast theme shows what is chosen in settings, hub and Sudoku, the crossed numbers of Color Rows, and sliders, primary buttons, profile colours, held dice, the rows and sheet previews of Color Rows, game icons, the wordmark of the hub, seat colours and hand cards (`forcedColors.mjs`, #2279, #2328, #2335), and the CSS `color-scheme` follows the colour mode before the app starts, while it runs, on a TV view and in print (`colorScheme.mjs`, #2278), and the score sheet of Five Dice is complete in a PDF for A4 and Letter, also with eight players and from a low window (`printSheet.mjs`, #2280), and the buttons of Word Guess, Color Rows, Dice Grid and a card game are written in the fonts of the app (`gameFonts.mjs`, #2367), and the Start bar of six setup screens has its shadow exactly while content is behind it (`startBarShadow.mjs`, #2382). The GitHub job "Browser Smoke Test (built app)" also runs `e2e:offline-host`; it is deliberately not in `ci-ok` `needs` yet (#1615). Scripts: [`scripts/e2e/README.md`](../../scripts/e2e/README.md).
 
 ### Dead Code
 
@@ -41,12 +60,12 @@ To prevent "spaghetti code" and enforce our Anti-God-Component Architecture, we 
 
 ### Security
 
-- **NPM Audit (`npm audit`)**: Integrated into the pipeline to check dependencies for known vulnerabilities.
+- **NPM Audit (`npm run check:security`)**: Checks dependencies for known vulnerabilities. Advisory in the GitHub CI workflow, blocking in `release.yml`; `ci:gates` (GitLab) does not run it.
 - **GitLab SAST & Secret Detection**: In the GitLab pipeline, native templates are included for Static Application Security Testing (SAST) to detect common vulnerabilities in the code, and Secret Detection to ensure API keys, tokens, or passwords are not accidentally committed.
 
 ## 2. Integration Strategy
 
-Both `.github/workflows/ci.yml` and `.gitlab-ci.yml` execute these checks on every push and pull/merge request.
+`.github/workflows/ci.yml` runs on pushes to `main` and pull requests against it; `.gitlab-ci.yml` runs the deterministic gates through `npm run ci:gates`. The two differ where the sections above say so (npm audit, SAST and secret detection, required status of coverage and dead code).
 
 - **Fail-Fast**: The pipelines are designed to fail fast. If any of the deterministic checks fail (e.g., a component is 255 lines, or a duplicate code block is found), the merge is blocked.
 - **Automated Review**: By offloading these checks to the pipeline, human reviewers can focus on business logic and architecture design rather than hunting for missing translations, line counts, or copy-paste errors.

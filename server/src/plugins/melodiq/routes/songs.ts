@@ -1,11 +1,14 @@
-import { Hono, type Context } from 'hono';
+import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
+import { audit } from '../../../core/audit';
 import { readJsonObject } from '../../../utils/body';
+import { queryMatcher } from '../../../utils/searchText';
 import { clampInt, isInsideDir, resolveSecurePath } from '../../../utils/helpers';
 import {
+  getScanState,
   getSongCache,
   isScanning,
   scanSongs,
@@ -14,22 +17,21 @@ import {
 } from '../services/scanner';
 import { deleteSongFromDisk } from '../services/songDelete';
 import { newMediaFileName } from '../services/mediaFileName';
-import { inSongFolder } from '../services/songFolder';
+import { VIDEO_EXTENSIONS, inSongFolder } from '../services/songFolder';
 import { storeUpload, uploadLimit } from '../services/uploadedFile';
 import { findSongById } from '../services/songIds';
 import { updateSongTxt, writeSongTxt } from '../services/songTxtFile';
 import { setHeaders } from '../services/ultrastarTxt';
 import type { HonoEnv, Song, ClientSong } from '../../../core/types';
-import { getRequestToken, hasPermission } from '../../../core/auth';
+import { describeCaller, getRequestToken, hasPermission } from '../../../core/auth';
 
 export const songsRouter = new Hono<HonoEnv>();
 
-const EDIT_DENIED = { error: 'Permission denied: song editing not allowed' };
+export const EDIT_DENIED = { error: 'Permission denied: song editing not allowed' };
 
 /** Largest music video the server takes; the parsed upload is still held in memory once. */
 const MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024;
 const limitVideo = bodyLimit(uploadLimit(MAX_VIDEO_BYTES));
-const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mkv', '.avi', '.mov', '.m4v'];
 
 // `token` is the caller's own token; media URLs must never carry the master token.
 export const toClientSong = (s: Song, token: string): ClientSong => {
@@ -43,7 +45,16 @@ export const toClientSong = (s: Song, token: string): ClientSong => {
     return `/media?${query}${version === undefined ? '' : `&v=${version}`}`;
   };
 
-  const { folderScores, folder, recordings, labels, partSettings, mediaVersions, searchString, ...rest } = s;
+  const {
+    folderScores,
+    folder,
+    recordings,
+    labels,
+    partSettings,
+    mediaVersions,
+    searchString,
+    ...rest
+  } = s;
   void folder;
   void searchString;
   void mediaVersions;
@@ -83,12 +94,13 @@ const withoutTxt = ({ txtContent, ...song }: ClientSong) => ({
 songsRouter.get('/api/songs', async (c) => {
   const page = clampInt(c.req.query('page'), 1, 1, Number.MAX_SAFE_INTEGER);
   const limit = clampInt(c.req.query('limit'), 10000, 1, 10000);
-  const search = (c.req.query('search') || '').trim().toLowerCase();
+  const search = (c.req.query('search') || '').trim();
   const all = c.req.query('all') === '1';
 
   let results = all ? getSongCache() : getSongCache().filter((s) => s.karaoke);
   if (search) {
-    results = results.filter((s) => s.searchString.includes(search));
+    const matches = queryMatcher(search);
+    results = results.filter((s) => matches(s.searchString));
   }
 
   const startIndex = (page - 1) * limit;
@@ -156,6 +168,7 @@ songsRouter.delete('/api/songs/:id', async (c) => {
       (s) => s !== song && isInsideDir(path.resolve(s.folder), path.resolve(songFolder)),
     );
     await deleteSongFromDisk(song, safeFolder, isRootConfigDir, others);
+    audit('song.deleted', c, { id: song.id, folder: safeFolder });
 
     // Immediately remove deleted song from in-memory cache
     removeSongFromCache(song);
@@ -256,25 +269,5 @@ songsRouter.post('/api/songs/refresh', (c) => {
   return c.json({ message: 'Scan started' });
 });
 
-// GET /api/status & GET /api/auth/me — Server scan status & capability check
-const getScanStatusHandler = (c: Context<HonoEnv>) => {
-  const isMaster = c.get('isMasterToken');
-  const apiKey = c.get('apiKey');
-  const isAdmin = Boolean(isMaster || (apiKey && apiKey.allowManagement));
-  const allowSongDeletion = Boolean(isMaster || (apiKey && apiKey.allowSongDeletion));
-
-  return c.json({
-    scanning: isScanning(),
-    count: getSongCache().length,
-    authenticated: true,
-    isAdmin,
-    allowManagement: isAdmin,
-    allowSongDeletion,
-    allowSongEditing: hasPermission(c, 'allowSongEditing'),
-    role: isAdmin ? 'admin' : 'guest',
-    name: apiKey ? apiKey.name : 'Master',
-  });
-};
-
-songsRouter.get('/api/status', getScanStatusHandler);
-songsRouter.get('/api/auth/me', getScanStatusHandler);
+// GET /api/status — Server scan status & capability check
+songsRouter.get('/api/status', (c) => c.json({ ...getScanState(), ...describeCaller(c) }));

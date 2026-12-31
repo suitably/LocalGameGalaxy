@@ -334,9 +334,7 @@ export const publishCatalogueToGit = async (options: {
   }
 
   const prTitle = options.prTitle || '[GuessArt] Update Word & Category Catalogue';
-  const prBody =
-    summaryMarkdown +
-    '\n---\n*Created automatically via LocalGameGalaxy In-Game Catalogue Editor.*';
+  const prBody = summaryMarkdown + '\n---\n*Created with the word catalogue editor of Nexumia.*';
 
   // Direct GitHub API with local PAT
   const { config: ghConfig, source } = resolveGitHubConfig();

@@ -74,20 +74,49 @@ test('a failed scan keeps the list and does not block later scans', async () => 
   assert.notStrictEqual(state.list, before);
 });
 
-test('a scan asked for during a scan runs after it', async () => {
+test('scans asked for during a scan are one scan after it, which each caller waits for (#2272)', async () => {
+  const disk = new Map([['a', 'x']]);
+  const asked = [];
   let reads = 0;
-  let second;
-  const secondRead = new Promise((resolve) => (second = resolve));
-  const { scan } = fakeScan({
-    disk: new Map(),
-    onRead: async (s) => {
+  const { scan, state } = fakeScan({
+    disk,
+    onRead: (s) => {
       reads += 1;
-      if (reads === 1) await s.run();
-      else second();
+      if (reads > 1) return;
+      // the first scan has read the disk already
+      disk.set('b', 'new');
+      asked.push(s.run(), s.run());
     },
   });
+  const seen = [];
   await scan.run();
-  assert.strictEqual(reads, 1);
-  await secondRead;
+  assert.deepStrictEqual(state.list, [['a', 'x']]);
+  assert.strictEqual(scan.isScanning(), true, 'no pause between the two scans');
+  // asked for before the second one has started: part of it
+  asked.push(scan.run());
+  await Promise.all(asked.map((done) => done.then(() => seen.push(state.list.length))));
+  assert.deepStrictEqual(seen, [2, 2, 2]);
   assert.strictEqual(reads, 2);
+  assert.strictEqual(scan.isScanning(), false);
+});
+
+test('a scan asked for during one that fails still runs, and tells its callers when it fails', async () => {
+  let reads = 0;
+  const asked = [];
+  const { scan, state } = fakeScan({
+    disk: new Map([['a', 'x']]),
+    onRead: (s) => {
+      reads += 1;
+      if (reads === 1) asked.push(s.run());
+      if (reads === 3) asked.push(assert.rejects(s.run(), /disk gone/));
+      if (reads !== 2) throw new Error('disk gone');
+    },
+  });
+  await assert.rejects(scan.run(), /disk gone/);
+  await asked[0];
+  assert.strictEqual(state.list.length, 1);
+  await assert.rejects(scan.run(), /disk gone/);
+  await asked[1];
+  assert.strictEqual(reads, 4);
+  assert.strictEqual(scan.isScanning(), false);
 });

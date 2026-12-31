@@ -55,6 +55,8 @@ export interface PhoneApiRequest {
   isSongList: boolean;
   /** Set for `GET /api/songs/:id`: the id, decoded. */
   songId?: string;
+  /** Set for `GET /api/songs/:id?cover=1`: only the cover, which the host answers itself (#1735). */
+  coverOnly?: boolean;
 }
 
 const decoded = (segment: string): string => {
@@ -81,18 +83,26 @@ const matchRoute = (route: PhoneRoute, segments: readonly string[]): string | un
   return parts.includes(undefined) ? undefined : parts.join('/');
 };
 
-/** Whether the body only downloads songs from the catalogue. */
-const isPlainDownload = (body: unknown): boolean => {
+/**
+ * The body of a phone that may download but not change songs, or null when it asks for more than
+ * plain downloads. Each gets the host's mark `newSongsOnly`: artist and title alone can name a song
+ * that is there, and the host's key may replace it (#2233). Older servers ignore the mark.
+ */
+const newSongsBody = (body: unknown): string | null => {
   try {
     const parsed: unknown = JSON.parse(String(body));
-    return (Array.isArray(parsed) ? parsed : [parsed]).every(
+    const jobs: unknown[] = Array.isArray(parsed) ? parsed : [parsed];
+    const plain = jobs.every(
       (job) =>
         typeof job === 'object' &&
         job !== null &&
         Object.keys(job).every((key) => DOWNLOAD_FIELDS.includes(key)),
     );
+    return plain
+      ? JSON.stringify(jobs.map((job) => ({ ...(job as object), newSongsOnly: true })))
+      : null;
   } catch {
-    return false;
+    return null;
   }
 };
 
@@ -117,7 +127,7 @@ export function phoneApiRequest(
   const method = typeof init.method === 'string' ? init.method.toUpperCase() : 'GET';
 
   // A song id of the host's own folder is a file path (`local:Artist/Song.txt`) and comes unencoded
-  const [, songId] = /^\/api\/songs\/([^?]+)$/.exec(path) ?? [];
+  const [, songId, cover] = /^\/api\/songs\/([^?]+)(\?cover=1)?$/.exec(path) ?? [];
   if (method === 'GET' && songId) {
     const id = safeSegment(songId);
     if (!id) return null;
@@ -127,6 +137,7 @@ export function phoneApiRequest(
       options: safeOptions(method, init),
       isSongList: false,
       songId: decoded(songId),
+      ...(cover ? { coverOnly: true } : {}),
     };
   }
 
@@ -138,17 +149,16 @@ export function phoneApiRequest(
     const matched = matchRoute(route, segments);
     if (!matched) continue;
     if (route.action && !can(role, route.action)) return null;
-    if (
-      route.path === 'usdb/download' &&
-      !can(role, 'manage_songs') &&
-      !isPlainDownload(init.body)
-    ) {
-      return null;
+    const requestOptions = safeOptions(method, init);
+    if (route.path === 'usdb/download' && !can(role, 'manage_songs')) {
+      const body = newSongsBody(init.body);
+      if (body === null) return null;
+      requestOptions.body = body;
     }
     return {
       method,
       path: `/api/${matched}${query ?? ''}`,
-      options: safeOptions(method, init),
+      options: requestOptions,
       isSongList: route.path === 'songs',
     };
   }

@@ -117,7 +117,7 @@ export function RecordingPanel({ state }: { state: StageSongState }) {
               )}
             </Stack>
             {marks && (
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="body2" color="text.secondary">
                 {k('pin_bar_hint')}
               </Typography>
             )}

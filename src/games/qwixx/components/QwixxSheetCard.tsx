@@ -116,7 +116,7 @@ export const QwixxSheetCard: React.FC<QwixxSheetCardProps> = ({
               alignItems: 'center',
               gap: { xs: 0.5, sm: 1 },
               minWidth: 0,
-              color: isCurrent ? 'primary.main' : 'text.primary',
+              color: isCurrent ? 'primary.text' : 'text.primary',
               '& > .MuiSvgIcon-root': { display: { xs: 'none', sm: 'block' } },
             }}
           >
@@ -124,7 +124,7 @@ export const QwixxSheetCard: React.FC<QwixxSheetCardProps> = ({
             <Typography
               variant="subtitle1"
               fontWeight="bold"
-              sx={{ fontSize: { xs: '0.85rem', sm: undefined }, lineHeight: 1.25 }}
+              sx={{ fontSize: { xs: '0.875rem', sm: undefined }, lineHeight: 1.25 }}
             >
               {t(def.nameKey)}
             </Typography>
@@ -197,7 +197,7 @@ export const QwixxSheetCard: React.FC<QwixxSheetCardProps> = ({
         <Typography
           variant="body2"
           color="text.secondary"
-          sx={{ fontSize: '0.85rem', lineHeight: 1.4, flexGrow: 1, mb: 1.5, ...hideOnPhone }}
+          sx={{ fontSize: '0.875rem', lineHeight: 1.4, flexGrow: 1, mb: 1.5, ...hideOnPhone }}
         >
           {t(def.descriptionKey)}
         </Typography>
@@ -207,7 +207,7 @@ export const QwixxSheetCard: React.FC<QwixxSheetCardProps> = ({
           color="primary"
           fullWidth
           size="small"
-          sx={{ mt: 'auto', borderRadius: 2, ...hideOnPhone }}
+          sx={{ mt: 'auto', ...hideOnPhone }}
         >
           {isCurrent ? t('games.qwixx.active_badge') : t('games.qwixx.apply_sheet')}
         </Button>

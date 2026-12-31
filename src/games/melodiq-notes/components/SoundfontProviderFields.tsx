@@ -3,7 +3,7 @@
  *
  * Used by the in-game sound settings and the Melodiq Notes settings page.
  */
-import React from 'react';
+import React, { useId } from 'react';
 import { FormControl, InputLabel, MenuItem, Select, TextField } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { InstrumentSoundConfig, SoundfontProvider } from '../../../modules/audio/synth';
@@ -25,13 +25,15 @@ export const SoundfontProviderFields: React.FC<SoundfontProviderFieldsProps> = (
   urlPlaceholder,
 }) => {
   const { t } = useTranslation();
+  const providerLabelId = useId();
   const isCustom = config.provider === 'custom';
 
   return (
     <>
       <FormControl fullWidth size="small" sx={{ mb: isCustom ? gap : 0 }}>
-        <InputLabel>{t('games.melodiq_notes.soundfont_provider')}</InputLabel>
+        <InputLabel id={providerLabelId}>{t('games.melodiq_notes.soundfont_provider')}</InputLabel>
         <Select
+          labelId={providerLabelId}
           value={config.provider}
           label={t('games.melodiq_notes.soundfont_provider')}
           onChange={(e) => onChange({ ...config, provider: e.target.value as SoundfontProvider })}

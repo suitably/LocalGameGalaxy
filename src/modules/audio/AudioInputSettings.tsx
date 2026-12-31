@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Alert,
   alpha,
   Box,
   Typography,
@@ -16,8 +17,11 @@ import {
 import EditIcon from '@mui/icons-material/EditRounded';
 import CheckIcon from '@mui/icons-material/CheckRounded';
 import { enableOnlyMicrophone, requestAudioInputs } from './audioInputs';
+import { MicrophoneAccessRequest } from './MicrophoneAccessRequest';
 import { MicrophoneManager } from './MicrophoneManager';
+import { useMicrophoneAccess } from './useMicrophoneAccess';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
+import { EmptyState } from '../../components/common/EmptyState';
 
 const MicVolumeMeter: React.FC<{ deviceId: string }> = ({ deviceId }) => {
   const [volume, setVolume] = useState(0);
@@ -75,7 +79,12 @@ const MicVolumeMeter: React.FC<{ deviceId: string }> = ({ deviceId }) => {
 /** Audio input devices: enable, rename and level meter (shared by app settings; keys MELODIQ_MIC_*). */
 export const AudioInputSettings: React.FC = () => {
   const { t } = useTranslation();
+  const { access, allow } = useMicrophoneAccess();
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  /** `denied`: the permission was refused; `unavailable`: no microphone could be opened. */
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'denied' | 'unavailable'>(
+    'loading',
+  );
   const [enabledMics, setEnabledMics] = useState<string[]>(() => {
     try {
       const stored = storage.getJson<string[]>(STORAGE_KEYS.MELODIQ_MIC_SLOTS, []);
@@ -98,17 +107,21 @@ export const AudioInputSettings: React.FC = () => {
     try {
       const { devices: found } = await requestAudioInputs();
       setDevices(found);
+      setLoadState('ready');
       const enabled = enableOnlyMicrophone(found);
       if (enabled) setEnabledMics(enabled);
     } catch (e) {
       console.error('Could not load media devices', e);
+      setDevices([]);
+      const refused = e instanceof Error && e.name === 'NotAllowedError';
+      setLoadState(refused ? 'denied' : 'unavailable');
     }
   };
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    loadDevices();
-  }, []);
+    if (access === 'open') loadDevices();
+  }, [access]);
 
   const saveName = (deviceId: string) => {
     const newNames = { ...customNames, [deviceId]: editValue };
@@ -130,11 +143,13 @@ export const AudioInputSettings: React.FC = () => {
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-        <Button variant="outlined" size="small" onClick={loadDevices}>
-          {t('settings.audio.refresh')}
-        </Button>
-      </Box>
+      {access === 'open' && (
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+          <Button variant="outlined" size="small" onClick={loadDevices}>
+            {t('settings.audio.refresh')}
+          </Button>
+        </Box>
+      )}
 
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
         {t('settings.audio.hint_enable')}
@@ -142,6 +157,16 @@ export const AudioInputSettings: React.FC = () => {
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
         {t('settings.audio.hint_order')}
       </Typography>
+
+      {access === 'ask' && <MicrophoneAccessRequest onAllow={allow} />}
+      {(loadState === 'denied' || loadState === 'unavailable') && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          {t(`settings.audio.mic_${loadState}`)}
+        </Alert>
+      )}
+      {loadState === 'ready' && devices.length === 0 && (
+        <EmptyState dense message={t('settings.audio.no_devices')} />
+      )}
 
       <List sx={{ bgcolor: 'background.paper', borderRadius: 2 }}>
         {devices.map((d, index) => {

@@ -141,7 +141,7 @@ test('USDB and YouTube search, list and clearing of downloads (#1610)', async (t
     const job = (title, video) => ({
       artist: 'Band',
       title,
-      youtubeUrl: `https://www.youtube.com/watch?v=${video}`,
+      youtubeUrl: `https://www.youtube.com/watch?v=${video.padEnd(11, '_')}`,
     });
     const queue = async (...jobs) => (await send('POST', '/api/usdb/download', jobs)).body.jobIds;
     const list = async () => (await get('/api/usdb/jobs')).body;

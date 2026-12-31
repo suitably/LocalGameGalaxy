@@ -9,7 +9,8 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-10-18
+  by: claude-code
+  at: 2026-10-18T00:00:00Z
   method: '2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
 ---
 
@@ -23,13 +24,13 @@ This document details the backup mechanisms, retention policies, and recovery pr
 
 The application stores data on both the server and client hosts. The following elements must be backed up:
 
-| Scope      | Data Type                                                                              | Location                                                                                                             | Backup Strategy                                                                    |
-| ---------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| **Server** | Token, API keys, USDB/GitHub credentials                                               | `config.json` (Docker: `./config/config.json` → `/app/config`)                                                       | File backup (manual/automation)                                                    |
-| **Server** | Song library (favourites, playlists per API user, #636)                                | `melodiq-library.json` next to `config.json`                                                                         | File backup (automated job)                                                        |
-| **Server** | Songs and stems                                                                        | `MUSIC_DIR` / configured directories (Docker: `./music` → `/app/music`)                                              | Directory backup                                                                   |
-| **Client** | Scores, playlists, sheet music, word pairs, GuessArt/Storyteller games, tabletop games | IndexedDB (`MelodiqDB`, `MelodiqNotesDB`, `ImposterDB`, `guessart-local`, `storyteller-local`, `galaxy_tabletop_db`) | **No export feature in the app** (**Inference** from code search); per-device only |
-| **Client** | App preferences, game state                                                            | `localStorage` (`STORAGE_KEYS`)                                                                                      | No export feature; per-device only                                                 |
+| Scope      | Data Type                                                                              | Location                                                                                                                            | Backup Strategy                                                                    |
+| ---------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Server** | Token, API keys, USDB/GitHub credentials                                               | `config.json` (Docker: `./config/config.json` → `/app/config`)                                                                      | File backup (manual/automation)                                                    |
+| **Server** | Song library (favourites, playlists per API user, #636)                                | `melodiq-library.json` next to `config.json`                                                                                        | File backup (automated job)                                                        |
+| **Server** | Songs and stems                                                                        | `MUSIC_DIR` / configured directories (Docker: `./music` → `/app/music`)                                                             | Directory backup                                                                   |
+| **Client** | Scores, playlists, sheet music, word pairs, GuessArt/Storyteller games, tabletop games | IndexedDB (`MelodiqDB`, `MelodiqNotesDB`, `ImposterDB`, `TuneTraceDB`, `guessart-local`, `storyteller-local`, `galaxy_tabletop_db`) | **No export feature in the app** (**Inference** from code search); per-device only |
+| **Client** | App preferences, game state                                                            | `localStorage` (`STORAGE_KEYS`)                                                                                                     | No export feature; per-device only                                                 |
 
 ---
 

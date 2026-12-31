@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { storage } from '../../lib/storage';
 import { MqttMailboxService } from './MqttMailboxService';
 
 type Handler = (...args: unknown[]) => void;
@@ -71,6 +72,8 @@ const B = 'wss://b.example/mqtt';
 const TOPIC = 'lgg/fo/ch';
 
 function device() {
+  // Not the storage of the device before it: the numbers in it count for one device (#2194).
+  storage.clear();
   const service = new MqttMailboxService<Msg>({
     topicPrefix: 'lgg/fo',
     brokerUrls: [A, B],
@@ -150,6 +153,8 @@ describe('MqttMailboxService broker failover', () => {
 
   it('gives a broker that comes back the last retained state', async () => {
     const { service, a, b } = device();
+    const sent = vi.fn();
+    service.onSent(sent);
     a.goOnline();
     await service.publish('ch', { kind: 'state', n: 1 });
     await service.publish('ch', { kind: 'state', n: 2 });
@@ -157,6 +162,8 @@ describe('MqttMailboxService broker failover', () => {
     expect(b.sent).toHaveLength(0);
     b.goOnline();
     expect(b.sent).toEqual([{ topic: TOPIC, wire: a.sent[1].wire, retain: true }]);
+    expect(sent).toHaveBeenCalledTimes(4);
+    expect(sent).toHaveBeenLastCalledWith('ch', { kind: 'state', n: 2 }); // told for `b` as well
   });
 
   it('reports "down" only while no broker is connected and retries the missing ones', () => {

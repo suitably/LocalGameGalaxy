@@ -10,6 +10,7 @@ import { usePageTitle } from '../../context/titleContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { ErrorState } from '../../components/common/ErrorState';
+import { useBackToPots } from './hooks/useBackToPots';
 import { useParticipantPot } from './hooks/useParticipantPot';
 import { DrawReveal } from './components/DrawReveal';
 import { IdentityPicker } from './components/IdentityPicker';
@@ -24,6 +25,7 @@ export const DrawPotParticipant: React.FC = () => {
   const s = useParticipantPot(potId);
   const title = s.pot?.title ?? s.history?.title ?? t('games.drawpot.title');
   usePageTitle(title);
+  useBackToPots();
   useWakeLock(s.revealing !== null);
 
   if (s.loading && !s.pot && !s.history) return <LoadingState />;
@@ -94,7 +96,7 @@ export const DrawPotParticipant: React.FC = () => {
             }
             disabled={s.drawing || (needsIdentity && !s.identityId)}
             onClick={() => void s.draw()}
-            sx={{ py: 1.75, fontSize: '1.125rem', fontWeight: 800, borderRadius: 3 }}
+            sx={{ py: 1.75, fontSize: '1.125rem', fontWeight: 800 }}
           >
             {s.draws.length > 0
               ? t('drawpot.participant.drawAgain')

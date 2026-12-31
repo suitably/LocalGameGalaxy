@@ -8,7 +8,8 @@ generated:
   at: 2026-10-22T13:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-10-22
+  by: claude-code
+  at: 2026-10-22T00:00:00Z
   method: 'Read src/features/party/**, src/App.tsx, src/lib/gameRegistry.tsx, src/games/{tabletop,kniffel,knister,qwixx,garticphone,guessart,storyteller}; imported 579 VirtualTabletop library variants and the Workshop fixture 2500271578 through our parsers in a scratch harness.'
 sources:
   - 'src/features/party/logic/universalPartyManager.ts'

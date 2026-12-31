@@ -1,3 +1,4 @@
+import { companionErrorText } from '../../../../lib/companion/companionErrorText';
 import {
   Alert,
   Button,
@@ -14,6 +15,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { listLibrarySongs, type CompanionSong } from '../../../../lib/companion/songScoresApi';
+import { EmptyState } from '../../../../components/common/EmptyState';
 import { NotesDialogFrame } from '../../components/NotesDialogFrame';
 import { defaultSongChoice, rankSongChoices, type SaveTarget } from '../logic/songLink';
 
@@ -52,11 +54,11 @@ export function SongChoiceDialog({
     let live = true;
     listLibrarySongs()
       .then((list) => live && setSongs(list))
-      .catch((e: unknown) => live && setError(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => live && setError(companionErrorText(t, e)));
     return () => {
       live = false;
     };
-  }, []);
+  }, [t]);
 
   const choices = useMemo(
     () => rankSongChoices(songs ?? [], score, query, excludeId),
@@ -73,7 +75,8 @@ export function SongChoiceDialog({
       title={k(mode === 'save' ? 'link_save_title' : 'link_move_title')}
     >
       <DialogContent>
-        <Stack spacing={1.5}>
+        {/* `pt` on the content would lose to MUI's rule for one that follows a title */}
+        <Stack spacing={1.5} sx={{ pt: 1 }}>
           {error && <Alert severity="error">{error}</Alert>}
           <TextField
             size="small"
@@ -102,6 +105,9 @@ export function SongChoiceDialog({
               </ListItemButton>
             ))}
           </List>
+          {songs && query.trim() && choices.length === 0 && (
+            <EmptyState dense message={t('common.nothingFoundFor', { query: query.trim() })} />
+          )}
           {mode === 'save' && (
             <TextField
               size="small"

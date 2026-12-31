@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import SimplePeer from 'simple-peer';
+import type { RtcPeer } from './rtcPeer';
 import Client from 'bittorrent-tracker';
 import { awaitTurnRelay, getIceServers } from './iceServers';
-import { RECONNECT_DELAY_MS, sendIdentity, startCandidatePeer } from './clientCandidatePeer';
+import { destroyPeers, RECONNECT_DELAY_MS, startCandidatePeer } from './clientCandidatePeer';
 import {
   filterTrackerUrlsForPage,
   generatePeerId,
@@ -14,35 +14,28 @@ import { runMessageHandler } from './logic/messageHandlers';
 import { trackerPeerKey } from './logic/messageRouting';
 import { probeTrackerPeer } from './clientDiscovery';
 import { useRetryOnResume } from './useRetryOnResume';
-import type { ClientIdentity } from './logic/wireMessages';
+import { usePhoneProof, type PhoneProofOptions } from './usePhoneProof';
 import { discoveryRetryDelay } from './discoveryRetry';
 
 const MAX_CANDIDATES = 4;
 
-/** Destroys every peer of the set and empties it; a peer that is already gone is skipped. */
-function destroyPeers(peers: Set<SimplePeer.Instance>): void {
-  peers.forEach((p) => {
-    try {
-      p.destroy();
-    } catch {
-      // Candidate already destroyed or failed; nothing left to clean up
-    }
-  });
-  peers.clear();
-}
+/**
+ * Where a phone is on its way to the host. `reconnecting`: it had reached the host of this party
+ * before. `failed`: the search could not start and does not go on by itself. Screens turn it into
+ * a translated text; the technical reason only goes to the console.
+ */
+export type HostLinkStatus = 'connecting' | 'connected' | 'reconnecting' | 'failed';
 
 /**
  * Options for configuring the WebRTC Client hook.
  */
-export interface WebRTCClientOptions<TMessage extends WireMessage = WireMessage> {
-  /** Callback triggered when the connection status changes. */
-  onStatusChange?: (message: string, className: string) => void;
+export interface WebRTCClientOptions<
+  TMessage extends WireMessage = WireMessage,
+> extends PhoneProofOptions {
   /** Callback triggered when a data channel message is received from the host. */
   onMessage?: (message: TMessage) => void;
   /** Whether to automatically connect to the party on mount or when partyId changes. */
   autoConnect?: boolean;
-  /** Callback to obtain player identity info (name, color hue, persistent deviceId). */
-  getIdentity?: () => ClientIdentity;
   /** The host left this party for another code; `followMovedHost` goes there. */
   onHostMoved?: (partyId: string) => void;
 }
@@ -77,28 +70,23 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
     autoConnectRef.current = autoConnect;
   }, [options, autoConnect]);
 
-  const [statusClassName, setStatusClassName] = useState('status-connecting');
-  const [statusMessage, setStatusMessage] = useState('Initializing...');
+  const [failed, setFailed] = useState(false);
+  /** The party whose host this phone has reached, also after the connection is lost. */
+  const [reachedParty, setReachedParty] = useState<string | null>(null);
   const [isConnected, setIsConnected] = useState(false);
-  const [peer, setPeer] = useState<SimplePeer.Instance | null>(null);
+  const [peer, setPeer] = useState<RtcPeer | null>(null);
 
-  const peerRef = useRef<SimplePeer.Instance | null>(null);
+  const peerRef = useRef<RtcPeer | null>(null);
   const trackerClientRef = useRef<Client | null>(null);
 
   const handledTrackerPeersRef = useRef<Set<string>>(new Set());
-  const candidatePeersRef = useRef<Set<SimplePeer.Instance>>(new Set());
+  const candidatePeersRef = useRef<Set<RtcPeer>>(new Set());
   const pendingPeerCandidatesRef = useRef<TrackerPeer[]>([]);
   const isWebRTCConnectedRef = useRef<boolean>(false);
   const connectRef = useRef<(() => Promise<void>) | undefined>(undefined);
   const initiateConnectionRef = useRef<
     ((trackerPeer: TrackerPeer, trackerPeerId: string) => void) | undefined
   >(undefined);
-
-  const updateStatus = useCallback((message: string, className: string) => {
-    setStatusMessage(message);
-    setStatusClassName(className);
-    optionsRef.current.onStatusChange?.(message, className);
-  }, []);
 
   const initiatedTrackersRef = useRef<Set<string>>(new Set());
   const discoveryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -108,6 +96,7 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
   /** Counts connect() calls; an attempt that was overtaken while waiting for the TURN relay stops. */
   const connectAttemptRef = useRef(0);
   const lastConnectAtRef = useRef(0);
+  const { ownRef, loadProof, identify } = usePhoneProof(optionsRef);
 
   const stopDiscoveryRetry = useCallback(() => {
     if (discoveryTimerRef.current) clearTimeout(discoveryTimerRef.current);
@@ -148,19 +137,16 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
     destroyPeers(candidatePeersRef.current);
     isWebRTCConnectedRef.current = false;
     setIsConnected(false);
+    setFailed(false);
     pendingPeerCandidatesRef.current = [];
   }, [stopDiscoveryRetry]);
 
   const processNextPendingPeer = useCallback((trackerPeerId: string) => {
     handledTrackerPeersRef.current.delete(trackerPeerId); // allow retry just in case it was cleaned up
     initiatedTrackersRef.current.delete(trackerPeerId);
-    if (
-      candidatePeersRef.current.size < MAX_CANDIDATES &&
-      pendingPeerCandidatesRef.current.length > 0
-    ) {
-      const nextPeer = pendingPeerCandidatesRef.current.shift();
-      if (nextPeer) initiateConnectionRef.current?.(nextPeer, trackerPeerKey(nextPeer));
-    }
+    if (candidatePeersRef.current.size >= MAX_CANDIDATES) return;
+    const nextPeer = pendingPeerCandidatesRef.current.shift();
+    if (nextPeer) initiateConnectionRef.current?.(nextPeer, trackerPeerKey(nextPeer));
   }, []);
 
   const initiateConnection = useCallback(
@@ -168,6 +154,7 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
       startCandidatePeer(trackerPeer, trackerPeerId, {
         isConnected: () => isWebRTCConnectedRef.current,
         activePeer: () => peerRef.current,
+        certificate: ownRef.current.certificate,
         candidates: candidatePeersRef.current,
         onAppMessage: (message) => {
           const appMessage = message as TMessage;
@@ -183,9 +170,9 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
           setIsConnected(true);
           peerRef.current = peer;
           setPeer(peer);
-          updateStatus('Connected', 'status-connected');
+          setReachedParty(partyId);
 
-          sendIdentity(peer, optionsRef.current.getIdentity?.(), tracker);
+          identify(peer, tracker);
 
           candidatePeersRef.current.delete(peer);
           destroyPeers(candidatePeersRef.current);
@@ -195,11 +182,7 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
         onLost: (error) => {
           isWebRTCConnectedRef.current = false;
           setIsConnected(false);
-          if (error) {
-            updateStatus(`Connection lost: ${error.message}`, 'status-error');
-          } else {
-            updateStatus('Disconnected', 'status-disconnected');
-          }
+          if (error) console.warn('[WebRTCClient] Connection lost:', error);
 
           // `cleanup` clears the timer: on unmount, autoConnect off, another party or a new search.
           if (autoConnectRef.current) {
@@ -212,7 +195,7 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
         onEnded: processNextPendingPeer,
       });
     },
-    [updateStatus, processNextPendingPeer, leaveSwarm],
+    [partyId, processNextPendingPeer, leaveSwarm, ownRef, identify],
   );
 
   const setupPeerConnection = useCallback(
@@ -222,6 +205,17 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
         return;
       }
       handledTrackerPeersRef.current.add(trackerPeerId);
+
+      // A channel that is gone neither waits for its turn nor keeps the same host, found again
+      // through another channel, from being tried. One of an earlier search has no say.
+      const search = connectAttemptRef.current;
+      trackerPeer.once('close', () => {
+        if (search !== connectAttemptRef.current) return;
+        handledTrackerPeersRef.current.delete(trackerPeerId);
+        initiatedTrackersRef.current.delete(trackerPeerId);
+        const waiting = pendingPeerCandidatesRef.current;
+        pendingPeerCandidatesRef.current = waiting.filter((other) => other !== trackerPeer);
+      });
 
       probeTrackerPeer(trackerPeer, trackerPeerId, {
         partyId,
@@ -253,9 +247,9 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
     lastConnectAtRef.current = Date.now();
 
     try {
-      await awaitTurnRelay();
+      const [own] = await Promise.all([loadProof(partyId), awaitTurnRelay()]);
       if (attempt !== connectAttemptRef.current) return;
-      updateStatus('Connecting to party...', 'status-connecting');
+      ownRef.current = own;
 
       const infoHash = stringToInfoHash(partyId);
       const peerId = generatePeerId();
@@ -284,7 +278,8 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
       });
 
       trackerClient.on('error', (err) => {
-        updateStatus(`Connection error: ${err.message}`, 'status-error');
+        // The search goes on: `scheduleRediscovery` asks again
+        console.warn('[WebRTCClient] Tracker error:', err);
       });
 
       trackerClient.start();
@@ -299,15 +294,13 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
       scheduleRediscovery(0);
     } catch (err) {
       console.error('[WebRTCClient] Connect error:', err);
-      updateStatus((err instanceof Error && err.message) || 'Failed to connect', 'status-error');
+      setFailed(true);
     }
-  }, [partyId, trackerUrls, cleanup, updateStatus, setupPeerConnection]);
+  }, [partyId, trackerUrls, cleanup, setupPeerConnection, ownRef, loadProof]);
 
   const resendIdentity = useCallback(() => {
-    if (peerRef.current?.connected) {
-      sendIdentity(peerRef.current, optionsRef.current.getIdentity?.());
-    }
-  }, []);
+    if (peerRef.current?.connected) identify(peerRef.current);
+  }, [identify]);
 
   const sendData = useCallback((data: unknown) => {
     if (isWebRTCConnectedRef.current && peerRef.current?.connected) {
@@ -359,9 +352,12 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
     };
   }, [cleanup]);
 
+  const searching: HostLinkStatus =
+    partyId !== null && reachedParty === partyId ? 'reconnecting' : 'connecting';
+  const status: HostLinkStatus = isConnected ? 'connected' : failed ? 'failed' : searching;
+
   return {
-    statusMessage,
-    statusClassName,
+    status,
     isConnected,
     sendData,
     addMessageListener,

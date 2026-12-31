@@ -166,4 +166,65 @@ describe('Cloudflare worker (Steam Workshop proxy)', () => {
     const res = await worker.fetch(new Request('https://nexumia.de/games/tabletop'), env);
     expect(await res.text()).toBe('app');
   });
+
+  describe('size limit (#1748)', () => {
+    const MB = 1024 * 1024;
+    const get = (route: 'file' | 'image') =>
+      worker.fetch(
+        new Request(
+          `https://nexumia.de/api/steam/${route}?url=${encodeURIComponent('https://cloud-3.steamusercontent.com/ugc/1/2/')}`,
+        ),
+        env,
+      );
+    /** An answer of `megabytes` without `Content-Length`; counts how much of it was asked for. */
+    const chunked = (megabytes: number, type: string) => {
+      const sent = { megabytes: 0 };
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (sent.megabytes === megabytes) return controller.close();
+          sent.megabytes += 1;
+          controller.enqueue(new Uint8Array(MB));
+        },
+      });
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response(body, { headers: { 'Content-Type': type } })),
+      );
+      return sent;
+    };
+
+    it.each([
+      ['file', 60, 'application/octet-stream'],
+      ['image', 25, 'image/png'],
+    ] as const)('stops a %s after %i MB without a length header', async (route, limit, type) => {
+      const sent = chunked(limit + 100, type);
+      const tooLarge = await get(route);
+      await expect(tooLarge.arrayBuffer()).rejects.toThrow('upstream body too large');
+      expect(sent.megabytes).toBeLessThan(limit + 10);
+
+      chunked(limit, type);
+      const allowed = await get(route);
+      expect((await allowed.arrayBuffer()).byteLength).toBe(limit * MB);
+    });
+
+    it('refuses an announced size at once', async () => {
+      const headers = { 'Content-Type': 'image/png', 'Content-Length': String(61 * MB) };
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response('x', { headers })),
+      );
+      expect((await get('file')).status).toBe(413);
+      expect((await get('image')).status).toBe(413);
+    });
+
+    it('does not pass on an error answer of the file host', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response('<html>gone', { status: 404 })),
+      );
+      const res = await get('file');
+      expect(res.status).toBe(502);
+      expect(await res.json()).toEqual({ error: 'upstream 404' });
+    });
+  });
 });

@@ -52,7 +52,7 @@ export const PartyHostHandover: React.FC<{ lobby: PartyLobbyController }> = ({ l
             variant="outlined"
             startIcon={<SwapHorizRoundedIcon />}
             onClick={() => setTargetId(player.id)}
-            sx={{ fontWeight: 'bold', borderRadius: 2 }}
+            sx={{ fontWeight: 'bold' }}
           >
             {t('party.handover.button', { name: player.name })}
           </Button>

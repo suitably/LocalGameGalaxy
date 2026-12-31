@@ -8,9 +8,6 @@ status: stable
 generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
-verified:
-  at: null
-  method: 'dated snapshot; facts may be stale by design'
 ---
 
 # Umfassende UI- & Logik-Modularisierungsanalyse & SOLID-Leitfaden

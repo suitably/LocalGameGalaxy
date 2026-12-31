@@ -6,6 +6,7 @@ import { alpha, Box, Chip, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { pieceColorForSlot } from '../../../../lib/themeTokens';
 import { transitionOf } from '../../../../lib/motion';
+import { FORCED_COLORS, KEEP_COLORS } from '../../../../lib/themeForcedColors';
 import type { ScriptView, SlotRef } from '../logic/scriptTypes';
 import type { ScriptTextFn } from '../hooks/useScriptText';
 import { PlayingCard } from './PlayingCard';
@@ -52,11 +53,21 @@ export const SeatBadges: React.FC<SeatBadgesProps> = ({
               bgcolor: active ? alpha(color, 0.16) : 'background.paper',
               opacity: seat.out ? 0.5 : 1,
               transition: transitionOf(['background-color', 'border-color', 'opacity']),
+              // Every border has the same colour there.
+              ...(active && { [FORCED_COLORS]: { outline: '3px solid Highlight' } }),
             }}
           >
             <Stack direction="row" alignItems="center" gap={0.75}>
               <Box
-                sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: color, flexShrink: 0 }}
+                data-testid="seat-color"
+                sx={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: '50%',
+                  bgcolor: color,
+                  flexShrink: 0,
+                  ...KEEP_COLORS,
+                }}
               />
               <Typography
                 noWrap
@@ -83,7 +94,7 @@ export const SeatBadges: React.FC<SeatBadgesProps> = ({
                     key={i}
                     size="small"
                     label={text(chip)}
-                    sx={{ height: '1.25rem', fontSize: '0.7rem' }}
+                    sx={{ height: '1.25rem', fontSize: '0.75rem' }}
                   />
                 ))}
               </Stack>

@@ -10,8 +10,8 @@
  * It starts the tracker (`npm run tracker`, port 8000) and the dev server (`npm run dev`, 5173)
  * unless they already answer, then runs:
  *   1. WebRTC (Melodiq): N-1 phones join, ping/pong keeps them, a reload keeps the slot, a
- *      closed phone leaves the host's roster within 16 s, a dropped network reconnects, a late
- *      phone joins.
+ *      closed phone leaves the host's roster within 16 s, a dropped network reconnects, a phone
+ *      notices a closed host at once and finds it again (#1522), a late phone joins.
  *      Then the links of "Connect phones" (`ONLY_PHONE_LINKS=1` runs only these): from the party
  *      room, also in the old form `/#/party?…`, a phone comes to the game, not to the hub; from
  *      the hub, opening the room keeps the phone that is connected; a link with Melodiq's own old
@@ -224,6 +224,16 @@ async function webrtcScenarios(open) {
   record(
     'webrtc: phone reconnects after offline',
     (await until(() => connected(phones[0].page), 60000)) ? 'PASS' : 'FAIL',
+  );
+
+  // The heartbeat would notice after 15 s; the closed channel (`close` of the peer) has to be faster.
+  await host.page.goto('about:blank');
+  const noticed = await until(async () => !(await connected(phones[0].page)), 8000);
+  record('webrtc: phone notices a closed host within 8 s', noticed ? 'PASS' : 'FAIL');
+  await host.page.goto(`${BASE}/games/melodiq`);
+  record(
+    'webrtc: phone finds the host again after it came back',
+    noticed && (await until(() => connected(phones[0].page), 60000)) ? 'PASS' : 'FAIL',
   );
 
   const late = await open();
@@ -450,6 +460,19 @@ async function hostTakeoverScenario(open) {
 
 const BACK_TO_LOBBY = /^(?!.*(share|teilen)).*(zur party|back to (the )?party|lobby)/i;
 
+/**
+ * The game's way back to the lobby: a button that says so, else the header's back arrow. The
+ * lobby itself shows "Home" there, so the arrow is only found once the game is on the screen.
+ */
+async function lobbyControl(page, ms) {
+  const named = page.getByRole('button', { name: BACK_TO_LOBBY }).first();
+  const arrow = page.getByRole('banner').getByRole('button', { name: /^(Back|Zurück)$/ });
+  return until(async () => {
+    if (await named.isVisible()) return named;
+    return (await arrow.isVisible()) && arrow;
+  }, ms);
+}
+
 /** The host watches Gartic Phone; the game survives visits to the lobby (#657, #658, #659). */
 async function watchingHostScenario(open) {
   const name = 'garticphone: watching host, game goes on during lobby visits';
@@ -492,7 +515,9 @@ async function watchingHostScenario(open) {
     20000,
   );
   if (!inGame) return fail('not everyone opened the game');
-  const box = guests[0].page.getByRole('textbox').first();
+  // By its label: the lobby with its name field stays on the screen until the game has loaded,
+  // although the address is the game's already (#2176).
+  const box = guests[0].page.getByRole('textbox', { name: /Your sentence|Dein Satz/i });
   if (!(await until(() => box.isVisible().catch(() => false), 20000))) {
     return fail('guest sees no prompt field');
   }
@@ -512,7 +537,9 @@ async function watchingHostScenario(open) {
   }, 20000);
   if (!watching) return fail('host does not see the sent sentence in the spectator view');
   // The host visits the lobby and comes back: the game is not dealt again.
-  await host.page.getByRole('button', { name: BACK_TO_LOBBY }).first().click();
+  const hostBack = await lobbyControl(host.page, 10000);
+  if (!hostBack) return fail('host has no way back to the lobby');
+  await hostBack.click();
   await until(() => new URL(host.page.url()).pathname === '/party', 10000);
   await sleep(3000);
   const guestsStayed = guests.every((g) => g.page.url().includes('/games/garticphone'));
@@ -523,7 +550,9 @@ async function watchingHostScenario(open) {
   await until(() => host.page.url().includes('/games/garticphone'), 10000);
   // A guest visits the lobby too, and comes back.
   const g1 = guests[1].page;
-  await g1.getByRole('button', { name: BACK_TO_LOBBY }).first().click();
+  const guestBack = await lobbyControl(g1, 10000);
+  if (!guestBack) return fail('guest has no way back to the lobby');
+  await guestBack.click();
   await until(() => new URL(g1.url()).pathname === '/party', 10000);
   await sleep(4000);
   const guestStaysInLobby = new URL(g1.url()).pathname === '/party';
@@ -600,21 +629,17 @@ async function silentGuestScenario(open) {
  */
 async function backToLobby(host, guests, game) {
   const name = `${game} -> lobby: guests follow the host back`;
-  const back = host.page.getByRole('button', { name: BACK_TO_LOBBY }).first();
-  let found = await until(() => back.isVisible().catch(() => false), 8000);
-  if (!found) {
+  if (game === 'melodiq-notes') {
     // Melodiq Notes keeps it in the players panel behind "Invite players".
     const invite = host.page.getByRole('button', { name: /Mitspieler einladen|Invite players/i });
-    if (
-      await invite
-        .first()
-        .isVisible()
-        .catch(() => false)
-    )
+    if (await until(() => invite.first().isVisible(), 13000)) {
       await invite.first().click();
-    found = await until(() => back.isVisible().catch(() => false), 5000);
+      const named = host.page.getByRole('button', { name: BACK_TO_LOBBY }).first();
+      await until(() => named.isVisible(), 5000);
+    }
   }
-  if (!found) {
+  const back = await lobbyControl(host.page, 13000);
+  if (!back) {
     const names = await host.page
       .getByRole('button')
       .evaluateAll((els) =>
@@ -643,6 +668,11 @@ async function backToLobby(host, guests, game) {
       )
     ) {
       await end.first().click();
+      // The lobby asks first.
+      await host.page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Beenden|End game)/i })
+        .click({ timeout: 5000 });
     }
   }
   const back2 = await until(

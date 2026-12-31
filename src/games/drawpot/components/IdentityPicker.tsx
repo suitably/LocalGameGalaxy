@@ -32,11 +32,11 @@ export const IdentityPicker: React.FC<IdentityPickerProps> = ({ entries, selecte
             color={selected === e.id ? 'primary' : 'default'}
             variant={selected === e.id ? 'filled' : 'outlined'}
             onClick={() => onSelect(e.id)}
-            sx={{ minHeight: 40, fontSize: '0.9375rem' }}
+            sx={{ minHeight: 40, fontSize: '0.875rem' }}
           />
         ))}
       </Box>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
         {t('drawpot.participant.whoAreYouHint')}
       </Typography>
     </Box>

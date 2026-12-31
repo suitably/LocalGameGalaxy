@@ -18,8 +18,6 @@ import { RoundSuccessModal } from './RoundSuccessModal';
 import { GuessArtSpectatorView } from './GuessArtSpectatorView';
 import { LoadingState } from '../../../components/common/LoadingState';
 
-const noop = async () => {};
-
 /** GuessArt played live in a party room: the room's players take turns, no names or links. */
 export const GuessArtRoomGame: React.FC<{ roomId: string; language: string }> = ({
   roomId,
@@ -79,14 +77,13 @@ export const GuessArtRoomGame: React.FC<{ roomId: string; language: string }> = 
             gameLoading={false}
             isHost={false}
             roomPlayerId={live.myId}
+            draftScope={`${roomId}:${game.createdAt}`}
             isCurrentDrawerLocal={live.isDrawer}
             isCurrentGuesserLocal={live.isGuesser}
             onSelectWord={live.selectWord}
             onSubmitDrawing={live.submitDrawing}
             onSubmitGuess={live.submitGuess}
             onRequestHint={live.requestHint}
-            triggerLocalUpdate={() => {}}
-            refresh={noop}
           />
         )}
       </Box>

@@ -1,19 +1,20 @@
 import React, { useCallback, useMemo, useReducer, useEffect, useState } from 'react';
-import { Box, Typography, Button } from '@mui/material';
-import InfoIcon from '@mui/icons-material/InfoRounded';
+import { Box, Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useInvitePlayers } from '../../modules/party';
 import { usePageTitle } from '../../context/titleContextCore';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { GameLayout } from '../../components/Layout/GameLayout';
+import { FinalRanking } from '../../components/games/FinalRanking';
 import { GameHelpDialog } from '../../components/common/GameHelp';
+import { howToPlayItem } from '../../components/common/howToPlayItem';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { useIsDesktop, useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { usePassAndPlayTurns } from '../../modules/pass-and-play';
 
 import { kniffelReducer, INITIAL_KNIFFEL_STATE, isBonusTaken } from './logic/kniffelReducer';
 import { isSavedKniffelState } from './logic/persistedState';
-import { evaluatePossibleScores } from './logic/kniffelScoring';
+import { evaluatePossibleScores, getTotalScore } from './logic/kniffelScoring';
 import type { KniffelCategory } from './logic/types';
 import { KniffelBoard } from './components/KniffelBoard';
 import { KniffelDiceRoller } from './components/KniffelDiceRoller';
@@ -84,19 +85,29 @@ export const KniffelGame: React.FC = () => {
     onUndo: useCallback(() => dispatch({ type: 'UNDO_MOVE' }), []),
     onNewGame: useCallback(() => setResetDialogOpen(true), []),
     onPlayers: turns.openPlayers,
-    extra: useMemo(
-      () => ({
-        label: t('games.kniffel.help.title'),
-        icon: <InfoIcon />,
-        action: () => setHelpOpen(true),
-      }),
-      [t],
-    ),
+    help: useMemo(() => howToPlayItem(t, () => setHelpOpen(true)), [t]),
   });
 
   return (
     <GameLayout dense maxWidth={isDesktop ? false : 'md'}>
+      {state.isGameOver && (
+        <FinalRanking
+          title={t('games.kniffel.game_over')}
+          players={state.players.map((p) => ({ ...p, score: getTotalScore({ ...p.scores }) }))}
+        >
+          <Button
+            variant="contained"
+            color="primary"
+            onClick={() => dispatch({ type: 'NEW_GAME' })}
+            sx={{ mt: 1 }}
+          >
+            {t('games.kniffel.play_again')}
+          </Button>
+        </FinalRanking>
+      )}
+
       <Box
+        data-print-flow
         sx={{
           ...(isDesktop && { width: '100%', maxWidth: 1000, mx: 'auto' }),
           ...(sideBySide && {
@@ -109,9 +120,16 @@ export const KniffelGame: React.FC = () => {
           }),
         }}
       >
-        {/* Dice Roller (sticky left column on desktop) */}
+        {/* Dice Roller (sticky left column on desktop). Not on paper: the sheet needs the room. */}
         {showDice && (
-          <Box sx={{ position: sideBySide ? 'sticky' : 'static', top: 8, zIndex: 3 }}>
+          <Box
+            sx={{
+              position: sideBySide ? 'sticky' : 'static',
+              top: 8,
+              zIndex: 3,
+              displayPrint: 'none',
+            }}
+          >
             <KniffelDiceRoller
               dice={state.dice}
               heldDice={state.heldDice}
@@ -125,6 +143,7 @@ export const KniffelGame: React.FC = () => {
 
         {/* Score Board */}
         <Box
+          data-print-flow
           sx={{
             minWidth: 0,
             ...(shortLandscape && {
@@ -142,27 +161,11 @@ export const KniffelGame: React.FC = () => {
             onSwitchPlayer={turns.switchTo}
             onRenamePlayer={turns.renamePlayer}
             disabled={state.isGameOver}
+            gameOver={state.isGameOver}
             showDice={showDice}
           />
         </Box>
       </Box>
-
-      {/* Game Over Message */}
-      {state.isGameOver && (
-        <Box sx={{ mt: 3, textAlign: 'center' }}>
-          <Typography variant="h5" color="primary" fontWeight="bold">
-            {t('games.kniffel.game_over')}
-          </Typography>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={() => dispatch({ type: 'NEW_GAME' })}
-            sx={{ mt: 2 }}
-          >
-            {t('games.kniffel.play_again')}
-          </Button>
-        </Box>
-      )}
 
       {turns.overlay}
 

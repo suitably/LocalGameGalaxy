@@ -3,6 +3,7 @@
  */
 import type { SxProps, Theme } from '@mui/material';
 import type { ViewTransform } from '../../logic/fitView';
+import { KEEP_COLORS } from '../../../../lib/themeForcedColors';
 
 /** Classic green felt when the game sets no colour. */
 const FELT = '#1e3d2f';
@@ -27,5 +28,6 @@ export function boardCanvasSx(
     boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
     borderRadius: 5,
     transition: animate ? 'transform 0.3s ease' : 'none',
+    ...KEEP_COLORS,
   };
 }

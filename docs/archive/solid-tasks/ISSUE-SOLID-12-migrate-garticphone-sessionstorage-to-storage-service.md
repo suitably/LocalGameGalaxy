@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Storage][DIP] Migrate GarticPhone sessionStorage calls to storage.ts'
 labels: ['storage', 'dip', 'refactoring', 'garticphone', 'priority:medium']
 assignees: []

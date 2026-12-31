@@ -1,18 +1,24 @@
 import React from 'react';
 import { Box } from '@mui/material';
+import { useTranslation } from 'react-i18next';
+import { EmptyState } from '../../../components/common/EmptyState';
 import { ListSkeleton } from '../../../components/common/ListSkeleton';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import { SongCard } from './SongCard';
 import { SongListItem } from './SongListItem';
 import { SongBrowseList } from './SongBrowseList';
 import type { SongMeta } from '../db';
 import type { UsdbSongItem } from '../types';
 import type { DownloadJob } from '../hooks/useDownloads';
+import type { OnlineSearch } from '../hooks/useOnlineSearch';
 import { getSongItemActions } from './hooks/useSongItemActions';
 
 interface OnlineSongsViewProps {
-  isSearchingOnline: boolean;
+  onlineSearch: OnlineSearch;
+  /** Asks for the same words again after a failure. */
+  onRetry: () => void;
   viewMode: 'list' | 'grid';
-  filteredOnlineSongs: UsdbSongItem[];
+  onlineSongs: UsdbSongItem[];
   songs: SongMeta[];
   jobs: DownloadJob[];
   handleSelectSong: (song: SongMeta) => void;
@@ -25,9 +31,10 @@ interface OnlineSongsViewProps {
 }
 
 export const OnlineSongsView: React.FC<OnlineSongsViewProps> = ({
-  isSearchingOnline,
+  onlineSearch,
+  onRetry,
   viewMode,
-  filteredOnlineSongs,
+  onlineSongs,
   songs,
   jobs,
   handleSelectSong,
@@ -37,7 +44,9 @@ export const OnlineSongsView: React.FC<OnlineSongsViewProps> = ({
   isGuest,
   canDownload = true,
 }) => {
-  if (isSearchingOnline) {
+  const { t } = useTranslation();
+
+  if (onlineSearch.kind === 'searching') {
     return (
       <Box
         sx={{
@@ -55,9 +64,23 @@ export const OnlineSongsView: React.FC<OnlineSongsViewProps> = ({
     );
   }
 
+  if (onlineSearch.kind === 'failed') {
+    return (
+      <EmptyState
+        message={companionErrorText(t, onlineSearch.error)}
+        actionLabel={t('melodiq.song_load_retry')}
+        onAction={onRetry}
+      />
+    );
+  }
+
+  if (onlineSearch.kind === 'done' && onlineSongs.length === 0) {
+    return <EmptyState message={t('melodiq.library.no_results')} />;
+  }
+
   const itemProps = (index: number) => {
     const a = getSongItemActions({
-      song: filteredOnlineSongs[index],
+      song: onlineSongs[index],
       songs,
       jobs,
       isGuest,
@@ -83,7 +106,7 @@ export const OnlineSongsView: React.FC<OnlineSongsViewProps> = ({
   return (
     <SongBrowseList
       viewMode={viewMode}
-      totalCount={filteredOnlineSongs.length}
+      totalCount={onlineSongs.length}
       renderCard={(index) => <SongCard {...itemProps(index)} />}
       renderRow={(index) => <SongListItem {...itemProps(index)} />}
     />

@@ -1,5 +1,5 @@
 import { isHelperActive } from '../../lib/companion/companionSettings';
-import { melodiqFetch } from '../../lib/companion/melodiqFetch';
+import { companionRequest } from '../../lib/companion/companionHttp';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
 import type { DataFolder, DataFolderCheckResponse, DataFolderKind } from './serverConfigTypes';
 
@@ -14,7 +14,7 @@ export function pickUnmounted(
 
 /** An older server has no such route: then nothing is reported. */
 const loadDataFolderCheck = (): Promise<DataFolderCheckResponse | null> =>
-  melodiqFetch<DataFolderCheckResponse>('/api/config/data-folders').catch(() => null);
+  companionRequest<DataFolderCheckResponse>('/api/config/data-folders').catch(() => null);
 
 /**
  * Server data folders of the given kinds that are not on a Docker volume (#942); checked once

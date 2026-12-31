@@ -38,7 +38,7 @@ export const RoutineEditor: React.FC<RoutineEditorProps> = ({ widget, widgets, o
 
   return (
     <Stack spacing={1}>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="body2" color="text.secondary">
         {t('games.tabletop.editor.routine_help')}
       </Typography>
       <TextField

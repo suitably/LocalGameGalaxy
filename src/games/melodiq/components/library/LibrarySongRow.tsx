@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Avatar,
+  Box,
   IconButton,
   ListItem,
   ListItemAvatar,
@@ -15,7 +16,8 @@ import { useTranslation } from 'react-i18next';
 import { type SongMeta } from '../../db';
 import { type SongRowActions } from './types';
 import { SeparationFailedIcon } from '../SeparationFailedIcon';
-import { coverUrlOf } from '../../logic/songStatus';
+import { StartingRing } from '../StartingRing';
+import { useSongCover } from '../../hooks/useSongCover';
 
 interface LibrarySongRowProps extends SongRowActions {
   song: SongMeta;
@@ -35,7 +37,7 @@ export const LibrarySongRow: React.FC<LibrarySongRowProps> = ({
 }) => {
   const { t } = useTranslation();
   const favorite = isFavorite(song.id);
-  const cover = coverUrlOf(song) ?? undefined;
+  const cover = useSongCover(song) ?? undefined;
   return (
     <ListItem
       disablePadding
@@ -65,9 +67,12 @@ export const LibrarySongRow: React.FC<LibrarySongRowProps> = ({
     >
       <ListItemButton onClick={() => onSelect(song)}>
         <ListItemAvatar>
-          <Avatar variant="rounded" src={cover}>
-            <MusicNoteIcon />
-          </Avatar>
+          <Box sx={{ position: 'relative', width: 40, borderRadius: 1 }}>
+            <Avatar variant="rounded" src={cover}>
+              <MusicNoteIcon />
+            </Avatar>
+            <StartingRing songId={song.id} size={24} />
+          </Box>
         </ListItemAvatar>
         <ListItemText
           primary={song.title}

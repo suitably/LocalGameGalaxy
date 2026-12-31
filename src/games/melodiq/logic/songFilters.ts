@@ -1,15 +1,20 @@
+import { songTags } from '../../../modules/song-library';
 import type { SongMeta } from '../db';
 import type { DownloadJob } from '../hooks/useDownloads';
 
 export type SortOption =
   'title-asc' | 'title-desc' | 'artist-asc' | 'artist-desc' | 'year-desc' | 'year-asc';
 
-export interface ActiveFilters {
-  year: string[];
-  genre: string[];
-  language: string[];
-  edition: string[];
-}
+/** What the library can be filtered by, in the order the panel shows it. */
+export const FACETS = ['genre', 'language', 'edition'] as const;
+
+/** The chosen values of each facet; an empty list does not filter. */
+export type ActiveFilters = Record<(typeof FACETS)[number], string[]>;
+
+export const NO_FILTERS: ActiveFilters = { genre: [], language: [], edition: [] };
+
+export const activeFilterCount = (filters: ActiveFilters): number =>
+  FACETS.reduce((count, facet) => count + filters[facet].length, 0);
 
 export interface FilterableSong {
   title?: string;
@@ -20,20 +25,31 @@ export interface FilterableSong {
   edition?: string;
 }
 
+/** A song may have several genres and languages; an edition name may contain a comma (#2387). */
+const facetValues = (song: FilterableSong, facet: (typeof FACETS)[number]): string[] => {
+  if (facet !== 'edition') return songTags(song[facet]);
+  return song.edition ? [song.edition] : [];
+};
+
 /** Keeps songs matching every non-empty facet selection. */
 export function applyFacetFilters<T extends FilterableSong>(
   songs: T[],
   filters: ActiveFilters,
 ): T[] {
-  const matches = (selected: string[], value: string | undefined) =>
-    selected.length === 0 || (!!value && selected.includes(value));
-  return songs.filter(
-    (song) =>
-      matches(filters.year, song.year ? String(song.year) : undefined) &&
-      matches(filters.genre, song.genre) &&
-      matches(filters.language, song.language) &&
-      matches(filters.edition, song.edition),
+  return songs.filter((song) =>
+    FACETS.every(
+      (facet) =>
+        filters[facet].length === 0 ||
+        facetValues(song, facet).some((value) => filters[facet].includes(value)),
+    ),
   );
+}
+
+/** The values the songs have for each facet, sorted. */
+export function facetOptions(songs: FilterableSong[]): ActiveFilters {
+  const values = (facet: (typeof FACETS)[number]) =>
+    [...new Set(songs.flatMap((song) => facetValues(song, facet)))].sort();
+  return { genre: values('genre'), language: values('language'), edition: values('edition') };
 }
 
 /** A sorted copy; songs without a year sort last for ascending and first for descending years. */

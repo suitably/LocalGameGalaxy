@@ -1,6 +1,8 @@
 import { serve } from '@hono/node-server';
 import type { Server as HttpServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { createGalaxyServer } from './core/app';
+import { exitOnListenError } from './core/listenError';
 import { destroyPlugins } from './core/pluginLoader';
 import { stopOnSignal } from './core/shutdown';
 import { attachSignaling, SIGNALING_PATH } from './core/signaling';
@@ -11,7 +13,7 @@ import { stopRunningPrograms } from './utils/runProgram';
 import { getLocalIp } from './utils/lanInterface';
 import { buildPairingUrl, DEFAULT_APP_URL, pairingStore } from './core/pairing';
 import { canOpenBrowser, openBrowser } from './utils/openBrowser';
-import { warnUnmountedDataFolders } from './core/dataFolders';
+import { warnReadOnlyDataFolders, warnUnmountedDataFolders } from './core/dataFolders';
 import { RoomListener, roomListenerSettings } from './core/roomListener';
 
 const port = serverConfig.port;
@@ -25,25 +27,41 @@ const listenerSettings = roomListenerSettings();
 const roomListener = listenerSettings ? new RoomListener(listenerSettings) : null;
 
 const config: ServerConfig = {
-  port,
   roomListenerInfo: () => roomListener?.info ?? null,
   activePlugins,
-  enableTunnel,
-  musicDir: process.env.MUSIC_DIR,
   allowedOrigins: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : undefined,
 };
 
 async function main(): Promise<void> {
-  const app = await createGalaxyServer(config);
+  let portOpened: (info: AddressInfo) => void;
+  // The port comes first (#2457): the plugins continue the saved jobs and delete their partial
+  // files, and the room listener takes a port of its own. All that may belong to another server.
+  const opened = new Promise<AddressInfo>((resolve) => (portOpened = resolve));
+  const loading = opened.then(() => createGalaxyServer(config));
 
-  const server = serve({ fetch: app.fetch, port }, async (info) => {
+  // A request that arrives while the plugins load waits for them.
+  const server = serve(
+    { fetch: async (request, env) => (await loading).fetch(request, env), port },
+    (info) => portOpened(info),
+  );
+  exitOnListenError(server as HttpServer, port, serverConfig.portSetting);
+
+  // WebRTC signaling tracker on the same port, so one public URL covers API and signaling.
+  attachSignaling(server as HttpServer);
+
+  const announce = async (info: AddressInfo): Promise<void> => {
     const localIp = getLocalIp();
     console.log(`\n======================================================`);
     console.log(`🚀 NEXUMIA SERVER RUNNING (HONO)`);
     console.log(`======================================================`);
     console.log(`📍 Local URL:       http://localhost:${info.port}`);
     console.log(`🌐 Network Access:  http://${localIp}:${info.port}`);
-    console.log(`🔑 Security Token:  ${serverConfig.token}`);
+    // Logs are kept and pasted: the token itself only when it was just made (#2195)
+    console.log(
+      serverConfig.isFirstRun
+        ? `🔑 Security Token:  ${serverConfig.token}`
+        : `🔑 Security token is ${serverConfig.tokenSource}`,
+    );
     console.log(`🧩 Active Plugins:  ${config.activePlugins.join(', ')}`);
     console.log(`🛰️  Signaling:       ws://${localIp}:${info.port}${SIGNALING_PATH}`);
     if (listenerSettings) {
@@ -65,6 +83,7 @@ async function main(): Promise<void> {
       openBrowser(pairingUrl);
     }
     warnUnmountedDataFolders(serverConfig.dataFolders);
+    warnReadOnlyDataFolders(serverConfig.dataFolders);
 
     if (enableTunnel) {
       console.log(`\n⏳ Establishing Cloudflare Quick Tunnel for friends...`);
@@ -83,19 +102,17 @@ async function main(): Promise<void> {
         `💡 To enable zero-config public sharing, pass '--tunnel' or ENABLE_TUNNEL=true\n`,
       );
     }
-  });
+  };
 
-  roomListener?.start();
-
-  // WebRTC signaling tracker on the same port, so one public URL covers API and signaling.
-  attachSignaling(server as HttpServer);
-
+  await loading;
   stopOnSignal(server as HttpServer, () => {
     destroyPlugins(); // first: the jobs are saved before their programs are stopped
     stopRunningPrograms();
     roomListener?.stop();
     cloudflareTunnel.stop();
   });
+  roomListener?.start();
+  await announce(await opened);
 }
 
 main().catch((err) => {

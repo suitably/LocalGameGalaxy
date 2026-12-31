@@ -1,1 +1,0 @@
-- Melodiq: a running karaoke session no longer covers the app header. The header shows the song and its back arrow minimises it; the TV screen stays full screen (#1174).

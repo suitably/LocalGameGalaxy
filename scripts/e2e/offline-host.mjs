@@ -15,6 +15,7 @@
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { once } from 'node:events';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { networkInterfaces, tmpdir } from 'node:os';
 import path from 'node:path';
@@ -45,6 +46,16 @@ function start(label, args, options) {
   }
   children.push(child);
   return child;
+}
+
+/** Ends a child and waits until it is gone: the server still writes to its folders while it stops. */
+async function stop(child) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const gone = once(child, 'exit');
+  child.kill();
+  const timer = setTimeout(() => child.kill('SIGKILL'), 10_000);
+  await gone;
+  clearTimeout(timer);
 }
 
 const answers = (url) =>
@@ -200,7 +211,7 @@ async function main() {
     console.log(output.join(''));
   } finally {
     await browser?.close();
-    children.forEach((child) => child.kill());
+    await Promise.all(children.map(stop));
     rmSync(dir, { recursive: true, force: true });
   }
   process.exit(failed ? 1 : 0);

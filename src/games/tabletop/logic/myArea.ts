@@ -12,15 +12,21 @@ const AREA_MARGIN = 40;
 /** A small zone may be enlarged, but not beyond twice its natural size. */
 const MAX_AREA_SCALE = 2;
 
+/** What the view zooms to; `key` names its parts, so moving or resizing one keeps the key. */
+export interface AreaFocus {
+  box: Box;
+  key: string;
+}
+
 /** Bounding box of everything `seat` owns on the table, or null when it owns nothing there. */
-export function myAreaBounds(
+export function myAreaFocus(
   game: {
     table: { width: number; height: number };
     widgets: Record<string, TabletopWidget>;
     hiddenZones?: Record<string, HiddenZone>;
   },
   seat: number | null,
-): Box | null {
+): AreaFocus | null {
   if (seat === null) return null;
   const { width, height } = game.table;
   const onTable = (b: Box) =>
@@ -30,13 +36,16 @@ export function myAreaBounds(
     (w): w is HolderWidget =>
       w.type === 'holder' && Boolean((w as HolderWidget).isHand) && w.ownerSeat === seat,
   );
-  const boxes: Box[] = [...zones, ...hands].filter(onTable);
+  const boxes = [...zones, ...hands].filter(onTable);
   if (boxes.length === 0) return null;
   const minX = Math.min(...boxes.map((b) => b.x));
   const minY = Math.min(...boxes.map((b) => b.y));
   const maxX = Math.max(...boxes.map((b) => b.x + b.width));
   const maxY = Math.max(...boxes.map((b) => b.y + b.height));
-  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+  return {
+    box: { x: minX, y: minY, width: maxX - minX, height: maxY - minY },
+    key: JSON.stringify(boxes.map((b) => b.id).sort()),
+  };
 }
 
 /** Transform that centres `area` in the container, as large as fits (at most twice its size). */

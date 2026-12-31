@@ -23,6 +23,7 @@ export function createCombinedPeerHost(): CombinedPeerHost {
   const messageListeners = new Set<MessageListener>();
   const connectListeners = new Set<PeerListener>();
   const disconnectListeners = new Set<PeerListener>();
+  const backListeners = new Set<() => void>();
   let next = 0;
 
   /** `<member>:<peer id of that member>` */
@@ -46,10 +47,14 @@ export function createCombinedPeerHost(): CombinedPeerHost {
       const stopDisconnects = manager.onPeerDisconnected?.((peerId) => {
         for (const listener of [...disconnectListeners]) listener(`${key}:${peerId}`);
       });
+      const stopBack = manager.onBack?.(() => {
+        for (const listener of [...backListeners]) listener();
+      });
       const stop = () => {
         stopMessages();
         stopConnects?.();
         stopDisconnects?.();
+        stopBack?.();
         members.delete(key);
       };
       members.set(key, { manager, stop });
@@ -73,9 +78,19 @@ export function createCombinedPeerHost(): CombinedPeerHost {
         disconnectListeners.delete(listener);
       };
     },
+    onBack(listener) {
+      backListeners.add(listener);
+      return () => {
+        backListeners.delete(listener);
+      };
+    },
     sendToPeer(peerId, data) {
       const [manager, inner] = split(peerId);
       return manager?.sendToPeer(inner, data);
+    },
+    bufferedAmount(peerId) {
+      const [manager, inner] = split(peerId);
+      return manager?.bufferedAmount?.(inner) ?? null;
     },
     broadcast(data) {
       const sent = [...members.values()].map(({ manager }) => manager.broadcast(data));

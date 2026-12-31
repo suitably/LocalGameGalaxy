@@ -9,9 +9,7 @@ import type { ActivePlayer, MelodiqParticipant, MelodiqProfile, UserProfile } fr
 import type { SongMeta } from '../db';
 import type { ClientProfile } from './clientProfile';
 import type { QueueItem } from '../hooks/queueContext';
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
+import { isRecord } from '../../../lib/utils/isRecord';
 
 const isArray = (v: unknown): v is unknown[] => Array.isArray(v);
 const hasStringId = (v: unknown): v is Record<string, unknown> & { id: string } =>

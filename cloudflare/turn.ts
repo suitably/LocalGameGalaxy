@@ -9,9 +9,7 @@
  * wrangler.jsonc), else 429: every credential lets its holder use the relay, which is paid per GB.
  * Stores nothing.
  */
-interface RateLimiter {
-  limit: (options: { key: string }) => Promise<{ success: boolean }>;
-}
+import { withinLimit, type RateLimiter } from './rateLimit';
 
 export interface TurnEnv {
   /** Missing in deployments without the binding; the route then has no limit. */
@@ -41,14 +39,6 @@ const reply = (status: number, body: unknown) =>
 const hasCredentials = (e: IceServerEntry): boolean =>
   Array.isArray(e?.urls) && typeof e.username === 'string' && typeof e.credential === 'string';
 
-/** The client's address; for IPv6 its /64, as one connection owns all addresses in it. */
-function clientKey(request: Request): string {
-  const address = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-  if (!address.includes(':')) return address;
-  const groups = address.split('::')[0].split(':');
-  return [...groups, '0', '0', '0', '0'].slice(0, 4).join(':');
-}
-
 export async function handleTurn(request: Request, env: TurnEnv): Promise<Response> {
   if (request.method === 'OPTIONS')
     return new Response(null, {
@@ -59,8 +49,8 @@ export async function handleTurn(request: Request, env: TurnEnv): Promise<Respon
   if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN)
     return reply(503, { error: 'turn not configured' });
   try {
-    const allowed = await env.TURN_RATE_LIMITER?.limit({ key: clientKey(request) });
-    if (allowed && !allowed.success) return reply(429, { error: 'too many requests' });
+    if (!(await withinLimit(env.TURN_RATE_LIMITER, request)))
+      return reply(429, { error: 'too many requests' });
     const res = await fetch(
       `https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`,
       {

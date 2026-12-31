@@ -1,17 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
+import { dropInstallPrompt, getInstallPrompt, subscribeInstallPrompt } from '../lib/installPrompt';
 import { createLogger } from '../lib/logger';
 
 const log = createLogger('PWA');
-
-// Interface for BeforeInstallPromptEvent according to W3C Web App Manifest spec
-interface BeforeInstallPromptEvent extends Event {
-  readonly platforms: string[];
-  readonly userChoice: Promise<{
-    outcome: 'accepted' | 'dismissed';
-    platform: string;
-  }>;
-  prompt(): Promise<void>;
-}
 
 export interface PWAInstallState {
   isStandalone: boolean;
@@ -24,7 +15,7 @@ export interface PWAInstallState {
 }
 
 export const usePWAInstall = (): PWAInstallState => {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const deferredPrompt = useSyncExternalStore(subscribeInstallPrompt, getInstallPrompt);
   const [isStandalone, setIsStandalone] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return (
@@ -36,7 +27,8 @@ export const usePWAInstall = (): PWAInstallState => {
   const [isInstalled, setIsInstalled] = useState<boolean>(isStandalone);
   const [showIOSGuide, setShowIOSGuide] = useState<boolean>(false);
 
-  const isIOS = typeof window !== 'undefined' &&
+  const isIOS =
+    typeof window !== 'undefined' &&
     /iphone|ipad|ipod/i.test(window.navigator.userAgent) &&
     !(window as unknown as { MSStream?: boolean }).MSStream;
 
@@ -58,21 +50,12 @@ export const usePWAInstall = (): PWAInstallState => {
       mediaQuery.addListener(handleDisplayModeChange);
     }
 
-    // Capture beforeinstallprompt event
-    const handleBeforeInstallPrompt = (e: Event) => {
-      // Prevent browser mini-infobar from appearing on mobile
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
-
     // Listen for successful installation
     const handleAppInstalled = () => {
       setIsInstalled(true);
-      setDeferredPrompt(null);
       log.debug('PWA was installed successfully.');
     };
 
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
@@ -81,7 +64,6 @@ export const usePWAInstall = (): PWAInstallState => {
       } else {
         mediaQuery.removeListener(handleDisplayModeChange);
       }
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);
@@ -101,13 +83,14 @@ export const usePWAInstall = (): PWAInstallState => {
       const choiceResult = await deferredPrompt.userChoice;
       if (choiceResult.outcome === 'accepted') {
         setIsInstalled(true);
-        setDeferredPrompt(null);
         return true;
       }
       return false;
     } catch (err) {
       console.error('Error during PWA installation:', err);
       return false;
+    } finally {
+      dropInstallPrompt(deferredPrompt);
     }
   }, [deferredPrompt, isIOS]);
 

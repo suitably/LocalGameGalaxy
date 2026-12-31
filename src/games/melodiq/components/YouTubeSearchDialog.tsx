@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
+import { YOUTUBE_LIMIT_MS } from '../../../lib/companion/companionRequest';
+import React, { useCallback, useState } from 'react';
 import { melodiqFetch } from '../api/melodiqFetch';
 import {
   Dialog,
@@ -24,6 +26,7 @@ import { useTranslation } from 'react-i18next';
 import SearchIcon from '@mui/icons-material/SearchRounded';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import CheckCircleIcon from '@mui/icons-material/CheckCircleRounded';
+import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
 import { ListSkeleton } from '../../../components/common/ListSkeleton';
 
@@ -35,6 +38,12 @@ interface YouTubeResult {
   uploader: string;
   url: string;
   thumbnail: string;
+}
+
+/** What a finished search found, with the words it looked for. */
+interface SearchResult {
+  query: string;
+  videos: YouTubeResult[];
 }
 
 const isDirectUrl = (q: string) => q.startsWith('http://') || q.startsWith('https://');
@@ -54,7 +63,8 @@ export const YouTubeSearchDialog: React.FC<YouTubeSearchDialogProps> = ({
 }) => {
   const { t } = useTranslation();
   const [query, setQuery] = useState(initialQuery);
-  const [results, setResults] = useState<YouTubeResult[]>([]);
+  // null: not searched yet
+  const [found, setFound] = useState<SearchResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedUrl, setSelectedUrl] = useState<string>('');
@@ -66,7 +76,7 @@ export const YouTubeSearchDialog: React.FC<YouTubeSearchDialogProps> = ({
     setPrevSource({ open, initialQuery });
     if (open) {
       setQuery(initialQuery);
-      setResults([]);
+      setFound(null);
       setSelectedUrl('');
       setError(null);
       // Auto search when opening with an initial query: URLs are selected directly,
@@ -76,36 +86,36 @@ export const YouTubeSearchDialog: React.FC<YouTubeSearchDialogProps> = ({
     }
   }
 
-  const handleSearch = async (overrideQuery?: string) => {
-    const q = overrideQuery || query;
-    if (!q.trim()) return;
+  const fetchResults = useCallback(
+    (q: string) =>
+      melodiqFetch<YouTubeResult[]>(`/api/youtube/search?q=${encodeURIComponent(q)}&limit=5`, {
+        timeoutMs: YOUTUBE_LIMIT_MS,
+      })
+        .then((videos) => setFound({ query: q.trim(), videos }))
+        .catch((err: unknown) => setError(companionErrorText(t, err)))
+        .finally(() => setLoading(false)),
+    [t],
+  );
 
-    if (isDirectUrl(q)) {
-      setSelectedUrl(q);
-      setResults([]);
+  const handleSearch = () => {
+    if (!query.trim()) return;
+
+    if (isDirectUrl(query)) {
+      setSelectedUrl(query);
+      setFound(null);
       return;
     }
 
     setLoading(true);
     setError(null);
-    try {
-      const data = await melodiqFetch(`/api/youtube/search?q=${encodeURIComponent(q)}&limit=5`);
-      setResults(data);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setLoading(false);
-    }
+    void fetchResults(query);
   };
 
   React.useEffect(() => {
     if (open && initialQuery.trim() && !isDirectUrl(initialQuery)) {
-      melodiqFetch(`/api/youtube/search?q=${encodeURIComponent(initialQuery)}&limit=5`)
-        .then((data) => setResults(data))
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
-        .finally(() => setLoading(false));
+      void fetchResults(initialQuery);
     }
-  }, [open, initialQuery]);
+  }, [open, initialQuery, fetchResults]);
 
   const handleConfirm = () => {
     if (selectedUrl) {
@@ -154,9 +164,9 @@ export const YouTubeSearchDialog: React.FC<YouTubeSearchDialogProps> = ({
           <ListSkeleton rows={4} rowHeight={45} />
         ) : error ? (
           <ErrorState dense message={error} onRetry={() => handleSearch()} />
-        ) : results.length > 0 ? (
+        ) : found && found.videos.length > 0 ? (
           <List sx={{ width: '100%', bgcolor: 'background.paper', borderRadius: 2 }}>
-            {results.map((result) => (
+            {found.videos.map((result) => (
               <ListItem key={result.id} disablePadding>
                 <ListItemButton
                   selected={selectedUrl === result.url}
@@ -190,6 +200,11 @@ export const YouTubeSearchDialog: React.FC<YouTubeSearchDialogProps> = ({
               {selectedUrl}
             </Typography>
           </Box>
+        ) : found ? (
+          <EmptyState
+            dense
+            message={t('melodiq.youtube_dialog.no_results', { query: found.query })}
+          />
         ) : null}
 
         <Box sx={{ mt: 2, display: 'flex', justifyContent: 'center' }}>

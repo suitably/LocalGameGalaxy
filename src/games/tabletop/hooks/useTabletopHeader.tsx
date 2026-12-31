@@ -10,7 +10,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import GroupsIcon from '@mui/icons-material/GroupsRounded';
 import SaveIcon from '@mui/icons-material/SaveRounded';
-import ReplayIcon from '@mui/icons-material/ReplayRounded';
+import RestartAltIcon from '@mui/icons-material/RestartAltRounded';
 import MenuBookIcon from '@mui/icons-material/MenuBookRounded';
 import TuneIcon from '@mui/icons-material/TuneRounded';
 import TableRestaurantIcon from '@mui/icons-material/TableRestaurantRounded';
@@ -48,7 +48,7 @@ const ICONS: Record<HeaderMenuKey, ReactNode> = {
   onEnableLuaScripts: <CodeIcon />,
   onDisableLuaScripts: <CodeOffIcon />,
   onOpenLuaLog: <ArticleIcon />,
-  onRestart: <ReplayIcon />,
+  onRestart: <RestartAltIcon />,
 };
 
 export function useTabletopHeader(actions: TabletopHeaderActions): void {

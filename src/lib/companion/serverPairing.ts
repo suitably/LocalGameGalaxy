@@ -6,7 +6,7 @@
  * an API key via `POST /api/pair` and stores URL and key, so nobody copies the token by hand.
  */
 import { setHelperServer } from './companionSettings';
-import { notifyCompanionSettingsChanged } from './companionSettingsEvents';
+import { notifyServerConnectionChanged } from './companionSettingsEvents';
 
 export interface PairingRequest {
   serverUrl: string;
@@ -131,8 +131,7 @@ export async function redeemPairingCode(
 /** Stores the paired server as this device's companion connection and tells open views. */
 export function applyPairing(serverUrl: string, token: string): void {
   setHelperServer(serverUrl, token);
-  window.dispatchEvent(new Event('server_connection_updated'));
-  notifyCompanionSettingsChanged();
+  notifyServerConnectionChanged();
 }
 
 /** Short label for the API key the server creates, e.g. "Chrome on Windows". */

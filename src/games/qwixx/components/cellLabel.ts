@@ -23,9 +23,15 @@ export function cellLabel(t: TFunction, cell: SheetCell, color: RowColor, bonusR
     .join(', ');
 }
 
-/** Spoken name of a row: its colour, or its number where the colours change within the row. */
-export function rowLabel(t: TFunction, rowDef: SheetRowDefinition, multiColour: boolean): string {
+/** Whether the colours change within the row (Gemixxt A). */
+export const isMultiColourRow = (rowDef: SheetRowDefinition): boolean =>
+  new Set(rowDef.cells.map((c) => c.color)).size > 1;
+
+/** Name of a row: its colour, or its number where the colours change within the row. */
+export function rowLabel(t: TFunction, rowDef: SheetRowDefinition): string {
   if (rowDef.isBonusRow) return t(`games.qwixx.${rowDef.id}`);
   const no = ROWS.indexOf(rowDef.defaultColor) + 1;
-  return multiColour ? t('games.qwixx.row_no', { no }) : t(`games.qwixx.${rowDef.defaultColor}`);
+  return isMultiColourRow(rowDef)
+    ? t('games.qwixx.row_no', { no })
+    : t(`games.qwixx.${rowDef.defaultColor}`);
 }

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { companionErrorText } from '../../../../lib/companion/companionErrorText';
 import { useCallback, useEffect, useState } from 'react';
 import {
   libraryShareApi,
@@ -7,7 +9,6 @@ import {
 import { minutesLeft } from '../../../../lib/companion/libraryShareLogic';
 
 const POLL_MS = 4000;
-const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 export interface LibraryShareState {
   status: ShareStatus | null;
@@ -23,6 +24,7 @@ export interface LibraryShareState {
 
 /** The giving side: open and close this server's share and watch whether a device joined. */
 export function useLibraryShare(): LibraryShareState {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<ShareStatus | null>(null);
   const [opened, setOpened] = useState<ShareOpened | null>(null);
   const [minutes, setMinutes] = useState(0);
@@ -56,12 +58,12 @@ export function useLibraryShare(): LibraryShareState {
         await work();
         await load();
       } catch (e: unknown) {
-        setError(errorText(e));
+        setError(companionErrorText(t, e));
       } finally {
         setBusy(false);
       }
     },
-    [load],
+    [load, t],
   );
 
   const open = useCallback(

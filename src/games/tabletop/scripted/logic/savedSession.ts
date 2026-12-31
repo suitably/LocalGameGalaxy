@@ -1,4 +1,5 @@
 import { STORAGE_PREFIXES } from '../../../../lib/storage';
+import type { HandledIds } from '../../../../modules/room-game/sealed';
 import type { SessionState } from './session';
 
 export interface SavedSession {
@@ -6,6 +7,8 @@ export interface SavedSession {
   state: SessionState;
   /** When it was written (ms); missing in entries from before #1295. */
   savedAt?: number;
+  /** Party room: ids of the moves `state` contains, by player; missing before #2169. */
+  handled?: HandledIds;
 }
 
 /** Loose guard: `scope` is a string and `state` an object; `loadSession` checks the rest. */

@@ -7,6 +7,7 @@ import {
   getSignalingUrl,
   setSignalingUrl,
 } from '../../../../lib/webrtc/signalingSettings';
+import { notifyCompanionSettingsChanged } from '../../../../lib/companion/companionSettingsEvents';
 import { isMixedContentBlocked } from '../../../../lib/companion/serverPairing';
 import { trackerHealthUrl } from './trackerHealthUrl';
 
@@ -80,7 +81,8 @@ export function useSignalingTrackerState() {
     setCustomSignalingUrl(url);
     setSignalingUrl(url.trim());
     setUrlChanged(true);
-    window.dispatchEvent(new Event('server_connection_updated'));
+    // not the server connection: only the tracker lists have to follow
+    notifyCompanionSettingsChanged({ signalingUrl: url });
   }, []);
 
   const checkSignalingHealth = useCallback(() => {

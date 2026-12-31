@@ -92,7 +92,9 @@ describe('Storyteller Modifiers Logic', () => {
 
   describe('Word Roulette matcher', () => {
     it('accurately matches words case-insensitively', () => {
-      expect(checkWordInText('Wir fuhren mit dem Dampfschiff über den Fluss.', 'Dampfschiff')).toBe(true);
+      expect(checkWordInText('Wir fuhren mit dem Dampfschiff über den Fluss.', 'Dampfschiff')).toBe(
+        true,
+      );
       expect(checkWordInText('Ein gelbes dampfschiff tuckerte vorbei.', 'Dampfschiff')).toBe(true);
       expect(checkWordInText('Hier ist kein Schiff.', 'Dampfschiff')).toBe(false);
     });
@@ -145,7 +147,10 @@ describe('Storyteller Modifiers Logic', () => {
       turnNumber: 1,
       createdAt: '2026-09-03T10:00:00Z',
       updatedAt: '2026-09-03T10:00:00Z',
-      players: [{ id: 'p1', name: 'Alice' }, { id: 'p2', name: 'Bob' }],
+      players: [
+        { id: 'p1', name: 'Alice' },
+        { id: 'p2', name: 'Bob' },
+      ],
       currentPlayerIndex: 0,
       options: {
         language: 'de',

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Nexumia Host</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="page.js" type="module"></script>
+  </head>
+  <body data-state="starting">
+    <main>
+      <section class="status" aria-live="polite">
+        <img src="icon.svg" alt="" width="72" height="72" />
+        <h1 id="state"></h1>
+        <p id="hint"></p>
+        <button id="main-action" class="primary" type="button" hidden></button>
+        <button id="stop" class="plain" type="button" data-text="action.stop" hidden></button>
+      </section>
+
+      <p id="error" class="error" role="alert" hidden></p>
+
+      <section class="card" id="rows">
+        <div class="row">
+          <div>
+            <h2 data-text="label.songs"></h2>
+            <p id="music-dir" class="path"></p>
+          </div>
+          <button id="pick" class="tonal" type="button" data-text="action.change"></button>
+        </div>
+        <form id="folder-form" class="row" hidden>
+          <label>
+            <span data-text="label.folder_path"></span>
+            <input id="folder-path" type="text" autocomplete="off" spellcheck="false" />
+          </label>
+          <button class="tonal" type="submit" data-text="action.save"></button>
+          <button id="folder-cancel" class="plain" type="button" data-text="action.cancel"></button>
+        </form>
+        <div class="row" id="rooms-row" hidden>
+          <div>
+            <h2 data-text="label.rooms"></h2>
+            <p id="rooms"></p>
+          </div>
+        </div>
+      </section>
+
+      <details class="card" id="settings">
+        <summary data-text="label.settings"></summary>
+        <label class="row check">
+          <span data-text="label.login"></span>
+          <input id="login" type="checkbox" />
+        </label>
+        <form id="port-form" class="row">
+          <label>
+            <span data-text="label.port"></span>
+            <input id="port" type="number" min="1024" max="65535" inputmode="numeric" />
+            <small data-text="label.port_hint"></small>
+          </label>
+          <button class="tonal" type="submit" data-text="action.save"></button>
+        </form>
+      </details>
+
+      <details class="card" id="log-card">
+        <summary data-text="label.log"></summary>
+        <pre id="log" tabindex="0"></pre>
+        <button id="copy" class="tonal" type="button" data-text="action.copy_log"></button>
+      </details>
+
+      <footer>
+        <button id="quit" class="plain" type="button" data-text="action.quit"></button>
+        <small id="version"></small>
+      </footer>
+    </main>
+  </body>
+</html>

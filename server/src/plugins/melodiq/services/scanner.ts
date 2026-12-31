@@ -13,7 +13,7 @@ import {
   inSongFolder,
   libraryFor,
   readScoreOnlySong,
-  readSongMeta,
+  readSongMetaForList,
 } from './songFolder';
 import { readFolderAudio, withoutAudioOfOthers, type FolderAudio } from './folderAudio';
 import { clearMetaId, dedupeSongIds, replaceLegacyMetaId, storedSongId } from './songMetaId';
@@ -198,7 +198,7 @@ export async function parseSongFile(
     vocalsPath,
     videoPath,
   ]);
-  const meta = await readSongMeta(dir);
+  const { meta } = await readSongMetaForList(dir);
   const separationFailure = hasSeparation ? undefined : await readSeparationFailure(dir, dirFiles);
 
   // DURATION CALCULATION
@@ -270,8 +270,7 @@ export async function parseSongFile(
     labels: meta?.labels ?? {},
     partSettings: meta?.parts ?? {},
     ...(meta?.source ? { source: meta.source } : {}),
-    searchString:
-      `${headers['TITLE']} ${headers['ARTIST']} ${headers['GENRE']} ${headers['LANGUAGE']}`.toLowerCase(),
+    searchString: ['TITLE', 'ARTIST', 'GENRE', 'LANGUAGE'].map((h) => headers[h] ?? '').join(' '),
   };
 }
 
@@ -440,6 +439,9 @@ const scan = createLibraryScan<Song>({
     console.log(`[Scanner] Finished. Cached ${songs.length} songs.`);
   },
 });
+
+/** Whether a scan runs and how many songs are known, as `/api/status` answers it. */
+export const getScanState = () => ({ scanning: isScanning(), count: getSongCache().length });
 
 export const isScanning = scan.isScanning;
 

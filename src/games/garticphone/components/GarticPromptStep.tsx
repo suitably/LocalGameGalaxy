@@ -42,7 +42,6 @@ export const GarticPromptStep: React.FC<GarticPromptStepProps> = ({
         onSubmit={handleSubmit}
         sx={{
           p: { xs: 2, sm: 4 },
-          borderRadius: 5,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -78,12 +77,7 @@ export const GarticPromptStep: React.FC<GarticPromptStepProps> = ({
         />
 
         <Box display="flex" justifyContent="space-between" width="100%" gap={1.5}>
-          <Button
-            variant="outlined"
-            startIcon={<CasinoRoundedIcon />}
-            onClick={handleRandom}
-            sx={{ borderRadius: 3 }}
-          >
+          <Button variant="outlined" startIcon={<CasinoRoundedIcon />} onClick={handleRandom}>
             {t('guessart.randomPrompt')}
           </Button>
 
@@ -94,7 +88,7 @@ export const GarticPromptStep: React.FC<GarticPromptStepProps> = ({
             type="submit"
             disabled={!promptText.trim()}
             endIcon={<SendRoundedIcon />}
-            sx={{ borderRadius: 3, px: 3, fontWeight: 700 }}
+            sx={{ px: 3, fontWeight: 700 }}
           >
             {t('common.submit')}
           </Button>

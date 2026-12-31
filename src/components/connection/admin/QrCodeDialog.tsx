@@ -52,7 +52,7 @@ export const QrCodeDialog: React.FC<Props> = ({ open, onClose, dataUrl, keyName,
               fullWidth
               variant="outlined"
               slotProps={{ input: { readOnly: true } }}
-              sx={{ fontFamily: 'monospace', fontSize: '0.8rem' }}
+              sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}
             />
             <Button
               variant="outlined"

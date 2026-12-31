@@ -86,7 +86,26 @@ describe('ntfy User Topic & PushClient', () => {
         title: 'Test',
         body: 'Test',
       });
-      expect(result).toBe(false);
+      expect(result).toBe('skipped');
+    });
+
+    it("skips this device's own topic, says when every channel failed (#2166)", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(new Response('', { status: 500 }));
+      setUserNtfyTopic('own-topic');
+      const to = (ntfyTopic: string) =>
+        pushClient.sendGamePushNotification({
+          gameId: 'game-123',
+          targetPlayerId: 'p2',
+          ntfyTopic,
+          title: 'Test',
+          body: 'Test',
+        });
+      expect(await to('own-topic')).toBe('skipped');
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(await to('lgg-user-target456')).toBe('failed');
+      fetchSpy.mockRestore();
     });
 
     it('does NOT fall back to local device user topic if target topic and player are missing', async () => {
@@ -97,7 +116,7 @@ describe('ntfy User Topic & PushClient', () => {
         body: 'Test',
       });
       // Should not dispatch to local user topic
-      expect(result).toBe(false);
+      expect(result).toBe('skipped');
     });
 
     it('always dispatches direct ntfy when ntfyTopic is provided', async () => {
@@ -109,10 +128,10 @@ describe('ntfy User Topic & PushClient', () => {
         senderPlayerId: 'p1',
         targetPlayerId: 'p2',
         ntfyTopic: 'lgg-user-target456',
-        title: 'GuessArt: Du bist am Raten!',
+        title: 'GuessArt: Du bist dran mit Raten',
         body: 'Ein neues Bild wartet auf dich!',
       });
-      expect(result).toBe(true);
+      expect(result).toBe('sent');
       expect(fetchSpy).toHaveBeenCalledWith(
         'https://ntfy.sh/',
         expect.objectContaining({ method: 'POST' }),
@@ -121,6 +140,26 @@ describe('ntfy User Topic & PushClient', () => {
         topic: 'lgg-user-target456',
         message: 'Ein neues Bild wartet auf dich!',
       });
+      fetchSpy.mockRestore();
+    });
+
+    it('counts as sent when only one of both channels worked (#2166)', async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(async (url) =>
+          url === '/api/push/send' ? new Response('{}') : new Response('', { status: 500 }),
+        );
+      const result = await pushClient.sendGamePushNotification({
+        gameId: 'game-123',
+        targetPlayerId: 'p2',
+        ntfyTopic: 'lgg-user-target456',
+        webPush: { endpoint: 'https://push.example/1', keys: { p256dh: 'a', auth: 'b' } },
+        targetMethod: 'both',
+        title: 'Test',
+        body: 'Test',
+      });
+      expect(result).toBe('sent');
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
       fetchSpy.mockRestore();
     });
   });

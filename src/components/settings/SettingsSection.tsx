@@ -1,5 +1,6 @@
 import React from 'react';
 import { Box, Paper, Typography } from '@mui/material';
+import { SETUP_CARD_PADDING } from '../../lib/setupCard';
 
 export interface SettingsSectionProps {
   /** Anchor id; rendered as `settings-section-<id>`. */
@@ -22,8 +23,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
     id={`settings-section-${id}`}
     tabIndex={-1}
     sx={{
-      p: { xs: 2.5, sm: 3, md: 3.5 },
-      borderRadius: 5,
+      p: SETUP_CARD_PADDING,
       bgcolor: 'background.paper',
       border: 1,
       borderColor: 'divider',

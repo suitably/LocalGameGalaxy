@@ -149,11 +149,19 @@ jobs:
 
       - name: Smoke-Test Base Image
         run: |
-          docker run -d --name nexumia-smoke -p 3917:3000 nexumia-server:smoke
+          # A folder of root, as Docker creates missing bind mounts and older images left them (#1473)
+          sudo mkdir -p "$RUNNER_TEMP/smoke-config"
+          docker run -d --name nexumia-smoke -p 3917:3000 -v "$RUNNER_TEMP/smoke-config:/app/config" nexumia-server:smoke
           for _ in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:3917/health | grep -q '"status":"ok"' &&
               docker logs nexumia-smoke 2>&1 | grep -q '\[RoomListener\] ready on UDP 47800'; then
-              echo "/health ok, room listener ready"; docker rm -f nexumia-smoke >/dev/null; exit 0
+              echo "/health ok, room listener ready"
+              docker top nexumia-smoke -eo pid,uid,args
+              if docker top nexumia-smoke -eo pid,uid,args | grep -E '^ *[0-9]+ +0 .*(dist/index\.js|nexumia-listener)'; then
+                echo "::error::the server or the room listener runs as root"; exit 1
+              fi
+              docker exec nexumia-smoke sh -c 'test "$(stat -c %u /app/config/config.json)" = 1000'
+              docker rm -f nexumia-smoke >/dev/null; exit 0
             fi
             sleep 1
           done

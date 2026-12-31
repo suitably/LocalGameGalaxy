@@ -6,10 +6,12 @@
  */
 import { defaultPlayerNames } from '../../../../lib/defaultPlayerName';
 import React, { useEffect, useReducer, useState } from 'react';
-import { Box, Button } from '@mui/material';
+import { Button } from '@mui/material';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { SetupLayout } from '../../../../components/Layout/SetupLayout';
+import { useScreenFocus } from '../../../../components/Layout/useScreenFocus';
 import { STORAGE_KEYS } from '../../../../lib/storage';
 import { pieceColorForSlot } from '../../../../lib/themeTokens';
 import { HandoverCover } from '../../../../modules/pass-and-play';
@@ -43,6 +45,7 @@ export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) 
     maxPlayers: script.maxPlayers,
   });
   const running = state.game !== null;
+  useScreenFocus(running);
   const [options, setOptions] = useTablePreset(script);
   const changeOptions = (next: ScriptOptions) => {
     setOptions(next);
@@ -57,7 +60,7 @@ export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) 
   });
   const rules = useScriptedHeader({
     scriptId,
-    onBack: () => navigate('/games/tabletop'),
+    onBack: () => navigate('/'),
     onRestart: running ? () => dispatch({ type: 'END' }) : undefined,
     onOpenSettings: settings.open,
   });
@@ -69,7 +72,7 @@ export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) 
   if (!table) {
     const count = lobby.players.length;
     return (
-      <Box sx={{ width: '100%', maxWidth: 560, mx: 'auto', p: 2, overflowY: 'auto' }}>
+      <SetupLayout>
         {rules}
         {settings.dialog}
         <PlayerManagerCard
@@ -80,7 +83,6 @@ export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) 
           minPlayers={script.minPlayers}
           maxPlayers={script.maxPlayers}
           description={playersNeeded(t, script)}
-          sx={{ mb: 2 }}
         />
         <ScriptOptionSwitches script={script} value={options} onChange={setOptions} />
         <Button
@@ -102,7 +104,7 @@ export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) 
         >
           {t('games.tabletop.scripted.setup.start')}
         </Button>
-      </Box>
+      </SetupLayout>
     );
   }
 
@@ -120,7 +122,7 @@ export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) 
           players={[handover[acting]]}
           onReveal={() => setViewer(acting)}
           onRetarget={() => {}}
-          onCancel={() => navigate('/games/tabletop')}
+          onCancel={() => navigate('/')}
         />
       ) : (
         <CardTable

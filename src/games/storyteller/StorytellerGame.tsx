@@ -1,31 +1,34 @@
 import { NotificationChoiceDialog } from '../../components/push/NotificationChoiceDialog';
 import React, { useState, useCallback, useEffect } from 'react';
-import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { SetupLayout } from '../../components/Layout/SetupLayout';
+import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { usePageTitle } from '../../context/titleContextCore';
+import { useNotify } from '../../hooks/notifyContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useStorytellerLobby } from './hooks/useStorytellerLobby';
 import { StoryLobby } from './components/StoryLobby';
 import { StoryActiveView } from './components/StoryActiveView';
-import { LocalStoryEngine } from './logic/engine';
+import { isStorySnapshotNewer, LocalStoryEngine } from './logic/engine';
 import {
   storyPublisher,
   storytellerMailboxService,
   type StorytellerSyncMessage,
 } from './logic/mailboxService';
 import { useMultiChannelSync } from '../../modules/sync';
-import { parseGameUrlParams } from '../../modules/sharing';
+import { JoinLinkNotice, parseGameUrlParams } from '../../modules/sharing';
 import { StoryRoomGame } from './components/StoryRoomGame';
 import type { StoryEntry, StoryGameRecord, StoryGameSnapshot, StoryTurnOptions } from './types';
 import { useStoryJoinLink } from './hooks/useStoryJoinLink';
 import { GameHelp } from '../../components/common/GameHelp';
 import { useStorySeats } from './hooks/useStorySeats';
-import { notifyAfterOwnTurn, notifyIncomingTurn } from './logic/storyTurnNotify';
+import { notifyAfterOwnTurn, notifyIncomingTurn, storyTurnPushes } from './logic/storyTurnNotify';
 
 const StorytellerLocalGame: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const notify = useNotify();
   usePageTitle(t('games.storyteller.title'));
 
   const [activeGameId, setActiveGameId] = useState<string | null>(null);
@@ -49,13 +52,18 @@ const StorytellerLocalGame: React.FC = () => {
 
   const isGameActive = Boolean(activeGameId || game);
   useWakeLock(isGameActive);
+  useScreenFocus(game?.id);
+
+  const showSnapshot = useCallback((newGame: StoryGameRecord, newEntries: StoryEntry[]) => {
+    setGame(newGame);
+    setEntries(newEntries);
+    setActiveGameId(newGame.id);
+  }, []);
 
   // Shared player links: import the story and take the player's seat here
-  useStoryJoinLink(async (joinedGame, joinedEntries) => {
-    setGame(joinedGame);
-    setEntries(joinedEntries);
+  const { joinStatus, dropFailedLink } = useStoryJoinLink(isGameActive, async (story, turns) => {
+    showSnapshot(story, turns);
     await loadActiveGames();
-    setActiveGameId(joinedGame.id);
   });
 
   const handleBack = useCallback(() => {
@@ -80,39 +88,35 @@ const StorytellerLocalGame: React.FC = () => {
           storyPublisher.received(res.game.id);
           if (res.ahead) storyPublisher.request(res.game.id); // repairs what the broker keeps
         }
-        return res;
+        // Also when it was stored already: it may have come while no screen heard it (#2313).
+        const isShown = game?.id === res.game.id;
+        const updated = res.updated || (isShown && isStorySnapshotNewer(res, game, entries));
+        if (updated) {
+          setGame(res.game);
+          setEntries(res.entries);
+        }
+        return { ...res, updated };
       };
 
       if (msg.type === 'STORY_SYNC' && msg.snapshot) {
         const res = await importState(msg.snapshot);
         if (res.updated) {
-          setGame(res.game);
-          setEntries(res.entries);
-
           noteJoined(res.joined);
           // Tell the next writer if they play on this device and the app is in the background
           if (source === 'mqtt') notifyIncomingTurn(res.game, res.entries).catch(() => {});
         }
       } else if (msg.type === 'STORY_FINISH') {
-        if (msg.snapshot) {
-          const res = await importState(msg.snapshot);
-          if (res.updated) {
-            setGame(res.game);
-            setEntries(res.entries);
-          }
-        }
+        if (msg.snapshot) await importState(msg.snapshot);
         setReaderOpen(true);
       }
     },
   });
 
-  useEffect(() => (activeGameId ? storyPublisher.watch(activeGameId) : undefined), [activeGameId]);
-
-  const showSnapshot = useCallback((newGame: StoryGameRecord, newEntries: StoryEntry[]) => {
-    setGame(newGame);
-    setEntries(newEntries);
-    setActiveGameId(newGame.id);
-  }, []);
+  useEffect(() => {
+    if (!activeGameId) return;
+    const ends = [storyPublisher.watch(activeGameId), storyTurnPushes.watch(activeGameId)];
+    return () => ends.forEach((end) => end());
+  }, [activeGameId]);
 
   /** A new story or turn: published at once over BroadcastChannel & MQTT Mailbox. */
   const broadcastSnapshot = useCallback(
@@ -145,7 +149,11 @@ const StorytellerLocalGame: React.FC = () => {
     setGameLoading(true);
     try {
       const record = await createGame(options);
+      dropFailedLink();
       broadcastSnapshot(record, []);
+    } catch (err) {
+      console.error('Failed to start the story', err);
+      notify(t('storyteller.startFailed'), 'error');
     } finally {
       setGameLoading(false);
     }
@@ -156,6 +164,7 @@ const StorytellerLocalGame: React.FC = () => {
     try {
       const snap = await LocalStoryEngine.getGameSnapshot(id);
       // Not published: this copy may be older than what the broker keeps (#1381).
+      dropFailedLink();
       showSnapshot(snap.game, snap.entries);
     } finally {
       setGameLoading(false);
@@ -167,9 +176,8 @@ const StorytellerLocalGame: React.FC = () => {
     setGameLoading(true);
     try {
       const snap = await LocalStoryEngine.submitTurn(game.id, { text, ...options });
+      notifyAfterOwnTurn(snap).catch(() => {});
       broadcastSnapshot(snap.game, snap.entries);
-
-      notifyAfterOwnTurn(snap.game, snap.entries).catch(() => {});
     } finally {
       setGameLoading(false);
     }
@@ -180,6 +188,7 @@ const StorytellerLocalGame: React.FC = () => {
     setGameLoading(true);
     try {
       const snap = await LocalStoryEngine.finishStory(game.id);
+      notifyAfterOwnTurn(snap).catch(() => {});
       broadcastSnapshot(snap.game, snap.entries);
 
       publish({ type: 'STORY_FINISH', snapshot: snap }, game.id);
@@ -192,8 +201,9 @@ const StorytellerLocalGame: React.FC = () => {
 
   if (!game) {
     return (
-      <Box sx={{ width: '100%', height: '100%', overflowY: 'auto' }}>
+      <SetupLayout>
         <GameHelp i18nKey="games.storyteller.help" />
+        <JoinLinkNotice status={joinStatus} failedText={t('storyteller.joinFailed')} />
         <StoryLobby
           players={lobbyPlayers}
           modifiers={modifiers}
@@ -206,7 +216,7 @@ const StorytellerLocalGame: React.FC = () => {
           onResumeGame={handleResumeGame}
           onDeleteGame={deleteGame}
         />
-      </Box>
+      </SetupLayout>
     );
   }
 

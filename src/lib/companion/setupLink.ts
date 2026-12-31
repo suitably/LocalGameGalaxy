@@ -10,7 +10,7 @@
  */
 import { normalizeServerUrl } from '../url/safeUrl';
 import { getHelperUrl, hasStoredServer, setHelperServer } from './companionSettings';
-import { notifyCompanionSettingsChanged } from './companionSettingsEvents';
+import { notifyServerConnectionChanged } from './companionSettingsEvents';
 import { isLoopbackUrl } from './serverPairing';
 
 export interface ServerSetup {
@@ -90,6 +90,5 @@ export function planServerSetup({ serverUrl }: ServerSetup): 'apply' | 'confirm'
 /** Stores the link's server as this device's companion connection and tells open views. */
 export function applyServerSetup({ serverUrl, token }: ServerSetup): void {
   setHelperServer(serverUrl, token);
-  window.dispatchEvent(new Event('server_connection_updated'));
-  notifyCompanionSettingsChanged();
+  notifyServerConnectionChanged();
 }

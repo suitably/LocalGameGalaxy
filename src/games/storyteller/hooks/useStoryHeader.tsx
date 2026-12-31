@@ -12,6 +12,7 @@ import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import PhonelinkRingRoundedIcon from '@mui/icons-material/PhonelinkRingRounded';
 import TransferWithinAStationRoundedIcon from '@mui/icons-material/TransferWithinAStationRounded';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
+import { howToPlayItem } from '../../../components/common/howToPlayItem';
 import { StoryHeaderTitle } from '../components/StoryHeaderTitle';
 import { isStorySoFarHidden } from '../logic/modifiers';
 import type { StoryGameRecord } from '../types';
@@ -22,6 +23,7 @@ export interface StoryHeaderOptions {
   onExit: () => void;
   onOpenReader: () => void;
   onOpenEdit: () => void;
+  onOpenHelp: () => void;
   onOpenShare: () => void;
   onToggleLocalRemote: () => void;
 }
@@ -55,6 +57,10 @@ export function useStoryHeader(options: StoryHeaderOptions): void {
   }, [title, setCustomHeaderTitle]);
 
   const readable = !isStorySoFarHidden(game);
+  const activePlayer = game.players[game.currentPlayerIndex];
+  const writer = activePlayer?.name || t('storyteller.defaultPlayer');
+  // Joined through their link: this is their own phone, there is nothing to hand over.
+  const onOwnPhone = isCurrentTurnLocal && Boolean(activePlayer?.seat?.joinedAt);
   useEffect(() => {
     const reader = {
       label: t('storyteller.readStory'),
@@ -62,28 +68,33 @@ export function useStoryHeader(options: StoryHeaderOptions): void {
       action: () => callbacks.current.onOpenReader(),
       showAlways: true,
     };
+    const moveTurn = {
+      label: t(isCurrentTurnLocal ? 'common.playsOnOwnPhone' : 'common.playHereAs', {
+        name: writer,
+      }),
+      icon: isCurrentTurnLocal ? (
+        <PhonelinkRingRoundedIcon />
+      ) : (
+        <TransferWithinAStationRoundedIcon color="warning" />
+      ),
+      action: () => callbacks.current.onToggleLocalRemote(),
+      showAlways: !isCurrentTurnLocal,
+    };
     setMenuItems([
       ...(readable ? [reader] : []),
-      {
-        label: isCurrentTurnLocal ? t('storyteller.markAsRemote') : t('storyteller.claimLocalTurn'),
-        icon: isCurrentTurnLocal ? (
-          <PhonelinkRingRoundedIcon />
-        ) : (
-          <TransferWithinAStationRoundedIcon color="warning" />
-        ),
-        action: () => callbacks.current.onToggleLocalRemote(),
-        showAlways: !isCurrentTurnLocal,
-      },
+      ...(onOwnPhone ? [] : [moveTurn]),
       {
         label: t('storyteller.shareLinksTitle'),
         icon: <ShareRoundedIcon />,
         action: () => callbacks.current.onOpenShare(),
+        place: 'players',
       },
       {
         label: t('storyteller.editStory'),
         icon: <EditRoundedIcon />,
         action: () => callbacks.current.onOpenEdit(),
       },
+      howToPlayItem(t, () => callbacks.current.onOpenHelp()),
     ]);
-  }, [t, readable, isCurrentTurnLocal, setMenuItems]);
+  }, [t, readable, writer, isCurrentTurnLocal, onOwnPhone, setMenuItems]);
 }

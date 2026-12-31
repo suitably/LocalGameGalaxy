@@ -9,7 +9,8 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-10-18
+  by: claude-code
+  at: 2026-10-18T00:00:00Z
   method: '2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
 ---
 
@@ -49,6 +50,8 @@ docker compose ps
 # Inspect logs for exceptions or OOM errors
 docker compose logs -n 100 server
 ```
+
+Before you paste a log of an older server anywhere, see [keys in old logs](server-runbook.md#keys-in-old-logs).
 
 ### Step 3: Check Tracker Accessibility
 

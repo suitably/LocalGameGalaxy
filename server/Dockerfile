@@ -2,7 +2,7 @@
 # Its source lies outside this build context and comes in as the named context "listener":
 #   docker build --build-context listener=../listener .
 # Cross-compiles on the build machine, so no emulated Go build for another platform.
-FROM --platform=$BUILDPLATFORM golang:1.26 AS listener-build
+FROM --platform=$BUILDPLATFORM golang:1.27 AS listener-build
 
 ARG TARGETOS
 ARG TARGETARCH
@@ -89,6 +89,10 @@ EXPOSE 47800/udp
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
     CMD curl -f "http://localhost:${PORT:-3000}/health" || exit 1
 
+# No USER here: the entrypoint starts as root, gives root's files in the data folders to the user the
+# server runs as (their owner, else node), then drops root for good (#1473)
+COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/nexumia-entrypoint
+ENTRYPOINT ["nexumia-entrypoint"]
 CMD ["node", "dist/index.js"]
 
 # ===== Stage 3: Full AI Runtime (PyTorch, audio-separator, whisper-timestamped) =====

@@ -1,6 +1,7 @@
 import { LYRICS_MIN_FIT_OPTIONS } from '../gameplay/logic/lyricsFit';
 import type { HostSettings } from '../types';
 import { can } from './permissions';
+import { isRecord } from '../../../lib/utils/isRecord';
 
 type Validator = (value: unknown) => unknown;
 
@@ -82,8 +83,6 @@ export interface HostSettingsStateEvent {
 export type HostSettingsRequest = HostSettingsGetEvent | HostSettingsSetEvent;
 export type HostSettingsEvent = HostSettingsRequest | HostSettingsStateEvent;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 const nonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0;
 

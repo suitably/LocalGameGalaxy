@@ -4,6 +4,7 @@ import { act, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyPairing } from '../../../../lib/companion/serverPairing';
+import { localeT } from '../../../../lib/testing/localeT';
 import { DEMO_SONGS } from '../../demoSongs';
 import { StageEngine } from '../engine/StageEngine';
 import { useStageSong } from '../useStageSong';
@@ -30,7 +31,7 @@ vi.mock('../../../../components/connection/setup/ServerSetupDialog', () => ({
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const [ODE, TWINKLE, FRERE] = DEMO_SONGS.map((s) => s.title);
-const NEEDED = 'Your own song library needs the Nexumia server.';
+const NEEDED = localeT('en')('games.melodiq_notes.stage.server_needed');
 /** Only the library of a server that answered shows this. */
 const LIBRARY = 'Import several scores';
 const engine = new StageEngine();
@@ -102,7 +103,7 @@ describe('without a paired server (#1379)', () => {
     await tap('Server');
     expect(text()).toContain(NEEDED);
     expect(text()).not.toContain(LIBRARY);
-    await tap('Retry');
+    await tap('Try again');
     expect(text()).toContain(NEEDED);
     expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/'))).toEqual([]);
   });
@@ -110,7 +111,7 @@ describe('without a paired server (#1379)', () => {
   it('lists the library as soon as a server was set up', async () => {
     await openPicker();
     await tap('Server');
-    await tap('Set up server');
+    await tap('Set up');
     applyPairing('http://localhost:3000', 'key');
     fetchMock.mockImplementation(() => answer([]));
     await tap('setup wizard');
@@ -151,7 +152,7 @@ describe('with a paired server', () => {
     expect(String(vi.mocked(console.warn).mock.calls[0])).toContain(reason);
 
     fetchMock.mockImplementation(() => answer([]));
-    await tap('Retry');
+    await tap('Try again');
     expect(text()).toContain(LIBRARY);
   });
 

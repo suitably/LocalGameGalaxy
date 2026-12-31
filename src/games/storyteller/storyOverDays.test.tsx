@@ -166,9 +166,12 @@ afterEach(() => {
   window.location.hash = '';
 });
 
-it('tapping the story in the list shows the turn written meanwhile', async () => {
-  await openApp('ben');
+it.each([false, true])('a tapped story shows its new turn (stored: %s)', async (early) => {
+  const newest = await keptState();
+  fakeBroker.latencyMs = 500;
+  const { LocalStoryEngine } = await openApp('ben');
   await tapStory();
+  if (early) await LocalStoryEngine.importSnapshot(newest);
   await until(() => host.querySelector('textarea') !== null);
   expect(seen()).not.toContain('storyteller.waitingTitle');
   closeApp();

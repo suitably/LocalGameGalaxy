@@ -1,6 +1,6 @@
 /**
  * The game catalogue: one entry per game, tool or place, the single source for every list a
- * screen shows (hub, Spieltisch, party picker) [ID: LIB-CATALOG-TYPES]
+ * screen shows (hub, party picker) [ID: LIB-CATALOG-TYPES]
  *
  * ADR-0011. Entries live next to their game (`src/games/<id>/definition.tsx`,
  * `src/games/tabletop/catalog.ts`); `src/lib/catalog/` only collects them and derives views.
@@ -21,22 +21,23 @@ export type Mode =
 /** `game`: something to play. `tool`: helps a real-world game (scores, draws). `place`: opens a hub of its own. */
 type EntryKind = 'game' | 'tool' | 'place';
 
-/** Spieltisch sections, in display order. */
-export const SPIELTISCH_SECTIONS = ['starters', 'cards', 'dice', 'trackers'] as const;
-export type SpieltischSection = (typeof SPIELTISCH_SECTIONS)[number];
+/** Kinds of table games, in the order of the party picker's table tab. */
+export const TABLE_LISTINGS = ['starters', 'cards', 'dice', 'trackers'] as const;
+type TableListing = (typeof TABLE_LISTINGS)[number];
 
 /**
  * Where an entry is listed. Every entry but `hidden` has a hub tile (tools in their own section);
- * a Spieltisch section also lists it on the Spieltisch.
+ * a table listing also puts it on the party picker's table tab. The Spieltisch page lists no
+ * entry, only the user's own games (#2485).
  */
-export type Listing = 'hub' | SpieltischSection | 'hidden';
+export type Listing = 'hub' | TableListing | 'hidden';
 
 export interface CatalogEntry {
   id: string;
   kind: EntryKind;
   /** Area symbol and default colour (DESIGN.md §8.2). */
   area: AreaId;
-  /** Accent colour where tiles carry one (Spieltisch, party picker); defaults to the area colour. */
+  /** Accent colour where tiles carry one (party picker); defaults to the area colour. */
   color?: PieceColor;
   titleKey: string;
   /** Fallback title, also the product name when it is the same in every language. */

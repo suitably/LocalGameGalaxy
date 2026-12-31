@@ -3,6 +3,7 @@ import { Box, Paper, type SxProps, type Theme } from '@mui/material';
 import { PRESET_DIE_COLORS, type DieColorConfig } from './die3DCore';
 import { transitionOf } from '../../lib/motion';
 import { clickableProps } from '../../lib/a11y';
+import { KEEP_COLORS } from '../../lib/themeForcedColors';
 
 export interface Die3DProps {
   value?: number | string;
@@ -68,6 +69,7 @@ export const Die3D: React.FC<Die3DProps> = ({
         userSelect: 'none',
         WebkitTouchCallout: 'none',
         '&:active': isClickable ? { transform: 'scale(0.95)' } : {},
+        ...KEEP_COLORS,
         ...sx,
       }}
     >

@@ -1,1 +1,0 @@
-- **One motion scale** (#1701): all MUI transition durations and easings use the two tokens of DESIGN.md §6, so dialogs, drawers, menus and fades move like the rest of the app.

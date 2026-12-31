@@ -12,6 +12,8 @@ export const STORAGE_KEYS = {
   LIBRARY_SHARE_NOTE_SEEN: 'galaxy_library_share_note_seen',
   /** Docker compose generator choices in Settings → Server. */
   COMPOSE_GENERATOR: 'galaxy_compose_generator',
+  /** Token of the server setup wizard before a server is connected with it. */
+  SETUP_TOKEN_DRAFT: 'galaxy_setup_token_draft',
   SIGNALING_URL: 'galaxy_signaling_url',
   /** Tracker built into the companion server, as last detected: `{ helperUrl, url }`. */
   SIGNALING_DETECTED: 'galaxy_signaling_detected',
@@ -21,6 +23,10 @@ export const STORAGE_KEYS = {
   WEBRTC_TURN_SERVER: 'galaxy_turn_server',
   /** Use the Nexumia TURN relay (worker `/api/turn`) when no own TURN is set; boolean, default on. */
   WEBRTC_DEFAULT_RELAY: 'galaxy_default_relay',
+  /** Phone: its secret per party code, newest last (`lib/webrtc/logic/deviceSecrets.ts`, #2190). */
+  WEBRTC_PARTY_SECRETS: 'galaxy_party_secrets',
+  /** Host: secret hash and certificate of the phone each device id belongs to, newest last (same file). */
+  WEBRTC_KNOWN_DEVICES: 'galaxy_known_devices',
 
   // Client connection states
   CLIENT_PROFILE: 'melodiq_client_profile',
@@ -216,9 +222,13 @@ export const STORAGE_KEYS = {
   /** Session flag: the auto-open already happened in this app session. */
   STAMMTISCH_AUTO_OPENED: 'galaxy_stammtisch_auto_opened',
 
-  // Draw pot (Lostopf): pots this device hosts (with admin keys) and its own draw history
+  // Draw pot (Lostopf): pots this device hosts (with admin keys), its own draw history
+  // and its secret id per pot
   DRAWPOT_HOSTED: 'drawpot_hosted',
   DRAWPOT_HISTORY: 'drawpot_history',
+  DRAWPOT_PARTICIPANTS: 'drawpot_participants',
+  /** The form of a pot that is not created yet (`logic/createDraft.ts`, #2199). */
+  DRAWPOT_DRAFT: 'drawpot_draft',
 
   // Connection & WebApp
   SHARE_WEBAPP_URL: 'nexumia_share_webapp_url',
@@ -226,6 +236,7 @@ export const STORAGE_KEYS = {
   // App & Environment
   /** Ids of the games opened last, newest first (`string[]` JSON, `src/lib/recentGames.ts`). */
   RECENT_GAMES: 'galaxy_recent_games',
+  /** `'true'` once the hub's install banner was closed; it then stays closed on this device. */
   PWA_BANNER_DISMISSED: 'pwa-banner-dismissed',
   /** Version this device ran last, for the What's New notice (JSON, `src/lib/whatsNew/lastVersion.ts`). */
   APP_LAST_VERSION: 'lgg_last_version',
@@ -264,6 +275,8 @@ export const STORAGE_PREFIXES = {
    * (local storage), base64url AES-GCM 256 (`src/modules/sync/roomKeys.ts`, ADR 0009).
    */
   ROOM_KEY: 'galaxy_room_key_',
+  /** Highest message number per sender, per MQTT topic (`modules/sync/messageNumbers.ts`, #2194). */
+  MESSAGE_NUMBERS: 'galaxy_message_numbers_',
   /** Last state of a room game per party room (Stammtisch resume, `modules/room-game/roomSnapshot.ts`). */
   ROOM_GAME_SNAPSHOT: 'galaxy_room_game_snapshot_',
   /** A Melodiq phone's copy of its host's queue, for a host change (#1241). */
@@ -279,10 +292,14 @@ export const STORAGE_PREFIXES = {
   TABLETOP_SCRIPT_OPTIONS: 'tabletop_script_options_',
   /** This device's own Qwixx sheet in a party room, per room id (#467). */
   QWIXX_ROOM_SHEET: 'qwixx_room_sheet_',
+  /** Turn push of a game over days that is still to be sent, per game id (`modules/sync/pendingTurnPushes.ts`). */
+  PENDING_TURN_PUSH: 'galaxy_pending_turn_push_',
   GUESSART_GAME_ALIAS: 'guessart_game_alias_',
   GUESSART_LOCAL_PLAYERS: 'guessart_local_players_',
   GUESSART_TEMP_LOCAL_PLAYERS: 'guessart_temp_local_players_',
   STORYTELLER_LOCAL_PLAYERS: 'storyteller_local_players_',
+  /** Unsent text of the current turn per story; in a room in session storage (`storyDraft.ts`, #2199). */
+  STORYTELLER_DRAFT: 'storyteller_draft_',
   WEBRTC_TRACKER_URLS: '_tracker_urls',
   WEBRTC_TRACKER_PREF: '_tracker_preferences',
   /** Peer ids of every connection, stored until #1458; `WebRTCHostProvider` removes it. */

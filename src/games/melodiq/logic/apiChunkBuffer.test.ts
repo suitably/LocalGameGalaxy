@@ -16,6 +16,16 @@ describe('ApiChunkBuffer', () => {
     expect(buf.add('b', 0, 2, '1')).toEqual({ status: 'pending' });
   });
 
+  it('takes an error that comes instead of the missing parts (#2270)', () => {
+    const buf = new ApiChunkBuffer();
+    expect(buf.add('r', 0, 3, '{"a')).toEqual({ status: 'pending' });
+    expect(buf.add('r', 1, 3, '":1')).toEqual({ status: 'pending' });
+    expect(buf.add('r', 0, 1, '{"status":500}')).toEqual({
+      status: 'complete',
+      payload: { status: 500 },
+    });
+  });
+
   it('reports invalid JSON', () => {
     expect(new ApiChunkBuffer().add('r', 0, 1, '{oops')).toEqual({ status: 'error' });
   });

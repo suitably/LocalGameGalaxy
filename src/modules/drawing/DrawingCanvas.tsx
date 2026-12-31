@@ -3,11 +3,17 @@ import { Alert, Box, Button, CircularProgress } from '@mui/material';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import { useTranslation } from 'react-i18next';
 import { LoadingState } from '../../components/common/LoadingState';
-import { ensureDrawMetadata, parseSceneData, type ExcalidrawScenePayload } from './excalidrawScene';
+import {
+  ensureDrawMetadata,
+  parseSceneData,
+  submissionOfScene,
+  type ExcalidrawScenePayload,
+} from './excalidrawScene';
 import { DrawingToolbar } from './DrawingToolbar';
 import { ExcalidrawLazy } from './ExcalidrawLazy';
 import { withPencil } from './drawingTools';
 import { excalidrawToolIconSx, replacedExcalidrawChromeSx } from './drawingToolbarStyles';
+import { useDraftSaver } from './useDraftSaver';
 import { useDrawingTools, type DrawingCanvasApi } from './useDrawingTools';
 import {
   SHORT_LANDSCAPE_MEDIA,
@@ -20,18 +26,30 @@ import {
 export interface DrawingCanvasProps {
   initialCanvasData?: string | null;
   onSubmit: (canvasData: string) => Promise<void>;
+  /** What the player reads when `onSubmit` fails; without it that the drawing was not saved. */
+  submitErrorText?: (error: unknown) => string;
   loading?: boolean;
   submitButtonLabel?: string;
   /** Shown above the canvas; beside it, with the submit button, on a short landscape screen. */
   header?: React.ReactNode;
+  /** Keeps the unsent drawing: called after a pause and on leaving, with `null` once it can go. */
+  onDraft?: (canvasData: string | null) => void;
+  /**
+   * In a room `onSubmit` only hands the drawing to the host, who may be away. The draft then stays:
+   * no other turn shows it, the player's next one replaces it.
+   */
+  keepSentDraft?: boolean;
 }
 
 export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   initialCanvasData,
   onSubmit,
+  submitErrorText,
   loading = false,
   submitButtonLabel,
   header,
+  onDraft,
+  keepSentDraft = false,
 }) => {
   const { t } = useTranslation();
   const [feedback, setFeedback] = useState<{
@@ -45,6 +63,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   // Excalidraw's own answer to "is this a phone?", so exactly one of the two toolbars shows
   const [isMobile, setIsMobile] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const draftSaver = useDraftSaver(latestSceneRef, onDraft);
   const tools = useDrawingTools(excalidrawAPI, containerRef);
   // Excalidraw applies this after mounting; a tool set through its API before that is lost
   const initialData = useMemo(
@@ -95,14 +114,8 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   }, [initialCanvasData, excalidrawAPI, serializeScene]);
 
   const handleSubmit = async () => {
-    const scene = latestSceneRef.current;
-    const cleanElements = Array.isArray(scene?.elements)
-      ? scene.elements.filter(
-          (element) => element && !element.isDeleted && element.type !== 'selection',
-        )
-      : [];
-
-    if (cleanElements.length === 0) {
+    const payload = submissionOfScene(latestSceneRef.current);
+    if (payload === null) {
       setFeedback({
         type: 'warning',
         text: t('guessart.canvasEmptyWarning'),
@@ -110,29 +123,15 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
       return;
     }
 
-    const payload = JSON.stringify({
-      elements: cleanElements,
-      appState: {
-        ...(scene.appState || {}),
-        selectedElementIds: {},
-        selectedGroupIds: {},
-        editingElement: null,
-        draggingElement: null,
-        selectedLinearElement: null,
-        editingLinearElement: null,
-        selectionElement: null,
-        collaborators: [],
-        viewModeEnabled: false,
-      },
-      files: scene.files || {},
-    });
-
+    draftSaver.flush();
     try {
       await onSubmit(payload);
+      if (!keepSentDraft) draftSaver.markSent();
     } catch (err) {
+      console.error('Failed to submit the drawing', err);
       setFeedback({
         type: 'error',
-        text: err instanceof Error ? err.message : t('guessart.genericError'),
+        text: submitErrorText?.(err) ?? t('guessart.turnError.failed'),
       });
     }
   };
@@ -190,6 +189,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
                   appState: mergedAppState,
                   files: mergedFiles,
                 });
+                draftSaver.schedule();
                 tools.onAppStateChange(appState);
               }}
               viewModeEnabled={false}

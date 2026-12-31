@@ -13,7 +13,7 @@ import {
 import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
 import { useTranslation } from 'react-i18next';
 import { addPlayerToLobby, isPlaceholder } from './playerLogic';
-import { SETUP_CARD_PADDING } from './setupCard';
+import { SETUP_CARD_PADDING } from '../../lib/setupCard';
 import { RenamePlayerDialog } from './RenamePlayerDialog';
 import type { PlayerManagerCardProps } from './types';
 
@@ -58,7 +58,12 @@ export const PlayerManagerCard: React.FC<PlayerManagerCardProps> = ({
     <Card variant={cardVariant} sx={{ boxShadow: 0, ...sx }}>
       <CardContent sx={{ p: SETUP_CARD_PADDING }}>
         {/* Card Header */}
-        <Box display="flex" justifyContent="space-between" alignItems="center" mb={0.5}>
+        <Box
+          display="flex"
+          justifyContent="space-between"
+          alignItems="center"
+          mb={displayDescription ? 0.5 : 2}
+        >
           <Typography variant="h6">
             {displayTitle} ({players.length})
           </Typography>
@@ -82,8 +87,12 @@ export const PlayerManagerCard: React.FC<PlayerManagerCardProps> = ({
           <TextField
             size="small"
             fullWidth
+            label={t('lobby.playerName')}
             placeholder={displayPlaceholder}
-            slotProps={{ htmlInput: { 'aria-label': t('lobby.playerName') } }}
+            slotProps={{
+              inputLabel: { shrink: true },
+              htmlInput: { 'aria-label': t('lobby.playerName') },
+            }}
             value={newPlayerName}
             onChange={(e) => setNewPlayerName(e.target.value)}
             onKeyDown={(e) => {
@@ -121,7 +130,7 @@ export const PlayerManagerCard: React.FC<PlayerManagerCardProps> = ({
               onDelete={() => onRemovePlayer(player.name, idx)}
               color="primary"
               variant={isPlaceholder(player) ? 'outlined' : 'filled'}
-              sx={{ fontWeight: 700, fontSize: '0.95rem', py: 2.2, px: 0.5 }}
+              sx={{ fontWeight: 700, fontSize: '0.875rem', py: 2.2, px: 0.5 }}
             />
           ))}
           {players.length === 0 && (

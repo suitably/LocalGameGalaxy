@@ -1,25 +1,13 @@
 import React, { useState } from 'react';
-import {
-  alpha,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  FormControlLabel,
-  Stack,
-  Switch,
-  TextField,
-  Typography,
-} from '@mui/material';
-import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
+import { Box, Button, Card, CardContent, TextField, Typography } from '@mui/material';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
-import PhoneIphoneRoundedIcon from '@mui/icons-material/PhoneIphoneRounded';
 import { useTranslation } from 'react-i18next';
 import { ActiveGamesList } from './ActiveGamesList';
 import { PlayerManagerCard, SETUP_CARD_PADDING } from '../../../modules/player-management';
 import { PlayModeCard } from './PlayModeCard';
 import type { GuessArtGameRecord } from '../logic/types';
 import type { LobbyPlayerItem } from '../hooks/useGuessArtLobby';
+import { SettingSwitch } from '../../../components/settings';
 import { StartGameBar } from '../../../components/games/StartGameBar';
 
 interface GameSetupProps {
@@ -36,7 +24,6 @@ interface GameSetupProps {
   onEditGame?: (game: GuessArtGameRecord) => void;
   onOpenShareLinks?: (game: GuessArtGameRecord) => void;
   onOpenCatalogue?: () => void;
-  onOpenGartic?: () => void;
 }
 
 export const GameSetup: React.FC<GameSetupProps> = ({
@@ -53,7 +40,6 @@ export const GameSetup: React.FC<GameSetupProps> = ({
   onEditGame,
   onOpenShareLinks,
   onOpenCatalogue,
-  onOpenGartic,
 }) => {
   const { t, i18n } = useTranslation();
   const [gameName, setGameName] = useState('');
@@ -70,7 +56,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
   };
 
   return (
-    <Stack spacing={3} sx={{ p: 2, maxWidth: 600, mx: 'auto', pb: 6 }}>
+    <>
       {/* Top Banner / Info */}
       <Box display="flex" justifyContent="flex-end" alignItems="center" flexWrap="wrap" gap={1}>
         <Box display="flex" alignItems="center" gap={1}>
@@ -97,51 +83,6 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         onEditGame={onEditGame}
         onOpenShareLinks={onOpenShareLinks}
       />
-
-      {/* Gartic Phone Banner */}
-      {onOpenGartic && (
-        <Card
-          variant="outlined"
-          sx={{
-            bgcolor: (theme) => alpha(theme.palette.piece.pink, 0.08),
-            border: 1,
-            borderColor: (theme) => alpha(theme.palette.piece.pink, 0.4),
-          }}
-        >
-          <CardContent
-            sx={{
-              p: 2,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 1.5,
-            }}
-          >
-            <Box display="flex" alignItems="center" gap={1.5}>
-              <PhoneIphoneRoundedIcon sx={{ fontSize: 36, color: 'secondary.main' }} />
-              <Box>
-                <Typography variant="subtitle1" fontWeight={800}>
-                  Gartic Phone (Flüsterpost)
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {t('guessart.garticShortDesc')}
-                </Typography>
-              </Box>
-            </Box>
-
-            <Button
-              variant="contained"
-              color="primary"
-              startIcon={<PlayArrowRoundedIcon />}
-              onClick={onOpenGartic}
-              sx={{ fontWeight: 700, borderRadius: 2 }}
-            >
-              {t('guessart.playGartic')}
-            </Button>
-          </CardContent>
-        </Card>
-      )}
 
       {/* Live (party room) or per-player links over days */}
       <PlayModeCard />
@@ -175,24 +116,12 @@ export const GameSetup: React.FC<GameSetupProps> = ({
             sx={{ mb: 2 }}
           />
 
-          <FormControlLabel
-            control={
-              <Switch
-                checked={manualWordMode}
-                onChange={(e) => setManualWordMode(e.target.checked)}
-                color="primary"
-              />
-            }
-            label={
-              <Box>
-                <Typography variant="body2" fontWeight={600}>
-                  {t('guessart.manualWordMode')}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {t('guessart.manualWordModeDesc')}
-                </Typography>
-              </Box>
-            }
+          <SettingSwitch
+            strong
+            checked={manualWordMode}
+            onChange={setManualWordMode}
+            label={t('guessart.manualWordMode')}
+            description={t('guessart.manualWordModeDesc')}
           />
         </CardContent>
       </Card>
@@ -203,6 +132,6 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         disabled={missingPlayers}
         onClick={handleStart}
       />
-    </Stack>
+    </>
   );
 };

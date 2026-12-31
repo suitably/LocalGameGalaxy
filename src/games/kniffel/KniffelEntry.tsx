@@ -3,10 +3,18 @@
  */
 import React from 'react';
 import { parseGameUrlParams } from '../../modules/sharing';
+import { GameHelp } from '../../components/common/GameHelp';
 import { KniffelGame } from './KniffelGame';
 import { KniffelRoomGame } from './KniffelRoomGame';
 
 export const KniffelEntry: React.FC = () => {
   const room = parseGameUrlParams().get('room');
-  return room ? <KniffelRoomGame roomId={room.toUpperCase()} /> : <KniffelGame />;
+  // On one device the game has its own header menu, with the rules in it.
+  if (!room) return <KniffelGame />;
+  return (
+    <>
+      <GameHelp i18nKey="games.kniffel.help" />
+      <KniffelRoomGame roomId={room.toUpperCase()} />
+    </>
+  );
 };

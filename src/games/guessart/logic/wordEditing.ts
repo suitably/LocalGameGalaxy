@@ -20,6 +20,21 @@ export const EMPTY_WORD_FORM: WordFormValues = {
 
 const FALLBACK_CATEGORY_ID = 'cat_objects';
 
+const bothNames = (de: string | undefined, en: string | undefined): string =>
+  [...new Set([de, en].filter(Boolean))].join(' / ');
+
+/** "Hund / Dog", as the editor lists a word; one name when both languages share it. */
+export const wordLabel = (word: WordItem): string =>
+  bothNames(word.translations?.de?.canonical, word.translations?.en?.canonical || word.word) ||
+  String(word.id);
+
+/** "Tiere / Animals", as the editor lists a category; one name when both languages share it. */
+export const categoryLabel = (category: CategoryItem): string => {
+  const nameIn = (language: string) =>
+    category.translations?.find((tr) => tr.languageCode === language)?.name || category.name;
+  return bothNames(nameIn('de'), nameIn('en')) || String(category.id);
+};
+
 /** Case-insensitive filter over category and German/English canonical words and synonyms. */
 export const filterWords = (
   words: WordItem[],

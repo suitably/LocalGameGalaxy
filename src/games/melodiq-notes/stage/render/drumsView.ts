@@ -123,7 +123,7 @@ export function drawDrums(v: ViewContext): HitPoint {
     if (v.isFocus && v.keyLetters && key) {
       g.fillStyle = STAGE.ink;
       g.font = `700 12px ${FONT_MONO}`;
-      g.fillText(key.key, x, hitY + 4);
+      g.fillText(texts.drumKey(key), x, hitY + 4);
     }
     if (h > 220) {
       g.fillStyle = withAlpha(STAGE.ink, 0.5);

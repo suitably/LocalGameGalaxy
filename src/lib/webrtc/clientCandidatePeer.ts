@@ -1,4 +1,4 @@
-import SimplePeer from 'simple-peer';
+import { RtcPeer } from './rtcPeer';
 import { createLogger } from '../logger';
 import { getIceServers } from './iceServers';
 import { decodeNdjsonChunk, type WireMessage } from './trackerProtocol';
@@ -16,14 +16,14 @@ const CONNECTION_TIMEOUT_MS = 10000;
 export const RECONNECT_DELAY_MS = 1500;
 
 /** Connection id of each candidate peer this phone started; it names the peer in `identify`. */
-export const connectionIds = new WeakMap<SimplePeer.Instance, string>();
+export const connectionIds = new WeakMap<RtcPeer, string>();
 
 /**
  * Tells the host who this phone is, over the data channel and (when given) the tracker channel.
  * Does nothing without an identity or for a peer this phone did not start.
  */
 export function sendIdentity(
-  peer: SimplePeer.Instance,
+  peer: RtcPeer,
   identity: ClientIdentity | undefined,
   trackerPeer?: TrackerPeer,
 ): void {
@@ -34,18 +34,32 @@ export function sendIdentity(
   if (trackerPeer && trackerPeer.connected) trackerPeer.send(encodeLine(identityMsg));
 }
 
+/** Destroys every peer of the set and empties it; a peer that is already gone is skipped. */
+export function destroyPeers(peers: Set<RtcPeer>): void {
+  peers.forEach((p) => {
+    try {
+      p.destroy();
+    } catch {
+      // Candidate already destroyed or failed; nothing left to clean up
+    }
+  });
+  peers.clear();
+}
+
 /** What a candidate peer needs from the `useWebRTCClient` that owns it. */
 export interface CandidateHost {
   /** True once a candidate won the race. */
   isConnected: () => boolean;
   /** The winning peer, or null. */
-  activePeer: () => SimplePeer.Instance | null;
+  activePeer: () => RtcPeer | null;
+  /** The certificate that proves this phone (`partyCertificate.ts`), if it has one. */
+  certificate?: RTCCertificate;
   /** Peers still racing; the candidate adds itself and removes itself when it closes. */
-  candidates: Set<SimplePeer.Instance>;
+  candidates: Set<RtcPeer>;
   /** An application message arrived on the active peer. */
   onAppMessage: (message: WireMessage) => void;
   /** This candidate connected first. */
-  onWon: (peer: SimplePeer.Instance, trackerPeer: TrackerPeer) => void;
+  onWon: (peer: RtcPeer, trackerPeer: TrackerPeer) => void;
   /** The active peer closed; `error` is the last error it reported. */
   onLost: (error: Error | null) => void;
   /** A candidate ended without winning: try the next tracker peer. */
@@ -67,11 +81,12 @@ export function startCandidatePeer(
     let connectionTimeout: ReturnType<typeof setTimeout> | undefined;
 
     try {
-      const peer = new SimplePeer({
+      const peer = new RtcPeer({
         initiator: true,
         trickle: true,
         config: {
           iceServers: getIceServers(),
+          ...(host.certificate && { certificates: [host.certificate] }),
         },
       });
 
@@ -142,7 +157,14 @@ export function startCandidatePeer(
         host.onWon(peer, trackerPeer);
       });
 
-      // simple-peer emits 'close' right after 'error'; the close handler resets and reconnects.
+      // The signaling channel is gone: a candidate that still connects cannot finish, and its
+      // 'close' below goes on with the next tracker peer.
+      const onTrackerClose = () => {
+        if (!host.isConnected() && host.activePeer() !== peer) peer.destroy();
+      };
+      trackerPeer.on('close', onTrackerClose);
+
+      // RtcPeer emits 'close' right after 'error'; the close handler resets and reconnects.
       let lastError: Error | null = null;
       peer.on('error', (err) => {
         clearTimeout(connectionTimeout);
@@ -156,17 +178,9 @@ export function startCandidatePeer(
 
         if (host.isConnected() && host.activePeer() === peer) host.onLost(lastError);
         trackerPeer.off('data', onData);
+        trackerPeer.off('close', onTrackerClose);
 
         if (!host.isConnected()) {
-          host.onEnded(trackerPeerId);
-        }
-      });
-
-      trackerPeer.on('close', () => {
-        clearTimeout(connectionTimeout);
-        if (!host.isConnected() && host.activePeer() !== peer) {
-          peer.destroy();
-          host.candidates.delete(peer);
           host.onEnded(trackerPeerId);
         }
       });

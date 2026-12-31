@@ -7,6 +7,7 @@ import React, { useCallback } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import { useTranslation } from 'react-i18next';
+import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 import { usePageTitle } from '../../context/titleContextCore';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { PartyRoomConnecting, PartyRoomNotices, PartyRoomScoreboard } from '../../modules/party';
@@ -19,6 +20,7 @@ export const WordleRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const { t } = useTranslation();
   usePageTitle(t('games.wordle.title'));
   const { room, view, dispatch, synced, retry, start } = useWordleRoom(roomId);
+  useScreenFocus(view?.phase);
   const onGuess = useCallback(
     (guess: string) => dispatch({ type: 'GUESS', playerId: room.myId, guess }),
     [dispatch, room.myId],

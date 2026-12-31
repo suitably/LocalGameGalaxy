@@ -1,1 +1,0 @@
-- **Word Guess race:** reloading the host's page keeps the running round and the win counts.

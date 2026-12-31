@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { type SongMeta } from '../db';
+import { isOnThisDevice } from '../logic/localSongMeta';
 import { useSongActions } from '../hooks/useSongActions';
 import { useSongLibrary } from '../hooks/useSongLibrary';
 import { YouTubeSearchDialog } from './YouTubeSearchDialog';
@@ -8,6 +9,7 @@ import { SongActionMenu } from './SongActionMenu';
 import { SongPlaylistDialogs } from './SongPlaylistDialogs';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { songArchiveUrl } from '../../../lib/companion/notesLibraryApi';
+import { useServerRights } from '../../../lib/companion/useServerRights';
 
 interface SongActionDialogsProps {
   selectedSongForQueue: SongMeta | null;
@@ -51,6 +53,14 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
     isClient,
   });
   const library = useSongLibrary();
+  const rights = useServerRights();
+  // a phone asks through the host, whose key counts
+  const mayEdit = isClient || rights.allowSongEditing;
+  const hasStems = a.hasVocals || !!song?.instrumentalAudio;
+  const openVideoSearch = () => {
+    setQueueDialogOpen(false);
+    a.setYouTubeSearchDialogOpen(true);
+  };
 
   return (
     <>
@@ -62,7 +72,7 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
         isClient={isClient}
         clientRole={clientRole}
         isTVConnected={isTVConnected}
-        isLocalSong={song?.source === 'local'}
+        songSource={song?.source}
         hasVocals={a.hasVocals}
         isSeparating={a.isSeparating}
         isSyncing={a.isSyncing}
@@ -73,16 +83,13 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
         onAddToPlaylist={() => a.setPlaylistDialogOpen(true)}
         isFavorite={song ? library.isFavorite(song.id) : false}
         onToggleFavorite={song ? () => void library.toggleFavorite(song.id) : undefined}
-        onChangeVideo={() => {
-          setQueueDialogOpen(false);
-          a.setYouTubeSearchDialogOpen(true);
-        }}
-        onSeparateVocals={a.handleSeparateVocalsClick}
-        onFullSync={a.handleFullSync}
+        onChangeVideo={mayEdit ? openVideoSearch : undefined}
+        onSeparateVocals={mayEdit || !hasStems ? a.handleSeparateVocalsClick : undefined}
+        onFullSync={mayEdit ? a.handleFullSync : undefined}
         onDelete={a.handleDeleteSong}
         // a phone reaches the server only through the host, so only the host gets the plain link
         archiveUrl={
-          song && !isClient && song.source !== 'local' ? songArchiveUrl(song.id) : undefined
+          song && !isClient && !isOnThisDevice(song) ? songArchiveUrl(song.id) : undefined
         }
       />
 

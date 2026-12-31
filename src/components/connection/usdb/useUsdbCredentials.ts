@@ -1,9 +1,12 @@
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { melodiqFetch } from '../../../lib/companion/melodiqFetch';
+import { companionRequest } from '../../../lib/companion/companionHttp';
+import { RELAYED_LIMIT_MS } from '../../../lib/companion/companionRequest';
 import { getPrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import type { UsdbCredentialsResponse } from '../serverConfigTypes';
 import { isHelperActive } from '../../../lib/companion/companionSettings';
+import { onServerConnectionChanged } from '../../../lib/companion/companionSettingsEvents';
 
 export interface UsdbFeedback {
   type: 'success' | 'error';
@@ -27,7 +30,7 @@ export function useUsdbCredentials(showMissingBanner: boolean) {
     if (!isHelperActive()) return;
     setLoading(true);
     try {
-      const data = await melodiqFetch<UsdbCredentialsResponse>('/api/config/usdb-credentials');
+      const data = await companionRequest<UsdbCredentialsResponse>('/api/config/usdb-credentials');
       setUsername(data?.username || '');
       setHasPassword(Boolean(data?.hasPassword));
       setPassword('');
@@ -48,8 +51,7 @@ export function useUsdbCredentials(showMissingBanner: boolean) {
     };
 
     handleUpdate();
-    window.addEventListener('server_connection_updated', handleUpdate);
-    return () => window.removeEventListener('server_connection_updated', handleUpdate);
+    return onServerConnectionChanged(handleUpdate);
   }, [loadCredentials]);
 
   const saveAndTest = async () => {
@@ -60,9 +62,10 @@ export function useUsdbCredentials(showMissingBanner: boolean) {
     try {
       // If password is blank but server has existing password, send '********' to preserve it
       const pwdToSend = password.trim() ? password : hasPassword ? '********' : '';
-      await melodiqFetch('/api/config/usdb-credentials', {
+      await companionRequest('/api/config/usdb-credentials', {
         method: 'POST',
         body: JSON.stringify({ username: username.trim(), password: pwdToSend }),
+        timeoutMs: RELAYED_LIMIT_MS, // the server signs in to USDB
       });
 
       setHasPassword(true);
@@ -72,7 +75,7 @@ export function useUsdbCredentials(showMissingBanner: boolean) {
         text: t('server.usdb.success'),
       });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Login failed';
+      const msg = companionErrorText(t, err);
       setFeedback({
         type: 'error',
         text: t('server.usdb.error', { error: msg }),

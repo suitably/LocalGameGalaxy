@@ -4,17 +4,19 @@ import FeedbackIcon from '@mui/icons-material/FeedbackRounded';
 import { useTranslation } from 'react-i18next';
 import { SettingsSection } from '../../../components/settings';
 import { openFeedback } from '../../../lib/feedbackDialog';
+import { InstallAppSection } from './InstallAppSection';
 import { PrivacyNoticeLink } from './PrivacyNoticeLink';
 import { SourceCodeLink } from './SourceCodeLink';
 import { WhatsNewLink } from './WhatsNewLink';
 
-/** About page: What's New, privacy notice, source code and "Report a problem". */
+/** About page: What's New, installing the app, privacy notice, source code and "Report a problem". */
 export const AboutSettings: React.FC = () => {
   const { t } = useTranslation();
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <WhatsNewLink />
+      <InstallAppSection />
       <PrivacyNoticeLink />
       <SourceCodeLink />
       <SettingsSection
@@ -24,7 +26,7 @@ export const AboutSettings: React.FC = () => {
         icon={<FeedbackIcon color="primary" />}
       >
         <Button variant="outlined" startIcon={<FeedbackIcon />} onClick={openFeedback}>
-          {t('feedback.title')}
+          {t('feedback.write')}
         </Button>
       </SettingsSection>
     </Box>

@@ -11,6 +11,7 @@ import { statusLabelKey, tileStyle } from './tileStyles';
 import { onHover } from '../../../lib/hover';
 import { transitionOf } from '../../../lib/motion';
 import { isGameKey, keepFocusOff } from '../../../lib/keyboard';
+import { FORCED_COLORS } from '../../../lib/themeForcedColors';
 
 /** Row height incl. the 2px face margins; keeps every key >= 48px tall in portrait and landscape. */
 const KEY_HEIGHT = 56;
@@ -25,7 +26,7 @@ interface WordleKeyboardProps {
   keyStatuses: Record<string, LetterStatus>;
   language?: string;
   disabled?: boolean;
-  /** Short landscape: shorter keys, no outer margins. */
+  /** Beside the board: shorter keys, no outer margins. */
   compact?: boolean;
 }
 
@@ -155,7 +156,7 @@ export const WordleKeyboard: React.FC<WordleKeyboardProps> = ({
                     borderRadius: 2,
                     transition: transitionOf(['transform']),
                     ...(isSpecial
-                      ? { color: 'text.primary' }
+                      ? { color: 'text.primary', [FORCED_COLORS]: { border: '2px solid' } }
                       : {
                           ...style,
                           border: '2px solid',

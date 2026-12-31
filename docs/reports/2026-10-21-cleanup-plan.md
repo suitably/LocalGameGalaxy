@@ -8,7 +8,8 @@ generated:
   at: 2026-10-21T12:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-10-21
+  by: claude-code
+  at: 2026-10-21T00:00:00Z
   method: 'Ran jscpd (json reporter, .jscpd.json), node scripts/check-architecture.mjs, npm run check:budget, eslint -f json on branch claude/confident-goldberg-c042l7 (base 2026-10-18); compared scripts/legacy-component-baselines.json with wc -l; grep for importers.'
 sources:
   - '.jscpd.json'

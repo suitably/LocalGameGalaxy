@@ -36,7 +36,7 @@ export const KniffelRulesPicker: React.FC<{
         </ToggleButton>
       </ToggleButtonGroup>
       {rules === 'international' && (
-        <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
+        <Typography variant="body2" color="text.secondary" mt={0.5}>
           {t('games.kniffel.rules_hint')}
         </Typography>
       )}

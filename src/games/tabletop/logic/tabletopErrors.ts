@@ -5,6 +5,7 @@
  * `message` is for the console only.
  */
 import type { TFunction } from 'i18next';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 
 export type TabletopErrorCode =
   | 'folder_unsupported'
@@ -20,11 +21,14 @@ export class TabletopError extends Error {
   readonly code: TabletopErrorCode;
   /** What the text names: the technical reason or an HTTP status. */
   readonly detail: string;
-  constructor(code: TabletopErrorCode, detail = '') {
+  /** The file the text is about, where there is one. */
+  readonly fileName: string;
+  constructor(code: TabletopErrorCode, detail = '', fileName = '') {
     super(detail ? `${code}: ${detail}` : code);
     this.name = 'TabletopError';
     this.code = code;
     this.detail = detail;
+    this.fileName = fileName;
   }
 }
 
@@ -37,7 +41,10 @@ export const asTabletopError = (code: TabletopErrorCode, cause: unknown): Tablet
 /** The text to show for anything that was thrown. */
 export function tabletopErrorText(error: unknown, t: TFunction): string {
   if (error instanceof TabletopError) {
-    return t(`games.tabletop.errors.${error.code}`, { detail: error.detail });
+    return t(`games.tabletop.errors.${error.code}`, {
+      detail: error.detail,
+      file: error.fileName,
+    });
   }
-  return error instanceof Error ? error.message : String(error);
+  return companionErrorText(t, error);
 }

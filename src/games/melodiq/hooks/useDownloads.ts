@@ -1,5 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CompanionRequestError } from '../../../lib/companion/companionRequest';
+import {
+  concernsServerConnection,
+  onCompanionSettingsChanged,
+} from '../../../lib/companion/companionSettingsEvents';
 import { melodiqFetch } from '../api/melodiqFetch';
 import { can } from '../logic/permissions';
 import type { SeparationFailure } from '../logic/separationFailure';
@@ -25,6 +30,16 @@ export interface DownloadJob {
 
 export function useDownloads(pollingIntervalMs: number = 2000) {
   const [jobs, setJobs] = useState<DownloadJob[]>([]);
+  /** Counts connection changes: each starts the polling anew, also after a refusal (#2266). */
+  const [connectionChanges, setConnectionChanges] = useState(0);
+
+  useEffect(
+    () =>
+      onCompanionSettingsChanged((detail) => {
+        if (concernsServerConnection(detail)) setConnectionChanges((n) => n + 1);
+      }),
+    [],
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -32,21 +47,16 @@ export function useDownloads(pollingIntervalMs: number = 2000) {
 
     const fetchJobs = async () => {
       try {
-        const dataUsdb = await melodiqFetch('/api/usdb/jobs');
-        const dataSeparator = await melodiqFetch('/api/separator/jobs');
+        const dataUsdb = await melodiqFetch<DownloadJob[]>('/api/usdb/jobs');
+        const dataSeparator = await melodiqFetch<DownloadJob[]>('/api/separator/jobs');
 
         if (isMounted) {
           setJobs([...dataUsdb, ...dataSeparator]);
         }
       } catch (err) {
-        if (
-          err instanceof Error &&
-          (err.message.includes('Unauthorized') ||
-            err.message.includes('401') ||
-            err.message.includes('403'))
-        ) {
+        if (err instanceof CompanionRequestError && (err.status === 401 || err.status === 403)) {
           console.error('Helper server token invalid. Stopping download polling.');
-          isMounted = false; // Stop polling
+          isMounted = false; // Stop polling until the server connection changes
         }
       }
 
@@ -66,7 +76,7 @@ export function useDownloads(pollingIntervalMs: number = 2000) {
         window.clearTimeout(timeoutId);
       }
     };
-  }, [pollingIntervalMs]);
+  }, [pollingIntervalMs, connectionChanges]);
 
   return { jobs };
 }

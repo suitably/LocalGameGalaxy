@@ -104,7 +104,15 @@ describe('FeedbackDialog', () => {
     expect(game()?.textContent).toBe('/games/kniffel:1');
   });
 
-  it('offers to send with a paired server only, not with the unset default address', async () => {
+  // the setup wizard of older versions stored a token on devices that never had a server
+  it('does not offer to send with a token but no server', async () => {
+    storage.set(STORAGE_KEYS.HELPER_TOKEN, 'leftover');
+    await open();
+    expect(byText('feedback.send')).toBeUndefined();
+  });
+
+  it('offers to send with a paired server', async () => {
+    storage.set(STORAGE_KEYS.HELPER_URL, 'http://server:3000');
     storage.set(STORAGE_KEYS.HELPER_TOKEN, 'paired');
     await open();
     expect(byText('feedback.send')).toBeDefined();

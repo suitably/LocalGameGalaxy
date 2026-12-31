@@ -17,7 +17,7 @@ export const StorageTargetField: React.FC<{ form: CreatePotForm }> = ({ form }) 
   if (!form.companionUrl) return null;
   const companion = form.target === 'companion';
   return (
-    <Card variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
+    <Card variant="outlined" sx={{ p: 2 }}>
       <Stack spacing={1.5}>
         <Typography variant="subtitle2" fontWeight={700}>
           {t('drawpot.storage.label')}

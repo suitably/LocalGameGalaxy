@@ -1,3 +1,9 @@
+---
+type: Issue Specification
+title: 'Issue 361: webrtc heartbeat dedup'
+status: deprecated
+---
+
 > **Closed 2026-10-21 (not planned).** The premise was wrong: the jscpd clone is the tracker-URL filter, not heartbeat logic. See D9 in [cleanup plan](../../reports/2026-10-21-cleanup-plan.md).
 
 ## Context & Problem

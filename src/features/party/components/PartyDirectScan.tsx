@@ -32,7 +32,7 @@ export const PartyDirectScan: React.FC<Props> = ({ guests, acceptScan, onScanSta
 
   return (
     <Box display="flex" flexDirection="column" alignItems="center" gap={1}>
-      <Typography variant="caption" color="text.secondary" textAlign="center">
+      <Typography variant="body2" color="text.secondary" textAlign="center">
         {hint}
       </Typography>
       <Button
@@ -43,7 +43,7 @@ export const PartyDirectScan: React.FC<Props> = ({ guests, acceptScan, onScanSta
           onScanStart();
           setScannerOpen(true);
         }}
-        sx={{ fontWeight: 'bold', borderRadius: 2 }}
+        sx={{ fontWeight: 'bold' }}
       >
         {t('party.direct.scanGuest')}
       </Button>

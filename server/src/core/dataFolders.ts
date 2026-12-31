@@ -115,3 +115,34 @@ export function warnUnmountedDataFolders(
   }
   return result;
 }
+
+const canWrite = (dir: string): boolean => {
+  try {
+    fs.accessSync(dir, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Logs one warning per existing folder the server may not write to; the image does not run it as
+ * root (#1473). Outside a container nothing is checked. Returns the folders it warned about.
+ */
+export function warnReadOnlyDataFolders(
+  folders: DataFolder[],
+  inContainer: boolean = runsInContainer(),
+  isWritable: (dir: string) => boolean = canWrite,
+): string[] {
+  if (!inContainer) return [];
+  const dirs = new Set(folders.map((folder) => path.resolve(folder.path)));
+  const readOnly = [...dirs].filter((dir) => fs.existsSync(dir) && !isWritable(dir));
+  const owner = `${process.getuid?.()}:${process.getgid?.()}`;
+  for (const dir of readOnly) {
+    console.warn(
+      `[Config] WARNING: The server runs as user ${owner} and cannot write to ${dir}. ` +
+        'Unless that is intended, give that user write access to the folder on the host.',
+    );
+  }
+  return readOnly;
+}

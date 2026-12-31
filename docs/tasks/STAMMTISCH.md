@@ -8,7 +8,8 @@ generated:
   at: 2026-11-22T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-22
+  by: claude-code
+  at: 2026-12-22T00:00:00Z
   method: 'Slice 6 built with tests and a browser run (three devices, Schwimmen). Slices 1-5 and both former unverified notes checked with grep on main fec0217: src/lib/storageKeys.ts, src/features/party/logic/stammtisch.ts, src/modules/party/{hooks/usePartyRoomGame,hooks/useSealedPartyGame,hooks/useRoomMarkers,logic/partyHelp,logic/universalPartyManager}.ts, src/modules/room-game/{useRoomReducer,roomSync,roomSnapshot}.ts, src/games/kniffel/logic/kniffelRoom.ts, src/games/tabletop/scripted/{hooks/useRoomSession,logic/sessionStore}.ts.'
 sources:
   - 'src/features/party/hooks/usePartyRoomGame.ts'

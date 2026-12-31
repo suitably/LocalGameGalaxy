@@ -27,7 +27,7 @@ export type KeyAction =
 /**
  * Computer-keyboard stand-in for an instrument (physical key codes, so it works on QWERTZ and QWERTY):
  * keys A–K play an octave, digits pick strings, D F J K L ; ' G Space hit drums (the tom keys play
- * the shown toms left to right, see drumLanes), arrows and Space sing.
+ * the shown toms left to right, see drumLanes; on a German keyboard ; ' are Ö Ä), arrows and Space sing.
  */
 export function keyAction(
   code: string,

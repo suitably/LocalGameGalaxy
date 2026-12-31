@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TrackerItem } from '../../lib/webrtc';
+import type { AddTrackerResult } from '../../lib/webrtc/trackerLogic';
 import { ServerUrlList, type ServerUrlItem } from './ServerUrlList';
 
 export interface DeviceTrackerSettingsProps {
@@ -8,7 +9,7 @@ export interface DeviceTrackerSettingsProps {
   activeTrackerUrls?: string[];
   trackerUrls?: string[];
   toggleTrackerActive?: (url: string, enabled?: boolean) => void;
-  addTrackerUrl: (url: string) => void;
+  addTrackerUrl: (url: string) => AddTrackerResult;
   removeTrackerUrl: (url: string) => void;
   restoreDefaultTrackers: () => void;
 }
@@ -83,8 +84,8 @@ export const DeviceTrackerSettings: React.FC<DeviceTrackerSettingsProps> = ({
       }}
       onRemove={removeTrackerUrl}
       onAdd={(url) => {
-        addTrackerUrl(url);
-        return null;
+        const result = addTrackerUrl(url);
+        return result === 'added' ? null : t(`signaling.add_${result}`);
       }}
       onRestoreDefaults={restoreDefaultTrackers}
     />

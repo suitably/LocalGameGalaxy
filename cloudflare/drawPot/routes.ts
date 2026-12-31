@@ -5,6 +5,10 @@
  * (`server/src/plugins/drawpot/core/`). Here each pot is one `DrawPotObject`
  * (`idFromName(potId)`), which serialises requests, so draws are atomic. Pots delete themselves
  * after `LIMITS.ttlMs` (alarm).
+ *
+ * Creating needs no key here, so one client may create at most 10 pots per minute (binding
+ * `DRAWPOT_RATE_LIMITER` in wrangler.jsonc), else 429 (#2197). Viewing and drawing have no limit: a
+ * whole party shares one address.
  */
 import type { DrawPotOp } from '../../server/src/plugins/drawpot/core/logic';
 import type { DrawPotState } from '../../server/src/plugins/drawpot/core/types';
@@ -14,6 +18,7 @@ import {
   runOp,
   type PotExecutor,
 } from '../../server/src/plugins/drawpot/core/http';
+import { withinLimit, type RateLimiter } from '../rateLimit';
 
 interface DurableObjectStub {
   fetch(request: Request): Promise<Response>;
@@ -24,6 +29,8 @@ export interface DrawPotNamespace {
 }
 export interface DrawPotEnv {
   DRAW_POTS?: DrawPotNamespace;
+  /** Missing in deployments without the binding; creating pots then has no limit. */
+  DRAWPOT_RATE_LIMITER?: RateLimiter;
 }
 
 interface DurableObjectStorageLike {
@@ -83,5 +90,7 @@ export async function handleDrawPot(request: Request, env: DrawPotEnv): Promise<
   const ns = env.DRAW_POTS;
   if (!ns)
     return jsonResponse(503, { error: 'unavailable', message: 'draw pot storage not configured' });
-  return handleDrawPotRequest(request, durableExecutor(ns));
+  return handleDrawPotRequest(request, durableExecutor(ns), () =>
+    withinLimit(env.DRAWPOT_RATE_LIMITER, request),
+  );
 }

@@ -3,7 +3,8 @@ import { bodyLimit } from 'hono/body-limit';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { getRequestToken } from '../../../core/auth';
+import { audit } from '../../../core/audit';
+import { getRequestToken, hasPermission } from '../../../core/auth';
 import { writeFileAtomic } from '../../../utils/atomicWrite';
 import { resolveSecurePath } from '../../../utils/helpers';
 import {
@@ -25,15 +26,15 @@ import {
   inSongFolder,
   mergeSongMeta,
   parseSongMetaBody,
-  readSongMeta,
   songCreationRoot,
   songMetaOf,
   writeSongMeta,
 } from '../services/songFolder';
+import { readMetaOrLog } from '../services/songMetaId';
 import { parsePartSettings, withScoreParts } from '../services/partSettings';
 import { storeUpload, uploadLimit } from '../services/uploadedFile';
 import { mergeRefusal, mergeSongInto } from '../services/songMerge';
-import { toClientSong } from './songs';
+import { EDIT_DENIED, toClientSong } from './songs';
 import type { HonoEnv, Song } from '../../../core/types';
 
 /**
@@ -44,8 +45,8 @@ export const songFilesRouter = new Hono<HonoEnv>();
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const client = (c: Context<HonoEnv>, song: Song) => toClientSong(song, getRequestToken(c) ?? '');
-const canDelete = (c: Context<HonoEnv>) =>
-  c.get('isMasterToken') || c.get('apiKey')?.allowSongDeletion === true;
+const canDelete = (c: Context<HonoEnv>) => hasPermission(c, 'allowSongDeletion');
+const DELETE_DENIED = { error: 'Permission denied: deletion not allowed' };
 
 type Lookup<T> = { ok: true; value: T } | { ok: false; response: Response };
 
@@ -95,13 +96,16 @@ songFilesRouter.post('/api/songs', async (c) => {
  */
 const inFolder = inSongFolder;
 
-// PUT /api/songs/:id/meta — `song.json`: title and artist (used without `.txt`), score labels
+// PUT /api/songs/:id/meta — `song.json`: title and artist (used without `.txt`; need
+// `allowSongEditing`), score labels (any key)
 songFilesRouter.put('/api/songs/:id/meta', async (c) => {
   const found = findSong(c);
   if (!found.ok) return found.response;
   const song = found.value;
   const input = parseSongMetaBody(await c.req.json().catch(() => null));
   if (typeof input === 'string') return c.json({ error: input }, 400);
+  const renames = input.title !== undefined || input.artist !== undefined;
+  if (renames && !hasPermission(c, 'allowSongEditing')) return c.json(EDIT_DENIED, 403);
   const unknown = Object.keys(input.labels ?? {}).find((f) => !scoreOf(song, f));
   if (unknown) return c.json({ error: `Unknown score file: ${unknown}` }, 400);
   try {
@@ -138,6 +142,9 @@ songFilesRouter.post('/api/songs/:id/files', limitUpload, async (c) => {
     if (upload.size > limit) return c.json({ error: 'File is too large' }, 413);
     const label = typeof body['label'] === 'string' ? body['label'].trim() : '';
     const store = async (tempPath: string) => {
+      // optional free-text name of a score (#563), stored in `song.json`; read first, so a file
+      // that cannot be used refuses the upload before anything is stored
+      const current = label && kind.kind === 'score' ? await songMetaOf(song) : null;
       // never overwrites: replacing a file is a delete (with its permission check) plus an
       // upload; the folder lock keeps concurrent uploads apart
       const name = uniqueFileName(
@@ -146,10 +153,8 @@ songFilesRouter.post('/api/songs/:id/files', limitUpload, async (c) => {
         kind.kind === 'score' ? SCORE_EXTENSIONS : RECORDING_EXTENSIONS,
       );
       await fs.promises.rename(tempPath, path.join(song.folder, name));
-      // optional free-text name of a score (#563), stored in `song.json`
-      if (label && kind.kind === 'score') {
-        const meta = mergeSongMeta(await songMetaOf(song), { labels: { [name]: label } });
-        await writeSongMeta(song.folder, meta);
+      if (current) {
+        await writeSongMeta(song.folder, mergeSongMeta(current, { labels: { [name]: label } }));
       }
       return name;
     };
@@ -168,8 +173,10 @@ songFilesRouter.post('/api/songs/:id/files', limitUpload, async (c) => {
 });
 
 // POST /api/songs/:id/merge — move the scores and recordings of a song without `.txt` into another
-// song ({ into }), e.g. a Melodiq song (#563); the emptied source folder is removed
+// song ({ into }), e.g. a Melodiq song (#563); the emptied source folder is removed,
+// so it takes the right to delete songs
 songFilesRouter.post('/api/songs/:id/merge', async (c) => {
+  if (!canDelete(c)) return c.json(DELETE_DENIED, 403);
   const found = findSong(c);
   if (!found.ok) return found.response;
   const body = (await c.req.json().catch(() => null)) as { into?: unknown } | null;
@@ -180,6 +187,7 @@ songFilesRouter.post('/api/songs/:id/merge', async (c) => {
   if (refusal) return c.json({ error: refusal }, 400);
   try {
     const names = await inFolder(target.folder, () => mergeSongInto(found.value, target));
+    audit('song.merged', c, { id: found.value.id, folder: found.value.folder, into: target.id });
     await refreshSongFolder(found.value.folder);
     return c.json({ song: client(c, await refreshed(target)), files: Object.fromEntries(names) });
   } catch (e: unknown) {
@@ -217,7 +225,7 @@ songFilesRouter.get('/api/songs/:id/archive', async (c) => {
 // DELETE /api/songs/:id/files/:file — remove a score (with marks and label) or an extra recording;
 // the mix and its stems are not addressable here
 songFilesRouter.delete('/api/songs/:id/files/:file', async (c) => {
-  if (!canDelete(c)) return c.json({ error: 'Permission denied: deletion not allowed' }, 403);
+  if (!canDelete(c)) return c.json(DELETE_DENIED, 403);
   const found = findSong(c);
   if (!found.ok) return found.response;
   const song = found.value;
@@ -230,7 +238,7 @@ songFilesRouter.delete('/api/songs/:id/files/:file', async (c) => {
     if (score) {
       await fs.promises.rm(marksPathFor(filePath), { force: true });
       await inFolder(song.folder, async () => {
-        const meta = await readSongMeta(song.folder);
+        const meta = await readMetaOrLog(song.folder);
         if (meta && (meta.labels[file] || meta.parts[file])) {
           const cleared = mergeSongMeta(meta, { labels: { [file]: '' } });
           await writeSongMeta(song.folder, withScoreParts(cleared, file, {}));

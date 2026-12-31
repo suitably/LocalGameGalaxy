@@ -131,4 +131,28 @@ describe('calculateTotalScore', () => {
     expect(s.stairsBonus).toBe(1);
     expect(calculateTotalScore(createInitialSheet()).stairsBonus).toBeUndefined();
   });
+  describe('on the multi-colour sheet (gemixxt_a)', () => {
+    it.each([0, 1])(
+      'scores each row on its own, whatever its cell colours (block %i)',
+      (preset) => {
+        const sheet = createInitialSheet('P', 'gemixxt_a', preset);
+        sheet.red = { crossed: [2, 3, 4, 5, 6, 7, 8], isLocked: false };
+        sheet.blue = { crossed: [12, 9], isLocked: false };
+        // 7 crosses in row 1 -> 28, 2 crosses in row 4 -> 3
+        expect(calculateTotalScore(sheet)).toMatchObject({
+          red: 28,
+          yellow: 0,
+          green: 0,
+          blue: 3,
+          total: 31,
+        });
+      },
+    );
+    it('adds the lock bonus to the closed row, not to the row named like the lock colour', () => {
+      const sheet = createInitialSheet('P', 'gemixxt_a');
+      sheet.red = { crossed: [2, 3, 4, 5, 6, 12], isLocked: true };
+      // 6 crosses + 1 lock bonus = 7 -> 28; the lock of row 1 is blue
+      expect(calculateTotalScore(sheet)).toMatchObject({ red: 28, blue: 0, total: 28 });
+    });
+  });
 });

@@ -7,10 +7,7 @@ const path = require('node:path');
 test('Song download into an existing song folder (#486)', async (t) => {
   const { serverConfig } = require('../dist/config.js');
   const { createGalaxyServer } = require('../dist/core/app.js');
-  const {
-    resolveDownloadRequest,
-    songFolderTarget,
-  } = require('../dist/plugins/melodiq/services/queueManager.js');
+  const { resolveDownloadRequest } = require('../dist/plugins/melodiq/services/downloadRequest.js');
   const { videoHeader } = require('../dist/plugins/melodiq/services/ultrastarTxt.js');
 
   const library = fs.mkdtempSync(path.join(os.tmpdir(), 'melodiq-download-'));
@@ -20,9 +17,14 @@ test('Song download into an existing song folder (#486)', async (t) => {
   fs.writeFileSync(txtPath, '#TITLE:Song\n#ARTIST:Band\nE\n');
   const song = { id: 'abc', txtPath, artist: 'Band', title: 'Song' };
   t.after(() => fs.rmSync(library, { recursive: true, force: true }));
+  /** Folder and file name a request for this song downloads to; null when it is refused. */
+  const targetOf = (indexed, dirs) => {
+    const req = resolveDownloadRequest({ songId: indexed.id }, [indexed], dirs);
+    return req && { targetDir: req.targetDir, safeName: req.safeName };
+  };
 
-  await t.test('songFolderTarget gives the folder and the .txt base name', () => {
-    assert.deepStrictEqual(songFolderTarget(song, [library]), {
+  await t.test('a song downloads into the folder and under the name of its .txt', () => {
+    assert.deepStrictEqual(targetOf(song, [library]), {
       targetDir: songDir,
       safeName: 'Band - Song',
     });
@@ -31,19 +33,25 @@ test('Song download into an existing song folder (#486)', async (t) => {
   await t.test('a song without .txt (#568) downloads into its folder, named after it', () => {
     const scoreOnly = path.join(library, 'Composer - Etude');
     fs.mkdirSync(scoreOnly);
-    assert.deepStrictEqual(songFolderTarget({ txtPath: '', folder: scoreOnly }, [library]), {
+    assert.deepStrictEqual(targetOf({ ...song, txtPath: '', folder: scoreOnly }, [library]), {
       targetDir: scoreOnly,
       safeName: 'Composer - Etude',
     });
   });
 
-  await t.test('songFolderTarget refuses folders outside the library directories', () => {
-    assert.strictEqual(songFolderTarget(song, [path.join(os.tmpdir(), 'elsewhere')]), null);
+  await t.test('a song outside the library directories is refused', () => {
+    assert.strictEqual(targetOf(song, [path.join(os.tmpdir(), 'elsewhere')]), null);
   });
 
-  await t.test('a request with songId downloads into that folder; artist/title default', () => {
+  await t.test('a request with songId downloads into that folder, under its own name', () => {
     const req = resolveDownloadRequest(
-      { songId: 'abc', artist: '', title: '', youtubeUrl: 'https://youtu.be/x', targetDir: '/x' },
+      {
+        songId: 'abc',
+        artist: 'Other',
+        title: 'Other',
+        youtubeUrl: 'https://youtu.be/xxxxxxxxxxx',
+        targetDir: '/x',
+      },
       [song],
       [library],
     );
@@ -51,7 +59,7 @@ test('Song download into an existing song folder (#486)', async (t) => {
     assert.strictEqual(req.safeName, 'Band - Song');
     assert.strictEqual(req.artist, 'Band');
     assert.strictEqual(req.title, 'Song');
-    assert.strictEqual(req.youtubeUrl, 'https://youtu.be/x');
+    assert.strictEqual(req.youtubeUrl, 'https://youtu.be/xxxxxxxxxxx');
   });
 
   await t.test('an unknown songId is rejected, a request without one is unchanged', () => {
@@ -122,7 +130,9 @@ test('Auto vocal separation skips downloads that opt out (#941)', async (t) => {
     const res = await app.request('/api/usdb/download', {
       method: 'POST',
       headers,
-      body: JSON.stringify([{ youtubeUrl: 'https://youtu.be/x', videoMode: 'none', ...req }]),
+      body: JSON.stringify([
+        { youtubeUrl: 'https://youtu.be/xxxxxxxxxxx', videoMode: 'none', ...req },
+      ]),
     });
     const { jobIds } = await res.json();
     for (;;) {

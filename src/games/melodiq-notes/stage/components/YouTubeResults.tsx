@@ -1,3 +1,4 @@
+import { companionErrorText } from '../../../../lib/companion/companionErrorText';
 import {
   Avatar,
   IconButton,
@@ -41,12 +42,15 @@ export function YouTubeResults({
   const [searching, setSearching] = useState(() => canSearch(initialQuery));
   const [error, setError] = useState<string | null>(null);
 
-  const fetchResults = useCallback((q: string) => {
-    searchYouTube(q.trim())
-      .then(setResults)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
-      .finally(() => setSearching(false));
-  }, []);
+  const fetchResults = useCallback(
+    (q: string) => {
+      searchYouTube(q.trim())
+        .then(setResults)
+        .catch((e: unknown) => setError(companionErrorText(t, e)))
+        .finally(() => setSearching(false));
+    },
+    [t],
+  );
 
   const search = (q: string) => {
     if (!canSearch(q)) return;

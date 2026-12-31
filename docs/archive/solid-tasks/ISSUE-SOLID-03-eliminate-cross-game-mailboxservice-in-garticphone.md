@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Architecture][Cross-Game] Eliminate cross-game mailboxService import in GarticPhone'
 labels: ['architecture', 'refactoring', 'sync', 'garticphone', 'guessart', 'priority:high']
 assignees: []

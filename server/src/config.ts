@@ -225,6 +225,18 @@ export class ConfigManager {
     return this.tokenGenerated;
   }
 
+  /** Where the owner finds the master token, for the start banner. */
+  get tokenSource(): string {
+    return this.envOverrides.token ? 'set by the environment' : `in ${this.activeConfigFile}`;
+  }
+
+  /** Where the owner changes the port, for the message about a port that cannot be used. */
+  get portSetting(): string {
+    return this.envOverrides.port
+      ? 'PORT in the environment'
+      : `"port" in ${this.activeConfigFile}`;
+  }
+
   get port(): number {
     return this.currentConfig.port;
   }

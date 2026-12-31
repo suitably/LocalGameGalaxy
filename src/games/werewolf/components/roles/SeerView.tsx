@@ -28,8 +28,8 @@ export const SeerView: React.FC<RoleViewProps> = ({
   if (revealedPlayer) {
     const label = roleLabel(revealedPlayer.role, customRoles, t);
     return (
-      <Box textAlign="center">
-        <RoleHeroIcon role="SEER" color="primary.text" spaceBelow />
+      <Box textAlign="center" mt={4}>
+        <RoleHeroIcon role="SEER" spaceBelow />
         <Typography variant="h4">{revealedPlayer.name}</Typography>
         <Box sx={{ mt: 2, p: 2, bgcolor: 'background.paper', borderRadius: 2 }}>
           <Typography variant="h6" color="primary">

@@ -86,12 +86,7 @@ export const ServerUrlList: React.FC<ServerUrlListProps> = ({
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
         <Typography variant="subtitle2">{labels.title}</Typography>
-        <Button
-          size="small"
-          onClick={onRestoreDefaults}
-          variant="outlined"
-          sx={{ borderRadius: 999 }}
-        >
+        <Button size="small" onClick={onRestoreDefaults} variant="outlined">
           {labels.restoreDefaults}
         </Button>
       </Box>
@@ -139,7 +134,7 @@ export const ServerUrlList: React.FC<ServerUrlListProps> = ({
                 disableUnderline: true,
                 sx: {
                   fontFamily: 'monospace',
-                  fontSize: '0.85rem',
+                  fontSize: '0.875rem',
                   color: item.enabled ? 'text.primary' : 'text.secondary',
                   '& input': { textOverflow: 'ellipsis' },
                 },
@@ -201,14 +196,10 @@ export const ServerUrlList: React.FC<ServerUrlListProps> = ({
             }}
           />
           <Button
-            variant="contained"
+            variant="outlined"
+            disabled={!newUrl.trim()}
             onClick={handleAdd}
-            sx={{
-              borderRadius: 999,
-              px: 4,
-              py: 1,
-              alignSelf: 'flex-start',
-            }}
+            sx={{ alignSelf: 'flex-start' }}
           >
             {labels.add}
           </Button>

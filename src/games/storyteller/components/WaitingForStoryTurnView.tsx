@@ -102,15 +102,15 @@ export const WaitingForStoryTurnView: React.FC<WaitingForStoryTurnViewProps> = (
                 <Chip
                   label={`${t('party.room')}: ${roomId}`}
                   color="primary"
-                  sx={{ fontWeight: 'bold', fontSize: '0.85rem' }}
+                  sx={{ fontWeight: 'bold', fontSize: '0.875rem' }}
                 />
               </Box>
             )}
             <Typography variant="h6" fontWeight={700} sx={{ color: 'text.primary' }}>
-              {t('storyteller.waitingTitle')} {activePlayer.name}...
+              {t('storyteller.waitingTitle', { name: activePlayer.name })}
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-              {t('storyteller.waitingSubtitle')}
+              {t('storyteller.waitingSubtitle', { name: activePlayer.name })}
             </Typography>
           </Box>
 
@@ -123,7 +123,7 @@ export const WaitingForStoryTurnView: React.FC<WaitingForStoryTurnViewProps> = (
                 size="large"
                 startIcon={<TransferWithinAStationRoundedIcon />}
                 onClick={() => onClaimPlayer(activePlayer.id)}
-                sx={{ fontWeight: 800, py: 1.2, borderRadius: 2 }}
+                sx={{ fontWeight: 800, py: 1.2 }}
               >
                 {t('storyteller.playHereInstead', { name: activePlayer.name })}
               </Button>

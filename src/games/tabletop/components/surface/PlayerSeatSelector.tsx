@@ -14,6 +14,7 @@ import { seatNumber } from '../../logic/seatIndex';
 import { invisibleHitArea } from '../../../../lib/touchTarget';
 import { clickableProps } from '../../../../lib/a11y';
 import { onHover } from '../../../../lib/hover';
+import { FORCED_COLORS, KEEP_COLORS } from '../../../../lib/themeForcedColors';
 
 interface PlayerSeatSelectorProps {
   seats: SeatWidget[];
@@ -86,6 +87,7 @@ export const PlayerSeatSelector: React.FC<PlayerSeatSelectorProps> = ({
                 ...(onSelectSeat
                   ? onHover({ transform: 'scale(1.2)', borderColor: 'text.primary' })
                   : {}),
+                ...KEEP_COLORS,
               }}
             >
               {isCurrent ? (
@@ -120,6 +122,10 @@ export const PlayerSeatSelector: React.FC<PlayerSeatSelectorProps> = ({
               p: 0.5,
               color: isSpectatorSeat(currentSeatId) ? 'text.primary' : 'text.secondary',
               border: isSpectatorSeat(currentSeatId) ? '2px solid' : '1px solid transparent',
+              // A transparent border would be drawn there.
+              [FORCED_COLORS]: {
+                borderColor: isSpectatorSeat(currentSeatId) ? 'CanvasText' : 'Canvas',
+              },
             }}
           >
             <VisibilityIcon sx={{ fontSize: 18 }} />

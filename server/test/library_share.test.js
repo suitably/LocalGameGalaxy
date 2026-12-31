@@ -152,6 +152,22 @@ test('Library share routes', async (t) => {
     JSON.stringify({ name: 'Foreign', companionPrivate: true, widgets: { a: { type: 'card' } } }),
   );
 
+  // what an app before #2291 saved: the key of whoever saved the game in an image address
+  const oldGame = (key) =>
+    JSON.stringify({
+      name: 'Old Save',
+      widgets: {
+        a: {
+          type: 'card',
+          image: `http://10.0.0.9:3000/tabletop/media?path=%2Fx.png&token=${key}`,
+        },
+        b: { type: 'card', label: 'Zürich' },
+      },
+    });
+  const oldFile = path.join(games, 'Old Save', 'game.json');
+  fs.mkdirSync(path.dirname(oldFile));
+  fs.writeFileSync(oldFile, oldGame('KEY-OF-THE-SAVER'));
+
   // the push comes last: creating a key or setting the tabletop directories rebuilds the
   // effective config from the file config and would drop it
   const guest = serverConfig.createApiKey('Guest', false, false);
@@ -270,7 +286,7 @@ test('Library share routes', async (t) => {
     const { items, expiresAt } = await res.json();
     assert.strictEqual(expiresAt, store.status().expiresAt);
     const byTitle = Object.fromEntries(items.map((i) => [i.title, i]));
-    assert.deepStrictEqual(Object.keys(byTitle).sort(), ['Loose', 'Own Game', 'Song']);
+    assert.deepStrictEqual(Object.keys(byTitle).sort(), ['Loose', 'Old Save', 'Own Game', 'Song']);
     assert.deepStrictEqual(
       { ...byTitle.Song, id: 'x' },
       {
@@ -309,7 +325,7 @@ test('Library share routes', async (t) => {
     assert.strictEqual(detail.hash, itemHash(detail.files));
     assert.strictEqual(detail.bytes, song.bytes);
 
-    const game = items.find((i) => i.kind === 'tabletop');
+    const game = items.find((i) => i.title === 'Own Game');
     const gameDetail = await (
       await call(`/api/share/items/tabletop/${game.id}`, { headers: share })
     ).json();
@@ -366,6 +382,27 @@ test('Library share routes', async (t) => {
       assert.strictEqual((await call(fileUrl(name), { headers: share })).status, 404, name);
     }
     assert.strictEqual((await call(fileUrl('Song.mp3'))).status, 401);
+  });
+
+  await t.test('an old saved game is shared without the key in it (#2291)', async () => {
+    const share = await join();
+    const { items } = await (await call('/api/share/manifest', { headers: share })).json();
+    const game = items.find((i) => i.title === 'Old Save');
+    const url = `/api/share/items/tabletop/${game.id}`;
+    const detail = await (await call(url, { headers: share })).json();
+    const clean = oldGame('');
+    const size = Buffer.byteLength(clean);
+    assert.strictEqual(game.bytes, size);
+    assert.deepStrictEqual(
+      detail.files.map((f) => [f.name, f.size, f.sha256]),
+      [['game.json', size, sha256(clean)]],
+    );
+    for (const headers of [share, { ...share, Range: 'bytes=4-' }]) {
+      const res = await call(`${url}/file?name=game.json`, { headers });
+      assert.strictEqual(res.status, 200);
+      assert.strictEqual(await res.text(), clean);
+    }
+    assert.strictEqual(fs.readFileSync(oldFile, 'utf-8'), oldGame('KEY-OF-THE-SAVER'));
   });
 
   await t.test('there is no route that writes through a share', async () => {

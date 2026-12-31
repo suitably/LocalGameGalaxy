@@ -4,12 +4,13 @@ title: 'ADR-0017: Signed room state and presence — who may host, and who may s
 description: 'Room state and presence pings of a party room are signed with an ECDSA key of the open page, for which the device key of ADR-0015 §5 vouches. Only the host states the room; a handover is signed by the current host; a takeover counts only on a device that has itself stopped hearing the host; the backup it named takes over by itself, anybody else only when its person says so. Unsigned messages are never applied. Decides #1258 (Q48).'
 resource: src/modules/party/logic/universalPartyManager.ts
 tags: [adr, party, security, host, handover, takeover, presence, signature, stammtisch, tabletop]
-status: active
+status: stable
 generated:
   at: 2026-12-22T20:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-22
+  by: claude-code
+  at: 2026-12-22T00:00:00Z
   method: 'Revised twice after independent design reviews of PR #1263 (points 1 to 17, then 1 to 15); the rules about a second page of the host and about repeated states were found by simulating whole rooms with the logic of #1265. Design only; the logic is in #1265. The current behaviour was read in universalPartyManager.ts, partyRoster.ts, partySession.ts, partyDeviceKeys.ts, src/modules/room-game/sealed/, useTabletopSync.ts and privateHandChannel.ts. Signature size and time measured once with Node 24 on a desktop CPU, not on a phone.'
 sources:
   - '0015-two-host-devices.md'

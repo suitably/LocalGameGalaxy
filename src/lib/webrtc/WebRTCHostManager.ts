@@ -1,4 +1,4 @@
-import SimplePeer from 'simple-peer';
+import { RtcPeer } from './rtcPeer';
 import { attachTrackerChannel } from './hostTrackerChannel';
 import { forwardTrackerPeer } from './hostForwarding';
 import { startHostTracker } from './hostTracker';
@@ -10,7 +10,9 @@ import {
   stringToInfoHash as partyIdToInfoHash,
   type WireMessage,
 } from './trackerProtocol';
+import { certificateIn, keepsCertificate } from './logic/connectionCertificate';
 import { applyPeerIdentity } from './logic/peerIdentity';
+import { findByConnection } from './peerRegistry';
 import { HostHeartbeat } from './logic/hostHeartbeat';
 import { runMessageHandler } from './logic/messageHandlers';
 import {
@@ -42,11 +44,11 @@ export type {
  *
  * Manages the full lifecycle of WebRTC peer connections for the Host side of a
  * Melodiq multiplayer session. Uses `bittorrent-tracker` for peer discovery
- * and `simple-peer` for WebRTC negotiation.
+ * and `RtcPeer` for WebRTC negotiation.
  *
  * ## Two-Channel Signaling Architecture
  *
- * Connection establishment uses **two distinct SimplePeer connections**:
+ * Connection establishment uses **two distinct WebRTC connections**:
  *
  * ### Channel 1: Tracker Peer (Signaling Layer)
  * Created by the BitTorrent tracker protocol. Used exclusively to exchange
@@ -66,7 +68,7 @@ export type {
  *       ↓
  * Phone sends wrapped offer: { connectionId, signal: { type: 'offer' } }
  *       ↓
- * Host creates SimplePeer Data Peer (initiator: false) via initDataPeer()
+ * Host creates the Data Peer (`RtcPeer`) (initiator: false) via initDataPeer()
  *       ↓
  * SDP exchange completes (ICE negotiation via STUN servers)
  *       ↓
@@ -80,7 +82,7 @@ export type {
  * ```
  *
  * ## Reconnection
- * If a Phone reconnects with the same `deviceId`, the `onPeerUpdated` callback
+ * If a Phone reconnects with the same `deviceId` and proves it (`logic/deviceSecrets.ts`), the `onPeerUpdated` callback
  * fires instead of `onPeerConnected` so the UI can restore the existing player slot.
  *
  * ## Extension Points (for subclasses)
@@ -172,12 +174,8 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
 
   /** Applies a tracker-channel `identify` to the data peer negotiated over that channel. */
   private applyTrackerIdentity(trackerPeer: TrackerPeer, message: WireMessage): void {
-    const remotePeer = Array.from(this.peers.values()).find(
-      (p) =>
-        trackerPeer._audioPeerInstance === p.peer &&
-        trackerPeer._currentConnectionId === message.connectionId,
-    );
-    if (remotePeer) {
+    const remotePeer = findByConnection(this.peers.values(), trackerPeer._audioPeerInstance);
+    if (remotePeer && trackerPeer._currentConnectionId === message.connectionId) {
       this.applyIdentity(remotePeer, message, 'tracker');
     } else {
       console.warn(
@@ -200,14 +198,13 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
       delete trackerPeer._audioPeerInstance;
 
       trackerPeer._currentConnectionId = connectionId;
-      this.initDataPeer(trackerPeer, connectionId);
+      this.initDataPeer(trackerPeer, connectionId, certificateIn(signal.sdp));
     }
 
     const dataPeer = trackerPeer._audioPeerInstance;
     if (dataPeer && !dataPeer.destroyed && trackerPeer._currentConnectionId === connectionId) {
-      if (!isForwardableSignal(signal)) {
-        return;
-      }
+      const phone = findByConnection(this.peers.values(), dataPeer);
+      if (!isForwardableSignal(signal) || !keepsCertificate(signal, phone?.certificate)) return;
 
       try {
         dataPeer.signal(signal);
@@ -217,11 +214,11 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     }
   }
 
-  private initDataPeer(trackerPeer: TrackerPeer, connectionId: string) {
+  private initDataPeer(trackerPeer: TrackerPeer, connectionId: string, certificate?: string) {
     log.debug('Initializing Data Peer for:', connectionId);
     const peerId = this.generatePeerId();
 
-    const dataPeer = new SimplePeer({
+    const dataPeer = new RtcPeer({
       initiator: false,
       trickle: true,
       config: {
@@ -232,6 +229,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     trackerPeer._audioPeerInstance = dataPeer;
 
     const remotePeer = this.addPeer(peerId, connectionId, dataPeer);
+    remotePeer.certificate = certificate;
 
     dataPeer.on('signal', (data) => {
       if (trackerPeer.connected) {
@@ -375,17 +373,18 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     return this.heartbeat.getRttMs(peerId);
   }
 
-  sendToPeer(peerId: string, data: unknown): void {
-    const remotePeer = this.peers.get(peerId);
-    if (remotePeer && remotePeer.peer && remotePeer.peer.connected) {
-      try {
-        remotePeer.peer.send(JSON.stringify(data));
-      } catch (e) {
-        console.error(`[WebRTCHostManager] Failed to send data to ${peerId}:`, e);
-      }
-    } else {
-      console.warn(`[WebRTCHostManager] Cannot send to ${peerId} - not connected`);
-    }
+  /** Bytes still waiting to be sent to a peer (`DataPeer.bufferSize`); null if not connected. */
+  bufferedAmount(peerId: string): number | null {
+    const peer = this.peers.get(peerId)?.peer;
+    return peer?.connected ? peer.bufferSize : null;
+  }
+
+  /** False if the message was not sent: the peer is not connected or its connection refused it. */
+  sendToPeer(peerId: string, data: unknown): boolean {
+    const peer = this.peers.get(peerId)?.peer;
+    if (peer?.connected) return this.trySend(peerId, peer, JSON.stringify(data));
+    console.warn(`[WebRTCHostManager] Cannot send to ${peerId} - not connected`);
+    return false;
   }
 
   /** Sends `data` to every connected peer, or only to those `include` accepts. */
@@ -393,19 +392,26 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     // Serialized once, not per peer: with many phones this runs 20 times a second
     let json: string | null = null;
     this.peers.forEach((p) => {
-      if (p.peer && p.peer.connected && (!include || include(p))) {
-        try {
-          json ??= JSON.stringify(data);
-          p.peer.send(json);
-        } catch (e) {
-          console.error(`[WebRTCHostManager] Failed to broadcast to ${p.peerId}:`, e);
-        }
+      if (p.peer?.connected && (!include || include(p))) {
+        json ??= JSON.stringify(data);
+        this.trySend(p.peerId, p.peer, json);
       }
     });
   }
 
+  private trySend(peerId: string, peer: DataPeer, json: string): boolean {
+    try {
+      peer.send(json);
+      return true;
+    } catch (e) {
+      console.error(`[WebRTCHostManager] Failed to send data to ${peerId}:`, e);
+      return false;
+    }
+  }
+
   private applyIdentity(remotePeer: T, message: WireMessage, source: 'tracker' | 'WebRTC'): void {
-    const replaced = applyPeerIdentity(this.peers, remotePeer, message, source, this.callbacks);
+    const host = { peers: this.peers, partyId: this.partyId, callbacks: this.callbacks };
+    const replaced = applyPeerIdentity(host, remotePeer, message, source);
     // Their later 'close' finds them gone from `peers`, so `removePeer` would not forget them
     for (const peerId of replaced) this.heartbeat.forget(peerId);
   }

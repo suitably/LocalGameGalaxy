@@ -2,21 +2,21 @@
  * The hub: the open party room and saved Stammtisch rooms first, the games played recently, then every game (the party room is a tile of the Party area) grouped by area, tools last (ADR-0011) [ID: COMP-HUB]
  */
 import React, { useState } from 'react';
-import { Typography, Box, useTheme } from '@mui/material';
+import { Typography, Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { hubGames, hubTools } from '../../lib/catalog/views';
 import { areasFor } from '../../lib/areas';
 import { loadRecentGames } from '../../lib/recentGames';
 import { PWAInstallBanner } from '../../components/pwa';
 import { PlayModeSheet } from '../../components/common/PlayModeSheet';
-import nexumiaBanner from '../../assets/nexumia-banner.svg';
-import nexumiaBannerInk from '../../assets/nexumia-banner-ink.svg';
-import { HubAreaFilter, type AreaFilter } from './HubAreaFilter';
+import { NexumiaBanner } from '../../components/common/NexumiaBanner';
+import { HubAreaFilter } from './HubAreaFilter';
 import { HubSection } from './HubSection';
 import { HubRecentGames } from './HubRecentGames';
 import { HubOpenRoom } from './HubOpenRoom';
 import { HubStammtische } from './HubStammtische';
 import { hubSections, recentGames } from './hubSections';
+import { useHubFilter } from './useHubFilter';
 import { useHubOpen } from './useHubOpen';
 import { useUpdateNotice } from './useUpdateNotice';
 import { JoinRoomButton } from '../party/components/JoinRoomButton';
@@ -33,10 +33,7 @@ const AREAS_WITH_GAMES = areasFor([...GAMES, ...TOOLS]);
 
 export const Hub: React.FC = () => {
   const { t } = useTranslation();
-  // Colour marks sit on dark surfaces; light mode uses the ink lock-up (DESIGN.md §8.1).
-  const isLight = useTheme().palette.mode === 'light';
-  const [selectedArea, setSelectedArea] = useState<AreaFilter>('all');
-  const [ownDevices, setOwnDevices] = useState(false);
+  const { area: selectedArea, ownDevices, selectArea, toggleOwnDevices, rowRef } = useHubFilter();
   const { open, resume, choosing, choose, close } = useHubOpen();
   const openRoom = useOpenPartyRoom();
   useUpdateNotice();
@@ -57,10 +54,7 @@ export const Hub: React.FC = () => {
       }}
     >
       <Box mb={{ xs: 3, md: 4 }} textAlign="center">
-        <Box
-          component="img"
-          src={isLight ? nexumiaBannerInk : nexumiaBanner}
-          alt="Nexumia"
+        <NexumiaBanner
           sx={{
             width: '100%',
             maxWidth: { xs: 260, sm: 320, md: 380 },
@@ -95,9 +89,10 @@ export const Hub: React.FC = () => {
       <HubAreaFilter
         areas={AREAS_WITH_GAMES}
         selected={selectedArea}
-        onSelect={setSelectedArea}
+        onSelect={selectArea}
         ownDevices={ownDevices}
-        onToggleOwnDevices={() => setOwnDevices((v) => !v)}
+        onToggleOwnDevices={toggleOwnDevices}
+        rowRef={rowRef}
       />
 
       {sections.map((s) => (

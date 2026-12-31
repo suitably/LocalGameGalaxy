@@ -142,9 +142,7 @@ export const ShareSessionLinksDialog: React.FC<ShareSessionLinksDialogProps> = (
 
       {!phone && (
         <DialogActions sx={{ p: 2 }}>
-          <Button onClick={onClose} variant="contained" sx={{ fontWeight: 700 }}>
-            {t('common.close')}
-          </Button>
+          <Button onClick={onClose}>{t('common.close')}</Button>
         </DialogActions>
       )}
     </Dialog>

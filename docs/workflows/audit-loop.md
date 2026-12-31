@@ -8,7 +8,8 @@ generated:
   at: 2026-12-20T23:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-20
+  by: claude-code
+  at: 2026-12-20T00:00:00Z
   method: 'Written from the UX audit of December 2026 (10 rounds, 13 PRs); checked .claude/agents/*.md, .claude/skills/audit/SKILL.md, AGENTS.md §3 and §8, npm script names in package.json.'
 sources:
   - '.claude/skills/audit/SKILL.md'
@@ -36,7 +37,7 @@ The orchestrator does not implement fixes itself, except one-line changes that a
 
 ## 2. The loop
 
-1. **Evidence by script, not by reading code.** Build one repeatable script per audit and keep it; it is also the regression test of every later round (§3).
+1. **Evidence by script, not by reading code.** Build one repeatable script per audit and keep it; it is also the regression test of every later round (§3). Tests that stay in the repository go into the behaviour-named test file of the unit ([naming rule](../tech/coding-conventions.md#test-files)), not into a file per audit round.
 2. **Findings into one spec** `docs/tasks/<TOPIC>-AUDIT-<YYYY-MM>.md`: a table (id, finding, where, status) and one short paragraph per slice. Confirm each cause with one grep before delegating. Report everything you see, also outside the current focus — a finding that was noticed but not written down is the most expensive kind.
 3. **Slice** by disjoint files. Each slice names the files it may edit and the ones it must not.
 4. **Delegate every slice in one message** so the agents run in parallel. A prompt is: spec path, slice id, start grep, file fence, report cap (≤ 8 lines). No chat history.

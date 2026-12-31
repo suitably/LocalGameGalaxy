@@ -27,7 +27,6 @@ export const SchwimmenResult: React.FC<SchwimmenResultProps> = ({ outcome, onRes
         bgcolor: 'background.paper',
         border: '2px solid',
         borderColor: won ? piece.yellow : 'divider',
-        borderRadius: 5,
       }}
     >
       <GameOverBanner

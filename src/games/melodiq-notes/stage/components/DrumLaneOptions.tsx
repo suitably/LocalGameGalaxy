@@ -1,5 +1,6 @@
-import { FormControlLabel, Switch, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { SettingSwitch } from '../../../../components/settings';
 import { setJudgePercussion } from '../drumSettings';
 import type { StageEngine } from '../engine/StageEngine';
 
@@ -14,14 +15,14 @@ export function DrumLaneOptions({ engine }: { engine: StageEngine }) {
   const on = engine.drumOptions.judgePercussion;
   return (
     <>
-      <FormControlLabel
-        sx={{ mt: 2 }}
-        control={<Switch checked={on} onChange={(_, v) => setJudgePercussion(engine, v)} />}
-        label={k('judge_percussion')}
-      />
-      <Typography variant="caption" color="text.secondary" component="p" sx={{ maxWidth: '75ch' }}>
-        {k('judge_percussion_note')}
-      </Typography>
+      <Box sx={{ mt: 2, maxWidth: '75ch' }}>
+        <SettingSwitch
+          checked={on}
+          onChange={(v) => setJudgePercussion(engine, v)}
+          label={k('judge_percussion')}
+          description={k('judge_percussion_note')}
+        />
+      </Box>
     </>
   );
 }

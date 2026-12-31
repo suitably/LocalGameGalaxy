@@ -55,7 +55,6 @@ export const SelectionFloatingBar: React.FC<SelectionFloatingBarProps> = ({
         right: 0,
         mx: 'auto',
         width: 'fit-content',
-        borderRadius: 5,
         bgcolor: 'background.paper',
         // Accent ring like the focus ring, no glow (DESIGN.md §1, §2.2).
         border: '2px solid',

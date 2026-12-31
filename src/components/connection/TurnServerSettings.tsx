@@ -77,7 +77,7 @@ export const TurnServerSettings: React.FC = () => {
           />
         </Stack>
         <Stack direction="row" spacing={1}>
-          <Button variant="contained" size="small" disabled={!url.trim() || invalid} onClick={save}>
+          <Button variant="outlined" size="small" disabled={!url.trim() || invalid} onClick={save}>
             {t('turn.save')}
           </Button>
           <Button size="small" disabled={!saved} onClick={clear}>
@@ -85,7 +85,7 @@ export const TurnServerSettings: React.FC = () => {
           </Button>
         </Stack>
       </Stack>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
         {t('turn.hint')}
       </Typography>
     </Box>

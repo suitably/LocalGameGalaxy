@@ -1,3 +1,9 @@
+---
+type: Issue Specification
+title: 'Issue 353: decompose setup docker tab'
+status: deprecated
+---
+
 ## Context & Problem
 
 In PR #346 (`refactor(backend): Unify companion servers and remove obsolete standalone containers`), companion servers are consolidated into a unified Hono micro-kernel. However, the CI quality gate fails because `SetupDockerTab.tsx` grew from 286 to 340 lines (+54 lines), violating the anti-God-component budget ratchet (`check:budget`).

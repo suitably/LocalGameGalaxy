@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { ThemeProvider, useColorScheme, useTheme } from '@mui/material/styles';
 import { appTheme } from '../lib/theme';
 import {
@@ -13,10 +14,30 @@ function ColorModeSync({ preference }: { preference: ColorModePreference }) {
   const { mode, setMode } = useColorScheme();
   const { palette } = useTheme();
   const canvas = palette.background.default;
+  const [printing, setPrinting] = useState(false);
+  const wanted = printing ? 'light' : preference;
 
   useEffect(() => {
-    if (mode !== preference) setMode(preference);
-  }, [mode, preference, setMode]);
+    if (mode !== wanted) setMode(wanted);
+  }, [mode, wanted, setMode]);
+
+  // Paper is white: print in the light colours. The browser takes its picture of the page right
+  // after `beforeprint`, so the change must be on the page when the listener returns.
+  useEffect(() => {
+    const print = (on: boolean) => () =>
+      flushSync(() => {
+        setPrinting(on);
+        setMode(on ? 'light' : preference);
+      });
+    const start = print(true);
+    const end = print(false);
+    window.addEventListener('beforeprint', start);
+    window.addEventListener('afterprint', end);
+    return () => {
+      window.removeEventListener('beforeprint', start);
+      window.removeEventListener('afterprint', end);
+    };
+  }, [preference, setMode]);
 
   useEffect(() => {
     document.documentElement.dataset.colorMode = palette.mode;

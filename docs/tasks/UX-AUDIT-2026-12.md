@@ -8,7 +8,8 @@ generated:
   at: 2026-12-20T15:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-21
+  by: claude-code
+  at: 2026-12-21T00:00:00Z
   method: 'Status of F6-F10 checked against the merged audit commits on main fec0217. Original pass: Playwright screenshots and DOM metrics (control sizes, font sizes, radii, overflow) of 19 routes in two viewports on the dev server, locale en-US; F2 and F3 sources confirmed with grep.'
 sources:
   - 'src/lib/theme.ts'

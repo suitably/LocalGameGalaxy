@@ -15,6 +15,7 @@ vi.mock('../../../lib/companion/companionSettings', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   isHelperActive: () => true,
   getHelperUrl: () => 'http://server',
+  getHelperBaseUrl: () => 'http://server',
   getHelperToken: () => 'token',
 }));
 
@@ -44,12 +45,13 @@ const openPhone = (oldHost: boolean) => {
     const sendToPeer = (_: string, data: unknown) => {
       const { chunk, index, total } = data as { chunk: string; index: number; total: number };
       text += chunk;
-      if (index < total - 1) return;
+      if (index < total - 1) return true;
       const answer = JSON.parse(text) as PhoneApiResponse;
       link.deliverResponse(oldHost ? asOldHost(answer) : answer);
+      return true;
     };
     void handleHostApiRequest({
-      manager: { sendToPeer },
+      manager: { sendToPeer, bufferedAmount: () => 0 },
       peerId: 'phone',
       role: 'guest',
       // The data channel carries JSON only
@@ -129,7 +131,9 @@ describe('what a phone may ask for', () => {
       manager: {
         sendToPeer: (_, data) => {
           answer = JSON.parse((data as { chunk: string }).chunk);
+          return true;
         },
+        bufferedAmount: () => 0,
       },
       peerId: 'phone',
       role,
@@ -158,7 +162,15 @@ describe('what a phone may ask for', () => {
     });
     expect(calls).toHaveLength(1);
     expect(calls[0][0]).toBe('http://server/api/usdb/search?q=x');
-    expect(calls[0][1].headers).toMatchObject({ Authorization: 'Bearer token' });
+    expect(new Headers(calls[0][1].headers).get('Authorization')).toBe('Bearer token');
+  });
+
+  it('tells the server that a queue manager may only download new songs (#2233)', async () => {
+    const song = { usdbId: '1', artist: 'A', title: 'B', videoMode: 'stream' };
+    const options = { method: 'POST', body: JSON.stringify(song) };
+    const { calls } = await ask('queue_manager', '/api/usdb/download', options);
+    expect(calls).toHaveLength(1);
+    expect(JSON.parse(String(calls[0][1].body))).toEqual([{ ...song, newSongsOnly: true }]);
   });
 
   it('finds a song of the local folder by its file path', async () => {
@@ -174,5 +186,100 @@ describe('what a phone may ask for', () => {
     expect(calls.map(([url, init]) => [url, init.method])).toEqual([
       ['http://server/api/songs/local%3AA%2Fb.txt', 'DELETE'],
     ]);
+  });
+});
+
+describe("the host's key in media URLs (#1735)", () => {
+  const KEY = 'token=secret';
+  const raw = (path: string) => `/media?path=${path}&${KEY}`;
+  const listed = {
+    id: 's1',
+    title: 'T',
+    artist: 'A',
+    hasCover: true,
+    cover: `http://server${raw('cover.jpg')}`,
+    video: `http://server${raw('video.mp4')}`,
+  } as SongMeta;
+  /** The same song as the server sends it. */
+  const served = {
+    id: 's1',
+    title: 'T',
+    artist: 'A',
+    cover: raw('cover.jpg'),
+    background: raw('bg.jpg'),
+    video: raw('video.mp4'),
+    audio: raw('a.mp3'),
+    scores: [{ file: 'a.mxl', url: raw('a.mxl'), hasMarks: false }],
+    recordings: [{ file: 'r.mp3', url: raw('r.mp3') }],
+  };
+
+  const ask = async (path: string, songs: SongMeta[], song?: Song) => {
+    vi.stubGlobal('fetch', async (url: string) =>
+      url.includes('/media')
+        ? new Response('no image', { status: 404 })
+        : new Response(JSON.stringify(url.includes('/api/songs/') ? served : [served])),
+    );
+    let text = '';
+    await handleHostApiRequest({
+      manager: {
+        sendToPeer: (_, data) => {
+          text += (data as { chunk: string }).chunk;
+          return true;
+        },
+        bufferedAmount: () => 0,
+      },
+      peerId: 'phone',
+      role: 'guest',
+      data: { type: 'api_request', path, reqId: '1' },
+      songs,
+      getSongById: async () => song,
+    });
+    return { text, answer: JSON.parse(text) as PhoneApiResponse };
+  };
+
+  it.each<[string, string, SongMeta[], Song | undefined]>([
+    ["the host's song list", '/api/songs', [listed], undefined],
+    ["the server's song list", '/api/songs?all=1', [], undefined],
+    ['a song the host has', '/api/songs/s1', [listed], listed as Song],
+    ["a song in the server's form", '/api/songs/s1', [listed], served as unknown as Song],
+    ['a song only the server has', '/api/songs/s1', [], undefined],
+    ['a cover', '/api/songs/s1?cover=1', [listed], undefined],
+  ])('is not in %s', async (_name, path, songs, song) => {
+    const { text, answer } = await ask(path, songs, song);
+    expect(answer.status).toBe(200);
+    expect(text).not.toContain('secret');
+  });
+
+  it.each([
+    ["the host's list", [listed]],
+    ["the server's list", []],
+  ])('still tells from %s that the song has a cover and a video', async (_name, songs) => {
+    const { answer } = await ask('/api/songs', songs);
+    expect(answer.data).toEqual([expect.objectContaining({ hasCover: true, hasVideo: true })]);
+  });
+
+  it('answers a cover request with the thumbnail', async () => {
+    const coverThumbnail = 'data:image/jpeg;base64,AAAA';
+    const { answer } = await ask('/api/songs/s1?cover=1', [{ ...listed, coverThumbnail }]);
+    expect(answer.data).toEqual({ cover: coverThumbnail });
+  });
+
+  it('lists a song without its thumbnail, but says that it has a cover (#2270)', async () => {
+    const coverThumbnail = 'data:image/jpeg;base64,AAAA';
+    const local = { ...listed, hasCover: undefined, cover: 'blob:x', coverThumbnail };
+    const { text, answer } = await ask('/api/songs', [local]);
+    expect(answer.data).toEqual([expect.objectContaining({ id: 's1', hasCover: true })]);
+    expect(text).not.toContain('data:image');
+  });
+
+  it('lists the public address of a cover', async () => {
+    const cover = 'https://img.example/a.jpg';
+    const { answer } = await ask('/api/songs', [{ ...listed, cover }]);
+    expect(answer.data).toEqual([expect.objectContaining({ cover })]);
+  });
+
+  it('answers a cover request without a cover for a song it does not have', async () => {
+    const { answer } = await ask('/api/songs/other?cover=1', [listed]);
+    expect(answer).toMatchObject({ status: 200, data: { cover: null } });
   });
 });

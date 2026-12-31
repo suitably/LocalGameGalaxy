@@ -8,7 +8,8 @@ import { cleanUploadName, findScoreFiles, isScoreFileName } from '../../../utils
 import { withKeyLock } from '../../../utils/keyedLock';
 import { readParts } from './partSettings';
 import { sourceField } from './songSource';
-import { ownsMetaId } from './songIds';
+import { copySongId, ownsMetaId } from './songIds';
+import { SONG_META_FILE, logUnusableMeta, readMetaFile } from './songMetaFile';
 import type { ScorePartSettings, Song, SongSource } from '../../../core/types';
 
 /**
@@ -16,7 +17,7 @@ import type { ScorePartSettings, Song, SongSource } from '../../../core/types';
  * its mix, sheet music (MusicXML/MIDI) with `<score>.marks.json` bar marks, Notes' own recordings,
  * and `song.json` (title, artist, per-score labels, and the stable id of a song without `.txt`).
  */
-export const SONG_META_FILE = 'song.json';
+export { SONG_META_FILE };
 export const RECORDING_EXTENSIONS = [
   '.mp3',
   '.m4a',
@@ -28,6 +29,7 @@ export const RECORDING_EXTENSIONS = [
   '.webm',
   '.aac',
 ];
+export const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mkv', '.avi', '.mov', '.m4v'];
 export const MAX_RECORDING_BYTES = 300 * 1024 * 1024;
 const SONG_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_TEXT = 200;
@@ -123,26 +125,39 @@ export function parseSongMetaBody(body: unknown): SongMetaInput | string {
   return input;
 }
 
-/** The folder's `song.json`, or null when it is missing or unreadable. */
+/**
+ * The folder's `song.json`, or null when there is none. One that cannot be used throws
+ * `UnusableSongMeta`, so no caller takes it for missing and writes a fresh one over it (#2262).
+ */
 export async function readSongMeta(folder: string): Promise<SongMeta | null> {
+  const raw = await readMetaFile(folder);
+  if (!raw) return null;
+  const labels = parseLabels(raw.labels ?? {});
+  return {
+    version: 1,
+    id: typeof raw.id === 'string' && SONG_ID_PATTERN.test(raw.id) ? raw.id : '',
+    title: text(raw.title),
+    artist: text(raw.artist),
+    ...(text(raw.album) ? { album: text(raw.album) } : {}),
+    labels: typeof labels === 'string' ? {} : labels,
+    parts: readParts(raw.parts),
+    ...sourceField(raw.source),
+  };
+}
+
+/**
+ * `song.json` for listing a song, never for writing it back: one that cannot be used is logged and
+ * counts as holding only the id its text still shows, so favourites and playlists find the song.
+ */
+export async function readSongMetaForList(
+  folder: string,
+): Promise<{ meta: SongMeta | null; usable: boolean }> {
   try {
-    const raw = JSON.parse(
-      await fs.promises.readFile(path.join(folder, SONG_META_FILE), 'utf-8'),
-    ) as Record<string, unknown>;
-    if (!raw || typeof raw !== 'object') return null;
-    const labels = parseLabels(raw.labels ?? {});
-    return {
-      version: 1,
-      id: typeof raw.id === 'string' && SONG_ID_PATTERN.test(raw.id) ? raw.id : '',
-      title: text(raw.title),
-      artist: text(raw.artist),
-      ...(text(raw.album) ? { album: text(raw.album) } : {}),
-      labels: typeof labels === 'string' ? {} : labels,
-      parts: readParts(raw.parts),
-      ...sourceField(raw.source),
-    };
-  } catch {
-    return null;
+    return { meta: await readSongMeta(folder), usable: true };
+  } catch (e: unknown) {
+    const id = logUnusableMeta(e).storedId;
+    const meta: SongMeta = { version: 1, id, title: '', artist: '', labels: {}, parts: {} };
+    return { meta, usable: false };
   }
 }
 
@@ -239,19 +254,26 @@ export function libraryFor(target: string): string | null {
 
 /**
  * A song folder without a karaoke `.txt` (#568): sheet music and/or `song.json`. Its id is stored
- * in `song.json`, so it survives renaming the folder; a folder without one gets it written now.
+ * in `song.json`, so it survives renaming the folder; a folder without one gets it written now. A
+ * `song.json` that cannot be used stays as it is: the song gets its folder's name and, when the
+ * file shows no id, one made of the folder path, which is the same in every scan.
  */
 export async function readScoreOnlySong(dir: string, dirFiles: string[]): Promise<Song | null> {
   const folderScores = await findScoreFiles(dir, dirFiles);
-  const stored = await readSongMeta(dir);
+  const { meta: stored, usable } = await readSongMetaForList(dir);
   if (!stored && folderScores.length === 0) return null;
   let meta: SongMeta = stored ?? {
     version: 1,
     id: '',
-    ...metaFromFolderName(path.basename(dir)),
+    title: '',
+    artist: '',
     labels: {},
     parts: {},
   };
+  if (!stored || !usable) meta = { ...meta, ...metaFromFolderName(path.basename(dir)) };
+  if (!usable && !meta.id) {
+    meta = { ...meta, id: copySongId({ id: '', txtPath: '', folder: dir }) };
+  }
   if (!meta.title) meta = { ...meta, title: path.basename(dir) };
   if (!meta.id) {
     meta = { ...meta, id: newSongId() };
@@ -289,7 +311,7 @@ export async function readScoreOnlySong(dir: string, dirFiles: string[]): Promis
     recordings,
     labels: meta.labels,
     partSettings: meta.parts,
-    searchString: `${meta.title} ${meta.artist}`.toLowerCase(),
+    searchString: `${meta.title} ${meta.artist}`,
   };
 }
 

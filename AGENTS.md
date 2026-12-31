@@ -1,10 +1,12 @@
 # AGENTS.md — operating rules for agents in LocalGameGalaxy
 
-`suitably/LocalGameGalaxy` (product **Nexumia**): offline-first React 19 / Vite PWA, 15 local party games, optional Hono companion server (`server/`), signaling tracker (`signaling/`). Read by Copilot and Claude Code too (`.github/copilot-instructions.md` and `CLAUDE.md` point here).
+`suitably/LocalGameGalaxy` (product **Nexumia**): offline-first React 19 / Vite PWA, local party games (catalogue: `src/lib/catalog/entries.ts`), optional Hono companion server (`server/`), signaling tracker (`signaling/`). Read by Copilot and Claude Code too (`.github/copilot-instructions.md` and `CLAUDE.md` point here).
 
 Knowledge base: [`docs/`](docs/index.md) (Open Knowledge Format v0.2).
 
 `listener/` is the room listener (Go, ADR-0014 path A; `go test ./...` in that directory, CI job `listener.yml`), see [`listener/README.md`](listener/README.md).
+
+`desktop/` is the host app for Windows, macOS and Linux computers (Go, [ADR-0018](docs/adr/0018-desktop-host-app.md) proposed; `go test ./...` in that directory, CI job `desktop-app.yml`), see [`desktop/README.md`](desktop/README.md).
 
 `linux/` is a separate Python/GTK app (Ludus, the host app for Phosh phones) with its own rules in [`linux/AGENTS.md`](linux/AGENTS.md); the rules below are for the web app and servers.
 
@@ -50,8 +52,8 @@ Full rule set and what enforces each rule: [`docs/tech/coding-conventions.md`](d
 - **No inline `BroadcastChannel`** in games — use `useMultiChannelSync()`. _(review only)_
 - **Toasts via `useNotify()`** (`src/hooks/notifyContextCore.ts`, callable from every layer), never an own `<Snackbar>`. A notice that stays until answered is not a toast (tabletop `NoticeShell`). _(review only)_
 - **No hardcoded UI strings** (§6).
-- **Header:** integrate with `GlobalHeader` via `TitleContext` / `HeaderLayoutContext` (`usePageTitle`, `useHeaderLayout`); `LayoutContext` is the backward-compatible composite. No second top bar, no floating hub-exit buttons, no in-body back buttons: back/exit is the header arrow (`useHeaderLayout().setHomeAction`). A running game never hides the header; the only exception is Melodiq Notes immersive mode (`src/games/melodiq-notes/stage/useImmersive.ts`). _(check:architecture fails on `AppBar` imports in `src/games`, on `setHeaderHidden(` outside its allowlist, and when a file gains back-arrow icon imports (`scripts/back-icon-baselines.json`; dialog pager arrows need a baseline entry) ; any unnamed `IconButton` or `vh` size fails, no baseline)_
-- **CSS:** theme tokens (no hard-coded hex, non-black `rgb()`/`rgba()` or `hsl()` in `.tsx`; per-file count ratchet in `scripts/hardcoded-color-baselines.json`, _check:architecture fails when a count rises_), Grid/Flexbox, `100dvh` (never a `vh` size; fails on any occurrence); breakpoint questions via `useIsPhone()` / `useIsDesktop()` from `src/hooks/useBreakpoint.ts`, no raw `useMediaQuery(` (per-file ratchet `scripts/media-query-baselines.json`, _check:architecture fails when a count rises_). Visual system (colors, type, spacing, components): [`DESIGN.md`](DESIGN.md).
+- **Header:** integrate with `GlobalHeader` via `TitleContext` / `HeaderLayoutContext` (`usePageTitle`, `useHeaderLayout`); `LayoutContext` is the backward-compatible composite. No second top bar, no floating hub-exit buttons, no in-body back buttons: back/exit is the header arrow (`useHeaderLayout().setHomeAction`). A running game never hides the header; the only exception is Melodiq Notes immersive mode (`src/games/melodiq-notes/stage/useImmersive.ts`). _(check:architecture fails on `AppBar` imports in `src/games`, on `setHeaderHidden(` outside its allowlist, and when a file gains back-arrow icon imports (`scripts/back-icon-baselines.json`; dialog pager arrows need a baseline entry) ; any unnamed `IconButton`, unnamed `Select` or `vh` size fails, no baseline)_
+- **CSS:** theme tokens (no hard-coded hex, non-black `rgb()`/`rgba()` or `hsl()` in `.tsx`; per-file count ratchet in `scripts/hardcoded-color-baselines.json`, _check:architecture fails when a count rises_), Grid/Flexbox, `100dvh` (never a `vh` size; fails on any occurrence); breakpoint questions via `useIsPhone()` / `useIsDesktop()` from `src/hooks/useBreakpoint.ts`, no raw `useMediaQuery(` (per-file ratchet `scripts/media-query-baselines.json`, _check:architecture fails when a count rises_); no `borderRadius` on a `Button` or `ToggleButton` (the theme rounds them; fails on any occurrence but the Sudoku keys). Visual system (colors, type, spacing, components): [`DESIGN.md`](DESIGN.md).
 - **Never commit media** under `server/music/` (songs, stems). _(check:architecture fails)_
 - **No copy-paste** blocks; `jscpd` fails above 2.5 % duplication (clones from 12 lines). _(check:duplicates)_
 

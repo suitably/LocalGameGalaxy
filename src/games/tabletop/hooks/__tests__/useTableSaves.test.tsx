@@ -4,17 +4,30 @@ import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { validateAndSanitizeGame } from '../../logic/gameValidator';
-import { loadServerSave } from '../../logic/tabletopServerApi';
+import { CompanionRequestError } from '../../../../lib/companion/companionRequest';
+import { listServerSaves, loadServerSave, saveStateOnServer } from '../../logic/tabletopServerApi';
+import { listNamedSaves } from '../../logic/tabletopStorage';
 import type { TabletopGameDefinition } from '../../logic/types';
+import { isHelperActive } from '../../../../lib/companion/companionSettings';
 import { useTableSaves, type TableSaves } from '../useTableSaves';
 
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, values?: { name?: string }) => `${key} ${values?.name ?? ''}`.trim(),
+  }),
+}));
 vi.mock('../../logic/tabletopServerApi', () => ({
   loadServerSave: vi.fn(),
-  listServerSaves: () => Promise.resolve({ saves: [] }),
+  saveStateOnServer: vi.fn(),
+  listServerSaves: vi.fn(),
 }));
 vi.mock('../../logic/tabletopStorage', () => ({
-  listNamedSaves: () => Promise.resolve([]),
+  listNamedSaves: vi.fn(),
   getLocalTemplate: () => Promise.resolve(null),
+}));
+vi.mock('../../../../lib/companion/companionSettings', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  isHelperActive: vi.fn(),
 }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -44,6 +57,8 @@ const startLoading = () => {
 describe('loading a named save', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
+    vi.mocked(isHelperActive).mockReturnValue(false);
+    vi.mocked(listNamedSaves).mockResolvedValue([]);
     vi.mocked(loadServerSave).mockImplementation(
       () =>
         new Promise((resolve, reject) => {
@@ -93,5 +108,58 @@ describe('loading a named save', () => {
     await dialog(false);
     await act(async () => fail(new Error('late')));
     expect(saves.error).toBeNull();
+  });
+
+  it("says a name clash in the app language, with the server's free name", async () => {
+    vi.mocked(saveStateOnServer).mockRejectedValue(
+      new CompanionRequestError(409, 'A save with this name already exists', undefined, undefined, {
+        suggestion: 'Game (2)',
+      }),
+    );
+    await act(async () => void (await saves.save('server', 'Game')));
+    expect(saves.error).toBe('games.tabletop.saves.nameTakenSuggestion Game (2)');
+  });
+});
+
+describe('a companion server that refuses or does not answer (#2144)', () => {
+  const show = async () => {
+    root = createRoot(document.createElement('div'));
+    await dialog(true);
+  };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(isHelperActive).mockReturnValue(true);
+    vi.mocked(listNamedSaves).mockResolvedValue([]);
+  });
+  afterEach(() => act(() => root.unmount()));
+
+  it.each([
+    [new CompanionRequestError(403, 'Missing scope'), 'server.error.denied (Missing scope)'],
+    [new TypeError('Failed to fetch'), 'server.error.offline'],
+  ])('says why its saves are missing: %s', async (failure, text) => {
+    vi.mocked(listServerSaves).mockRejectedValue(failure);
+    await show();
+    expect(saves).toMatchObject({ serverError: text, error: null });
+  });
+
+  it('says why a save was not stored', async () => {
+    vi.mocked(listServerSaves).mockResolvedValue({
+      saves: [],
+      permissions: { saveStates: true, saveTemplates: false },
+    });
+    vi.mocked(saveStateOnServer).mockRejectedValue(new CompanionRequestError(500, 'disk full'));
+    await show();
+    await act(async () => void (await saves.save('server', 'Game')));
+    expect(saves).toMatchObject({ serverError: null, error: 'server.error.failed (disk full)' });
+  });
+
+  it("keeps the message of this device's storage", async () => {
+    vi.mocked(listServerSaves).mockResolvedValue({
+      saves: [],
+      permissions: { saveStates: true, saveTemplates: false },
+    });
+    vi.mocked(listNamedSaves).mockRejectedValue(new Error('blocked'));
+    await show();
+    expect(saves).toMatchObject({ serverError: null, error: 'blocked' });
   });
 });

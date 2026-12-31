@@ -63,17 +63,39 @@ export async function sha256(value: string): Promise<string> {
 export const runOp = (state: DrawPotState | null, op: DrawPotOp): OpResult =>
   applyOp(state, op, Date.now(), cryptoRandomInt);
 
-async function readBody(request: Request): Promise<unknown> {
-  const text = await request.text();
-  if (text.length > MAX_BODY) throw new Error('too large');
-  return text ? JSON.parse(text) : {};
+/** The request itself is wrong; any other error is a fault of the server. */
+class RequestError extends Error {
+  readonly status: 400 | 413;
+
+  constructor(status: 400 | 413) {
+    super('invalid request');
+    this.status = status;
+  }
 }
 
-/** Runs the operation; a storage that fails answers 503, which says nothing about the pot. */
+/** The JSON body as an object: `null` and plain values are as invalid as text that is not JSON. */
+async function readBody(request: Request): Promise<Record<string, unknown>> {
+  const text = await request.text().catch(() => {
+    throw new RequestError(400);
+  });
+  if (text.length > MAX_BODY) throw new RequestError(413);
+  if (!text) return {};
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    throw new RequestError(400);
+  }
+  if (!body || typeof body !== 'object') throw new RequestError(400);
+  return body as Record<string, unknown>;
+}
+
+/** Runs the operation; a storage that fails is logged and answers 503, which says nothing about the pot. */
 async function execute(exec: PotExecutor, potId: string, op: DrawPotOp) {
   try {
     return await exec(potId, op);
-  } catch {
+  } catch (err) {
+    console.error('[DrawPot]', op.op, potId, err);
     return { status: 503, body: { error: 'unavailable' } };
   }
 }
@@ -99,7 +121,12 @@ async function create(exec: PotExecutor, request: Request): Promise<Response> {
 
 const ADMIN_ACTIONS: DrawPotAdminAction[] = ['reset', 'close', 'reopen'];
 
-export async function handleDrawPotRequest(request: Request, exec: PotExecutor): Promise<Response> {
+/** `mayCreate` is asked before a pot is created; false answers 429. Without it there is no limit. */
+export async function handleDrawPotRequest(
+  request: Request,
+  exec: PotExecutor,
+  mayCreate?: () => Promise<boolean>,
+): Promise<Response> {
   if (request.method === 'OPTIONS')
     return new Response(null, { status: 204, headers: DRAWPOT_CORS });
   const url = new URL(request.url);
@@ -108,10 +135,12 @@ export async function handleDrawPotRequest(request: Request, exec: PotExecutor):
     .split('/')
     .filter(Boolean);
   try {
-    if (parts.length === 0)
-      return request.method === 'POST'
-        ? await create(exec, request)
-        : jsonResponse(405, { error: 'invalid' });
+    if (parts.length === 0) {
+      if (request.method !== 'POST') return jsonResponse(405, { error: 'invalid' });
+      // `unavailable`: installed apps know this code and show "try again later"
+      if (mayCreate && !(await mayCreate())) return jsonResponse(429, { error: 'unavailable' });
+      return await create(exec, request);
+    }
     const [potId, sub] = parts;
     if (!isPotId(potId) || parts.length > 2) return jsonResponse(404, { error: 'not_found' });
     const adminHash = async () => sha256(request.headers.get('X-Admin-Key') || '');
@@ -125,11 +154,7 @@ export async function handleDrawPotRequest(request: Request, exec: PotExecutor):
     if (!sub && request.method === 'DELETE')
       return await call(exec, potId, { op: 'delete', adminKeyHash: await adminHash() });
     if (sub === 'draw' && request.method === 'POST') {
-      const body = (await readBody(request)) as {
-        participantId?: unknown;
-        identityId?: unknown;
-        requestId?: unknown;
-      };
+      const body = await readBody(request);
       if (!isParticipantId(body.participantId))
         return jsonResponse(400, { error: 'invalid', message: 'participantId' });
       const identityId =
@@ -154,7 +179,9 @@ export async function handleDrawPotRequest(request: Request, exec: PotExecutor):
       });
     }
     return jsonResponse(404, { error: 'not_found' });
-  } catch {
-    return jsonResponse(400, { error: 'invalid' });
+  } catch (err) {
+    if (err instanceof RequestError) return jsonResponse(err.status, { error: 'invalid' });
+    console.error('[DrawPot]', request.method, url.pathname, err);
+    return jsonResponse(500, { error: 'unavailable' });
   }
 }

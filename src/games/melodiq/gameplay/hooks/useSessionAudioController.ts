@@ -90,7 +90,7 @@ export function useSessionAudioController({
   const { lastPlaybackPosRef, lastPlaybackPosAtRef, pendingModeSwitchResumeRef } =
     useAudioPositionTracking({ audioRef, isPlaying, audioPlaybackMode });
 
-  const { audioFailed, markAudioFailed, reloadFailedAudio } = useAudioFailure({
+  const { audioFailed, markAudioFailed, clearAudioFailure, reloadFailedAudio } = useAudioFailure({
     audioRef,
     vocalsRef,
     videoRef,
@@ -245,6 +245,7 @@ export function useSessionAudioController({
     duration,
     audioFailed,
     markAudioFailed,
+    clearAudioFailure,
     reloadFailedAudio,
     passivePlayBlocked,
     setPassivePlayBlocked,

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-vi.mock('simple-peer', async () => ({ default: (await import('./fakePeers')).FakePeer }));
+vi.mock('@thaunknown/simple-peer/lite.js', async () => ({
+  default: (await import('./fakePeers')).FakePeer,
+}));
 vi.mock('./iceServers', () => ({ getIceServers: vi.fn(() => []) }));
 
 import { FakePeer } from './fakePeers';
@@ -158,7 +160,16 @@ describe('startCandidatePeer', () => {
     const peer = start(host);
     tracker.emit('close');
     expect(peer.destroyed).toBe(true);
+    peer.emit('close');
+    expect(host.onEnded).toHaveBeenCalledTimes(1);
     expect(host.onEnded).toHaveBeenCalledWith('tp');
+  });
+
+  it('is done with the tracker channel once it ended itself', () => {
+    const host = makeHost();
+    start(host).emit('close');
+    tracker.emit('close');
+    expect(host.onEnded).toHaveBeenCalledTimes(1);
   });
 
   it('starts once the tracker channel connects', () => {

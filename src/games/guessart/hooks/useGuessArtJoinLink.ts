@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { gameRelayStorage } from '../../../lib/push/gameRelayStorage';
 import { joinSeatFromLink } from '../../../modules/player-management';
-import { useGameJoinUrl } from '../../../modules/sharing';
+import { useGameJoinUrl, type JoinLinkStatus } from '../../../modules/sharing';
 import { LocalGameEngine } from '../logic/engine';
 import { guessArtMailbox, guessArtPublisher } from '../logic/guessArtMailbox';
 import { importFromMailbox } from '../logic/joinFromMailbox';
@@ -34,8 +34,6 @@ async function takeSeatHere(
   // The link may be older than the game: published once the current state was loaded.
   guessArtPublisher.request(gameId);
 }
-
-export type JoinLinkStatus = 'idle' | 'loading' | 'failed';
 
 const hasLocalGame = (gameId: string, language: string) =>
   LocalGameEngine.getGameSnapshot(gameId, language).then(

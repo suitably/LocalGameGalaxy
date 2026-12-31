@@ -23,6 +23,33 @@ const excalidrawFonts = () => ({
   },
 });
 
+/**
+ * `/.well-known/security.txt` (RFC 9116), where finders look for the private contact; the policy is `SECURITY.md`.
+ * Written by the build because `Expires` is mandatory and less than a year ahead: every deploy renews it.
+ */
+const securityTxt = () => ({
+  name: 'security-txt',
+  apply: 'build' as const,
+  generateBundle(this: {
+    emitFile(file: { type: 'asset'; fileName: string; source: string }): void;
+  }) {
+    const expires = new Date(Date.now() + 360 * 24 * 60 * 60 * 1000);
+    this.emitFile({
+      type: 'asset',
+      fileName: '.well-known/security.txt',
+      source: [
+        'Contact: https://github.com/suitably/LocalGameGalaxy/security/advisories/new',
+        'Contact: mailto:support@nexumia.de',
+        `Expires: ${expires.toISOString()}`,
+        'Preferred-Languages: en, de',
+        'Canonical: https://games.nexumia.de/.well-known/security.txt',
+        'Policy: https://github.com/suitably/LocalGameGalaxy/blob/main/SECURITY.md',
+        '',
+      ].join('\n'),
+    });
+  },
+});
+
 // https://vite.dev/config/
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(appVersion) },
@@ -37,6 +64,7 @@ export default defineConfig({
   },
   plugins: [
     excalidrawFonts(),
+    securityTxt(),
     react(),
     nodePolyfills({
       // Enable polyfills for specific globals and modules
@@ -108,7 +136,7 @@ export default defineConfig({
         // The first visit already runs from the cache, not only the next one
         clientsClaim: true,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//],
         importScripts: ['/sw-push.js'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5 MB
       },
@@ -152,7 +180,10 @@ export default defineConfig({
               test: /node_modules[\\/](@mui[\\/](material|icons-material|lab)|@emotion[\\/](react|styled))[\\/]/,
             },
             // Network libraries (Melodiq)
-            { name: 'lib-network', test: /node_modules[\\/](bittorrent-tracker|simple-peer)[\\/]/ },
+            {
+              name: 'lib-network',
+              test: /node_modules[\\/](bittorrent-tracker|@thaunknown[\\/]simple-peer)[\\/]/,
+            },
             // QR code libraries
             {
               name: 'lib-qrcode',
@@ -175,6 +206,8 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    // Bundled for tests so that `fakeRtc.ts` can replace the `webrtc-polyfill` they import.
+    server: { deps: { inline: [/@thaunknown[\\/]simple-peer/, /bittorrent-tracker/] } },
     // Used by `npm run test:coverage`; `scripts/check-coverage.mjs` ratchets src/**/logic/** (#850).
     coverage: {
       provider: 'v8',

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Box, Typography, Select, MenuItem, InputLabel, FormControl } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
@@ -19,10 +19,12 @@ const AutoplaySelect: React.FC<AutoplaySelectProps> = ({
   onChange,
 }) => {
   const { t } = useTranslation();
+  const labelId = useId();
   return (
     <FormControl size="small" fullWidth>
-      <InputLabel>{label}</InputLabel>
+      <InputLabel id={labelId}>{label}</InputLabel>
       <Select
+        labelId={labelId}
         value={value}
         label={label}
         onChange={(e) => onChange(e.target.value as number)}
@@ -35,7 +37,7 @@ const AutoplaySelect: React.FC<AutoplaySelectProps> = ({
           </MenuItem>
         ))}
       </Select>
-      <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
         {description}
       </Typography>
     </FormControl>

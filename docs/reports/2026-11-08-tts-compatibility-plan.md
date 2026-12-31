@@ -8,7 +8,8 @@ generated:
   at: 2026-11-08T22:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-15
+  by: claude-code
+  at: 2026-11-15T00:00:00Z
   method: 'Built on the four subagent reports in 2026-11-08-melodiq-notes-and-tabletop-analysis.md (code read: src/games/tabletop logic/hooks/components, server/src/plugins/tabletop, cloudflare/worker.ts; python statistics over the Catan and Elfenland Workshop exports); symbols re-checked with grep.'
 sources:
   - 'src/games/tabletop/logic/ttsParser.ts'

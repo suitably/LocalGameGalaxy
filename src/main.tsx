@@ -8,6 +8,7 @@ import { TitleProvider } from './context/TitleContext';
 import { LayoutProvider } from './context/LayoutContext';
 import { GameSettingsProvider } from './context/GameSettingsContext';
 import { gameRegistry } from './lib/gameRegistry';
+import { TextsGate } from './components/Layout/TextsGate';
 import { GameAppProviders } from './components/Layout/GameAppProviders';
 import { NotificationProvider } from './components/feedback/NotificationProvider';
 import '@fontsource-variable/bricolage-grotesque/opsz.css';
@@ -17,10 +18,12 @@ import './index.css';
 import { registerSW } from 'virtual:pwa-register';
 import { watchAppUpdates } from './lib/appUpdate';
 import { installChunkErrorRecovery } from './lib/chunkReload';
+import { logUnhandledRejections } from './lib/unhandledRejections';
 import { claimPopState } from './lib/webBack';
 import { applyTextSize, loadTextSize } from './lib/textSize';
 import { rememberFirstVersion } from './lib/whatsNew/lastVersion';
 
+logUnhandledRejections();
 installChunkErrorRecovery();
 // Before the router adds its own listener.
 claimPopState();
@@ -55,19 +58,21 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <BrowserRouter>
       <ColorModeProvider>
         <CssBaseline />
-        <NotificationProvider>
-          <GameAppProviders>
-            <TitleProvider>
-              <LayoutProvider>
-                <GameSettingsProvider resolveGame={(path) => gameRegistry.findGameByPath(path)}>
-                  <React.Suspense fallback={null}>
-                    <App />
-                  </React.Suspense>
-                </GameSettingsProvider>
-              </LayoutProvider>
-            </TitleProvider>
-          </GameAppProviders>
-        </NotificationProvider>
+        <TextsGate>
+          <NotificationProvider>
+            <GameAppProviders>
+              <TitleProvider>
+                <LayoutProvider>
+                  <GameSettingsProvider resolveGame={(path) => gameRegistry.findGameByPath(path)}>
+                    <React.Suspense fallback={null}>
+                      <App />
+                    </React.Suspense>
+                  </GameSettingsProvider>
+                </LayoutProvider>
+              </TitleProvider>
+            </GameAppProviders>
+          </NotificationProvider>
+        </TextsGate>
       </ColorModeProvider>
     </BrowserRouter>
   </React.StrictMode>,

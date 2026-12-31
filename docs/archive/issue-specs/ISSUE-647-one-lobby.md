@@ -8,7 +8,8 @@ generated:
   at: 2026-11-07T10:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-07
+  by: claude-code
+  at: 2026-11-07T00:00:00Z
   method: 'Scout brief (haiku) on src/features/party, src/modules/room-game, src/games/{garticphone,guessart,storyteller,melodiq,melodiq-notes}, src/lib/webrtc; S1–S4 implemented and tested in this session.'
 sources:
   - 'https://github.com/suitably/LocalGameGalaxy/issues/647'

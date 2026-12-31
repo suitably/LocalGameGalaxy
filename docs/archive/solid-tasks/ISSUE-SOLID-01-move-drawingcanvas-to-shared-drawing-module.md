@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Architecture][Cross-Game] Move DrawingCanvas to shared drawing module (Eliminate cross-game import)'
 labels: ['architecture', 'refactoring', 'drawing', 'garticphone', 'guessart', 'priority:high']
 assignees: []

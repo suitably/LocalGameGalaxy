@@ -13,8 +13,11 @@ import {
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScannerRounded';
 import { useTranslation } from 'react-i18next';
 import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
+import { readLightCodes } from './lightCodeReader';
+import { cameraFailureOf, type CameraFailure } from './cameraFailure';
 
 const SCANNER_ELEMENT_ID = 'qr-scanner-reader';
+const LIGHT_CODE_ELEMENT_ID = 'qr-scanner-light-codes';
 
 /**
  * Turns the camera off if it is on. Asks `getState()`, not `isScanning`: that one only turns true
@@ -39,6 +42,10 @@ export interface QRScannerDialogProps {
   title?: string;
   /** Replaces the default hint about what to scan (translated by the caller). */
   description?: string;
+  /** Also read light codes on a dark ground, as printed on some playing cards. */
+  lightCodes?: boolean;
+  /** What to do instead when the camera does not open, if there is a way (translated by the caller). */
+  withoutCamera?: string;
 }
 
 /**
@@ -52,20 +59,24 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
   onScan,
   title,
   description,
+  lightCodes = false,
+  withoutCamera,
 }) => {
   const { t } = useTranslation();
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<CameraFailure | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [isStarting, setIsStarting] = useState(false);
 
-  // Start scanner when dialog opens
+  // Start scanner when dialog opens, and again on "Try again"
   useEffect(() => {
     if (!open) return;
 
     let cancelled = false;
     let scanner: Html5Qrcode | null = null;
+    let stopLightCodes = () => {};
 
     const startScanner = async () => {
-      setError(null);
+      setFailure(null);
       setIsStarting(true);
 
       // Small delay to let the Dialog DOM render before we attach
@@ -97,15 +108,15 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
           return;
         }
         setIsStarting(false);
+        const viewfinder = document.getElementById(SCANNER_ELEMENT_ID);
+        if (lightCodes && viewfinder) {
+          stopLightCodes = readLightCodes(viewfinder, LIGHT_CODE_ELEMENT_ID, onScan);
+        }
       } catch (err: unknown) {
         if (!cancelled) {
           setIsStarting(false);
-          const errorMessage = err instanceof Error ? err.message : String(err);
-          setError(
-            errorMessage.includes('Permission')
-              ? t('qrScanner.denied')
-              : t('qrScanner.failed', { error: errorMessage }),
-          );
+          console.error('[QRScannerDialog] camera did not start:', err);
+          setFailure(cameraFailureOf(err));
         }
       }
     };
@@ -114,9 +125,10 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
 
     return () => {
       cancelled = true;
+      stopLightCodes();
       if (scanner) void releaseCamera(scanner);
     };
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Dialog
@@ -149,7 +161,7 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
             overflow: 'hidden',
             bgcolor: 'common.black',
             minHeight: 280,
-            display: 'flex',
+            display: failure ? 'none' : 'flex',
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -176,19 +188,25 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
           )}
           {/* html5-qrcode renders into this element */}
           <div id={SCANNER_ELEMENT_ID} style={{ width: '100%' }} />
+          {lightCodes && <div id={LIGHT_CODE_ELEMENT_ID} hidden />}
         </Box>
 
-        {error && (
-          <Alert severity="error" sx={{ mt: 2 }}>
-            {error}
+        {failure && (
+          <Alert severity="error">
+            {t(`qrScanner.${failure}`)} {withoutCamera}
           </Alert>
         )}
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={() => onClose()} variant="outlined" sx={{ borderRadius: 999, px: 3 }}>
+        <Button onClick={() => onClose()} variant="outlined">
           {t('common.cancel')}
         </Button>
+        {failure && failure !== 'missing' && (
+          <Button onClick={() => setAttempt((n) => n + 1)} variant="contained">
+            {t('common.retry')}
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   );

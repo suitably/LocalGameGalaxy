@@ -8,7 +8,8 @@ generated:
   at: 2026-12-20T23:59:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-20
+  by: claude-code
+  at: 2026-12-20T00:00:00Z
   method: 'Built and ran both prototypes in tools/spikes/webrtc-direct-listener against headless Chromium 158 on one Linux x64 machine (results in §2). Library capabilities were read from the installed sources where marked "installed", otherwise looked up by a research agent at the URLs in §6. No phone, no Firefox, no Safari, no real Wi-Fi, no Android device, no arm64 machine.'
 sources:
   - 'tools/spikes/webrtc-direct-listener/'

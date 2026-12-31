@@ -6,8 +6,10 @@ import React, { useRef } from 'react';
 import { alpha, Box, Typography, useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { SudokuCell, SudokuGridData } from '../logic/types';
+import type { BoardLayout } from '../../../hooks/useBreakpoint';
 import { onHover } from '../../../lib/hover';
 import { transitionOf } from '../../../lib/motion';
+import { FORCED_COLORS } from '../../../lib/themeForcedColors';
 
 /** What a screen reader says about a cell, beyond its position. */
 function cellLabelKey(cell: SudokuCell): string {
@@ -22,16 +24,25 @@ interface SudokuGridProps {
   selectedCell: { row: number; col: number } | null;
   onSelectCell: (row: number, col: number) => void;
   isPaused?: boolean;
-  /** Short landscape: size the board from the available height. */
-  fitHeight?: boolean;
+  layout?: BoardLayout;
 }
+
+/**
+ * The height left by the header and the paddings, or by the controls too when they are stacked.
+ * `beside` keeps 320px (and the gap) for the controls; `stacked` scrolls rather than shrink further.
+ */
+const BOARD_WIDTH = {
+  sideways: 'min(100%, calc(100dvh - 96px))',
+  beside: 'min(720px, calc(100% - 336px), calc(100dvh - 104px))',
+  stacked: { xs: 'min(100%, 360px)', sm: 'min(100%, clamp(320px, calc(100dvh - 440px), 720px))' },
+} satisfies Record<BoardLayout, unknown>;
 
 const SudokuGridView: React.FC<SudokuGridProps> = ({
   grid,
   selectedCell,
   onSelectCell,
   isPaused = false,
-  fitHeight = false,
+  layout = 'stacked',
 }) => {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -68,14 +79,8 @@ const SudokuGridView: React.FC<SudokuGridProps> = ({
         display: 'grid',
         gridTemplateColumns: 'repeat(9, 1fr)',
         gap: '1px',
-        width: fitHeight ? 'min(100%, calc(100dvh - 96px))' : '100%',
-        maxWidth: fitHeight
-          ? 'none'
-          : {
-              xs: 360,
-              sm: 'min(440px, calc(100dvh - 440px))',
-              md: 'min(480px, calc(100dvh - 440px))',
-            },
+        width: BOARD_WIDTH[layout],
+        '@media print': { width: 'min(100%, 600px)' },
         flexShrink: 0,
         aspectRatio: '1 / 1',
         bgcolor: 'background.paper',
@@ -163,6 +168,12 @@ const SudokuGridView: React.FC<SudokuGridProps> = ({
                     outlineOffset: '-3px',
                     zIndex: 1,
                   },
+                  [FORCED_COLORS]: {
+                    '&[aria-selected="true"]': {
+                      outline: '3px solid Highlight',
+                      outlineOffset: '-3px',
+                    },
+                  },
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -179,7 +190,7 @@ const SudokuGridView: React.FC<SudokuGridProps> = ({
                 {cell.value > 0 ? (
                   <Typography
                     sx={{
-                      fontSize: 'clamp(0.75rem, 5.6cqw, 1.9rem)',
+                      fontSize: 'clamp(0.75rem, 5.6cqw, 2.5rem)',
                       lineHeight: 1,
                       fontWeight: cell.isInitial ? 800 : 600,
                       // Colour alone does not tell a wrong digit.
@@ -210,7 +221,7 @@ const SudokuGridView: React.FC<SudokuGridProps> = ({
                       <Typography
                         key={noteNum}
                         sx={{
-                          fontSize: 'clamp(0.4rem, 2.3cqw, 0.8rem)',
+                          fontSize: 'clamp(0.4rem, 2.3cqw, 1rem)',
                           lineHeight: 1,
                           fontWeight: 700,
                           textAlign: 'center',

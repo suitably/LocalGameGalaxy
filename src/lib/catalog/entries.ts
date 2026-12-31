@@ -1,7 +1,7 @@
 /**
  * Collects every catalogue entry; the only place that lists games (ADR-0011) [ID: LIB-CATALOG-ENTRIES]
  *
- * Order here is display order in the hub, the Spieltisch sections and the party picker.
+ * Order here is display order in the hub and the party picker.
  * Adding a game: create `src/games/<id>/definition.tsx` and add one line below.
  */
 import { definition as darts } from '../../games/darts/definition';
@@ -14,6 +14,7 @@ import { definition as storyteller } from '../../games/storyteller/definition';
 import { definition as cards } from '../../games/cards/definition';
 import { definition as melodiq } from '../../games/melodiq/definition';
 import { definition as melodiqNotes } from '../../games/melodiq-notes/definition';
+import { definition as tunetrace } from '../../games/tunetrace/definition';
 import { definition as werewolf } from '../../games/werewolf/definition';
 import { definition as imposter } from '../../games/imposter/definition';
 import { definition as whisperword } from '../../games/whisperword/definition';
@@ -37,6 +38,7 @@ export const ROUTE_GAMES: readonly GameDefinition[] = [
   cards,
   melodiq,
   melodiqNotes,
+  tunetrace,
   werewolf,
   imposter,
   whisperword,

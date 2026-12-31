@@ -3,6 +3,8 @@ import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { LocalGameEngine } from '../logic/engine';
 import { guessArtMailbox, guessArtPublisher } from '../logic/guessArtMailbox';
 import { guessArtNotificationService } from '../logic/notificationService';
+import { guessArtTurnPushes } from '../logic/turnPushes';
+import { removeDrawingDraftsOfGame } from '../../../modules/drawing';
 import { useLobbyPlayers } from '../../../modules/player-management';
 import type { LobbyPlayerItem } from '../../../modules/player-management';
 import type { GuessArtGameRecord } from '../logic/types';
@@ -82,6 +84,16 @@ export const useGuessArtLobby = () => {
     };
   }, [setActiveGames]);
 
+  // A move made offline goes out from the list too, its next player is still to be told (#2166).
+  useEffect(() => {
+    const unsent = activeGames.filter((g) => guessArtTurnPushes.has(g.id));
+    const ends = unsent.flatMap(({ id }) => [
+      guessArtPublisher.watch(id),
+      guessArtTurnPushes.watch(id),
+    ]);
+    return () => ends.forEach((end) => end());
+  }, [activeGames]);
+
   const createGame = useCallback(
     async (options: {
       name?: string;
@@ -121,6 +133,8 @@ export const useGuessArtLobby = () => {
   const deleteGame = useCallback(
     async (gameId: string) => {
       await LocalGameEngine.deleteGame(gameId);
+      guessArtTurnPushes.forget(gameId);
+      void removeDrawingDraftsOfGame(gameId);
       await loadActiveGames();
     },
     [loadActiveGames],

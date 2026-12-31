@@ -49,6 +49,7 @@ export const GameTimer: React.FC<GameTimerProps> = ({
         </Typography>
         <Typography
           variant="h1"
+          component="div"
           sx={{
             ...scoreText,
             my: 4,

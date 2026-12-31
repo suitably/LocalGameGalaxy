@@ -1,20 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Slider, Typography } from '@mui/material';
+import { Alert, Box, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { ScrollSafeSlider } from '../../../components/common/ScrollSafeSlider';
 import { MicrophoneManager, type PitchResult } from '../audio/MicrophoneManager';
 import { microphoneFailureOf, type MicrophoneFailure } from '../../../modules/audio';
 import { getNoteName } from '../gameplay/logic/pitchLayout';
 import { MIC_GAIN_MAX, MIC_GAIN_MIN, micGainFactor } from '../logic/clientProfile';
+import { KEEP_COLORS } from '../../../lib/themeForcedColors';
 
 interface LiveMicTestProps {
   deviceId: string;
   /** Input gain in percent (0–200). */
   gain: number;
   onGainChange: (percent: number) => void;
+  /** The microphone has opened or failed to; keep the function stable, a new one reopens it. */
+  onSettled: () => void;
 }
 
 /** Volume meter, detected note and input-gain slider for the selected microphone. */
-export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGainChange }) => {
+export const LiveMicTest: React.FC<LiveMicTestProps> = ({
+  deviceId,
+  gain,
+  onGainChange,
+  onSettled,
+}) => {
   const { t } = useTranslation();
   const [volume, setVolume] = useState(0);
   const [pitch, setPitch] = useState<PitchResult | null>(null);
@@ -42,6 +51,7 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGain
           mic.stop();
           return;
         }
+        onSettled();
 
         const loop = () => {
           if (!mounted) return;
@@ -57,7 +67,9 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGain
       })
       .catch((err) => {
         console.warn('MicTest failed to start:', err);
-        if (mounted) setFailure(microphoneFailureOf(err));
+        if (!mounted) return;
+        setFailure(microphoneFailureOf(err));
+        onSettled();
       });
 
     return () => {
@@ -67,7 +79,7 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGain
       mic.stop();
       setFailure(null);
     };
-  }, [deviceId, attempt]);
+  }, [deviceId, attempt, onSettled]);
 
   return (
     <Box sx={{ mt: 3, p: 2, bgcolor: 'action.disabledBackground', borderRadius: 2 }}>
@@ -103,6 +115,7 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGain
               height: '100%',
               bgcolor: 'success.main',
               transition: 'width 0.1s',
+              ...KEEP_COLORS,
             }}
           />
         </Box>
@@ -123,7 +136,7 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGain
           percent: gain,
         })}
       </Typography>
-      <Slider
+      <ScrollSafeSlider
         value={gain}
         min={MIC_GAIN_MIN}
         max={MIC_GAIN_MAX}
@@ -134,7 +147,7 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGain
         valueLabelDisplay="auto"
         valueLabelFormat={(v) => `${v} %`}
       />
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="body2" color="text.secondary">
         {t('melodiq.settings_panel.mic_gain_hint')}
       </Typography>
     </Box>

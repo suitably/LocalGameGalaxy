@@ -9,7 +9,8 @@ generated:
   at: 2026-11-22T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-22
+  by: claude-code
+  at: 2026-11-22T00:00:00Z
   method: 'Implemented in the same change; read src/modules/music-score/{instruments,drumVoices}.ts, stage/logic/{charts,drumLanes,keyboardInput,judging}.ts, stage/engine/{players,input}.ts, stage/render/{drumsView,geometry}.ts, pult/PultEngine.ts; tests in stage/logic/__tests__/drumLanes.test.ts and music-score/__tests__/drumVoices.test.ts.'
 sources:
   - 'GitHub issue #571'

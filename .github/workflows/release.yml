@@ -513,6 +513,52 @@ jobs:
           ARCHIVE: ${{ matrix.archive }}
         run: gh release upload "$TAG" "$ARCHIVE.tar.gz" --clobber --repo "$GITHUB_REPOSITORY"
 
+      - name: Keep Archive for the Desktop App
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-archive-${{ matrix.archive }}
+          path: ${{ matrix.archive }}.tar.gz
+          retention-days: 3
+
+  # Host app for Windows, macOS and Linux (ADR-0018): packs the server archives built above
+  build-desktop-apps:
+    name: Build Desktop Apps
+    needs: [create-release, smoke-server-binaries-cross, build-server-binaries-arm64]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/desktop-app.yml
+    with:
+      version: ${{ needs.create-release.outputs.tag_name }}
+      release_archives: true
+
+  publish-desktop-apps:
+    name: Attach Desktop Apps
+    needs: [create-release, build-desktop-apps]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download Packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: packages
+
+      - name: Attest Build Provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: packages/nexumia-host-*
+
+      - name: Upload Desktop Apps to Draft Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.create-release.outputs.tag_name }}
+        run: gh release upload "$TAG" packages/nexumia-host-* --clobber --repo "$GITHUB_REPOSITORY"
+
   # CycloneDX SBOMs of the production dependencies (root app, companion server, signaling tracker,
   # Go room listener)
   sbom:
@@ -585,6 +631,7 @@ jobs:
         build-android,
         publish-server-binaries,
         build-server-binaries-arm64,
+        publish-desktop-apps,
         sbom,
         build-docker,
       ]

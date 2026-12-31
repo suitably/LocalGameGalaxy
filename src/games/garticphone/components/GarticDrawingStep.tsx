@@ -3,15 +3,17 @@ import { Box, Paper, Typography } from '@mui/material';
 import BrushRoundedIcon from '@mui/icons-material/BrushRounded';
 import LockRoundedIcon from '@mui/icons-material/LockRounded';
 import { useTranslation } from 'react-i18next';
-import { DrawingCanvas, SHORT_LANDSCAPE_MEDIA } from '../../../modules/drawing';
+import { DraftedDrawingCanvas, SHORT_LANDSCAPE_MEDIA } from '../../../modules/drawing';
 
 interface GarticDrawingStepProps {
   promptText: string;
+  draft: React.ComponentProps<typeof DraftedDrawingCanvas>['draft'];
   onSubmitDrawing: (canvasData: string) => void;
 }
 
 export const GarticDrawingStep: React.FC<GarticDrawingStepProps> = ({
   promptText,
+  draft,
   onSubmitDrawing,
 }) => {
   const { t } = useTranslation();
@@ -49,7 +51,7 @@ export const GarticDrawingStep: React.FC<GarticDrawingStepProps> = ({
         sx={{ flex: { sm: 1 }, minWidth: 0, [SHORT_LANDSCAPE_MEDIA]: { flexWrap: 'wrap' } }}
       >
         <BrushRoundedIcon sx={{ fontSize: 18, flexShrink: 0 }} />
-        <Typography variant="body2" fontWeight={700} sx={{ flexShrink: 0, fontSize: '0.85rem' }}>
+        <Typography variant="body2" fontWeight={700} sx={{ flexShrink: 0, fontSize: '0.875rem' }}>
           {t('guessart.drawWordPrompt')}
         </Typography>
         <Box
@@ -109,7 +111,12 @@ export const GarticDrawingStep: React.FC<GarticDrawingStepProps> = ({
         overflow: 'hidden',
       }}
     >
-      <DrawingCanvas header={banner} onSubmit={async (data) => onSubmitDrawing(data)} />
+      <DraftedDrawingCanvas
+        draft={draft}
+        keepSentDraft
+        header={banner}
+        onSubmit={async (data) => onSubmitDrawing(data)}
+      />
     </Box>
   );
 };

@@ -6,11 +6,12 @@ import { useTranslation } from 'react-i18next';
 import type { RowColor, RowState, SheetRowDefinition, QwixxSheetType } from '../logic/types';
 import { getLockNumbers, hasLockBonus } from '../logic/qwixxReducer';
 import { buildRowSegments, isCellClickable, splitSegmentsIntoLines } from '../logic/rowLayout';
-import { rowLabel } from './cellLabel';
+import { isMultiColourRow, rowLabel } from './cellLabel';
 import { QwixxCell } from './QwixxCell';
 import { QwixxLockButton } from './QwixxLockButton';
 import { getRowTone } from './rowTone';
 import { useIsPhone, useIsShortLandscape } from '../../../hooks/useBreakpoint';
+import { KEEP_COLORS } from '../../../lib/themeForcedColors';
 
 interface QwixxRowProps {
   color: RowColor;
@@ -69,7 +70,7 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
   const theme = useTheme();
   const { t } = useTranslation();
   const isBonusRow = !!rowDef.isBonusRow;
-  const isMulti = new Set(rowDef.cells.map((c) => c.color)).size > 1;
+  const isMulti = isMultiColourRow(rowDef);
   const hasModifier = rowDef.cells.some((c) => !!c.bonusEffect || !!c.isDouble || !!c.chainId);
   const lockNumbers = getLockNumbers(rowDef);
   // Unlocked again after crossing the lock number: tapping the lock still earns the bonus.
@@ -99,7 +100,7 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
   return (
     <Paper
       role="group"
-      aria-label={rowLabel(t, rowDef, isMulti)}
+      aria-label={rowLabel(t, rowDef)}
       elevation={0}
       sx={{
         bgcolor: background,
@@ -112,6 +113,7 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
         opacity: rowState.isLocked ? 0.75 : 1,
         overflow: 'visible',
         position: 'relative',
+        ...KEEP_COLORS,
       }}
     >
       <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', gap: { xs: '3px', sm: 0 } }}>
@@ -191,11 +193,10 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        opacity: 0.85,
                       }}
                     >
                       <StarIcon
-                        sx={{ fontSize: { xs: '1.1rem', sm: '1.4rem' }, color: 'primary.main' }}
+                        sx={{ fontSize: { xs: '1.1rem', sm: '1.4rem' }, color: 'primary.text' }}
                       />
                     </Box>
                   )}

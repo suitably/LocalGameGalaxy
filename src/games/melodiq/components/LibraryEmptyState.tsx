@@ -1,10 +1,12 @@
 import React from 'react';
 import { alpha, Box, Typography, Button, Alert, CircularProgress } from '@mui/material';
 import FolderOpenIcon from '@mui/icons-material/FolderOpenRounded';
+import PublicIcon from '@mui/icons-material/PublicRounded';
 import LockOpenIcon from '@mui/icons-material/LockOpenRounded';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useSongs } from '../hooks/useSongsCore';
+import { isDeviceSongHost } from '../../../lib/deviceSongs';
 import { settingsPath } from '../../../lib/settingsRoutes';
 
 interface LibraryEmptyStateProps {
@@ -14,6 +16,8 @@ interface LibraryEmptyStateProps {
   isOnlineSearch: boolean;
   refreshSongs: () => void;
   isClient?: boolean;
+  /** Offered where the page has an online search. */
+  onSearchOnline?: () => void;
 }
 
 const EmptyPanel: React.FC<{ wide?: boolean; children: React.ReactNode }> = ({
@@ -40,7 +44,7 @@ const EmptyPanel: React.FC<{ wide?: boolean; children: React.ReactNode }> = ({
 const RetryButton: React.FC<{ onClick: () => void }> = ({ onClick }) => {
   const { t } = useTranslation();
   return (
-    <Button onClick={onClick} variant="outlined" sx={{ borderRadius: 999, px: 3, py: 1 }}>
+    <Button onClick={onClick} variant="outlined">
       {t('melodiq.retry_connection')}
     </Button>
   );
@@ -53,6 +57,7 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
   isOnlineSearch,
   refreshSongs,
   isClient,
+  onSearchOnline,
 }) => {
   const { t } = useTranslation();
   const { localLibrary } = useSongs();
@@ -128,7 +133,6 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
                 color="warning"
                 startIcon={<LockOpenIcon />}
                 onClick={localLibrary.requestFolderPermission}
-                sx={{ borderRadius: 999, px: 3, py: 1 }}
               >
                 {t('melodiq.grant_folder_permission')}
               </Button>
@@ -138,7 +142,6 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
                 color="primary"
                 startIcon={<FolderOpenIcon />}
                 onClick={localLibrary.selectFolder}
-                sx={{ borderRadius: 999, px: 3, py: 1 }}
               >
                 {t('melodiq.open_local_folder')}
               </Button>
@@ -160,12 +163,27 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
                 state: { from: location.pathname + location.search },
               })
             }
-            sx={{ borderRadius: 999, px: 3, py: 1 }}
           >
             {t('melodiq.setup_server')}
           </Button>
           <RetryButton onClick={refreshSongs} />
         </Box>
+      </EmptyPanel>
+    );
+  }
+
+  if (songsLength === 0 && !isOnlineSearch && isDeviceSongHost()) {
+    return (
+      <EmptyPanel wide={false}>
+        <Typography variant="h5">{t('melodiq.device_songs.empty_title')}</Typography>
+        <Typography sx={{ mt: 1, mb: 3, color: 'text.secondary' }}>
+          {t('melodiq.device_songs.empty_desc')}
+        </Typography>
+        {onSearchOnline && (
+          <Button variant="contained" startIcon={<PublicIcon />} onClick={onSearchOnline}>
+            {t('melodiq.search_online')}
+          </Button>
+        )}
       </EmptyPanel>
     );
   }
@@ -184,7 +202,6 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
             color="primary"
             startIcon={<FolderOpenIcon />}
             onClick={localLibrary.selectFolder}
-            sx={{ borderRadius: 999, px: 3, py: 1 }}
           >
             {t('melodiq.open_local_folder')}
           </Button>

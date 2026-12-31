@@ -9,7 +9,8 @@ generated:
   at: 2026-11-22T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-22
+  by: claude-code
+  at: 2026-11-22T00:00:00Z
   method: 'Read src/games/melodiq/MelodiqConnection.tsx, src/games/melodiq/gameplay/ScoreBoardQrCode.tsx, src/components/connection/connectionUrl.ts, src/lib/storage.ts, docs/tech/sync-protocol.md (host takeover) and the #661 triage comment'
 sources:
   - 'src/games/melodiq/MelodiqConnection.tsx'

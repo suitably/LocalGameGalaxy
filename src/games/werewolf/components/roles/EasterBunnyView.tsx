@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Box, Typography, Button, Grid } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { RoleHeroIcon } from '../RoleIcon';
+import { RoleHeading } from '../RoleHeading';
 import type { Player, NightAction } from '../../logic/types';
 
 interface RoleViewProps {
@@ -20,9 +20,8 @@ export const EasterBunnyView: React.FC<RoleViewProps> = ({
   const { t } = useTranslation();
   const [selected, setSelected] = useState<string[]>([]);
   return (
-    <Box textAlign="center">
-      <RoleHeroIcon role="EASTER_BUNNY" color="piece.orange" spaceBelow />
-      <Typography variant="h5">{t('games.werewolf.roles.EASTER_BUNNY')}</Typography>
+    <Box textAlign="center" mt={4}>
+      <RoleHeading role="EASTER_BUNNY" />
       <Typography variant="body1" sx={{ mb: 3 }}>
         {instruction || t('games.werewolf.ui.easter_bunny.instruction')}
       </Typography>
@@ -34,6 +33,7 @@ export const EasterBunnyView: React.FC<RoleViewProps> = ({
               <Button
                 fullWidth
                 variant={selected.includes(p.id) ? 'contained' : 'outlined'}
+                aria-pressed={selected.includes(p.id)}
                 onClick={() => {
                   if (selected.includes(p.id)) setSelected(selected.filter((i) => i !== p.id));
                   else if (selected.length < 2) setSelected([...selected, p.id]);

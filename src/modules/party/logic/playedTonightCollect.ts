@@ -16,7 +16,7 @@ export interface SungSong {
   title: string;
   artist: string;
   /** `server`: the song comes from the own companion server. */
-  source?: 'server' | 'local';
+  source?: 'server' | 'local' | 'device';
 }
 
 export interface OpenedTabletopGame {

@@ -11,6 +11,7 @@ import { fromBase64Url, toBase64Url } from '../../../modules/sync';
 import { safeHttpLink } from '../../../lib/url/safeUrl';
 import { ApiChunkBuffer } from './apiChunkBuffer';
 import type { TvControlMessage } from './syncChannels';
+import { isRecord } from '../../../lib/utils/isRecord';
 
 const TV_SCREEN_PATH = '/games/melodiq/tv';
 /** Wire type of a TV control message on the WebRTC data channel. */
@@ -98,8 +99,6 @@ export function encodeTvScreenFrames(
     chunk: json.slice(index * maxChars, (index + 1) * maxChars),
   }));
 }
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
 const asMessage = (v: unknown): TvControlMessage | null =>
   isRecord(v) && typeof v.type === 'string' ? { type: v.type, payload: v.payload } : null;

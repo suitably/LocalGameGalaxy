@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { primaryButtons } from '../../../lib/testing/primaryButtons';
 import { UserProfilesManager } from './UserProfilesManager';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -55,6 +56,14 @@ describe('UserProfilesManager delete', () => {
     const { onDelete, root } = openDelete();
     click('cancel');
     expect(onDelete).not.toHaveBeenCalled();
+    act(() => root.unmount());
+  });
+
+  it('has no main button: "New user" is a side action (#2380)', () => {
+    const { root } = openDelete();
+    click('cancel');
+    expect(document.body.textContent).toContain('new_user');
+    expect(primaryButtons()).toEqual([]);
     act(() => root.unmount());
   });
 });

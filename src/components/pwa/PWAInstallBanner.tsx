@@ -5,14 +5,14 @@ import CloseIcon from '@mui/icons-material/CloseRounded';
 import { useTranslation } from 'react-i18next';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import { PWAInstallDialog } from './PWAInstallDialog';
-import { sessionStorageSafe, STORAGE_KEYS } from '../../lib/storage';
+import { storage, STORAGE_KEYS } from '../../lib/storage';
 
 export const PWAInstallBanner: React.FC = () => {
   const { t } = useTranslation();
   const { isStandalone, isInstallable, installApp, showIOSGuide, setShowIOSGuide } =
     usePWAInstall();
   const [dismissed, setDismissed] = useState<boolean>(() => {
-    return sessionStorageSafe.get(STORAGE_KEYS.PWA_BANNER_DISMISSED) === 'true';
+    return storage.get(STORAGE_KEYS.PWA_BANNER_DISMISSED) === 'true';
   });
 
   if (isStandalone || !isInstallable || dismissed) {
@@ -25,7 +25,7 @@ export const PWAInstallBanner: React.FC = () => {
 
   const handleDismiss = () => {
     setDismissed(true);
-    sessionStorageSafe.set(STORAGE_KEYS.PWA_BANNER_DISMISSED, 'true');
+    storage.set(STORAGE_KEYS.PWA_BANNER_DISMISSED, 'true');
   };
 
   return (
@@ -86,7 +86,6 @@ export const PWAInstallBanner: React.FC = () => {
             onClick={installApp}
             startIcon={<InstallMobileIcon />}
             sx={{
-              borderRadius: 2,
               textTransform: 'none',
               fontWeight: 'bold',
               whiteSpace: 'nowrap',

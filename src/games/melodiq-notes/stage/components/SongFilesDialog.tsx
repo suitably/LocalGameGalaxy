@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
 import { songArchiveUrl } from '../../../../lib/companion/notesLibraryApi';
 import type { CompanionSong } from '../../../../lib/companion/songScoresApi';
+import type { ServerRights } from '../../../../lib/companion/useServerRights';
 import { NotesDialogFrame } from '../../components/NotesDialogFrame';
 import { canEditSongMeta, songFileRows, type SongFileRow } from '../logic/songFileEdits';
 import { useFolderAlignment } from '../useFolderAlignment';
@@ -26,6 +27,8 @@ import { ErrorAlert } from '../../components/ErrorAlert';
 
 interface SongFilesDialogProps {
   song: CompanionSong;
+  /** What the server key may do; renaming, moving and a new recording are hidden without the right. */
+  rights: ServerRights;
   /** `changed`: something was stored on the server, so the library reloads. */
   onClose: (changed: boolean) => void;
 }
@@ -36,12 +39,12 @@ interface SongFilesDialogProps {
  * and extra recordings. Mounted only
  * while open, so every opening starts from the song as listed.
  */
-export function SongFilesDialog({ song: initial, onClose }: SongFilesDialogProps) {
+export function SongFilesDialog({ song: initial, rights, onClose }: SongFilesDialogProps) {
   const { t } = useTranslation();
   const k = (key: string, opts?: Record<string, unknown>) =>
     t(`games.melodiq_notes.stage.${key}`, opts ?? {});
   const phone = useIsPhone();
-  const m = useSongFilesManager(initial);
+  const m = useSongFilesManager(initial, rights);
   const aligner = useFolderAlignment(m.song);
   const [deleting, setDeleting] = useState<SongFileRow | null>(null);
   const [discarding, setDiscarding] = useState(false);
@@ -86,9 +89,9 @@ export function SongFilesDialog({ song: initial, onClose }: SongFilesDialogProps
       title={k('files_title', { title: m.song.title })}
     >
       <DialogContent>
-        <Stack spacing={2}>
+        <Stack spacing={2} sx={{ pt: 1 }}>
           <ErrorAlert error={m.error} onClose={m.clearError} />
-          {canEditSongMeta(m.song) ? (
+          {m.canRename ? (
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
               <TextField
                 size="small"
@@ -111,8 +114,8 @@ export function SongFilesDialog({ song: initial, onClose }: SongFilesDialogProps
               />
             </Stack>
           ) : (
-            <Typography variant="caption" color="text.secondary">
-              {k('files_meta_locked')}
+            <Typography variant="body2" color="text.secondary">
+              {k(canEditSongMeta(m.song) ? 'files_meta_denied' : 'files_meta_locked')}
             </Typography>
           )}
           <Typography variant="subtitle2">{k('files_scores')}</Typography>
@@ -122,26 +125,36 @@ export function SongFilesDialog({ song: initial, onClose }: SongFilesDialogProps
             <Typography variant="body2">{k('no_scores')}</Typography>
           )}
           {scores.length > 0 && (
-            <Stack direction="row" spacing={1} alignItems="center">
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1}
+              alignItems={{ xs: 'flex-start', sm: 'center' }}
+            >
               <Button
                 variant="outlined"
                 size="small"
                 disabled={busy || !aligner.canAlignAll}
                 onClick={() => void aligner.alignAll()}
+                sx={{ flexShrink: 0 }}
               >
                 {k('files_align_all')}
               </Button>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="body2" color="text.secondary">
                 {k('files_align_hint')}
               </Typography>
             </Stack>
           )}
           <Typography variant="subtitle2">{k('files_recordings')}</Typography>
           {recordings.map(row)}
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="body2" color="text.secondary">
             {k('files_recordings_hint')}
           </Typography>
-          <RecordingSearch song={m.song} disabled={busy} onReplaced={m.adopt} />
+          <RecordingSearch
+            song={m.song}
+            canEdit={rights.allowSongEditing}
+            disabled={busy}
+            onReplaced={m.adopt}
+          />
           <SongFilesAddBar m={m} disabled={busy} onMoved={() => onClose(true)} />
           {m.busy && <LinearProgress />}
         </Stack>

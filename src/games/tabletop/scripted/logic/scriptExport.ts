@@ -126,7 +126,7 @@ export function scriptedGameDefinition(
     id: `${script.id}-rules`,
     name: texts.name,
     description: texts.description,
-    author: 'LocalGameGalaxy',
+    author: 'Nexumia',
     version: '1.0.0',
     minPlayers: script.minPlayers,
     maxPlayers: script.maxPlayers,

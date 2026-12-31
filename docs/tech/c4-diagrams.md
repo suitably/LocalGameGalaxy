@@ -9,7 +9,8 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-10-18
+  by: claude-code
+  at: 2026-10-18T00:00:00Z
   method: '2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
 ---
 
@@ -102,8 +103,8 @@ sequenceDiagram
     Phone->>Tracker: Announce peer (same infoHash via QR code URL)
     Tracker-->>Host: Peer list (includes Phone's offer/signal)
     Tracker-->>Phone: Peer list (includes Host's signal)
-    Host->>Phone: WebRTC Offer (SimplePeer)
-    Phone->>Host: WebRTC Answer (SimplePeer)
+    Host->>Phone: WebRTC Offer (RtcPeer)
+    Phone->>Host: WebRTC Answer (RtcPeer)
     Note over Host,Phone: ICE Negotiation (STUN/TURN if needed)
     Host-->>Phone: DataChannel open (game state, queue updates)
     Phone-->>Host: Audio stream via WebRTC MediaStream

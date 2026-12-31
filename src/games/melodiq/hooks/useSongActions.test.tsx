@@ -2,6 +2,7 @@
 import { act, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 import { melodiqFetch } from '../api/melodiqFetch';
 import type { SongMeta } from '../db';
 import { useDownloads, type DownloadJob } from './useDownloads';
@@ -108,10 +109,34 @@ describe('useSongActions: change video (#1299)', () => {
     log.mockRestore();
   });
 
+  it('names the reason of the server for a link it does not accept (#2192)', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(melodiqFetch).mockRejectedValue(new CompanionRequestError(400, 'Not a video'));
+    render([]);
+    await act(() => actions.handleChangeVideoUrl('https://vimeo.com/1', true));
+    expect(setFeedbackMessage).toHaveBeenCalledWith('server.error.rejected (Not a video)');
+    log.mockRestore();
+  });
+
   it('a video download of the song does not hide its running separation', () => {
     render([job({ videoMode: 'mp4' }), job({ jobId: 's', type: 'separate' })]);
     expect(actions.isSeparating).toBe(true);
     expect(actions.canSync).toBe(false);
+  });
+});
+
+describe('useSongActions: separator jobs (#2144)', () => {
+  it.each([
+    [new CompanionRequestError(403, 'Missing scope'), 'server.error.denied (Missing scope)'],
+    [new TypeError('Failed to fetch'), 'server.error.offline'],
+    [new Error('boom'), 'melodiq.separate_vocals_error'],
+  ])('says in the app language why none started: %s', async (failure, text) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(melodiqFetch).mockReset().mockRejectedValue(failure);
+    render([]);
+    await act(() => actions.executeSeparateVocals());
+    expect(setFeedbackMessage).toHaveBeenLastCalledWith(text);
+    log.mockRestore();
   });
 });
 

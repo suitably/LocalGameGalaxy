@@ -6,15 +6,16 @@ import { usePageTitle } from '../../context/titleContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { GameHelpDialog } from '../../components/common/GameHelp';
+import { howToPlayItem } from '../../components/common/howToPlayItem';
 import { useKnisterGameState } from './useKnisterGameState';
 import { useKnisterHighScore } from './useKnisterHighScore';
 import { KnisterBoard } from './components/KnisterBoard';
-import HelpOutlineIcon from '@mui/icons-material/HelpOutlineRounded';
 import { useKnisterHeaderActions } from './useKnisterHeaderActions';
 import { KnisterDiceRoller } from './components/KnisterDiceRoller';
 import { KnisterNumberBar } from './components/KnisterNumberBar';
 import { KnisterNumberPickerModal } from './components/KnisterNumberPickerModal';
-import { KnisterCombinationsLegend } from './components/KnisterCombinationsLegend';
+import { KnisterPoints } from './components/KnisterPoints';
 import { KnisterGameOverModal } from './components/KnisterGameOverModal';
 import EditIcon from '@mui/icons-material/EditRounded';
 import { usePassAndPlayTurns } from '../../modules/pass-and-play';
@@ -61,11 +62,7 @@ export const KnisterGame: React.FC = () => {
     onUndo: game.handleUndo,
     onNewGame: useCallback(() => setResetDialogOpen(true), [setResetDialogOpen]),
     onPlayers: turns.openPlayers,
-    extra: {
-      label: t('games.knister.show_legend'),
-      icon: <HelpOutlineIcon />,
-      action: () => setLegendOpen(true),
-    },
+    help: howToPlayItem(t, () => setLegendOpen(true)),
   });
 
   return (
@@ -97,6 +94,7 @@ export const KnisterGame: React.FC = () => {
       )}
 
       <Box
+        data-print-flow
         sx={{
           display: twoColumns ? 'grid' : 'block',
           gridTemplateColumns: isDesktop
@@ -153,7 +151,13 @@ export const KnisterGame: React.FC = () => {
 
       {turns.overlay}
 
-      <KnisterCombinationsLegend open={game.legendOpen} onClose={() => game.setLegendOpen(false)} />
+      <GameHelpDialog
+        i18nKey="games.knister.help"
+        open={game.legendOpen}
+        onClose={() => game.setLegendOpen(false)}
+      >
+        <KnisterPoints />
+      </GameHelpDialog>
 
       <KnisterGameOverModal
         open={game.gameOverModalOpen}

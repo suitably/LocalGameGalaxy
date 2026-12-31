@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Feature][Tabletop] IndexedDB Storage, Manager, Edit & Export Pipelines'
 labels: ['tabletop', 'storage', 'editor', 'export', 'feature', 'priority:high']
 assignees: []

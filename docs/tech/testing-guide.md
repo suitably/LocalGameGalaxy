@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-10-18
+  by: claude-code
+  at: 2026-10-18T00:00:00Z
   method: 'vite.config.ts test block, package.json scripts, find of *.test.* files; tests not executed in this audit'
 sources:
   - 'vite.config.ts'
@@ -102,7 +103,7 @@ vi.mock('../db', () => ({
 }));
 ```
 
-### B. Mocking WebRTC (`SimplePeer`)
+### B. Mocking WebRTC (`RtcPeer`)
 
 Mock connection states and data channels:
 
@@ -113,7 +114,7 @@ class MockPeer {
   destroy = vi.fn();
 }
 
-vi.mock('simple-peer', () => ({
+vi.mock('@thaunknown/simple-peer/lite.js', () => ({
   default: MockPeer,
 }));
 ```

@@ -1,1 +1,0 @@
-- **Room listener: IPv6** (#1141): guests can join directly over IPv6; the listener serves both address families and the invite QR code also names the host device's IPv6 addresses.

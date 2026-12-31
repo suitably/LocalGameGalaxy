@@ -2,7 +2,8 @@
  * "Played tonight" in the party lobby [ID: COMP-PARTY-PLAYED-TONIGHT]
  *
  * The songs and tabletop games the hosts of this room used, for devices with a paired server:
- * "Add to my library" lets the own server fetch an item from its source.
+ * "Add to my library" lets the own server fetch an item from its source, and the card says how the
+ * download ended (#2282).
  */
 import React, { useEffect, useState } from 'react';
 import { Box, Button, Card, List, ListItem, Typography } from '@mui/material';
@@ -10,16 +11,15 @@ import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
-  downloadPlayedSong,
   hasPairedServer,
   libraryActionOf,
   ownSongIds,
+  startPlayedDownload,
+  usePlayedDownloads,
   usePlayedTonight,
   type PlayedSong,
   type PlayedTabletopGame,
 } from '../../../modules/party';
-
-type Progress = 'busy' | 'started' | 'failed';
 
 export const PartyPlayedTonightCard: React.FC<{ roomId: string }> = ({ roomId }) => {
   const { t } = useTranslation();
@@ -31,7 +31,7 @@ export const PartyPlayedTonightCard: React.FC<{ roomId: string }> = ({ roomId })
   );
   const paired = hasPairedServer();
   const [owned, setOwned] = useState<Set<string>>(new Set());
-  const [progress, setProgress] = useState<Record<string, Progress>>({});
+  const downloads = usePlayedDownloads();
   const hasSongs = items.some((item) => item.type === 'song');
 
   useEffect(() => {
@@ -47,19 +47,13 @@ export const PartyPlayedTonightCard: React.FC<{ roomId: string }> = ({ roomId })
 
   if (!paired || items.length === 0) return null;
 
-  const add = async (item: PlayedSong | PlayedTabletopGame) => {
+  const add = (item: PlayedSong | PlayedTabletopGame) => {
     const action = libraryActionOf(item);
     if (action?.type === 'workshop') {
       navigate(`/games/tabletop?workshop=${encodeURIComponent(action.workshopId)}`);
       return;
     }
-    if (action?.type !== 'song') return;
-    setProgress((p) => ({ ...p, [item.id]: 'busy' }));
-    const next = await downloadPlayedSong(action.song).then(
-      (): Progress => 'started',
-      (): Progress => 'failed',
-    );
-    setProgress((p) => ({ ...p, [item.id]: next }));
+    if (action?.type === 'song') void startPlayedDownload(action.song);
   };
 
   return (
@@ -72,7 +66,9 @@ export const PartyPlayedTonightCard: React.FC<{ roomId: string }> = ({ roomId })
       </Box>
       <List dense disablePadding>
         {items.map((item) => {
-          const state = progress[item.id];
+          const download = downloads[item.id];
+          const isOwned = owned.has(item.id) || download?.state === 'done';
+          const failed = !isOwned && download?.state === 'failed';
           return (
             <ListItem key={item.id} disableGutters sx={{ gap: 1, flexWrap: 'wrap' }}>
               <Box flex={1} minWidth={160}>
@@ -83,29 +79,26 @@ export const PartyPlayedTonightCard: React.FC<{ roomId: string }> = ({ roomId })
                   {item.type === 'song' ? item.artist : item.author}
                 </Typography>
               </Box>
-              {owned.has(item.id) || state === 'started' ? (
+              {isOwned || download?.state === 'running' ? (
                 <Typography variant="caption" color="text.secondary">
-                  {t(
-                    owned.has(item.id)
-                      ? 'party.playedTonight.owned'
-                      : 'party.playedTonight.started',
-                  )}
+                  {t(isOwned ? 'party.playedTonight.owned' : 'party.playedTonight.running')}
                 </Typography>
               ) : (
                 libraryActionOf(item) && (
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    disabled={state === 'busy'}
-                    onClick={() => void add(item)}
-                  >
-                    {t('party.playedTonight.add')}
+                  <Button size="small" variant="outlined" onClick={() => add(item)}>
+                    {t(failed ? 'party.playedTonight.retry' : 'party.playedTonight.add')}
                   </Button>
                 )
               )}
-              {state === 'failed' && (
-                <Typography role="alert" variant="caption" color="error" width="100%">
-                  {t('party.playedTonight.failed')}
+              {failed && (
+                <Typography
+                  role="alert"
+                  variant="caption"
+                  color="error"
+                  width="100%"
+                  sx={{ overflowWrap: 'anywhere' }}
+                >
+                  {t('party.playedTonight.failed')} {download.reason}
                 </Typography>
               )}
             </ListItem>

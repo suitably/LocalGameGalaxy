@@ -13,7 +13,9 @@ import {
   validateCreateInput,
 } from '../../../server/src/plugins/drawpot/core/logic';
 import type { DrawPotState } from '../../../server/src/plugins/drawpot/core/types';
-import { TitleProvider } from '../../context/TitleContext';
+import { LayoutProvider } from '../../context/LayoutContext';
+import { SILENCE_LIMIT_MS } from '../../lib/companion/companionRequest';
+import { silentServer } from '../../lib/companion/testing/silentServer';
 import { storage } from '../../lib/storage';
 import { DrawPotParticipant } from './DrawPotParticipant';
 
@@ -23,8 +25,8 @@ vi.mock('react-i18next', () => ({
 
 let state: DrawPotState;
 let now: number;
-/** What happens to the next draws: the answer is lost, or the request already is. */
-let lost: ('answer' | 'request')[];
+/** What happens to the next draws: the answer is lost or never comes, or the request already is lost. */
+let lost: ('answer' | 'request' | 'silence')[];
 let viewsFail: boolean;
 let root: Root | null = null;
 
@@ -38,6 +40,7 @@ const fakeFetch = async (url: string, init: RequestInit = {}) => {
     : { op: 'view' as const, participantId };
   const res = applyOp(state, op, ++now, () => 0);
   if (res.next) state = res.next;
+  if (loss === 'silence') return silentServer()(url, init);
   if (loss === 'answer') throw new TypeError('connection lost');
   return { ok: res.status < 400, status: res.status, json: async () => res.body } as Response;
 };
@@ -71,11 +74,11 @@ beforeEach(async () => {
   await act(async () =>
     root?.render(
       <MemoryRouter initialEntries={['/p/abc123']}>
-        <TitleProvider>
+        <LayoutProvider>
           <Routes>
             <Route path="/p/:potId" element={<DrawPotParticipant />} />
           </Routes>
-        </TitleProvider>
+        </LayoutProvider>
       </MemoryRouter>,
     ),
   );
@@ -118,4 +121,15 @@ it('draws once when the first request never arrived', async () => {
 
   await tapDraw();
   expect(state.draws).toHaveLength(1);
+});
+
+it('gives up on a server that does not answer, and shows the draw it made (#2267)', async () => {
+  vi.useFakeTimers();
+  lost = ['silence'];
+  await tapDraw();
+  expect(listed()).toBe(0);
+  await act(() => vi.advanceTimersByTimeAsync(SILENCE_LIMIT_MS + 1000));
+  expect(state.draws).toHaveLength(1);
+  expect(listed()).toBe(1);
+  vi.useRealTimers();
 });

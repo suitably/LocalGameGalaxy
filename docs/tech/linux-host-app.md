@@ -9,7 +9,8 @@ generated:
   at: 2026-12-11T09:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-25
+  by: claude-code
+  at: 2026-12-25T00:00:00Z
   method: '2026-12-25: §4 and §7 against linux/ludus/{preferences,library,settings_file}.py, meson.build and the metainfo (tests not run); 2026-12-11: written with the code; app started against server/dist and screenshotted at 360x720 and 1000x700 on Ubuntu 24.04. Not run on the phone.'
 sources:
   - 'linux/ludus/main.py'

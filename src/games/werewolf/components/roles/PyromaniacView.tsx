@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Box, Typography, Button, Grid } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { RoleHeroIcon } from '../RoleIcon';
+import { RoleHeading } from '../RoleHeading';
 import type { Player, NightAction } from '../../logic/types';
 
 interface RoleViewProps {
@@ -23,7 +23,8 @@ export const PyromaniacView: React.FC<RoleViewProps> = ({
 
   if (action === 'OIL') {
     return (
-      <Box textAlign="center">
+      <Box textAlign="center" mt={4}>
+        <RoleHeading role="PYROMANIAC" />
         <Typography variant="h6">
           {instruction || t('games.werewolf.ui.pyromaniac.instruction_oil')}
         </Typography>
@@ -35,6 +36,7 @@ export const PyromaniacView: React.FC<RoleViewProps> = ({
                 <Button
                   fullWidth
                   variant={selected.includes(p.id) ? 'contained' : 'outlined'}
+                  aria-pressed={selected.includes(p.id)}
                   onClick={() => {
                     if (selected.includes(p.id)) setSelected(selected.filter((i) => i !== p.id));
                     else if (selected.length < 2) setSelected([...selected, p.id]);
@@ -60,9 +62,8 @@ export const PyromaniacView: React.FC<RoleViewProps> = ({
   }
 
   return (
-    <Box textAlign="center">
-      <RoleHeroIcon role="PYROMANIAC" color="error.main" spaceBelow />
-      <Typography variant="h5">{t('games.werewolf.roles.PYROMANIAC')}</Typography>
+    <Box textAlign="center" mt={4}>
+      <RoleHeading role="PYROMANIAC" />
       <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', mt: 4 }}>
         <Button variant="contained" onClick={() => setAction('OIL')}>
           {t('games.werewolf.ui.pyromaniac.oil_action')}

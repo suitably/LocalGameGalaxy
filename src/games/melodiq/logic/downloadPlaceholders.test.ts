@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SongMeta } from '../db';
 import type { DownloadJob } from '../hooks/useDownloads';
-import {
-  erroredDownloads,
-  findJobSong,
-  shortDownloadError,
-  waitingDownloads,
-} from './downloadPlaceholders';
+import { erroredDownloads, findJobSong, waitingDownloads } from './downloadPlaceholders';
 
 const song = (over: Partial<SongMeta>): SongMeta => ({ id: 's', title: 'T', artist: 'A', ...over });
 const job = (over: Partial<DownloadJob>): DownloadJob => ({
@@ -41,16 +36,5 @@ describe('download placeholders', () => {
     expect(findJobSong(library, { songId: 'y', title: 'one', artist: 'a' })?.id).toBe('y');
     expect(findJobSong(library, { songId: 'gone', title: 'one', artist: 'a' })?.id).toBe('x');
     expect(findJobSong(library, { title: 'One', artist: 'B' })).toBeUndefined();
-  });
-
-  it('keeps the readable part of an error', () => {
-    const raw = 'yt-dlp exit 1: WARNING: old version\nERROR: [youtube] dQw4: Video unavailable\n';
-    expect(shortDownloadError(raw)).toBe('Video unavailable');
-    expect(shortDownloadError('ERROR: Unable to download webpage')).toBe(
-      'Unable to download webpage',
-    );
-    expect(shortDownloadError('Restart the server.')).toBe('Restart the server.');
-    expect(shortDownloadError(null)).toBe('');
-    expect(shortDownloadError('x'.repeat(300))).toHaveLength(120);
   });
 });

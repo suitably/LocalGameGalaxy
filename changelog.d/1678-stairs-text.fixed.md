@@ -1,1 +1,0 @@
-- **Color Rows** (#1678): the texts of the "Connected — Stairs" sheet say 12 stair fields and up to 78 points, as the sheet has and scores them.

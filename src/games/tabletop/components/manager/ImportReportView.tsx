@@ -58,7 +58,7 @@ export const ImportReportView: React.FC<{ report: ImportReport }> = ({ report })
           : t('games.tabletop.import_report.scripts_none')}
       </Typography>
       {hasScripts && (
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="body2" color="text.secondary">
           {t('games.tabletop.import_report.scripts_note')}
         </Typography>
       )}

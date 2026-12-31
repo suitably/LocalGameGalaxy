@@ -30,6 +30,8 @@ export interface QwixxRoomState {
   rollerIndex: number;
   /** The dice of this turn are on the table (rolled, not everyone done yet). */
   rolled: boolean;
+  /** Counts the rolls of the room, never back (missing in states of older apps). */
+  rollNo?: number;
   done: string[];
   /** Rows closed before this roll: nobody may cross there any more (missing in older states). */
   closedBefore?: RowColor[];
@@ -40,7 +42,8 @@ export interface QwixxRoomState {
 export type QwixxRoomAction =
   | { type: 'START'; hostId: string; gameId: string; players: { id: string; name: string }[] }
   | { type: 'ROLL'; dice: DiceValues }
-  | { type: 'DONE'; playerId: string }
+  /** `rollNo` drops a "done" for an earlier roll (older apps send none). */
+  | { type: 'DONE'; playerId: string; rollNo?: number }
   | { type: 'REPORT'; playerId: string; summary: QwixxBoardSummary }
   | { type: 'NEW_GAME'; gameId: string }
   /** The host: an away player passes the roll, or their turn to roll. */
@@ -114,7 +117,8 @@ export function rowsToRelease(sheet: PlayerSheet, state: QwixxRoomState, myId: s
   return COLORS.filter((c) => sheet[c].isLocked && sheet[c].lockedByRoom && !closed.includes(c));
 }
 
-function gameOver(boards: Record<string, QwixxBoardSummary>): boolean {
+/** Two different rows closed on any sheets, or a sheet with four misses. */
+export function gameOver(boards: Record<string, QwixxBoardSummary>): boolean {
   return closedRows({ boards }).length >= 2 || Object.values(boards).some((b) => b.misses >= 4);
 }
 
@@ -133,6 +137,7 @@ export function qwixxRoomReducer(state: QwixxRoomState, action: QwixxRoomAction)
         hostId: state.hostId,
         players: state.players,
         gameId: action.gameId,
+        rollNo: state.rollNo,
       };
     case 'ROLL':
       if (state.rolled || state.isGameOver || state.players.length === 0) return state;
@@ -142,6 +147,7 @@ export function qwixxRoomReducer(state: QwixxRoomState, action: QwixxRoomAction)
         ...state,
         dice: action.dice,
         rolled: true,
+        rollNo: (state.rollNo ?? 0) + 1,
         done: [],
         closedBefore: closedRows(state),
       };
@@ -153,6 +159,7 @@ export function qwixxRoomReducer(state: QwixxRoomState, action: QwixxRoomAction)
       return { ...state, rollerIndex: (state.rollerIndex + 1) % state.players.length };
     }
     case 'DONE': {
+      if (action.rollNo !== undefined && action.rollNo !== state.rollNo) return state;
       if (!state.rolled || state.done.includes(action.playerId)) return state;
       const done = [...state.done, action.playerId];
       if (!state.players.every((p) => done.includes(p.id))) return { ...state, done };

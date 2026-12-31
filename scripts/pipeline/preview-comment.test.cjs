@@ -4,7 +4,10 @@ const handlePreviewComment = require('./preview-comment.cjs');
 const { sanitizeBranch, PREVIEW_MARKER, COMMENT_HEADER } = handlePreviewComment;
 
 test('sanitizeBranch handles umlauts and special characters correctly', () => {
-  assert.equal(sanitizeBranch('feature/äpfel-öl-übermut-straße'), 'feature-aepfel-oel-uebermut-strasse');
+  assert.equal(
+    sanitizeBranch('feature/äpfel-öl-übermut-straße'),
+    'feature-aepfel-oel-uebermut-strasse',
+  );
   assert.equal(sanitizeBranch('FEAT_123_CAPS'), 'feat-123-caps');
   assert.equal(sanitizeBranch('---trim--dashes---'), 'trim-dashes');
   assert.equal(sanitizeBranch('invalid@symbol$here!'), 'invalid-symbol-here');
@@ -59,9 +62,7 @@ test('handlePreviewComment updates sticky comment found by marker or header', as
   let updatedComment = null;
 
   const fakeGithub = {
-    paginate: async () => [
-      { id: 301, body: `${COMMENT_HEADER}\n\nOld content without marker` },
-    ],
+    paginate: async () => [{ id: 301, body: `${COMMENT_HEADER}\n\nOld content without marker` }],
     rest: {
       issues: {
         listComments: () => {},
@@ -84,7 +85,10 @@ test('handlePreviewComment updates sticky comment found by marker or header', as
     },
   };
 
-  await handlePreviewComment({ github: fakeGithub, context: fakeContext }, { status: 'cleaned-up' });
+  await handlePreviewComment(
+    { github: fakeGithub, context: fakeContext },
+    { status: 'cleaned-up' },
+  );
 
   assert.ok(updatedComment);
   assert.equal(updatedComment.comment_id, 301);

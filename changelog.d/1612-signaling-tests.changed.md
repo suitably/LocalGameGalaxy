@@ -1,1 +1,0 @@
-- **Signaling tracker is tested** (#1612, #1476): `signaling/` has tests for its health endpoints and a WebSocket announce, a CI job, and the image must answer `/health` before it is pushed.

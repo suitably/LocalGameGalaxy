@@ -15,6 +15,8 @@ import DeleteRoundedIcon from '@mui/icons-material/DeleteRounded';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '../../../lib/utils/formatDate';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
+import { useLastShown } from '../../../hooks/useLastShown';
+import { SETUP_CARD_PADDING } from '../../../modules/player-management';
 import type { StoryGameRecord } from '../types';
 import { clickableProps } from '../../../lib/a11y';
 import { onHover } from '../../../lib/hover';
@@ -32,10 +34,16 @@ export const SavedStoriesCard: React.FC<SavedStoriesCardProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const [pendingDeleteId, setPendingDeleteId] = React.useState<string | null>(null);
+  const asked = useLastShown(games.find((g) => g.id === pendingDeleteId));
+
+  const nameOf = (g: StoryGameRecord) => g.name || t('games.storyteller.title');
+  // stories without a name differ only in this line
+  const detailsOf = (g: StoryGameRecord) =>
+    `${g.players.map((p) => p.name).join(', ')} • ${formatDate(g.updatedAt, i18n.language)}`;
 
   return (
     <Card variant="outlined">
-      <CardContent sx={{ p: 2.5 }}>
+      <CardContent sx={{ p: SETUP_CARD_PADDING }}>
         <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1.5 }}>
           {t('storyteller.savedStories')}
         </Typography>
@@ -57,7 +65,7 @@ export const SavedStoriesCard: React.FC<SavedStoriesCardProps> = ({
                 primary={
                   <Stack direction="row" spacing={1} alignItems="center">
                     <Typography variant="body2" fontWeight={700}>
-                      {g.name || t('games.storyteller.title')}
+                      {nameOf(g)}
                     </Typography>
                     <Chip
                       size="small"
@@ -71,7 +79,7 @@ export const SavedStoriesCard: React.FC<SavedStoriesCardProps> = ({
                     />
                   </Stack>
                 }
-                secondary={`${g.players.map((p) => p.name).join(', ')} • ${formatDate(g.updatedAt, i18n.language)}`}
+                secondary={detailsOf(g)}
               />
               <ListItemSecondaryAction>
                 <IconButton
@@ -93,7 +101,14 @@ export const SavedStoriesCard: React.FC<SavedStoriesCardProps> = ({
       <ConfirmDialog
         open={pendingDeleteId !== null}
         title={t('storyteller.deleteSavedTitle')}
-        message={t('storyteller.deleteSavedMessage')}
+        message={
+          asked
+            ? t('storyteller.deleteSavedMessage', {
+                name: nameOf(asked),
+                details: detailsOf(asked),
+              })
+            : ''
+        }
         confirmText={t('common.delete')}
         confirmColor="error"
         onCancel={() => setPendingDeleteId(null)}

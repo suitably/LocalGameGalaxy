@@ -15,20 +15,23 @@ import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { PartyRoomConnecting, PartyRoomNotices } from '../../modules/party';
 import { GameOver } from './components/GameOver';
+import { PlayerRoles } from './components/PlayerRoles';
 import { RoomDay } from './components/room/RoomDay';
 import { RoomNight } from './components/room/RoomNight';
-import { RoomRoles } from './components/room/RoomRoles';
 import { RoomRoleCard } from './components/room/RoomRoleCard';
 import { RoomSetup } from './components/room/RoomSetup';
 import { RoomSkip } from './components/room/RoomSkip';
 import { useWerewolfRoom } from './hooks/useWerewolfRoom';
 import { GameLayout } from '../../components/Layout/GameLayout';
+import { SetupLayout } from '../../components/Layout/SetupLayout';
+import { useScreenFocus } from '../../components/Layout/useScreenFocus';
 
 export const WerewolfRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const { t } = useTranslation();
   usePageTitle(t('games.werewolf.title'));
   const { view, dispatch, synced, retry, isHost, myId, tts, start, nightAction, nightSkip } =
     useWerewolfRoom(roomId);
+  useScreenFocus(view?.phase);
 
   if (!synced || !view)
     return (
@@ -82,7 +85,7 @@ export const WerewolfRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
       case 'GAME_OVER':
         return view.winner ? (
           <GameOver winner={view.winner} onPlayAgain={() => dispatch({ type: 'NEW_GAME' })}>
-            {view.result && <RoomRoles view={view} roles={view.result.roles} />}
+            {view.result && <PlayerRoles players={view.players} roles={view.result.roles} />}
           </GameOver>
         ) : null;
       default:
@@ -91,40 +94,44 @@ export const WerewolfRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   };
 
   const inGame = view.phase !== 'SETUP' && view.phase !== 'ROLE_REVEAL';
+  const content = (
+    <>
+      <PartyRoomNotices roomId={roomId} hostId={view.hostId} />
+      {isHost && (
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <IconButton
+            onClick={() => tts.setEnabled(!tts.enabled)}
+            color={tts.enabled ? 'primary' : 'default'}
+            aria-label={t('games.werewolf.ui.toggle_narrator')}
+          >
+            {tts.enabled ? <VolumeUpIcon /> : <VolumeOffIcon />}
+          </IconButton>
+        </Box>
+      )}
+      {!me && view.phase !== 'SETUP' && (
+        <Typography variant="overline" color="text.secondary" display="block" textAlign="center">
+          {t('games.werewolf.room.table_hint')}
+        </Typography>
+      )}
+      {body()}
+      {isHost && (
+        <RoomSkip
+          key={`${view.phase}-${view.round}-${view.callIndex}-${view.hunter}`}
+          view={view}
+          onSkip={(target) => dispatch({ type: 'SKIP_PLAYER', target })}
+        />
+      )}
+      {me && inGame && view.phase !== 'GAME_OVER' && !me.turn && (
+        <Box sx={{ mt: 4 }}>
+          <RoomRoleCard view={view} me={me} />
+        </Box>
+      )}
+    </>
+  );
+  if (view.phase === 'SETUP') return <SetupLayout>{content}</SetupLayout>;
   return (
     <GameLayout maxWidth="sm">
-      <Box sx={{ py: 2 }}>
-        <PartyRoomNotices roomId={roomId} hostId={view.hostId} />
-        {isHost && (
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <IconButton
-              onClick={() => tts.setEnabled(!tts.enabled)}
-              color={tts.enabled ? 'primary' : 'default'}
-              aria-label={t('games.werewolf.ui.toggle_narrator')}
-            >
-              {tts.enabled ? <VolumeUpIcon /> : <VolumeOffIcon />}
-            </IconButton>
-          </Box>
-        )}
-        {!me && view.phase !== 'SETUP' && (
-          <Typography variant="overline" color="text.secondary" display="block" textAlign="center">
-            {t('games.werewolf.room.table_hint')}
-          </Typography>
-        )}
-        {body()}
-        {isHost && (
-          <RoomSkip
-            key={`${view.phase}-${view.round}-${view.callIndex}-${view.hunter}`}
-            view={view}
-            onSkip={(target) => dispatch({ type: 'SKIP_PLAYER', target })}
-          />
-        )}
-        {me && inGame && view.phase !== 'GAME_OVER' && !me.turn && (
-          <Box sx={{ mt: 4 }}>
-            <RoomRoleCard view={view} me={me} />
-          </Box>
-        )}
-      </Box>
+      <Box sx={{ py: 2 }}>{content}</Box>
     </GameLayout>
   );
 };

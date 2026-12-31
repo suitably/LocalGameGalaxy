@@ -1,18 +1,9 @@
 import React from 'react';
-import {
-  Box,
-  Card,
-  CardContent,
-  Checkbox,
-  FormControlLabel,
-  MenuItem,
-  Select,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Box, Card, CardContent, MenuItem, Select, Stack, Typography } from '@mui/material';
 import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import { useTranslation } from 'react-i18next';
 import type { StoryModifierSettings } from '../types';
+import { SettingSwitch } from '../../../components/settings';
 import { SETUP_CARD_PADDING } from '../../../modules/player-management';
 
 interface StoryModifierCardProps {
@@ -41,16 +32,17 @@ const ModifierOption: React.FC<ModifierOptionProps> = ({
   action,
 }) => (
   <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'action.hover' }}>
-    <Stack direction="row" justifyContent="space-between" alignItems="center">
-      <FormControlLabel
-        control={<Checkbox checked={checked} onChange={(e) => onChange(e.target.checked)} />}
-        label={<Typography fontWeight={700}>{title}</Typography>}
+    <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
+      <SettingSwitch
+        checkbox
+        strong
+        checked={checked}
+        onChange={onChange}
+        label={title}
+        description={description}
       />
       {action}
     </Stack>
-    <Typography variant="caption" display="block" sx={{ color: 'text.secondary', ml: 4 }}>
-      {description}
-    </Typography>
   </Box>
 );
 
@@ -86,10 +78,11 @@ export const StoryModifierCard: React.FC<StoryModifierCardProps> = ({
                 <Select
                   size="small"
                   value={modifiers.timeAttack.timeLimitSeconds}
+                  inputProps={{ 'aria-label': t('storyteller.modTimeTitle') }}
                   onChange={(e) =>
                     onUpdateModifier('timeAttack', { timeLimitSeconds: Number(e.target.value) })
                   }
-                  sx={{ height: 32, fontSize: '0.8rem' }}
+                  sx={{ height: 32, fontSize: '0.875rem' }}
                 >
                   {TIME_LIMITS.map((s) => (
                     <MenuItem key={s} value={s}>

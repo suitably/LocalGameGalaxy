@@ -15,7 +15,9 @@ import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import CategoryRoundedIcon from '@mui/icons-material/CategoryRounded';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
+import { useLastShown } from '../../../../hooks/useLastShown';
 import type { CategoryItem, WordItem } from '../../logic/types';
+import { categoryLabel } from '../../logic/wordEditing';
 import { CategoryFormDialog, type CategoryFormValues } from './CategoryFormDialog';
 
 interface CategoryEditorTabProps {
@@ -121,14 +123,15 @@ export const CategoryEditorTab: React.FC<CategoryEditorTabProps> = ({
     setCategoryToDelete(null);
   };
 
-  const wordsInPendingCat =
-    categoryToDelete !== null
-      ? words.filter((w) => String(w.categoryId) === String(categoryToDelete))
-      : [];
-  const deleteConfirmMsg =
-    wordsInPendingCat.length > 0
-      ? t('guessart.confirmDeleteCategoryWithWords', { count: wordsInPendingCat.length })
-      : t('guessart.confirmDeleteCategory');
+  const pendingCategory = categories.find((c) => c.id === categoryToDelete);
+  const deleteMessage = (cat: CategoryItem) => {
+    const name = categoryLabel(cat);
+    const count = words.filter((w) => String(w.categoryId) === String(cat.id)).length;
+    return count > 0
+      ? t('guessart.confirmDeleteCategoryWithWords', { name, count })
+      : t('guessart.confirmDeleteCategory', { name });
+  };
+  const deleteConfirmMsg = useLastShown(pendingCategory && deleteMessage(pendingCategory));
 
   return (
     <Box sx={{ py: 1 }}>
@@ -156,8 +159,6 @@ export const CategoryEditorTab: React.FC<CategoryEditorTabProps> = ({
 
       <Stack spacing={1.5}>
         {categories.map((cat) => {
-          const enName = cat.translations?.find((tr) => tr.languageCode === 'en')?.name || cat.name;
-          const deName = cat.translations?.find((tr) => tr.languageCode === 'de')?.name || cat.name;
           const wordsCount = words.filter((w) => String(w.categoryId) === String(cat.id)).length;
 
           return (
@@ -168,10 +169,10 @@ export const CategoryEditorTab: React.FC<CategoryEditorTabProps> = ({
                     <CategoryRoundedIcon color="primary" />
                     <Box>
                       <Typography variant="subtitle1" fontWeight={700}>
-                        {deName} / {enName}
+                        {categoryLabel(cat)}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        ID: <code style={{ fontSize: '0.8rem' }}>{cat.id}</code> • {wordsCount}{' '}
+                        ID: <code style={{ fontSize: '0.75rem' }}>{cat.id}</code> • {wordsCount}{' '}
                         {t('guessart.wordsLabel')}
                       </Typography>
                     </Box>
@@ -213,7 +214,9 @@ export const CategoryEditorTab: React.FC<CategoryEditorTabProps> = ({
 
       <ConfirmDialog
         open={categoryToDelete !== null}
-        message={deleteConfirmMsg}
+        title={t('guessart.deleteCategoryTitle')}
+        message={deleteConfirmMsg ?? ''}
+        confirmText={t('common.delete')}
         confirmColor="error"
         onConfirm={handleConfirmDelete}
         onCancel={() => setCategoryToDelete(null)}

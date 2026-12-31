@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-vi.mock('simple-peer', async () => ({ default: (await import('./fakePeers')).FakePeer }));
+vi.mock('@thaunknown/simple-peer/lite.js', async () => ({
+  default: (await import('./fakePeers')).FakePeer,
+}));
 vi.mock('bittorrent-tracker', async () => ({
   default: (await import('./fakePeers')).FakeTracker,
 }));
@@ -9,27 +11,7 @@ import { WebRTCHostManager, type RemotePeerBase } from './WebRTCHostManager';
 import type { WireMessage } from './trackerProtocol';
 import { storage, STORAGE_KEYS } from '../storage';
 import { PEER_TIMEOUT_MS } from './heartbeat';
-import { FakePeer, FakeTracker } from './fakePeers';
-
-/** A phone's tracker channel: connected, with the host's side of it being `trackerPeer`. */
-function openTrackerChannel(id = 'tp-1') {
-  const trackerPeer = new FakePeer() as InstanceType<typeof FakePeer> & { id: string };
-  trackerPeer.id = id;
-  trackerPeer.connected = true;
-  FakeTracker.last!.emit('peer', trackerPeer);
-  return trackerPeer;
-}
-
-const offer = (connectionId: string) => ({ connectionId, signal: { type: 'offer', sdp: 'sdp' } });
-
-/** Negotiates a data peer over the channel and returns it, connected. */
-function connectPhone(trackerPeer: InstanceType<typeof FakePeer>, connectionId = 'c1') {
-  const before = FakePeer.created.length;
-  trackerPeer.receive(offer(connectionId));
-  const dataPeer = FakePeer.created[before];
-  dataPeer.open();
-  return dataPeer;
-}
+import { connectPhone, FakePeer, FakeTracker, offer, openTrackerChannel } from './fakePeers';
 
 describe('WebRTCHostManager', () => {
   let manager: WebRTCHostManager;
@@ -280,7 +262,7 @@ describe('WebRTCHostManager', () => {
       ...(manager as unknown as { peers: Map<string, RemotePeerBase> }).peers.keys(),
     ][0];
 
-    manager.sendToPeer(peerId, { type: 'hello' });
+    expect(manager.sendToPeer(peerId, { type: 'hello' })).toBe(true);
     expect(phoneA.sentMessages().at(-1)).toEqual({ type: 'hello' });
 
     manager.broadcast({ type: 'all' });
@@ -292,8 +274,33 @@ describe('WebRTCHostManager', () => {
     expect(phoneA.sentMessages().at(-1)).toEqual({ type: 'some' });
     expect(phoneB.sentMessages().at(-1)).not.toEqual({ type: 'some' });
 
-    manager.sendToPeer('missing', { type: 'lost' });
+    expect(manager.sendToPeer('missing', { type: 'lost' })).toBe(false);
     expect(console.warn).toHaveBeenCalled();
+  });
+
+  it.each(['tracker', 'data'])('refuses a foreign device id on the %s channel (#2190)', (way) => {
+    const claim = { type: 'identify', deviceId: `dev-${way}`, connectionId: 'c1' };
+    const owner = connectPhone(openTrackerChannel('tp-a'));
+    owner.receive({ ...claim, secret: '1'.repeat(32) });
+    const channel = openTrackerChannel('tp-b');
+    const other = connectPhone(channel);
+    (way === 'tracker' ? channel : other).receive({ ...claim, secret: '2'.repeat(32) });
+    expect(owner.destroyed).toBe(false);
+    expect(callbacks.onPeerUpdated.mock.lastCall?.[4]).toBeUndefined();
+    expect(callbacks.onPeerUpdated).toHaveBeenCalledTimes(2);
+  });
+
+  it('says how much waits for a peer and when its connection refuses a message (#2270)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const phone = connectPhone(openTrackerChannel());
+    const [peerId] = (manager as unknown as { peers: Map<string, RemotePeerBase> }).peers.keys();
+    phone.bufferSize = 1000;
+    expect(manager.bufferedAmount(peerId)).toBe(1000);
+    phone.send = () => {
+      throw new Error('RTCDataChannel send queue is full');
+    };
+    expect(manager.sendToPeer(peerId, { type: 'b' })).toBe(false);
+    expect(manager.bufferedAmount('missing')).toBeNull();
   });
 
   it('pings phones and drops one that went silent', () => {

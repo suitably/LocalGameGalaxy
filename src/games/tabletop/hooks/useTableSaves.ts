@@ -30,18 +30,26 @@ import { listUnderBothIds } from '../logic/legacyGameId';
 import { TabletopError, tabletopErrorText } from '../logic/tabletopErrors';
 import { refreshServerMedia } from '../logic/serverMedia';
 import { useLatestTask } from './useLatestTask';
+import { useMissingImagesNotice } from './useMissingImagesNotice';
 import { supportsLocalTemplate, type TableOrigin } from '../logic/gameSource';
 import type { TabletopGameDefinition } from '../logic/types';
 import { generateUUID } from '../../../lib/uuid';
 import { isHelperActive } from '../../../lib/companion/companionSettings';
+import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 
 export type SaveTarget = 'local' | 'server';
 
 const NO_RIGHTS: ServerSavePermissions = { saveStates: false, saveTemplates: false };
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const newId = generateUUID;
 
-type Result<T> = { ok: true; value: T } | { ok: false; error: string };
+/** The free name the server proposes with a 409 name clash; null for any other error. */
+const nameClash = (e: unknown): { suggestion?: string } | null => {
+  if (!(e instanceof CompanionRequestError) || e.status !== 409) return null;
+  const { suggestion } = (e.body ?? {}) as { suggestion?: unknown };
+  return { suggestion: typeof suggestion === 'string' ? suggestion : undefined };
+};
+
+type Result<T> = { ok: true; value: T } | { ok: false; error: unknown };
 interface SaveLists {
   local: Result<TabletopNamedSaveMeta[]>;
   /** null when no companion server is configured. */
@@ -53,7 +61,7 @@ interface SaveLists {
 const settle = <T>(promise: Promise<T>): Promise<Result<T>> =>
   promise.then(
     (value) => ({ ok: true as const, value }),
-    (e: unknown) => ({ ok: false as const, error: message(e) }),
+    (error: unknown) => ({ ok: false as const, error }),
   );
 
 /** The server's saves and the caller's rights, which do not depend on the game. */
@@ -90,6 +98,7 @@ export function useTableSaves(
   active: boolean,
 ) {
   const { t } = useTranslation();
+  const tellMissing = useMissingImagesNotice();
   const { id: gameId, legacyId } = game;
   const serverAvailable = isHelperActive();
   const localTemplateAllowed = supportsLocalTemplate(origin);
@@ -104,23 +113,24 @@ export function useTableSaves(
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const { start: startLoad, cancel: cancelLoad } = useLatestTask();
   const [error, setError] = useState<string | null>(null);
-  /** Listing the server's saves failed (offline, or an older server without save routes). */
-  const [serverError, setServerError] = useState<string | null>(null);
+  /** Why listing failed, as thrown: on this device, and on the server (offline, or too old). */
+  const [localFailure, setLocalFailure] = useState<unknown>(null);
+  const [serverFailure, setServerFailure] = useState<unknown>(null);
 
   const applyLists = useCallback((lists: SaveLists) => {
     if (lists.local.ok) setLocalSaves(lists.local.value);
-    else setError(lists.local.error);
+    setLocalFailure(lists.local.ok ? null : lists.local.error);
     setHasLocalTemplate(lists.localTemplate?.ok === true && lists.localTemplate.value);
     if (lists.server === null) return;
     if (lists.server.ok) {
       setServerSaves(lists.server.value.saves);
       setPermissions(lists.server.value.permissions ?? NO_RIGHTS);
-      setServerError(null);
+      setServerFailure(null);
     } else {
       // local saves keep working without the server
       setServerSaves([]);
       setPermissions(NO_RIGHTS);
-      setServerError(lists.server.error);
+      setServerFailure(lists.server.error);
     }
   }, []);
 
@@ -152,7 +162,17 @@ export function useTableSaves(
       await refresh();
       return true;
     } catch (e) {
-      setError(tabletopErrorText(e, t));
+      const clash = nameClash(e);
+      if (!clash) setError(tabletopErrorText(e, t));
+      else {
+        // somebody else took the name: list their save, so the form sees it too
+        await refresh();
+        setError(
+          clash.suggestion
+            ? t('games.tabletop.saves.nameTakenSuggestion', { name: clash.suggestion })
+            : t('games.tabletop.saves.nameTaken'),
+        );
+      }
       return false;
     } finally {
       setBusy(false);
@@ -163,7 +183,7 @@ export function useTableSaves(
     run(() =>
       target === 'local'
         ? putNamedSave({ id: overwriteId ?? newId(), gameId, name: name.trim(), game })
-        : saveStateOnServer(game, name.trim(), overwriteId),
+        : saveStateOnServer(game, name.trim(), overwriteId).then(tellMissing),
     );
 
   /** Puts a save on the table; resolves true when it is there, false when given up or failed. */
@@ -200,12 +220,15 @@ export function useTableSaves(
   /** The new default also replaces what this device would start the game from instead (#1348). */
   const saveTemplate = () =>
     run(async () => {
-      await saveTemplateOnServer(game);
+      tellMissing(await saveTemplateOnServer(game));
       await deleteLocalTemplate(gameId);
       if (await isServerCopy(gameId)) await saveTabletopGame(game);
     });
   const saveLocalTemplate = () => run(() => putLocalTemplate(game));
   const resetLocalTemplate = () => run(() => deleteLocalTemplate(gameId));
+
+  const failureText = (failure: unknown) =>
+    failure === null ? null : tabletopErrorText(failure, t);
 
   return {
     serverAvailable,
@@ -214,8 +237,8 @@ export function useTableSaves(
     permissions,
     busy,
     loadingId,
-    error,
-    serverError,
+    error: error ?? failureText(localFailure),
+    serverError: failureText(serverFailure),
     save,
     load,
     remove,

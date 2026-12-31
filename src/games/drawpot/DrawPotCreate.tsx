@@ -6,6 +6,7 @@ import { Alert, Button, CircularProgress, Stack, TextField, Typography } from '@
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { GameLayout } from '../../components/Layout/GameLayout';
+import { useBackToPots } from './hooks/useBackToPots';
 import { useCreatePotForm } from './hooks/useCreatePotForm';
 import { EntriesField } from './components/EntriesField';
 import { PotSettingsFields } from './components/PotSettingsFields';
@@ -14,6 +15,7 @@ import { StorageTargetField } from './components/StorageTargetField';
 export const DrawPotCreate: React.FC = () => {
   const { t } = useTranslation();
   usePageTitle(t('drawpot.create.title'));
+  useBackToPots();
   const form = useCreatePotForm();
   const showProblem = form.touched && form.problem;
 
@@ -56,7 +58,11 @@ export const DrawPotCreate: React.FC = () => {
         )}
         {form.submitError && (
           <Alert severity="error">
-            {t(`drawpot.errors.${form.submitError}`, { defaultValue: t('drawpot.errors.network') })}
+            {form.submitError === 'network'
+              ? t('drawpot.errors.network_create')
+              : t(`drawpot.errors.${form.submitError}`, {
+                  defaultValue: t('drawpot.errors.network'),
+                })}
           </Alert>
         )}
         <Button
@@ -65,11 +71,11 @@ export const DrawPotCreate: React.FC = () => {
           variant="contained"
           disabled={form.submitting}
           startIcon={form.submitting ? <CircularProgress size={20} color="inherit" /> : undefined}
-          sx={{ py: 1.5, fontWeight: 800, borderRadius: 3 }}
+          sx={{ py: 1.5, fontWeight: 800 }}
         >
           {t('drawpot.create.submit')}
         </Button>
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="body2" color="text.secondary">
           {t(
             form.target === 'companion'
               ? 'drawpot.create.privacyCompanion'

@@ -1,1 +1,0 @@
-- **Shorter start page on phones** (#1378): tiles no longer repeat the area below its heading and describe the game in at most two lines. The filter "With a shared room" comes after the areas.

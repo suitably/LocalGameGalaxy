@@ -1,5 +1,7 @@
 import { Hono, type Context } from 'hono';
+import { audit } from '../../../core/audit';
 import { getRequester, hasPermission } from '../../../core/auth';
+import { withClientMedia } from '../services/mediaAddresses';
 import { getGameCache } from '../services/scanner';
 import {
   deleteSave,
@@ -13,6 +15,7 @@ import {
   writeTemplate,
   type TabletopSaveMeta,
 } from '../services/saveStore';
+import { mediaClient } from './games';
 import { parseGameBody } from './library';
 import type { HonoEnv } from '../../../core/types';
 import { withKeyLock } from '../../../utils/keyedLock';
@@ -93,7 +96,8 @@ tabletopSavesRouter.get('/api/tabletop/saves', async (c) => {
 tabletopSavesRouter.get('/api/tabletop/saves/:id', async (c) => {
   const save = await getSave(c.req.param('id'));
   if (!save) return c.json({ error: 'Save not found' }, 404);
-  return c.json({ ...toClient(c, save), game: save.game });
+  const game: unknown = JSON.parse(withClientMedia(JSON.stringify(save.game), mediaClient(c)));
+  return c.json({ ...toClient(c, save), game });
 });
 
 // POST /api/tabletop/saves — store a new save ({ name, gameId, game })
@@ -185,6 +189,7 @@ tabletopSavesRouter.delete('/api/tabletop/saves/:id', async (c) => {
     return c.json({ error: 'Permission denied: this save belongs to another user' }, 403);
   }
   await deleteSave(existing.id);
+  audit('tabletop.save_deleted', c, { id: existing.id, name: existing.name });
   return c.json({ success: true });
 });
 

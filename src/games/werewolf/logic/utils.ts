@@ -55,10 +55,6 @@ export const isWerewolf = (player: Player, allRoles?: RoleDefinition[]): boolean
   return false;
 };
 
-/** What the Detective learns about two players. */
-export const inSameCamp = (a: Player, b: Player, allRoles?: RoleDefinition[]): boolean =>
-  isWerewolf(a, allRoles) === isWerewolf(b, allRoles);
-
 /**
  * Returns `true` if a **role ID** is a werewolf from the start. The Wolfdog is not: it only
  * becomes one by its choice in the first night.
@@ -140,18 +136,26 @@ export const getDeathCascade = (initialVictims: string[], players: Player[]): st
   return Array.from(toDie);
 };
 
-/** Camp of a player for the couple rule: the White Werewolf plays for itself. */
-const campOf = (player: Player, allRoles: RoleDefinition[]) => {
-  if (player.role === 'WHITE_WEREWOLF') return 'WHITE_WEREWOLF';
+/** Roles that play for themselves: each wins only as the sole survivor. */
+const LONERS = ['WHITE_WEREWOLF', 'RIPPER'] as const;
+
+const lonerRole = (player: Player) => LONERS.find((role) => role === player.role);
+
+/** Camp of a player: a loner is a camp of its own. */
+const campOf = (player: Player, allRoles?: RoleDefinition[]) => {
+  const loner = lonerRole(player);
+  if (loner) return loner;
   return isWerewolf(player, allRoles) ? 'WEREWOLVES' : 'VILLAGERS';
 };
+
+/** What the Detective learns about two players. */
+export const inSameCamp = (a: Player, b: Player, allRoles?: RoleDefinition[]): boolean =>
+  campOf(a, allRoles) === campOf(b, allRoles);
 
 /** Whether two living lovers belong to different camps and so play for each other. */
 const hasMixedCouple = (alivePlayers: Player[], allRoles: RoleDefinition[]) =>
   alivePlayers.some((a) =>
-    alivePlayers.some(
-      (b) => a.powerState.loverIds?.includes(b.id) && campOf(a, allRoles) !== campOf(b, allRoles),
-    ),
+    alivePlayers.some((b) => a.powerState.loverIds?.includes(b.id) && !inSameCamp(a, b, allRoles)),
   );
 
 /**
@@ -165,10 +169,11 @@ const hasMixedCouple = (alivePlayers: Player[], allRoles: RoleDefinition[]) =>
  * 2. **Easter Bunny**: All alive players hold an egg (given by Easter Bunny's `GIVE_EGG` action).
  * 3. **Nobody**: No player is alive.
  * 4. **Lovers**: A couple of different camps are the only two alive.
- * 5. **White Werewolf**: It is the only one alive.
+ * 5. **White Werewolf** or **Ripper**: It is the only one alive. While one of them lives, neither
+ *    the village nor the pack wins.
  * 6. **Villagers**: All werewolves are dead.
  * 7. **Werewolves**: Werewolf count ≥ Villager count. While a mixed couple lives they need every
- *    non-wolf dead; while the White Werewolf lives the pack cannot win.
+ *    non-wolf dead.
  *
  * @param players - Current full player list.
  * @param allRoles - All role definitions for alignment lookups.
@@ -212,15 +217,14 @@ export const getWinningFaction = (
   // Two alive and a mixed couple among them: they are the couple.
   if (mixedCouple && alivePlayers.length === 2) return 'LOVERS';
 
-  const whiteWolfAlive = alivePlayers.some((p) => p.role === 'WHITE_WEREWOLF');
-  if (whiteWolfAlive && alivePlayers.length === 1) return 'WHITE_WEREWOLF';
+  const loner = alivePlayers.map(lonerRole).find(Boolean);
+  if (loner) return alivePlayers.length === 1 ? loner : null;
 
   // Default Win Conditions
   const aliveWerewolves = alivePlayers.filter((p) => isWerewolf(p, allRoles)).length;
   const aliveVillagers = alivePlayers.length - aliveWerewolves;
 
   if (aliveWerewolves === 0) return 'VILLAGERS';
-  if (whiteWolfAlive) return null;
   const packWins = aliveVillagers === 0 || (!mixedCouple && aliveWerewolves >= aliveVillagers);
   return packWins ? 'WEREWOLVES' : null;
 };

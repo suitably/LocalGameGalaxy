@@ -32,7 +32,7 @@ export const AlbumStepCard: React.FC<AlbumStepCardProps> = ({ step, isInitial })
             name={step.authorName}
             color="primary.main"
             size={24}
-            sx={{ fontSize: '0.8rem', fontWeight: 'normal' }}
+            sx={{ fontSize: '0.75rem', fontWeight: 'normal' }}
           />
           <Typography variant="subtitle2" fontWeight={800}>
             {step.authorName}

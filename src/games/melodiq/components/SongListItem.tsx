@@ -10,7 +10,10 @@ import { type SongCardSong } from './SongCard';
 import { formatDuration } from '../utils';
 import { useTranslation } from 'react-i18next';
 import { SeparationFailedIcon } from './SeparationFailedIcon';
-import { aiJobKind, coverUrlOf, jobLabelKey, showsDownloadButton } from '../logic/songStatus';
+import { StartingRing } from './StartingRing';
+import { useSongCover } from '../hooks/useSongCover';
+import { isOnThisDevice } from '../logic/localSongMeta';
+import { aiJobKind, jobLabelKey, showsDownloadButton } from '../logic/songStatus';
 import { clickableProps } from '../../../lib/a11y';
 import { onHover } from '../../../lib/hover';
 import { transitionOf } from '../../../lib/motion';
@@ -40,7 +43,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const coverUrl = coverUrlOf(song);
+  const coverUrl = useSongCover(song);
 
   return (
     <Box
@@ -68,6 +71,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
         sx={{
           width: 48,
           height: 48,
+          position: 'relative',
           flexShrink: 0,
           bgcolor: 'action.selected',
           borderRadius: 2,
@@ -86,6 +90,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
         ) : (
           <MusicNoteIcon sx={{ fontSize: 24, opacity: 0.3 }} />
         )}
+        <StartingRing songId={song.id} size={28} />
       </Box>
 
       {/* Song Details */}
@@ -126,7 +131,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
           color: 'text.secondary',
         }}
       >
-        {song.source === 'local' && (
+        {isOnThisDevice(song) && (
           <Typography
             variant="body2"
             sx={{
@@ -160,14 +165,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
         <Box sx={{ display: 'flex', alignItems: 'center', ml: 2, mr: 1 }}>
           {hasActiveJob && aiJobKind(activeJobType) ? (
             <Chip
-              icon={
-                <AutoAwesomeIcon
-                  sx={{
-                    fontSize: '1rem',
-                    color: (theme) => `${theme.palette.primary.main} !important`,
-                  }}
-                />
-              }
+              icon={<AutoAwesomeIcon sx={{ fontSize: '1rem' }} />}
               label={`${downloadProgress !== undefined && downloadProgress > 0 ? `${downloadProgress}% ` : ''}${t(
                 jobLabelKey(activeJobType),
               )}`}
@@ -177,6 +175,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
                 fontWeight: 'bold',
                 fontSize: '0.75rem',
                 height: 24,
+                '& .MuiChip-icon': { color: 'secondary.contrastText' },
               }}
             />
           ) : (

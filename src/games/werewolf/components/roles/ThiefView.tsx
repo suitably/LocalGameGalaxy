@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box, Typography, Button, Paper } from '@mui/material';
 import { PlayerSelectionView } from '../PlayerSelectionView';
+import { RoleHeading } from '../RoleHeading';
 import { RoleHeroIcon } from '../RoleIcon';
 import type { Player, NightAction } from '../../logic/types';
 import { roleLabel } from '../../logic/roleLabel';
@@ -48,10 +49,7 @@ export const ThiefView: React.FC<RoleViewProps> = ({
   if (stolenRoleData) {
     return (
       <Box textAlign="center" mt={4}>
-        <RoleHeroIcon role="THIEF" color="primary.text" spaceBelow />
-        <Typography variant="h5" gutterBottom>
-          {t('games.werewolf.roles.THIEF')}
-        </Typography>
+        <RoleHeading role="THIEF" />
 
         <Paper
           sx={{

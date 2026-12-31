@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { useHeaderLayout } from './context/headerLayoutContextCore';
 import { useHomeNavigation } from './components/Layout/useHomeNavigation';
@@ -17,6 +17,7 @@ import { NotFound } from './features/hub/NotFound';
 import { LoadingState } from './components/common/LoadingState';
 import { useAppUpdate } from './features/appUpdate/useAppUpdate';
 import { noteAppStart } from './features/party/logic/stammtischStart';
+import { isScreenRoute } from './features/tv/screenRoute';
 import { useStorageWarning } from './features/storageWarning/useStorageWarning';
 import { LocalNetworkPrompt } from './features/localNetwork/LocalNetworkPrompt';
 
@@ -34,6 +35,16 @@ const TvStartScreen = lazy(() =>
 // Loading fallback component
 const LoadingFallback = () => <LoadingState sx={{ minHeight: '100dvh' }} />;
 
+/**
+ * A route's page: a crash stays below the header. The key gives every page its own boundary;
+ * without it the crash screen of one page would stay on the next.
+ */
+const page = (name: string, element: ReactNode) => (
+  <ErrorBoundary key={name} componentName={name}>
+    <Suspense fallback={<LoadingFallback />}>{element}</Suspense>
+  </ErrorBoundary>
+);
+
 function FeedbackRedirect() {
   const navigate = useNavigate();
   useEffect(() => {
@@ -48,7 +59,7 @@ function AppRoutes() {
   const location = useLocation();
   useTvStartRedirect();
   useAppUpdate();
-  useStorageWarning();
+  useStorageWarning(isScreenRoute(location.pathname, location.search));
 
   const { homeAction } = useHeaderLayout();
   const headerArrow = useHomeNavigation(homeAction, location.pathname.startsWith('/settings'));
@@ -91,22 +102,8 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<MainLayout />}>
-        <Route
-          index
-          element={
-            <Suspense fallback={<LoadingFallback />}>
-              <Hub />
-            </Suspense>
-          }
-        />
-        <Route
-          path="settings/*"
-          element={
-            <Suspense fallback={<LoadingFallback />}>
-              <Settings />
-            </Suspense>
-          }
-        />
+        <Route index element={page('hub', <Hub />)} />
+        <Route path="settings/*" element={page('settings', <Settings />)} />
         <Route path="feedback" element={<FeedbackRedirect />} />
         {/* Game routes from the catalogue, including those without a hub tile (Gartic Phone) */}
         {gameRegistry.getGames().map((game) => (
@@ -115,55 +112,40 @@ function AppRoutes() {
             path={game.route}
             element={
               // keep-alive games render in KeepAliveGames (MainLayout), outside the outlet
-              game.keepAlive ? null : (
-                <ErrorBoundary componentName={game.id}>
-                  <Suspense fallback={<LoadingFallback />}>{game.component}</Suspense>
-                </ErrorBoundary>
-              )
+              game.keepAlive ? null : page(game.id, game.component)
             }
           />
         ))}
 
-        {/* Dynamic Game Nested Routes (e.g. Melodiq Queue) */}
-        {gameRegistry.getGames().flatMap((game) =>
-          (game.nestedRoutes || []).map((nr) => (
+        {/* Dynamic Game Nested Routes (e.g. the pages of a draw pot) */}
+        {gameRegistry
+          .getGames()
+          .flatMap((game) =>
+            (game.nestedRoutes || []).map((nr) => (
+              <Route
+                key={`${game.id}-${nr.path}`}
+                path={nr.path}
+                element={page(`${game.id} - ${nr.path}`, nr.component)}
+              />
+            )),
+          )}
+        <Route path="*" element={page('not-found', <NotFound />)} />
+      </Route>
+
+      <Route path={TV_START_PATH} element={page('tv-start', <TvStartScreen />)} />
+
+      {/* Dynamic Standalone Routes (e.g. Melodiq TV Mode) */}
+      {gameRegistry
+        .getGames()
+        .flatMap((game) =>
+          (game.standaloneRoutes || []).map((sr) => (
             <Route
-              key={`${game.id}-${nr.path}`}
-              path={nr.path}
-              element={
-                <ErrorBoundary componentName={`${game.id} - ${nr.path}`}>
-                  <Suspense fallback={<LoadingFallback />}>{nr.component}</Suspense>
-                </ErrorBoundary>
-              }
+              key={`${game.id}-${sr.path}`}
+              path={sr.path}
+              element={page(`${game.id} - ${sr.path}`, sr.component)}
             />
           )),
         )}
-        <Route path="*" element={<NotFound />} />
-      </Route>
-
-      <Route
-        path={TV_START_PATH}
-        element={
-          <Suspense fallback={<LoadingFallback />}>
-            <TvStartScreen />
-          </Suspense>
-        }
-      />
-
-      {/* Dynamic Standalone Routes (e.g. Melodiq TV Mode) */}
-      {gameRegistry.getGames().flatMap((game) =>
-        (game.standaloneRoutes || []).map((sr) => (
-          <Route
-            key={`${game.id}-${sr.path}`}
-            path={sr.path}
-            element={
-              <ErrorBoundary componentName={`${game.id} - Standalone`}>
-                <Suspense fallback={<LoadingFallback />}>{sr.component}</Suspense>
-              </ErrorBoundary>
-            }
-          />
-        )),
-      )}
     </Routes>
   );
 }

@@ -15,16 +15,15 @@ SPDX-FileCopyrightText = "LocalGameGalaxy contributors"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 # Files of the Capacitor Android template, unchanged except for the app id in ExampleInstrumentedTest.java
+# and the plugin versions in android/build.gradle (Dependabot)
 # (node_modules/@capacitor/cli/assets/android-template.tar.gz, MIT, LICENSE: Drifty Co.)
 # and the files `cap sync` generates from it.
 [[annotations]]
 path = [
   "android/build.gradle",
   "android/settings.gradle",
-  "android/variables.gradle",
   "android/capacitor.settings.gradle",
   "android/app/.gitignore",
-  "android/app/proguard-rules.pro",
   "android/app/capacitor.build.gradle",
   "android/app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java",
   "android/app/src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java",
@@ -46,6 +45,8 @@ path = [
   "android/.gitignore",
   "android/gradle.properties",
   "android/app/build.gradle",
+  "android/app/proguard-rules.pro",
+  "android/variables.gradle",
   "android/app/src/main/AndroidManifest.xml",
   "android/gradle/wrapper/gradle-wrapper.properties",
   "android/app/src/main/java/com/localgamegalaxy/melodiq/MainActivity.java",
@@ -56,7 +57,7 @@ precedence = "override"
 SPDX-FileCopyrightText = ["2017-present Drifty Co.", "LocalGameGalaxy contributors"]
 SPDX-License-Identifier = "MIT AND AGPL-3.0-or-later"
 
-# Gradle wrapper binary (identical to the Capacitor template's copy; META-INF/LICENSE: Apache-2.0).
+# Gradle wrapper binary (published by Gradle, moves with the Gradle version; META-INF/LICENSE: Apache-2.0).
 # Holder wording from the matching gradlew.bat header. gradlew/gradlew.bat carry their own headers.
 [[annotations]]
 path = "android/gradle/wrapper/gradle-wrapper.jar"
@@ -79,3 +80,11 @@ path = "src/games/wordle/data/words-en.ts"
 precedence = "override"
 SPDX-FileCopyrightText = "2000-2018 Kevin Atkinson and the SCOWL contributors"
 SPDX-License-Identifier = "LicenseRef-SCOWL"
+
+# Contributor Covenant 2.1 with the project's contact address filled in (#1483). Licence as stated on
+# https://www.contributor-covenant.org.
+[[annotations]]
+path = "CODE_OF_CONDUCT.md"
+precedence = "override"
+SPDX-FileCopyrightText = "2014 Coraline Ada Ehmke and the Contributor Covenant contributors"
+SPDX-License-Identifier = "CC-BY-4.0"

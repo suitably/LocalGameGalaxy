@@ -1,179 +1,99 @@
-import React, { useState } from 'react';
-import {
-  Box,
-  Paper,
-  Typography,
-  Tabs,
-  Tab,
-  IconButton,
-  Tooltip,
-  Collapse,
-  Divider,
-} from '@mui/material';
-import AutoFixHighIcon from '@mui/icons-material/AutoFixHighRounded';
-import RefreshIcon from '@mui/icons-material/RefreshRounded';
-import DesktopWindowsIcon from '@mui/icons-material/DesktopWindowsRounded';
-import StorageIcon from '@mui/icons-material/StorageRounded';
-import CloudQueueIcon from '@mui/icons-material/CloudQueueRounded';
-import TerminalIcon from '@mui/icons-material/TerminalRounded';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMoreRounded';
-import ExpandLessIcon from '@mui/icons-material/ExpandLessRounded';
+import React from 'react';
+import { Alert, Box, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { SettingToggleGroup } from '../settings/SettingControls';
+import { HostOptionCards } from './setup/HostOptionCards';
+import type { HostVariant } from './setup/hostOptions';
+import { ReplaceConnectionDialog } from './setup/ReplaceConnectionDialog';
+import { SetupAdvanced } from './setup/SetupAdvanced';
+import { SetupDockerSteps } from './setup/SetupDockerSteps';
+import { SetupGuideSteps } from './setup/SetupGuideSteps';
 import { SetupScanBanner } from './setup/SetupScanBanner';
+import { SetupTerminalSteps } from './setup/SetupTerminalSteps';
+import { useHostChoice } from './setup/useHostChoice';
 import { useServerAutoDetect } from './setup/useServerAutoDetect';
-import { SetupBinaryTab } from './setup/SetupBinaryTab';
-import { SetupDockerTab } from './setup/SetupDockerTab';
-import { SetupCloudflareTab } from './setup/SetupCloudflareTab';
-import { SetupOneLinerTab } from './setup/SetupOneLinerTab';
-import { setupCodeSx } from './setup/setupCodeSx';
-import { settingsCardSx } from '../settings/settingsStyles';
 
-type WizardTab = 'binary' | 'docker' | 'cloudflare' | 'terminal';
+const Steps: React.FC<{ variant: HostVariant; token: string }> = ({ variant, token }) => {
+  switch (variant.kind) {
+    case 'guide':
+      return <SetupGuideSteps variant={variant} />;
+    case 'docker':
+      return <SetupDockerSteps token={token} />;
+    case 'terminal':
+      return <SetupTerminalSteps token={token} />;
+  }
+};
 
-export interface ServerSetupWizardProps {
-  isDialog?: boolean;
-}
-
-export const ServerSetupWizard: React.FC<ServerSetupWizardProps> = ({ isDialog = false }) => {
+/**
+ * "Where should your games run?" [ID: COMP-SERVER-SETUP]: the app on the device in hand first, a
+ * computer next, a permanent server last; each with the same three steps. Content of
+ * `ServerSetupDialog`, whose title asks the question.
+ */
+export const ServerSetupWizard: React.FC = () => {
   const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(true);
-  const [activeTab, setActiveTab] = useState<WizardTab>('binary');
-
-  const {
-    os,
-    token,
-    regenerateToken,
-    scanStatus,
-    songCount,
-    checkLocalhost,
-    autoConnect,
-    downloadConfigFile,
-  } = useServerAutoDetect();
+  const choice = useHostChoice();
+  const server = useServerAutoDetect();
+  const { option, variant } = choice;
+  const roomsOnly = variant.kind === 'guide' && variant.roomsOnly;
 
   return (
-    <Paper
-      elevation={isDialog ? 0 : 1}
-      sx={{
-        ...(isDialog
-          ? { bgcolor: 'transparent', boxShadow: 'none', border: 'none', p: 0 }
-          : settingsCardSx),
-        position: 'relative',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Header (the dialog brings its own title, so a second one would look like a second popup) */}
-      {isDialog ? (
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          {t('server.setup.subtitle')}
-        </Typography>
-      ) : (
-        <Box
-          sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <AutoFixHighIcon color="primary" sx={{ fontSize: 32 }} />
-            <Box>
-              <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                {t('server.setup.title')}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {t('server.setup.subtitle')}
-              </Typography>
-            </Box>
-          </Box>
-          <IconButton
-            onClick={() => setExpanded((v) => !v)}
-            size="small"
-            sx={{ color: 'text.secondary' }}
-            aria-expanded={expanded}
-            aria-label={
-              expanded ? t('server.setup.collapse_hide') : t('server.setup.collapse_show')
-            }
-          >
-            {expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-          </IconButton>
-        </Box>
-      )}
-
-      <SetupScanBanner
-        scanStatus={scanStatus}
-        songCount={songCount}
-        onRescan={checkLocalhost}
-        onConnect={autoConnect}
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Typography variant="body2" color="text.secondary">
+        {t('server.setup.subtitle')}
+      </Typography>
+      <HostOptionCards
+        value={option}
+        recommended={choice.recommended}
+        onChange={choice.setOption}
       />
-
-      <Collapse in={isDialog || expanded}>
-        {/* Master Token Preview Bar */}
-        <Box sx={{ ...setupCodeSx, mb: 2.5, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="caption" color="text.secondary" component="div">
-              {t('server.setup.token_notice')}
-            </Typography>
-            {token}
-          </Box>
-          <Tooltip title={t('server.setup.token_regenerate')}>
-            <IconButton
-              size="small"
-              aria-label={t('server.setup.token_regenerate')}
-              onClick={regenerateToken}
-              sx={{ color: 'text.secondary' }}
-            >
-              <RefreshIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-        </Box>
-
-        {/* Tabs */}
-        <Tabs
-          value={activeTab}
-          onChange={(_e, v) => setActiveTab(v)}
-          variant="scrollable"
-          scrollButtons="auto"
-          textColor="primary"
-          indicatorColor="primary"
-          sx={{
-            mb: 2.5,
-            borderBottom: 1,
-            borderColor: 'divider',
-            '.MuiTab-root': { textTransform: 'none', fontWeight: 'bold', fontSize: '0.95rem' },
-          }}
-        >
-          <Tab
-            icon={<DesktopWindowsIcon fontSize="small" />}
-            iconPosition="start"
-            label={t('server.setup.tabs.binary')}
-            value="binary"
-          />
-          <Tab
-            icon={<StorageIcon fontSize="small" />}
-            iconPosition="start"
-            label={t('server.setup.tabs.docker')}
-            value="docker"
-          />
-          <Tab
-            icon={<CloudQueueIcon fontSize="small" />}
-            iconPosition="start"
-            label={t('server.setup.tabs.cloudflare')}
-            value="cloudflare"
-          />
-          <Tab
-            icon={<TerminalIcon fontSize="small" />}
-            iconPosition="start"
-            label={t('server.setup.tabs.terminal')}
-            value="terminal"
-          />
-        </Tabs>
-
-        <Divider sx={{ mb: 2 }} />
-
-        {/* Tab Contents */}
-        {activeTab === 'binary' && (
-          <SetupBinaryTab os={os} downloadConfigFile={downloadConfigFile} />
-        )}
-        {activeTab === 'docker' && <SetupDockerTab token={token} />}
-        {activeTab === 'cloudflare' && <SetupCloudflareTab />}
-        {activeTab === 'terminal' && <SetupOneLinerTab token={token} />}
-      </Collapse>
-    </Paper>
+      <Box sx={{ mt: -2 }}>
+        <SettingToggleGroup
+          ariaLabel={t(
+            option === 'always_on' ? 'server.setup.pick_tool' : 'server.setup.pick_platform',
+          )}
+          value={variant.id}
+          options={choice.variants.map(({ id, name }) => ({
+            value: id,
+            label: 'text' in name ? name.text : t(`server.setup.names.${name.key}`),
+          }))}
+          onChange={choice.pickVariant}
+        />
+      </Box>
+      {roomsOnly && (
+        <Alert severity="info" sx={{ borderRadius: 3 }}>
+          {t('server.setup.rooms_only.text')}
+          <Button
+            variant="outlined"
+            color="inherit"
+            onClick={() => choice.setOption('computer')}
+            sx={{ display: 'flex', mt: 1.5, minHeight: 48 }}
+          >
+            {t('server.setup.rooms_only.use_computer')}
+          </Button>
+        </Alert>
+      )}
+      <Steps variant={variant} token={server.token} />
+      {!roomsOnly && (
+        <Typography variant="body2" color="text.secondary">
+          {t('server.setup.other_device')}
+        </Typography>
+      )}
+      {!roomsOnly && choice.canHostHere && (
+        <SetupScanBanner
+          scanStatus={server.scanStatus}
+          songCount={server.songCount}
+          onRescan={server.checkLocalhost}
+          onConnect={server.autoConnect}
+        />
+      )}
+      {option === 'always_on' && (
+        <SetupAdvanced
+          token={server.token}
+          onRegenerate={server.regenerateToken}
+          onDownloadConfig={server.downloadConfigFile}
+        />
+      )}
+      <ReplaceConnectionDialog guard={server.replace} />
+    </Box>
   );
 };

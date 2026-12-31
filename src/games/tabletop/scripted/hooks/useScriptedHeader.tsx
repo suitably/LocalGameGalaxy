@@ -7,7 +7,7 @@ import { usePageTitle } from '../../../../context/titleContextCore';
 import { useTabletopHeader } from '../../hooks/useTabletopHeader';
 import { RulesDialog } from '../../components/surface/RulesDialog';
 import { findEntry } from '../../../../lib/catalog/views';
-import { exportGameAsJson } from '../../logic/tabletopExporter';
+import { exportGameFile } from '../../logic/tabletopExporter';
 import { getScript } from '../logic/scriptRegistry';
 import { scriptedGameDefinition } from '../logic/scriptExport';
 
@@ -45,12 +45,13 @@ export function useScriptedHeader({
   const script = getScript(scriptId);
   const onExportJson = script
     ? () =>
-        exportGameAsJson(
+        void exportGameFile(
           scriptedGameDefinition(script, {
             name: title,
             description: entry?.descKey ? t(entry.descKey) : '',
             ruleText,
           }),
+          'json',
         )
     : undefined;
   useTabletopHeader({

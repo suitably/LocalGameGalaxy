@@ -130,7 +130,7 @@ export const WordleHistoryModal: React.FC<WordleHistoryModalProps> = ({
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              fontSize: '0.9rem',
+                              fontSize: '0.875rem',
                               fontWeight: 800,
                               borderRadius: 2,
                               border: '2px solid',

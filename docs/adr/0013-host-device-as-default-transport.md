@@ -4,12 +4,13 @@ title: 'ADR-0013: The host device is the default transport; public brokers and t
 description: 'Accepted as amended by ADR-0014: the host device (Linux or Android host app) is the hub of a WebRTC star for room sync; guests stay plain browsers on the hosted HTTPS page; an encrypted rendezvous carries only the handshake; public brokers and trackers are the fallback.'
 resource: src/modules/room-game/roomTransport.ts
 tags: [adr, transport, mqtt, webrtc, signaling, android, linux, companion-server]
-status: active
+status: stable
 generated:
   at: 2026-12-20T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-20
+  by: claude-code
+  at: 2026-12-20T00:00:00Z
   method: 'Read ADR-0002, ADR-0009, ADR-0012, linux-host-app, secrets-management §4, server-runbook §5, webrtc-tracker §4; grepped the files named below. Nothing was run on a device.'
 sources:
   - 'src/modules/room-game/roomTransport.ts'

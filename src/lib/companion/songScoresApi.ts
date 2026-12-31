@@ -7,6 +7,7 @@
  */
 import { getHelperUrl, isHelperActive } from './companionSettings';
 import { companionRequest as request, companionUrl } from './companionHttp';
+import { CompanionRequestError, fetchWhole } from './companionRequest';
 
 export { companionUrl };
 
@@ -119,17 +120,27 @@ export const withTxt = async (song: CompanionSong): Promise<CompanionSong> =>
  * Whether the song has karaoke notes Melodiq Notes can play as a vocal part. A `.txt` with headers
  * only (the stub a download writes when USDB has no lyrics) has nothing to sing.
  */
-export const hasKaraoke = (song: CompanionSong) =>
-  song.karaoke !== false && txtHasNoteLines(song);
+export const hasKaraoke = (song: CompanionSong) => song.karaoke !== false && txtHasNoteLines(song);
 
 /** The song's mixed recording (server-relative media URL), if it has one. */
 export const songRecording = (song: CompanionSong) => song.originalAudio ?? song.audio;
 
-export async function fetchCompanionFile(path: string): Promise<ArrayBuffer> {
-  const res = await fetch(companionUrl(path));
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+/**
+ * The bytes at a full address: a file on the server (`companionUrl`) or, as an object URL, one of
+ * this device. `/media` answers 403 for a file that is gone as well as for one outside the
+ * library, and a wrong key with 401; the paths come from the server's own list, so 403 means gone.
+ */
+export async function fetchFileAt(url: string): Promise<ArrayBuffer> {
+  const res = await fetchWhole(url);
+  if (!res.ok) {
+    const status = res.status === 403 ? 404 : res.status;
+    throw new CompanionRequestError(status, undefined, `HTTP ${res.status}`);
+  }
   return res.arrayBuffer();
 }
+
+/** A song's file by its server path; `fetchFileAt` says how it fails. */
+export const fetchCompanionFile = (path: string) => fetchFileAt(companionUrl(path));
 
 /** Opens musescore.com's search for the song; the user downloads the MusicXML with their own account. */
 export const scoreSearchUrl = (artist: string, title: string) =>

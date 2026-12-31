@@ -8,6 +8,7 @@ import { FeedbackDialog } from '../feedback/FeedbackDialog';
 import { WhatsNewSheet } from '../whatsNew/WhatsNewSheet';
 import { KeepAliveGames } from './KeepAliveGames';
 import { isKeepAlivePath } from './keepAliveRoutes';
+import { MAIN_CONTENT_ID, usePageFocus } from './usePageFocus';
 import { usePageScroll } from './usePageScroll';
 import { useRecordPlayed } from './useRecordPlayed';
 import { BackgroundPlayerProvider } from '../../context/BackgroundPlayerContext';
@@ -17,6 +18,7 @@ export const MainLayout: React.FC = () => {
   const location = useLocation();
   const { t } = useTranslation();
   const { headerHidden } = useHeaderLayout();
+  usePageFocus();
   useRecordPlayed();
   const pageRef = usePageScroll<HTMLDivElement>();
   // Prefix match: `/settings/games/<id>` is a scrolling settings page, not a game route.
@@ -27,6 +29,7 @@ export const MainLayout: React.FC = () => {
   return (
     <BackgroundPlayerProvider>
       <Box
+        data-print-flow
         sx={{
           display: 'flex',
           flexDirection: 'column',
@@ -42,10 +45,10 @@ export const MainLayout: React.FC = () => {
       >
         <Box
           component="a"
-          href="#main-content"
+          href={`#${MAIN_CONTENT_ID}`}
           onClick={(e: React.MouseEvent) => {
             e.preventDefault();
-            document.getElementById('main-content')?.focus();
+            document.getElementById(MAIN_CONTENT_ID)?.focus();
           }}
           sx={{
             position: 'absolute',
@@ -69,8 +72,9 @@ export const MainLayout: React.FC = () => {
 
         <Box
           component="main"
-          id="main-content"
+          id={MAIN_CONTENT_ID}
           tabIndex={-1}
+          data-print-flow
           sx={{
             flex: 1,
             minHeight: 0,
@@ -82,11 +86,15 @@ export const MainLayout: React.FC = () => {
         >
           <KeepAliveGames />
           {isKeptGame ? null : isGame ? (
-            <Box sx={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            <Box
+              data-print-flow
+              sx={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+            >
               <Outlet />
             </Box>
           ) : (
             <Box
+              data-print-flow
               ref={pageRef}
               sx={{
                 flex: 1,

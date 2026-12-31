@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { alpha, Box, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
@@ -8,6 +8,9 @@ import { StoryContextCard } from './StoryContextCard';
 import { ModifierRouletteBar } from './ModifierRouletteBar';
 import { ModifierTimerBar } from './ModifierTimerBar';
 import { extractPrecedingContext, evaluateRouletteWords } from '../logic/modifiers';
+import { loadStoryDraft, saveStoryDraft, storyDraftSlot } from '../logic/storyDraft';
+import { timeoutLine } from '../logic/timeoutLines';
+import { useStoryTurnSubmit } from '../hooks/useStoryTurnSubmit';
 import { useTurnTimer } from '../hooks/useTurnTimer';
 import type { StoryEntry, StoryGameRecord, StoryTurnOptions } from '../types';
 import { onHover } from '../../../lib/hover';
@@ -18,18 +21,29 @@ interface StoryWriterViewProps {
   onSubmitTurn: (text: string, options?: StoryTurnOptions) => Promise<unknown>;
   onFinishStory: () => Promise<unknown>;
   loading?: boolean;
+  /** Live in a party room. */
+  roomId?: string;
 }
 
+/** One turn: mount it anew for the next one (`key`), with its own draft and countdown. */
 export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
   game,
   entries,
   onSubmitTurn,
   onFinishStory,
   loading = false,
+  roomId,
 }) => {
   const { t } = useTranslation();
-  const [text, setText] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [slot] = useState(() => storyDraftSlot(game, roomId));
+  const [draft] = useState(() => loadStoryDraft(slot));
+  const [text, setText] = useState(draft?.text ?? '');
+  const { submitting, timeoutUnsent, submit, finish } = useStoryTurnSubmit({
+    slot,
+    onSubmitTurn,
+    onFinishStory,
+    onSent: () => setText(''),
+  });
 
   const modifiers = game.options.modifiers;
   const timeAttack = modifiers.timeAttack;
@@ -55,31 +69,30 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
     return trimmed ? trimmed.split(/\s+/).length : 0;
   }, [text]);
 
-  const submit = async (turnText: string, options?: StoryTurnOptions) => {
-    setSubmitting(true);
-    try {
-      await onSubmitTurn(turnText, options);
-      setText('');
-    } finally {
-      setSubmitting(false);
-    }
+  // Time is up: the turn passes on with what was written, or with a line the next writer can use.
+  const handleTimerExpire = () => {
+    const lines = t('storyteller.timeoutLines', { returnObjects: true }) as unknown;
+    const line = timeoutLine(lines, game.turnNumber) ?? t('storyteller.timeoutFallback');
+    void submit(text.trim() || line, { timedOut: true });
   };
 
-  const handleSend = async () => {
-    const trimmed = text.trim();
-    if (!trimmed || !allRouletteWordsMet || submitting || loading) return;
-    await submit(trimmed);
+  const canSend =
+    !submitting && !loading && (timeoutUnsent || (Boolean(text.trim()) && allRouletteWordsMet));
+  const handleSend = () => {
+    if (!canSend) return;
+    if (timeoutUnsent) handleTimerExpire();
+    else void submit(text.trim());
   };
-
-  // Time is up: the turn passes on with what was written, or with a fallback sentence.
-  const handleTimerExpire = () =>
-    void submit(text.trim() || t('storyteller.timeoutFallback'), { timedOut: true });
 
   const { timeLeft, percentRemaining, isExpiringSoon, isCritical } = useTurnTimer({
     durationSeconds: timeAttack.timeLimitSeconds || 45,
+    startSeconds: draft?.secondsLeft,
     isActive: timeAttack.enabled && game.status === 'writing' && !loading && !submitting,
     onExpire: handleTimerExpire,
   });
+
+  const secondsLeft = timeAttack.enabled ? timeLeft : undefined;
+  useEffect(() => saveStoryDraft(slot, { text, secondsLeft }), [slot, text, secondsLeft]);
 
   const activePlayer = game.players[game.currentPlayerIndex] || {
     name: t('storyteller.defaultPlayer'),
@@ -188,7 +201,7 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
                     variant="outlined"
                     color="inherit"
                     size="small"
-                    onClick={onFinishStory}
+                    onClick={finish}
                     disabled={submitting || loading}
                     startIcon={<CheckCircleOutlineRoundedIcon />}
                     sx={{ borderColor: (theme) => alpha(theme.palette.text.primary, 0.2) }}
@@ -201,7 +214,7 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
                   variant="contained"
                   size="small"
                   onClick={handleSend}
-                  disabled={!text.trim() || !allRouletteWordsMet || submitting || loading}
+                  disabled={!canSend}
                   startIcon={<SendRoundedIcon />}
                   sx={{
                     fontWeight: 600,

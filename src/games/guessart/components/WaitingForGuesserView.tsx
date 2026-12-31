@@ -7,7 +7,6 @@ import PsychologyRoundedIcon from '@mui/icons-material/PsychologyRounded';
 import { useTranslation } from 'react-i18next';
 import { ExcalidrawViewer } from './ExcalidrawViewer';
 import type { GuessArtGameRecord, GuessArtRound } from '../logic/types';
-import { playerAssignment } from '../logic/playerAssignment';
 import { getTurnPlayers } from '../logic/turnUtils';
 
 interface WaitingForGuesserViewProps {
@@ -28,15 +27,6 @@ export const WaitingForGuesserView: React.FC<WaitingForGuesserViewProps> = ({
   const { t } = useTranslation();
   const { guesser: guesserPlayer } = getTurnPlayers(game, round);
   const guesserName = guesserPlayer?.name || round.guesserName || defaultPlayerName(2);
-
-  const handleClaim = () => {
-    if (guesserPlayer) {
-      playerAssignment.claimTurnTemporary(game.id, guesserPlayer.id);
-      if (onClaimPlayer) {
-        onClaimPlayer(guesserPlayer.id);
-      }
-    }
-  };
 
   return (
     <Box
@@ -145,7 +135,7 @@ export const WaitingForGuesserView: React.FC<WaitingForGuesserViewProps> = ({
                 variant="outlined"
                 color="primary"
                 startIcon={<TransferWithinAStationRoundedIcon />}
-                onClick={handleClaim}
+                onClick={() => onClaimPlayer(guesserPlayer.id)}
                 sx={{ fontWeight: 700 }}
               >
                 {t('guessart.guessHereInstead', { name: guesserName })}

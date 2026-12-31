@@ -7,6 +7,7 @@ type Listener = (event: Event) => void;
 class FakeSocket implements SocketLike {
   readonly sent: Record<string, unknown>[] = [];
   closed = false;
+  bufferedAmount = 0;
   private readonly listeners = new Map<string, Listener[]>();
   send(data: string): void {
     this.sent.push(JSON.parse(data) as Record<string, unknown>);
@@ -117,6 +118,9 @@ describe('ListenerHostLink', () => {
     sockets[0].sent.length = 0;
     link.sendToPeer('ben', { n: 1 });
     link.sendToPeer('nobody', { n: 2 });
+    sockets[0].bufferedAmount = 9;
+    expect(link.bufferedAmount('ben')).toBe(9);
+    expect(link.bufferedAmount('nobody')).toBeNull();
     link.broadcast({ n: 3 });
     expect(sockets[0].sent).toEqual([
       { t: 'send', to: ['ben'], data: '{"n":1}' },
@@ -146,6 +150,27 @@ describe('ListenerHostLink', () => {
       ['anna', true],
       ['cleo', true],
     ]);
+  });
+
+  it('tells once per outage that it is back, after the guests (#2162)', async () => {
+    const { link, sockets, peerEvents } = hostSetup();
+    const guestsWhenBack: number[] = [];
+    link.onBack(() => guestsWhenBack.push(peerEvents.length));
+    sockets[0].emit('message', { t: 'roster', ids: ['anna'] });
+    sockets[0].emit('message', { t: 'roster', ids: ['anna'] });
+    expect(guestsWhenBack).toEqual([]);
+
+    // Two failures in a row are one outage.
+    sockets[0].emit('close');
+    await vi.advanceTimersByTimeAsync(100);
+    sockets[1].emit('error');
+    await vi.advanceTimersByTimeAsync(100);
+    sockets[2].emit('open');
+    peerEvents.length = 0;
+    expect(guestsWhenBack).toEqual([]);
+    sockets[2].emit('message', { t: 'roster', ids: ['anna'] });
+    sockets[2].emit('message', { t: 'roster', ids: ['anna'] });
+    expect(guestsWhenBack).toEqual([1]);
   });
 
   it('announces a guest again when it reconnects under the same id', async () => {

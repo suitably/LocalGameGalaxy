@@ -177,7 +177,7 @@ export const PublishCatalogueTab: React.FC<PublishCatalogueTabProps> = ({
               {t('guessart.prFailedTitle')}
             </Typography>
             <Typography variant="body2">{result.error}</Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
               {t('guessart.githubErrorHint')}
             </Typography>
           </Alert>
@@ -194,7 +194,7 @@ export const PublishCatalogueTab: React.FC<PublishCatalogueTabProps> = ({
             startIcon={submitting ? <CircularProgress size={18} color="inherit" /> : <GitHubIcon />}
             onClick={handlePublish}
             disabled={submitting}
-            sx={{ textTransform: 'none', fontWeight: 800, px: 3, py: 1.2, borderRadius: 2 }}
+            sx={{ textTransform: 'none', fontWeight: 800, px: 3, py: 1.2 }}
           >
             {t('guessart.submitPrButton')}
           </Button>

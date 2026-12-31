@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Refactor][DRY] Create parseGameUrlParams utility in src/modules/sharing/'
 labels: ['refactoring', 'dry', 'sharing', 'priority:medium']
 assignees: []

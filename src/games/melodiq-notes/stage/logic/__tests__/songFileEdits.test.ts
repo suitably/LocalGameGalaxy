@@ -77,4 +77,14 @@ describe('metaUpdate', () => {
       input: { labels: { 'Drums.gp': 'Drums' } },
     });
   });
+
+  it('sends only labels when the key may not rename (#2196)', () => {
+    // the server's title changed meanwhile, e.g. with a new recording: the old draft is no edit
+    const draft = { ...initialDraft(song({ title: 'Before' })), artist: '' };
+    draft.labels['Drums.gp'] = 'Drums';
+    expect(metaUpdate(song(), draft, false)).toEqual({
+      kind: 'update',
+      input: { labels: { 'Drums.gp': 'Drums' } },
+    });
+  });
 });

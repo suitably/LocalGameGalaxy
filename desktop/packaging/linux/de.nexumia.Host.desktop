@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Nexumia Host
+Comment=Host Nexumia party games on this computer
+Comment[de]=Nexumia-Partyspiele auf diesem Computer hosten
+Exec=nexumia-host
+Icon=de.nexumia.Host
+Categories=Game;
+Terminal=false

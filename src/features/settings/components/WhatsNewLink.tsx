@@ -16,7 +16,7 @@ export const WhatsNewLink: React.FC = () => {
       icon={<NewReleasesRoundedIcon color="primary" />}
     >
       <Button variant="outlined" startIcon={<NewReleasesRoundedIcon />} onClick={openWhatsNew}>
-        {t('whats_new.title')}
+        {t('whats_new.show')}
       </Button>
     </SettingsSection>
   );

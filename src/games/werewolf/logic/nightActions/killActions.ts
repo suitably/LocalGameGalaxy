@@ -1,6 +1,6 @@
 import { DEFAULT_ROLES } from '../defaultRoles';
-import type { Player } from '../types';
-import { isWerewolfRole } from '../utils';
+import type { Player, Role, RoleDefinition } from '../types';
+import { isWerewolf, isWerewolfRole } from '../utils';
 import type { NightActionOf, NightDraft, NightHandler } from './types';
 
 /** Living Dorfmatratzen who sleep at this player's place: they share the host's fate. */
@@ -8,6 +8,23 @@ const guestsOf = (hostId: string, players: Player[]): string[] =>
   players
     .filter((p) => p.role === 'DORFMATRATZE' && p.powerState.sleepingAt === hostId && p.isAlive)
     .map((p) => p.id);
+
+/**
+ * Whether the attacker finds a guest of `hostId` in its own bed: the Ripper, or the White Werewolf
+ * who hunts as the last of the pack. Otherwise a game with only one of them and the Dorfmatratze
+ * left never ends.
+ */
+const isInKillersBed = (
+  hostId: string,
+  attacker: Role,
+  players: Player[],
+  allRoles: RoleDefinition[],
+): boolean => {
+  const hostRole = players.find((p) => p.id === hostId)?.role;
+  if (attacker === 'RIPPER') return hostRole === 'RIPPER';
+  if (attacker !== 'WEREWOLF' || hostRole !== 'WHITE_WEREWOLF') return false;
+  return players.every((p) => p.id === hostId || !p.isAlive || !isWerewolf(p, allRoles));
+};
 
 type Handler<K extends NightActionOf['type']> = NightHandler<NightActionOf<K>>;
 
@@ -32,17 +49,19 @@ export const handleKill: Handler<'KILL'> = (draft, nightAction, role, state) => 
 
   // Dorfmatratze Survival Check
   // If Dorfmatratze is not home (has sleepingAt set to someone else) AND is the target
+  const allRoles = [...DEFAULT_ROLES, ...state.customRoles];
+  const hostId = targetPlayer?.powerState.sleepingAt;
   if (
     targetPlayer?.role === 'DORFMATRATZE' &&
-    targetPlayer.powerState.sleepingAt &&
-    targetPlayer.powerState.sleepingAt !== targetPlayer.id
+    hostId &&
+    hostId !== targetPlayer.id &&
+    !isInKillersBed(hostId, role, state.players, allRoles)
   ) {
     // She is not home, so she survives
     return;
   }
 
   // Wise Elder Survival Check
-  const allRoles = [...DEFAULT_ROLES, ...state.customRoles];
   if (
     targetPlayer?.role === 'WISE' &&
     targetPlayer.powerState.canSurviveWerewolf &&

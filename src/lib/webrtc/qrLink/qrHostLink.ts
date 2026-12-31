@@ -149,6 +149,12 @@ export class QrHostLink {
     return result !== 'refused';
   }
 
+  /** Bytes still waiting on the guest's channel (`PeerHostLike.bufferedAmount`). */
+  bufferedAmount(peerId: string): number | null {
+    const peer = this.peers.get(peerId);
+    return peer?.state === 'open' ? (peer.channel.bufferedAmount ?? 0) : null;
+  }
+
   broadcast(data: unknown): boolean {
     const sent = this.getConnectedPeers().map(({ peerId }) => this.sendToPeer(peerId, data));
     return !sent.includes(false);

@@ -3,6 +3,8 @@
  *
  * The turn order and scoring are the single-device reducer's (`kniffelReducer`); the room adds
  * who may act: only the player whose turn it is rolls, holds and scores, only the host deals.
+ * A move names the table it was made on (`tableNo`): one that arrives after the next throw or turn is
+ * dropped, because the player had not seen those dice.
  * Every device shows the shared dice and the whole score sheet (its own column highlighted).
  */
 import {
@@ -21,6 +23,13 @@ export interface KniffelRoomState extends KniffelState {
   hostId: string;
   /** Scoring rules chosen by the host at the start (missing in older states: `kniffel`). */
   rules?: KniffelRules;
+  /** Counts throws, turns and games, never back (missing in states of older apps). */
+  tableNo?: number;
+}
+
+/** The `tableNo` the player saw; older apps send none, their moves count for any table. */
+interface OnTable {
+  tableNo?: number;
 }
 
 export type KniffelRoomAction =
@@ -30,9 +39,9 @@ export type KniffelRoomAction =
       players: { id: string; name: string }[];
       rules?: KniffelRules;
     }
-  | { type: 'ROLL'; dice: number[] }
-  | { type: 'HOLD'; index: number }
-  | { type: 'SCORE'; category: KniffelCategory; score: number }
+  | ({ type: 'ROLL'; dice: number[] } & OnTable)
+  | ({ type: 'HOLD'; index: number } & OnTable)
+  | ({ type: 'SCORE'; category: KniffelCategory; score: number } & OnTable)
   | { type: 'NEW_GAME' }
   /** The host: an away player passes their turn without scoring. */
   | { type: 'SKIP'; playerId: string }
@@ -43,6 +52,16 @@ export const INITIAL_KNIFFEL_ROOM: KniffelRoomState = {
   players: [],
   hostId: '',
 };
+
+const isStale = (state: KniffelRoomState, { tableNo }: OnTable) =>
+  tableNo !== undefined && tableNo !== state.tableNo;
+
+/** The state after a throw or a turn: moves made before it no longer count. */
+const newTable = (state: KniffelRoomState, changed: Partial<KniffelRoomState>) => ({
+  ...state,
+  ...changed,
+  tableNo: (state.tableNo ?? 0) + 1,
+});
 
 const isDie = (n: number) => Number.isInteger(n) && n >= 1 && n <= 6;
 
@@ -56,10 +75,11 @@ export function kniffelRoomReducer(
         ...INITIAL_KNIFFEL_ROOM,
         hostId: action.hostId,
         rules: action.rules ?? 'kniffel',
+        tableNo: 0,
         players: action.players.map(({ id, name }) => ({ id, name, scores: createEmptyScores() })),
       };
     case 'NEW_GAME':
-      return { ...state, ...kniffelReducer(state, { type: 'NEW_GAME' }) };
+      return newTable(state, kniffelReducer(state, { type: 'NEW_GAME' }));
     case 'RULES':
       // Only before the first score or after the game: rules never change a running sheet.
       if (
@@ -69,18 +89,22 @@ export function kniffelRoomReducer(
         return state;
       return state.rules === action.rules ? state : { ...state, rules: action.rules };
     case 'ROLL': {
+      if (isStale(state, action)) return state;
       if (state.isGameOver || action.dice.length !== 5 || !action.dice.every(isDie)) return state;
       // Held dice stay as they are, whatever the sender rolled.
       const dice = action.dice.map((d, i) => (state.heldDice[i] ? state.dice[i] : d));
-      return { ...state, ...kniffelReducer(state, { type: 'ROLL_DICE', dice }) };
+      const rolled = kniffelReducer(state, { type: 'ROLL_DICE', dice });
+      return rolled === state ? state : newTable(state, rolled);
     }
     case 'HOLD':
+      if (isStale(state, action)) return state;
       if (!Number.isInteger(action.index) || action.index < 0 || action.index > 4) return state;
       return {
         ...state,
         ...kniffelReducer(state, { type: 'TOGGLE_HOLD_DIE', index: action.index }),
       };
     case 'SCORE': {
+      if (isStale(state, action)) return state;
       if (state.isGameOver || state.rollCount === 0) return state;
       const scores = state.players[state.activePlayerIndex]?.scores;
       // A category is written once (the bonus counts up instead).
@@ -97,7 +121,11 @@ export function kniffelRoomReducer(
         if (possible === undefined || (action.score !== possible && action.score !== 0))
           return state;
       }
-      return { ...state, ...kniffelReducer(state, { ...action, type: 'SCORE_CATEGORY' }) };
+      const { category, score } = action;
+      const scored = kniffelReducer(state, { type: 'SCORE_CATEGORY', category, score });
+      if (scored === state) return state;
+      // The bonus keeps the dice on the table: they must still fill a box.
+      return category === 'kniffel_bonus' ? { ...state, ...scored } : newTable(state, scored);
     }
     case 'SKIP': {
       const current = state.activePlayerIndex;
@@ -105,14 +133,13 @@ export function kniffelRoomReducer(
       // With nobody else left to score, the game ends; open boxes count nothing.
       const others = state.players.filter((_, i) => i !== current);
       if (checkGameOver(others)) return { ...state, isGameOver: true };
-      return {
-        ...state,
+      return newTable(state, {
         activePlayerIndex: openPlayerAfter(state.players, current),
         dice: [1, 2, 3, 4, 5],
         heldDice: [false, false, false, false, false],
         rollCount: 0,
         bonusTaken: false,
-      };
+      });
     }
     default:
       return state;

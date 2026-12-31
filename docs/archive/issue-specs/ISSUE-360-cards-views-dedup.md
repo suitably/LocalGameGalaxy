@@ -1,3 +1,9 @@
+---
+type: Issue Specification
+title: 'Issue 360: cards views dedup'
+status: deprecated
+---
+
 ## Context & Problem
 
 `jscpd` identifies 5 separate clone clusters across the card game views:

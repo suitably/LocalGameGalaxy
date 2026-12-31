@@ -9,29 +9,28 @@ import React, { useCallback, useRef, useState } from 'react';
 import { Alert, Button, Snackbar } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { NotifyContext, type Notify } from '../../hooks/notifyContextCore';
-import { enqueueNotice, noticeDuration, type Notice } from '../../lib/notifyQueue';
+import { closeNotice, enqueueNotice, noticeDuration, type Notice } from '../../lib/notifyQueue';
 import { LiveRegions } from './LiveRegions';
 import { toastSx } from './toastStyle';
 
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [queue, setQueue] = useState<readonly Notice[]>([]);
-  const [closingId, setClosingId] = useState<number | null>(null);
   const lastId = useRef(0);
   const { t } = useTranslation();
 
-  const notify = useCallback<Notify>((message, severity = 'info', action) => {
+  const notify = useCallback<Notify>((message, severity = 'info', action, options) => {
     if (!message) return;
-    const notice = { id: ++lastId.current, message, severity, action };
+    const notice = { id: ++lastId.current, message, severity, action, ...options };
     setQueue((prev) => enqueueNotice(prev, notice));
   }, []);
 
   const current = queue[0];
   const urgent = current?.severity === 'warning' || current?.severity === 'error';
-  const close = () => setClosingId(current.id);
+  const close = () => setQueue((prev) => closeNotice(prev, current.id));
   const text = current?.folded
     ? t('notify.more', { count: current.folded.length })
     : current?.message;
-  const announce = (show: boolean) => show && <span key={current.id}>{text}</span>;
+  const announce = (show: boolean) => show && !current.seen && <span key={current.id}>{text}</span>;
 
   return (
     <NotifyContext.Provider value={notify}>
@@ -43,7 +42,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       {current && (
         <Snackbar
           key={current.id}
-          open={closingId !== current.id}
+          open={!current.closing}
           autoHideDuration={noticeDuration(queue)}
           // A tap elsewhere is part of playing, it does not dismiss the notice.
           onClose={(_event, reason) => reason !== 'clickaway' && close()}
@@ -54,6 +53,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
             role="presentation"
             severity={current.severity}
             onClose={close}
+            closeText={t('common.close')}
             sx={toastSx(current.severity)}
           >
             {text}

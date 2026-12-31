@@ -1,11 +1,11 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Box, Typography } from '@mui/material';
-import StarIcon from '@mui/icons-material/StarRounded';
 import { useTranslation } from 'react-i18next';
 import { QwixxRow } from './QwixxRow';
 import { QwixxScoreSummary } from './QwixxScoreSummary';
 import { QwixxChainOverlay } from './QwixxChainOverlay';
 import { QwixxBonusLegend } from './QwixxBonusLegend';
+import { PieceDot } from './PieceDot';
 import type { PlayerSheet, RowColor, RowState } from '../logic/types';
 import { getSheetDefinition, getSheetRows } from '../logic/sheetDefinitions';
 import { useIsShortLandscape } from '../../../hooks/useBreakpoint';
@@ -103,7 +103,7 @@ export const QwixxSheet: React.FC<QwixxSheetProps> = ({
         <Typography
           variant="caption"
           sx={{
-            color: isRedYellow ? 'piece.yellow' : 'piece.green',
+            color: 'text.primary',
             fontWeight: 'bold',
             px: 1,
             lineHeight: { xs: 1.5, sm: 1.66 },
@@ -112,7 +112,8 @@ export const QwixxSheet: React.FC<QwixxSheetProps> = ({
             gap: 0.5,
           }}
         >
-          <StarIcon sx={{ fontSize: '1rem' }} />
+          <PieceDot color={isRedYellow ? 'red' : 'green'} />
+          <PieceDot color={isRedYellow ? 'yellow' : 'blue'} />
           {isRedYellow ? t('games.qwixx.bonus_red_yellow') : t('games.qwixx.bonus_green_blue')}
         </Typography>
         <QwixxRow
@@ -144,6 +145,7 @@ export const QwixxSheet: React.FC<QwixxSheetProps> = ({
   return (
     <Box
       ref={fillRef}
+      data-print-flow={sideBySide || undefined}
       sx={{
         display: 'flex',
         flexDirection: sideBySide ? 'row' : 'column',
@@ -160,7 +162,12 @@ export const QwixxSheet: React.FC<QwixxSheetProps> = ({
             flexDirection: 'column',
             gap,
             // Sideways: rows that do not fit scroll here, dice and score stay in view.
-            ...(sideBySide && { flex: '0 1 auto', minHeight: 0, overflowY: 'auto' }),
+            ...(sideBySide && {
+              flex: '0 1 auto',
+              minHeight: 0,
+              overflowY: 'auto',
+              '@media print': { overflowY: 'visible' },
+            }),
           }}
         >
           {sheet.sheetType === 'connected_chains' && (

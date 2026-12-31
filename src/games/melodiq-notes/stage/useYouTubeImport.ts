@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import { listLibrarySongs, type CompanionSong } from '../../../lib/companion/songScoresApi';
 import { importRecording, type ImportProgress } from './logic/youtubeImport';
 import type { StageSongState } from './useStageSong';
@@ -8,14 +10,13 @@ export type ImportRun =
   | { kind: 'running'; progress: ImportProgress | null }
   | { kind: 'failed'; error: string };
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
 /**
  * Score on stage → recording from YouTube in its song folder (server yt-dlp queue) → the score in
  * that folder, on stage with the song's mix; it is aligned right away like any recording without
  * marks (`useAutoAlign`, #568).
  */
 export function useYouTubeImport(state: StageSongState) {
+  const { t } = useTranslation();
   const [run, setRun] = useState<ImportRun>({ kind: 'idle' });
   const [songs, setSongs] = useState<CompanionSong[] | null>(null);
   const [songsError, setSongsError] = useState<string | null>(null);
@@ -26,8 +27,8 @@ export function useYouTubeImport(state: StageSongState) {
     setSongsError(null);
     listLibrarySongs()
       .then(setSongs)
-      .catch((e: unknown) => setSongsError(errorText(e)));
-  }, []);
+      .catch((e: unknown) => setSongsError(companionErrorText(t, e)));
+  }, [t]);
 
   const start = useCallback(
     async (meta: { title: string; artist: string }, youtubeUrl: string | null) => {
@@ -62,11 +63,11 @@ export function useYouTubeImport(state: StageSongState) {
         setRun({ kind: 'idle' });
         return true;
       } catch (e) {
-        if (!controller.signal.aborted) setRun({ kind: 'failed', error: errorText(e) });
+        if (!controller.signal.aborted) setRun({ kind: 'failed', error: companionErrorText(t, e) });
         return false;
       }
     },
-    [state],
+    [state, t],
   );
 
   /** Stops waiting; a download the server already started still finishes there. */

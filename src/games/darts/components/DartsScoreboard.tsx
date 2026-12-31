@@ -15,6 +15,7 @@ import { useDartsGame } from '../useDartsGame';
 import { scoreText } from '../../../lib/themeTokens';
 import { COUNT_UP_ROUNDS } from '../logic/dartsReducer';
 import { throwLabel } from '../logic/dartThrow';
+import { lastTurnOf, splitPlayers } from '../logic/scoreboard';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEventsRounded';
 import ReplayIcon from '@mui/icons-material/ReplayRounded';
 
@@ -26,55 +27,19 @@ interface Props {
   compact?: boolean;
 }
 
+/** Tablet, desktop and a phone held sideways; upright phones show `DartsPhoneScoreboard`. */
 export function DartsScoreboard({ state, compact = false }: Props) {
   const { t } = useTranslation();
   const { players, currentPlayerIndex, getPlayerScore, currentTurnThrows, turns, result } = state;
   const isOver = result.status !== 'running';
-  const winner = result.status === 'won' ? result.winnerId : null;
-  const tied =
-    result.status === 'draw' ? players.filter((p) => result.playerIds.includes(p.id)) : [];
+  const { focus, others } = splitPlayers(players, currentPlayerIndex, result);
 
-  const currentPlayer = players[currentPlayerIndex] || players[0];
-  const focusPlayer = winner
-    ? players.find((p) => p.id === winner) || currentPlayer
-    : currentPlayer;
-  const focusIds = tied.length > 0 ? tied.map((p) => p.id) : [focusPlayer.id];
-  const otherPlayers = players.filter((p) => !focusIds.includes(p.id));
-
-  const renderPlayerHistory = (playerId: string, isWinner: boolean) => {
-    const playerTurns = turns.filter((turn) => turn.playerId === playerId);
-    const lastTurn = playerTurns.length > 0 ? playerTurns[playerTurns.length - 1] : null;
-
-    if (isOver && !isWinner) return null;
-
-    if (focusPlayer.id === playerId && !isOver) {
-      return currentTurnThrows.map((throwData, i) => (
-        <Typography key={i} variant="h6" sx={{ fontWeight: 'bold' }}>
-          {throwLabel(throwData, {
-            bull: t('games.darts.bull'),
-            bullseye: t('games.darts.bullseye'),
-          })}
-        </Typography>
-      ));
-    }
-
-    if (lastTurn && !isWinner) {
-      return (
-        <Typography
-          variant="body1"
-          color="inherit"
-          sx={{ opacity: 0.8, width: '100%', textAlign: 'center' }}
-        >
-          {lastTurn.busted
-            ? t('games.darts.busted')
-            : t('games.darts.last_score', {
-                score: Math.abs(lastTurn.scoreBefore - lastTurn.scoreAfter),
-              })}
-        </Typography>
-      );
-    }
-
-    return null;
+  const lastTurnText = (playerId: string) => {
+    const lastTurn = lastTurnOf(turns, playerId);
+    if (!lastTurn) return '';
+    return lastTurn.busted
+      ? t('games.darts.busted')
+      : t('games.darts.last_score', { score: lastTurn.points });
   };
 
   return (
@@ -91,7 +56,6 @@ export function DartsScoreboard({ state, compact = false }: Props) {
       <Paper
         elevation={0}
         sx={{
-          borderRadius: 5,
           flex: { xs: 'none', md: 1 },
           p: compact ? 1 : { xs: 1.5, md: 3 },
           bgcolor: isOver ? 'success.light' : 'primary.light',
@@ -113,32 +77,41 @@ export function DartsScoreboard({ state, compact = false }: Props) {
         )}
         {result.status === 'draw' && <Typography variant="h4">{t('games.darts.draw')}</Typography>}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, maxWidth: '100%' }}>
-          {winner && (
+          {result.status === 'won' && (
             <EmojiEventsIcon
               aria-hidden
               sx={{ color: 'warning.main', fontSize: 32, flexShrink: 0 }}
             />
           )}
           <Typography variant="h5" noWrap>
-            {tied.length > 0 ? tied.map((p) => p.name).join(', ') : focusPlayer.name}
+            {focus.map((p) => p.name).join(', ')}
           </Typography>
         </Box>
 
         <Typography
           variant="h1"
+          component="div"
           sx={{
             ...scoreText,
             my: compact ? 0 : { xs: 0.5, md: 2 },
             fontWeight: 800,
-            fontSize: compact ? '3.5rem' : { xs: '3.5rem', sm: '5rem', md: '6rem' },
+            fontSize: compact ? '3.5rem' : { xs: '5rem', md: '6rem' },
             lineHeight: 1,
           }}
         >
-          {getPlayerScore(focusPlayer.id)}
+          {getPlayerScore(focus[0].id)}
         </Typography>
 
         <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, height: 32, width: '100%' }}>
-          {renderPlayerHistory(focusPlayer.id, winner === focusPlayer.id)}
+          {!isOver &&
+            currentTurnThrows.map((throwData, i) => (
+              <Typography key={i} variant="h6" sx={{ fontWeight: 'bold' }}>
+                {throwLabel(throwData, {
+                  bull: t('games.darts.bull'),
+                  bullseye: t('games.darts.bullseye'),
+                })}
+              </Typography>
+            ))}
         </Box>
 
         {isOver && (
@@ -155,11 +128,10 @@ export function DartsScoreboard({ state, compact = false }: Props) {
       </Paper>
 
       {/* Right Side: Other Players */}
-      {otherPlayers.length > 0 && (
+      {others.length > 0 && (
         <Paper
           elevation={0}
           sx={{
-            borderRadius: 5,
             flex: 1,
             display: 'flex',
             flexDirection: 'column',
@@ -187,20 +159,8 @@ export function DartsScoreboard({ state, compact = false }: Props) {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {otherPlayers.map((player) => {
+                {others.map((player) => {
                   const score = getPlayerScore(player.id);
-                  const playerTurns = turns.filter((turn) => turn.playerId === player.id);
-                  const lastTurn =
-                    playerTurns.length > 0 ? playerTurns[playerTurns.length - 1] : null;
-
-                  let lastTurnText = '';
-                  if (lastTurn) {
-                    lastTurnText = lastTurn.busted
-                      ? t('games.darts.busted')
-                      : t('games.darts.last_score', {
-                          score: Math.abs(lastTurn.scoreBefore - lastTurn.scoreAfter),
-                        });
-                  }
 
                   return (
                     <TableRow key={player.id}>
@@ -214,7 +174,7 @@ export function DartsScoreboard({ state, compact = false }: Props) {
                       </TableCell>
                       <TableCell align="right">
                         <Typography variant="body2" color="text.secondary" noWrap>
-                          {lastTurnText}
+                          {lastTurnText(player.id)}
                         </Typography>
                       </TableCell>
                     </TableRow>

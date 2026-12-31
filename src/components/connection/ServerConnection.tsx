@@ -5,7 +5,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircleRounded';
 import ContentCopyIcon from '@mui/icons-material/ContentCopyRounded';
 import ErrorIcon from '@mui/icons-material/ErrorRounded';
 import { useTranslation } from 'react-i18next';
-import { copyText } from '../../hooks/useCopyToClipboard';
+import { useCopyConnectionLink } from './useCopyConnectionLink';
 import {
   getHelperBaseUrl,
   getHelperToken,
@@ -19,12 +19,12 @@ import { serverStatusText } from './serverStatusText';
 import { ServerSetupDialog } from './setup/ServerSetupDialog';
 
 const FORM_ID = 'server-connect-form';
-const pillSx = { borderRadius: 999, px: 2.5, minHeight: 48 } as const;
 
-const copyConnectionLink = () => {
-  const setup = { serverUrl: getHelperBaseUrl(), token: getHelperToken() };
-  void copyText(buildSetupLink(window.location.origin, setup));
-};
+const connectionLink = () =>
+  buildSetupLink(window.location.origin, {
+    serverUrl: getHelperBaseUrl(),
+    token: getHelperToken(),
+  });
 
 interface ServerConnectionProps {
   status: ServerStatus;
@@ -44,12 +44,15 @@ export const ServerConnection: React.FC<ServerConnectionProps> = ({
   openSetup,
 }) => {
   const { t } = useTranslation();
+  const copyConnectionLink = useCopyConnectionLink();
   const [setupOpen, setSetupOpen] = useState(Boolean(openSetup));
   // Until somebody opens or closes the form, it shows where there is something to correct.
   const [formToggled, setFormToggled] = useState<boolean | null>(null);
   const connected = status.kind === 'connected';
   const failed = status.kind === 'failed';
   const formOpen = formToggled ?? failed;
+  // Nothing here yet: getting a server comes first, connecting is for one that already runs.
+  const setupFirst = status.kind === 'none' && !formOpen;
   const knowsAddress = hasStoredServer() || status.kind === 'local';
 
   const closeSetup = () => {
@@ -82,11 +85,10 @@ export const ServerConnection: React.FC<ServerConnectionProps> = ({
 
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 2 }}>
         <Button
-          variant={connected || formOpen ? 'outlined' : 'contained'}
+          variant={connected || formOpen || setupFirst ? 'outlined' : 'contained'}
           aria-expanded={formOpen}
           aria-controls={formOpen ? FORM_ID : undefined}
           onClick={() => setFormToggled(!formOpen)}
-          sx={pillSx}
         >
           {t(connected || failed ? 'server.connect.change' : 'server.connect.open')}
         </Button>
@@ -94,17 +96,15 @@ export const ServerConnection: React.FC<ServerConnectionProps> = ({
           <Button
             variant="outlined"
             startIcon={<ContentCopyIcon />}
-            onClick={copyConnectionLink}
-            sx={pillSx}
+            onClick={() => void copyConnectionLink(connectionLink())}
           >
             {t('server.copy_link')}
           </Button>
         )}
         <Button
-          variant={connected ? 'text' : 'outlined'}
+          variant={connected ? 'text' : setupFirst ? 'contained' : 'outlined'}
           startIcon={<AutoFixHighIcon />}
           onClick={() => setSetupOpen(true)}
-          sx={pillSx}
         >
           {t(connected ? 'server.setup_button' : 'server.setup_new')}
         </Button>

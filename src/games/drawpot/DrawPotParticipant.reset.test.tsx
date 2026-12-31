@@ -19,7 +19,7 @@ import type {
   DrawPotState,
   DrawRecord,
 } from '../../../server/src/plugins/drawpot/core/types';
-import { TitleProvider } from '../../context/TitleContext';
+import { LayoutProvider } from '../../context/LayoutContext';
 import { storage } from '../../lib/storage';
 import { DrawPotParticipant } from './DrawPotParticipant';
 import { findHistory } from './logic/localStore';
@@ -75,11 +75,11 @@ async function openPage() {
   await act(async () =>
     root?.render(
       <MemoryRouter initialEntries={['/p/abc123']}>
-        <TitleProvider>
+        <LayoutProvider>
           <Routes>
             <Route path="/p/:potId" element={<DrawPotParticipant />} />
           </Routes>
-        </TitleProvider>
+        </LayoutProvider>
       </MemoryRouter>,
     ),
   );
@@ -189,7 +189,7 @@ it('a view answered from before the draw does not count as a reset', async () =>
   await act(async () => heldViews?.forEach((release) => release()));
 
   expect(page()).not.toContain(RESET_NOTICE);
-  expect(findHistory('abc123')?.draws).toEqual(serverDraws());
+  expect(findHistory('abc123', undefined)?.draws).toEqual(serverDraws());
 });
 
 it('a view that arrives after the page was left does not count as a reset', async () => {
@@ -203,7 +203,7 @@ it('a view that arrives after the page was left does not count as a reset', asyn
   await click(drawButton());
   await act(async () => late.forEach((release) => release()));
 
-  expect(findHistory('abc123')?.draws).toEqual(serverDraws());
+  expect(findHistory('abc123', undefined)?.draws).toEqual(serverDraws());
 });
 
 it('shows the pot from the first answer while a second load is still running', async () => {

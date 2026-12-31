@@ -4,11 +4,14 @@ import type { WireMessage } from './trackerProtocol';
 export type HostMessageListener = (peerId: string, message: WireMessage) => void;
 
 /**
- * The connection to one phone: its own `simple-peer` data channel, or a phone reached over the
+ * The connection to one phone: its own `RtcPeer` data channel, or a phone reached over the
  * party room's star (`logic/lineLink.ts`).
  */
 export interface DataPeer {
   readonly connected: boolean;
+  /** Bytes given to `send` that are still waiting on this device. */
+  readonly bufferSize: number;
+  /** Throws if the connection does not take the line (send buffer full). */
   send(line: string): void;
   destroy(): void;
 }
@@ -28,8 +31,10 @@ export type RemotePeerBase = {
   name: string;
   /** Hue value (0-360) for avatar color, sent during handshake. */
   hue?: number;
-  /** Persistent device ID sent by the phone for reconnection handling. */
+  /** Persistent device ID the phone claimed and the host accepted (`logic/deviceSecrets.ts`). */
   deviceId?: string;
+  /** Certificate its own connection was opened with; none for a phone on the party room's star. */
+  certificate?: string;
 };
 
 /** Callback hooks for peer lifecycle events. Use these to update React state from outside the manager. */
@@ -49,6 +54,11 @@ export interface WebRTCHostManagerCallbacks<T extends RemotePeerBase> {
     connectionId?: string,
     deviceId?: string,
   ) => void;
+  /**
+   * A phone uses `deviceId` that no phone proved before: whatever the game kept for the id (a role)
+   * may have been somebody else's and must be forgotten. Called before the peer gets the id.
+   */
+  onNewDevice?: (deviceId: string) => void;
   onMessage?: HostMessageListener;
   /** A tracker answered the announce: phones can find this host. Repeats with every re-announce. */
   onAnnounced?: () => void;

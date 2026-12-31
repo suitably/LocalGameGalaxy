@@ -17,6 +17,10 @@ export interface ParticipantProfile {
 
 export { BOT_PROFILE_ID };
 
+/** Id of a singer's row in the singer dialog. */
+export const participantRowId = (p: ParticipantEntry, index: number): string =>
+  p.profileId || p.deviceId || `temp-${index}`;
+
 export const isLocalHuman = (p: ParticipantEntry): boolean =>
   !p.isRemote && p.profileId !== BOT_PROFILE_ID;
 

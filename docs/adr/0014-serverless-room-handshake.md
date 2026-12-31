@@ -4,12 +4,13 @@ title: 'ADR-0014: Party rooms without any server — QR handshake for the WebRTC
 description: 'Accepted: the WebRTC star of ADR-0013 is set up without a rendezvous server. A host app answers a one-scan QR; a plain browser host needs two scans (offer QR, answer QR), and a connected participant can do the second scan for a host without a camera. Lists what cannot work without a server.'
 resource: src/modules/room-game/peerTransport.ts
 tags: [adr, transport, webrtc, qr, signaling, offline, party]
-status: active
+status: stable
 generated:
   at: 2026-12-21T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-20
+  by: claude-code
+  at: 2026-12-20T00:00:00Z
   method: 'Grepped the files named below. Ran a two-context handshake spike in headless Chromium 158 on one machine (results in §Verification). No phone, no Firefox, no Safari, no real Wi-Fi was tested.'
 sources:
   - 'src/modules/room-game/peerTransport.ts'

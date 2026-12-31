@@ -47,10 +47,7 @@ export const ShareLinkCard: React.FC<ShareLinkCardProps> = ({
   const done = copied || justCopied;
 
   return (
-    <Card
-      variant="outlined"
-      sx={{ p: 2, borderRadius: 3, display: 'flex', flexDirection: 'column', gap: 1.5 }}
-    >
+    <Card variant="outlined" sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       <Box>
         <Typography variant="subtitle2" fontWeight={700}>
           {label}
@@ -67,7 +64,7 @@ export const ShareLinkCard: React.FC<ShareLinkCardProps> = ({
         fullWidth
         slotProps={{
           htmlInput: { readOnly: true, 'aria-label': label },
-          input: { sx: { fontFamily: 'monospace', fontSize: '0.8125rem' } },
+          input: { sx: { fontFamily: 'monospace', fontSize: '0.875rem' } },
         }}
         onFocus={(e) => e.target.select()}
       />

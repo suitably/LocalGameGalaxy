@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
+import { audit } from '../../../core/audit';
 import { hasPermission } from '../../../core/auth';
 import { writeFileAtomic } from '../../../utils/atomicWrite';
 import { cleanUploadName } from '../../../utils/scoreFiles';
@@ -15,6 +16,7 @@ import {
   upsertGameInCache,
 } from '../services/scanner';
 import { toClientGameEntry as toClient } from './games';
+import { withoutMediaKeys } from '../services/mediaAddresses';
 import type { HonoEnv, TabletopGameEntry } from '../../../core/types';
 
 /** Save, overwrite and delete games from the client (see `savedGamesRoot`). */
@@ -26,7 +28,10 @@ export const MAX_GAME_BODY_BYTES = 2 * MAX_GAME_BYTES;
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** Reads `{ game }` (object) or `{ rawJson }` (string); returns the JSON text or an error message. */
+/**
+ * Reads `{ game }` (object) or `{ rawJson }` (string); returns the JSON text or an error message.
+ * The text holds no media key, whatever the app sent (#2291).
+ */
 export function parseGameBody(body: unknown): { json: string; name: string } | string {
   if (!body || typeof body !== 'object') return 'Body must be a JSON object';
   const b = body as Record<string, unknown>;
@@ -39,7 +44,7 @@ export function parseGameBody(body: unknown): { json: string; name: string } | s
     }
   }
   if (!game || typeof game !== 'object' || Array.isArray(game)) return 'game must be a JSON object';
-  const json = JSON.stringify(game, null, 2);
+  const json = withoutMediaKeys(JSON.stringify(game, null, 2));
   if (Buffer.byteLength(json) > MAX_GAME_BYTES) return 'Game is too large';
   const g = game as Record<string, unknown>;
   const rawName = [b.name, g.name, g.SaveName].find((v) => typeof v === 'string' && v.trim());
@@ -53,6 +58,24 @@ export async function writeGame(jsonPath: string, json: string): Promise<Tableto
   const entry = await parseGameFile(jsonPath);
   if (entry) upsertGameInCache(entry);
   return entry;
+}
+
+/**
+ * Creates a folder of its own for a new game: `<base>`, or `<base> (2)`, `<base> (3)` … when the
+ * name is taken. `mkdir` itself decides whether it is free, so two games saved with the same name
+ * at the same moment never share a folder.
+ */
+async function claimGameFolder(base: string): Promise<string> {
+  await fs.promises.mkdir(savedGamesRoot(), { recursive: true });
+  for (let i = 1; ; i++) {
+    const folder = path.join(savedGamesRoot(), i === 1 ? base : `${base} (${i})`);
+    try {
+      await fs.promises.mkdir(folder);
+      return folder;
+    } catch (e: unknown) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+    }
+  }
 }
 
 export function ensureScanned(): void {
@@ -78,9 +101,7 @@ tabletopLibraryRouter.post('/api/tabletop/games', async (c) => {
   try {
     ensureScanned();
     const base = cleanUploadName(parsed.name.replace(/[/\\]/g, '_')).replace(/\.+$/, '') || 'Game';
-    let folder = path.join(savedGamesRoot(), base);
-    for (let i = 2; fs.existsSync(folder); i++)
-      folder = path.join(savedGamesRoot(), `${base} (${i})`);
+    const folder = await claimGameFolder(base);
     const entry = await writeGame(path.join(folder, 'game.json'), parsed.json);
     if (!entry) {
       await fs.promises.rm(folder, { recursive: true, force: true });
@@ -125,6 +146,7 @@ tabletopLibraryRouter.delete('/api/tabletop/games/:id', async (c) => {
     const ownsFolder = path.resolve(folder) !== path.resolve(savedGamesRoot());
     await fs.promises.rm(ownsFolder ? folder : entry.jsonPath, { recursive: true, force: true });
     removeGameFromCache(entry);
+    audit('tabletop.game_deleted', c, { id: entry.id, name: entry.name });
     return c.json({ success: true });
   } catch (e: unknown) {
     return c.json({ error: `Failed to delete game: ${errorText(e)}` }, 500);

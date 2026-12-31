@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { Context, MiddlewareHandler } from 'hono';
 import { serverConfig } from '../config';
+import { auditRejectedToken } from './audit';
 import type { ApiKeyPermission, HonoEnv } from './types';
 
 /** Constant-time string comparison for secrets. */
@@ -49,6 +50,7 @@ export const requireAuth: MiddlewareHandler<HonoEnv> = async (c, next) => {
     return next();
   }
 
+  auditRejectedToken(c);
   c.header('WWW-Authenticate', 'Bearer realm="melodiq"');
   return c.json({ error: 'Unauthorized. Invalid Token.' }, 401);
 };
@@ -70,4 +72,18 @@ export const hasPermission = (c: Context<HonoEnv>, permission: ApiKeyPermission)
 export const getRequester = (c: Context<HonoEnv>): { id: string; name: string } => {
   const apiKey = c.get('apiKey');
   return apiKey ? { id: apiKey.id, name: apiKey.name } : { id: 'master', name: 'Master' };
+};
+
+/** What the caller may do, for the app to show or hide controls (`/api/auth/me`, `/api/status`). */
+export const describeCaller = (c: Context<HonoEnv>) => {
+  const isAdmin = hasPermission(c, 'allowManagement');
+  return {
+    authenticated: true,
+    isAdmin,
+    allowManagement: isAdmin,
+    allowSongDeletion: hasPermission(c, 'allowSongDeletion'),
+    allowSongEditing: hasPermission(c, 'allowSongEditing'),
+    role: isAdmin ? 'admin' : 'guest',
+    name: getRequester(c).name,
+  };
 };

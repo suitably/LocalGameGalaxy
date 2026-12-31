@@ -2,7 +2,7 @@
 okf_version: '0.2'
 type: Index
 title: 'LocalGameGalaxy (Nexumia) Knowledge Base'
-description: 'Everything an agent or developer needs to work on LocalGameGalaxy: the React/Vite PWA game hub (15 games), shared modules, sync and persistence layers, the optional Hono companion server, CI/CD, operations, decisions, open questions and dated audits.'
+description: 'Everything an agent or developer needs to work on LocalGameGalaxy: the React/Vite PWA game hub, shared modules, sync and persistence layers, the optional Hono companion server, CI/CD, operations, decisions, open questions and dated audits.'
 tags: [localgamegalaxy, nexumia, react, vite, pwa, capacitor, hono, knowledge-base]
 generated:
   at: 2026-10-18T15:00:00+02:00
@@ -11,7 +11,7 @@ generated:
 
 # LocalGameGalaxy Knowledge Base
 
-This bundle describes **one code base**: the GitHub repository `suitably/LocalGameGalaxy` (mirrored to GitLab `Xilance/localgamegalaxy`). The product is branded **Nexumia** (Capacitor `appName`, Android package `com.localgamegalaxy.melodiq`, web host `nexumia.de`). It is an offline-first React 19 / Vite 7 PWA that bundles 15 local party, dice, card, drawing and music games, plus an optional Node/Hono companion server (`server/`) and a standalone BitTorrent signaling tracker (`signaling/`).
+This bundle describes **one code base**: the GitHub repository `suitably/LocalGameGalaxy` (mirrored to GitLab `Xilance/localgamegalaxy`). The product is branded **Nexumia** (Capacitor `appName`, Android package `com.localgamegalaxy.melodiq`, web host `nexumia.de`). It is an offline-first React 19 / Vite 7 PWA that bundles local party, dice, card, drawing and music games (catalogue: [tech/game-catalog.md](tech/game-catalog.md)), plus an optional Node/Hono companion server (`server/`) and a standalone BitTorrent signaling tracker (`signaling/`).
 
 **Agents: read [AGENTS.md](../AGENTS.md) first.** It has the code rules, the verification gates and the rules for keeping this bundle correct.
 
@@ -37,6 +37,7 @@ This bundle describes **one code base**: the GitHub repository `suitably/LocalGa
 | Server `config.json`, tokens, HTTPS for phones                               | [tech/secrets-management.md](tech/secrets-management.md)                                                               |
 | Hosting, Docker images, Android APK, server binaries                         | [tech/deployment.md](tech/deployment.md)                                                                               |
 | Linux phone as host (GTK app in `linux/`, phosh-toolkit)                     | [tech/linux-host-app.md](tech/linux-host-app.md)                                                                       |
+| Computer as host (Go app in `desktop/`: Windows, macOS, Linux)               | [tech/desktop-host-app.md](tech/desktop-host-app.md)                                                                   |
 | Privacy notice: data flows, third-party services                             | [tech/privacy-notice.md](tech/privacy-notice.md)                                                                       |
 | Licences: REUSE, third-party files, dependency allow-list                    | [tech/dependencies.md](tech/dependencies.md)                                                                           |
 | Local dev setup problems                                                     | [tech/onboarding-faq.md](tech/onboarding-faq.md)                                                                       |

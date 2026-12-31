@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[UI][A11y] Replace native window.confirm and window.prompt with MUI Dialog components'
 labels: ['ui', 'a11y', 'react', 'capacitor', 'guessart', 'melodiq', 'priority:medium']
 assignees: []

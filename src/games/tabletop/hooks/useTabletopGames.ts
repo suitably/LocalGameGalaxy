@@ -4,11 +4,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
+import { useUnmountSignal } from '../../../hooks/useUnmountSignal';
 import { companionRequest } from '../../../lib/companion/companionHttp';
+import { CompanionRequestError } from '../../../lib/companion/companionRequest';
+import { rescanTabletopGames } from '../../../lib/companion/tabletopRescan';
 import { loadServerGame, type ServerGameEntry } from '../logic/tabletopServerApi';
 import { pickAndLoadGameFolder, supportsLocalFolderImport } from '../logic/localFolderImport';
 import type { TabletopGameDefinition, TabletopGameSummary } from '../logic/types';
 import { isHelperActive } from '../../../lib/companion/companionSettings';
+import { onServerConnectionChanged } from '../../../lib/companion/companionSettingsEvents';
 
 const NO_GAMES: TabletopGameSummary[] = [];
 
@@ -40,11 +44,12 @@ export function useTabletopGames() {
   /** HTTP failures get a localised text; browser network errors stay raw (see isServerUnreachable). */
   const describeError = useCallback(
     (err: unknown): string => {
-      const message = err instanceof Error ? err.message : '';
-      const status = /^HTTP (\d+)$/.exec(message)?.[1];
-      if (status === '401') return t('games.tabletop.error_invalid_token');
-      if (status) return t('games.tabletop.error_server_http', { status });
-      return message || t('games.tabletop.error_server_unreachable');
+      if (err instanceof CompanionRequestError) {
+        return err.status === 401
+          ? t('games.tabletop.error_invalid_token')
+          : t('games.tabletop.error_server_http', { status: err.status });
+      }
+      return (err instanceof Error && err.message) || t('games.tabletop.error_server_unreachable');
     },
     [t],
   );
@@ -65,9 +70,9 @@ export function useTabletopGames() {
       fetchGames();
     };
 
-    window.addEventListener('server_connection_updated', handleUpdate);
+    const unsubscribe = onServerConnectionChanged(handleUpdate);
     return () => {
-      window.removeEventListener('server_connection_updated', handleUpdate);
+      unsubscribe();
     };
   }, [fetchGames]);
 
@@ -80,25 +85,36 @@ export function useTabletopGames() {
     return pickAndLoadGameFolder();
   }, []);
 
+  const [scansAwaited, setScansAwaited] = useState(0);
+  const unmountSignal = useUnmountSignal();
+
+  /** Lets the server read its folders again and shows the list of that scan (#2272). */
   const refresh = useCallback(async () => {
     if (isHelperActive()) {
+      const signal = unmountSignal();
+      setScansAwaited((n) => n + 1);
       try {
-        await companionRequest('/api/tabletop/games/refresh', { method: 'POST' });
+        await rescanTabletopGames(signal);
       } catch (err) {
-        console.warn('[useTabletopGames] Rescan trigger failed:', err);
+        if (!signal?.aborted) console.warn('[useTabletopGames] Rescan failed:', err);
       }
+      setScansAwaited((n) => n - 1);
     }
     await fetchGames();
-  }, [fetchGames]);
+  }, [fetchGames, unmountSignal]);
 
   return {
     games,
     loading,
+    /** `refresh` waits for the server's scan; the list of before stays usable. */
+    refreshing: scansAwaited > 0,
     error,
     serverConnected,
     supportsLocalFolder,
     loadGameFromServer,
     pickLocalFolder,
     refresh,
+    /** Loads the list only: enough after a change through the server, which knows of it. */
+    reload: fetchGames,
   };
 }

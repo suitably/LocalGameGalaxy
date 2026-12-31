@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sortByScoreDesc } from './ranking';
+import { rankByScoreDesc, sortByScoreDesc } from './ranking';
 
 describe('sortByScoreDesc', () => {
   it('orders highest first without mutating the input', () => {
@@ -23,5 +23,17 @@ describe('sortByScoreDesc', () => {
 
   it('handles empty input', () => {
     expect(sortByScoreDesc([], () => 0)).toEqual([]);
+  });
+});
+
+describe('rankByScoreDesc', () => {
+  const places = (scores: number[]) => rankByScoreDesc(scores, (s) => s).map((r) => r.rank);
+
+  it.each([
+    ['no tie', [3, 9, 5], [1, 2, 3]],
+    ['a tie for first place', [9, 9, 5], [1, 1, 3]],
+    ['a tie further down', [9, 5, 5, 1], [1, 2, 2, 4]],
+  ])('%s', (_, scores, expected) => {
+    expect(places(scores)).toEqual(expected);
   });
 });

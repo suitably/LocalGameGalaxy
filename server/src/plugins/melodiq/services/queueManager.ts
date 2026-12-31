@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
-import path from 'node:path';
+import { AI_JOB_DENIED, needsEditRight } from './aiJobRights';
 import { cancelDownloadJob, enqueueDownloadJobs } from './download';
-import { removePartialDownloads } from './downloadTarget';
+import { resolveDownloadRequest, type DownloadJobRequest } from './downloadRequest';
+import { downloadTarget, removePartialDownloads } from './downloadTarget';
+import { SONG_EXISTS, changesSongWithoutRight, forSongOfFolder } from './existingSong';
 import { OUTSIDE_LIBRARY, allowedDownloadJob, allowedSeparatorJob } from './jobFolders';
 import {
   cancelSeparatorJob,
@@ -20,82 +22,42 @@ import {
   shownLog,
 } from './jobStore';
 import { getSongCache } from './scanner';
+import { separationFiles, type SeparatorJobRequest } from './separatorRequest';
 import { findSongById } from './songIds';
-import { NO_VIDEO_URL, isVideoUrl } from './videoUrl';
-import { resolveSecurePath } from '../../../utils/helpers';
-import type { DownloadJob, SeparatorJob, Song } from '../../../core/types';
+import { NO_VIDEO_URL, hasRefusedVideoUrl, youTubeVideoUrl } from './videoUrl';
+import type { DownloadJob, SeparatorJob } from '../../../core/types';
 
-export interface DownloadJobRequest {
-  usdbId?: string | null;
-  artist: string;
-  title: string;
-  videoMode?: 'mp4' | 'stream' | 'none';
-  youtubeUrl?: string | null;
-  targetDir?: string | null;
-  safeName?: string | null;
-  skipAudio?: boolean;
-  audioFile?: string | null;
-  /** Download into this indexed song's folder (wins over targetDir/safeName; artist/title default to the song's). */
-  songId?: string | null;
-  /** `false` skips auto vocal separation even when it is on (Melodiq Notes downloads, #941). */
-  autoSeparate?: boolean;
+/** What the caller of `addDownloadJobs` may do, nothing without it, and which key it has. */
+export type DownloadRights = Pick<DownloadJob, 'mayInstallTools' | 'mayEditSongs' | 'requestedBy'>;
+
+export interface QueuedDownloads {
+  jobIds: string[];
+  /** Requests that were understood but not allowed, with the reason; malformed ones are skipped. */
+  refused: { artist: string; title: string; error: string }[];
 }
 
-/**
- * Folder and file base name of an indexed song, or null when its folder is not in a library
- * directory. A song without `.txt` (#568) uses its folder name; the download then writes the `.txt`.
- */
-export function songFolderTarget(
-  song: Pick<Song, 'txtPath'> & Partial<Pick<Song, 'folder'>>,
-  allowedDirs?: string[],
-): { targetDir: string; safeName: string } | null {
-  const folder = song.txtPath ? path.dirname(song.txtPath) : song.folder;
-  if (!folder) return null;
-  const targetDir = resolveSecurePath(folder, allowedDirs);
-  if (!targetDir) return null;
-  const safeName = song.txtPath
-    ? path.basename(song.txtPath).replace(/\.txt$/i, '')
-    : path.basename(targetDir);
-  return { targetDir, safeName };
-}
+/** The job among `jobs` that is still to end and downloads into the same song folder. */
+const openJobForFolder = (job: DownloadJob, jobs: Iterable<DownloadJob>): DownloadJob | undefined =>
+  [...jobs].find(
+    (other) => !isFinished(other) && downloadTarget(other).songDir === downloadTarget(job).songDir,
+  );
 
-/** The request with an existing song's folder filled in; null for an unknown or inaccessible song. */
-export function resolveDownloadRequest(
-  req: DownloadJobRequest,
-  songs: (Pick<Song, 'id' | 'txtPath' | 'artist' | 'title'> & Partial<Pick<Song, 'folder'>>)[],
-  allowedDirs?: string[],
-): DownloadJobRequest | null {
-  if (!req.songId) return req;
-  const song = songs.find((s) => s.id === req.songId);
-  const target = song ? songFolderTarget(song, allowedDirs) : null;
-  if (!song || !target) return null;
-  return {
-    ...req,
-    ...target,
-    artist: req.artist || song.artist,
-    title: req.title || song.title,
-  };
-}
-
-export interface SeparatorJobRequest {
-  songId?: string;
-  songDir?: string;
-  audioFile?: string;
-  vocalsFile?: string | null;
-  txtFile?: string;
-  safeName?: string;
-  type?: 'separate' | 'full-sync';
-}
-
-/** `mayInstallTools`: the caller may install programs on the host, here a missing yt-dlp. */
 export function addDownloadJobs(
   requests: DownloadJobRequest[] | DownloadJobRequest,
-  mayInstallTools = false,
-): string[] {
+  { mayInstallTools = false, mayEditSongs = false, requestedBy }: DownloadRights = {},
+): QueuedDownloads {
   const list = Array.isArray(requests) ? requests : [requests];
   const jobs: DownloadJob[] = [];
+  const jobIds: string[] = [];
+  const refused: QueuedDownloads['refused'] = [];
+  const refuse = ({ artist, title }: DownloadJobRequest, error: string) =>
+    refused.push({ artist, title, error });
 
   for (const rawItem of list) {
+    if (hasRefusedVideoUrl(rawItem)) {
+      refuse(rawItem, NO_VIDEO_URL);
+      continue;
+    }
     const reqItem = resolveDownloadRequest(rawItem, getSongCache());
     if (!reqItem) continue;
     const {
@@ -110,9 +72,9 @@ export function addDownloadJobs(
       audioFile,
       songId,
       autoSeparate,
+      newSongsOnly,
     } = reqItem;
     if (!artist || !title) continue;
-    if (youtubeUrl && !isVideoUrl(youtubeUrl)) continue;
     const mode = videoMode && ['mp4', 'stream', 'none'].includes(videoMode) ? videoMode : 'none';
     const jobId = crypto.randomBytes(8).toString('hex');
     const job = allowedDownloadJob({
@@ -121,23 +83,36 @@ export function addDownloadJobs(
       artist,
       title,
       videoMode: mode,
-      youtubeUrl: youtubeUrl || null,
+      youtubeUrl: youTubeVideoUrl(youtubeUrl),
       targetDir: targetDir || null,
       safeName: safeName || null,
       skipAudio: !!skipAudio,
       audioFile: audioFile || null,
       songId: songId || null,
+      lyricsOptional: !!songId,
       autoSeparate: autoSeparate !== false,
       mayInstallTools,
+      mayEditSongs: mayEditSongs && !newSongsOnly,
+      requestedBy,
       status: 'pending',
       progress: 0,
       log: [],
       error: null,
     });
-    if (job) jobs.push(job);
+    if (!job) continue;
+    // Two phones want the same new song: both wait for one job, a second one would fail (#2233)
+    const open = newSongsOnly && openJobForFolder(job, [...DOWNLOAD_JOBS.values(), ...jobs]);
+    if (open) {
+      jobIds.push(open.jobId);
+    } else if (changesSongWithoutRight(job)) {
+      refuse(rawItem, SONG_EXISTS);
+    } else {
+      jobs.push(forSongOfFolder(job, getSongCache()));
+      jobIds.push(jobId);
+    }
   }
   enqueueDownloadJobs(jobs);
-  return jobs.map((j) => j.jobId);
+  return { jobIds, refused };
 }
 
 export function getDownloadJobsList() {
@@ -201,35 +176,35 @@ export function getSeparatorJob(jobId: string): SeparatorJob | null {
   return SEPARATOR_JOBS.get(jobId) || null;
 }
 
-export function addSeparatorJobs(requests: SeparatorJobRequest[] | SeparatorJobRequest): string[] {
+export interface QueuedSeparatorJobs {
+  jobIds: string[];
+  /** Requests the caller has no right to; malformed ones are skipped. */
+  refused: { songId?: string; error: string }[];
+}
+
+/** Without `mayEditSongs` only first separations are queued (`aiJobRights.ts`, #2232). */
+export function addSeparatorJobs(
+  requests: SeparatorJobRequest[] | SeparatorJobRequest,
+  { mayEditSongs = false, requestedBy }: Pick<DownloadRights, 'mayEditSongs' | 'requestedBy'> = {},
+): QueuedSeparatorJobs {
   const list = Array.isArray(requests) ? requests : [requests];
   const jobs: SeparatorJob[] = [];
+  const refused: QueuedSeparatorJobs['refused'] = [];
 
-  for (const reqItem of list) {
-    const { songId } = reqItem;
+  for (const rawItem of list) {
+    const { songId } = rawItem;
     // the request is not checked: an installation has a route of its own, which needs more rights
-    const type = reqItem.type === 'full-sync' ? 'full-sync' : 'separate';
-    let { songDir, audioFile, vocalsFile, txtFile, safeName } = reqItem;
-
-    if (songId) {
-      const song = getSongCache().find((s) => s.id === songId);
-      if (song && song.txtPath) {
-        songDir = songDir || path.dirname(song.txtPath);
-        txtFile = txtFile || path.basename(song.txtPath);
-        safeName = safeName || song.title;
-        if (song.originalAudio) {
-          audioFile = audioFile || path.basename(song.originalAudio.split('?')[0]);
-        } else if (song.audio) {
-          audioFile = audioFile || path.basename(song.audio.split('?')[0]);
-        } else if (song.video) {
-          audioFile = audioFile || path.basename(song.video.split('?')[0]);
-        }
-        if (song.vocalsAudio) {
-          vocalsFile = vocalsFile || path.basename(song.vocalsAudio.split('?')[0]);
-        }
-      }
+    const type = rawItem.type === 'full-sync' ? 'full-sync' : 'separate';
+    const song = (songId && getSongCache().find((s) => s.id === songId)) || null;
+    if (!mayEditSongs && needsEditRight(type, song)) {
+      refused.push({ songId, error: AI_JOB_DENIED });
+      continue;
     }
-
+    // without the right the song decides the files: the request could name those of another one
+    const { songDir, audioFile, vocalsFile, txtFile, safeName } = separationFiles(
+      mayEditSongs ? rawItem : {},
+      song,
+    );
     if (!songId || !songDir || !audioFile) continue;
 
     const jobId = crypto.randomBytes(8).toString('hex');
@@ -242,6 +217,8 @@ export function addSeparatorJobs(requests: SeparatorJobRequest[] | SeparatorJobR
       vocalsFile: vocalsFile || null,
       txtFile,
       safeName,
+      ...(mayEditSongs ? {} : { onlyFirstSeparation: true }),
+      requestedBy,
       status: 'pending',
       progress: 0,
       log: [],
@@ -250,7 +227,7 @@ export function addSeparatorJobs(requests: SeparatorJobRequest[] | SeparatorJobR
     if (job) jobs.push(job);
   }
   enqueueSeparatorJobs(jobs);
-  return jobs.map((j) => j.jobId);
+  return { jobIds: jobs.map((j) => j.jobId), refused };
 }
 
 /** Removes one job from the list and cancels it (#1527), or removes all finished ones. */
@@ -295,8 +272,8 @@ export function restoreJobQueues(): { download: number; separator: number } {
     .filter((j) => !DOWNLOAD_JOBS.has(j.jobId))
     .map((j) => {
       if (isFinished(j)) return j;
-      if (j.youtubeUrl && !isVideoUrl(j.youtubeUrl)) return endedJob(j, NO_VIDEO_URL);
-      const allowed = allowedDownloadJob(j);
+      if (hasRefusedVideoUrl(j)) return endedJob(j, NO_VIDEO_URL);
+      const allowed = allowedDownloadJob({ ...j, youtubeUrl: youTubeVideoUrl(j.youtubeUrl) });
       if (!allowed) return endedJob(j, OUTSIDE_LIBRARY);
       const job = resumeJob(allowed);
       // also when it is not started again: a song folder keeps no `.part` leftovers

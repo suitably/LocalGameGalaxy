@@ -13,7 +13,9 @@ import type { StoryEntry } from './types';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 vi.mock('react-i18next', () => {
-  const translation = { t: (key: string) => key, i18n: { language: 'en' } }; // the same `t` every time
+  const t = (key: string, options?: { returnObjects?: boolean }) =>
+    options?.returnObjects ? ['Line A.', 'Line B.', 'Line C.'] : key;
+  const translation = { t, i18n: { language: 'en' } }; // the same `t` every time
   return { useTranslation: () => translation };
 });
 vi.mock('../../hooks/useBreakpoint', () => ({ useIsPhone: () => true, useIsDesktop: () => false }));
@@ -97,6 +99,11 @@ async function openStory(wordRoulette: boolean) {
       wordRoulette: { enabled: wordRoulette, wordsPerTurn: 3 },
     },
   });
+  await openPage();
+}
+
+/** Opens the app and the story in it. */
+async function openPage() {
   host = document.body.appendChild(document.createElement('div'));
   root = createRoot(host);
   await act(async () =>
@@ -113,11 +120,18 @@ async function openStory(wordRoulette: boolean) {
   const title = [...host.querySelectorAll('li p')].find((p) => p.textContent === 'Our story');
   await act(async () => (title as HTMLElement).click());
   await settle();
-  expect(writer()).toBe('Anna');
+  expect(writer()).toMatch(/^Anna/); // a kept text follows the name without a space
+}
+
+async function leaveAndReturn() {
+  act(() => root.unmount());
+  host.remove();
+  await openPage();
 }
 
 beforeEach(() => {
   vi.useFakeTimers();
+  localStorage.clear();
   vi.stubGlobal('IDBKeyRange', { only: (value: unknown) => value });
   rows.games.clear();
   rows.entries.clear();
@@ -146,7 +160,7 @@ it('every turn that runs out is followed by one with the full time', async () =>
   expect([writer(), timeLeft()]).toEqual(['Ben', LIMIT]);
   await seconds(LIMIT);
   expect([writer(), timeLeft()]).toEqual(['Anna', LIMIT]);
-  expect(texts()).toEqual(['storyteller.timeoutFallback', 'storyteller.timeoutFallback']);
+  expect(texts()).toEqual(['Line B.', 'Line C.']); // never the same sentence twice in a row (#2452)
 });
 
 it('a turn that runs out passes on without the roulette words, with what was written', async () => {
@@ -156,7 +170,7 @@ it('a turn that runs out passes on without the roulette words, with what was wri
   await write('Half a sent');
   await seconds(LIMIT);
   expect([writer(), timeLeft()]).toEqual(['Anna', LIMIT]);
-  expect(texts()).toEqual(['storyteller.timeoutFallback', 'Half a sent']);
+  expect(texts()).toEqual(['Line B.', 'Half a sent']);
 });
 
 it('the time of a finished story does not run on', async () => {
@@ -170,4 +184,26 @@ it('the time of a finished story does not run on', async () => {
   await seconds(2 * LIMIT);
   expect(timeLeft()).toBe(LIMIT);
   expect(texts()).toHaveLength(2);
+});
+
+it('an unsent text is still there after leaving the story, with the time that was left (#2199)', async () => {
+  await openStory(false);
+  await seconds(4);
+  await write('Once upon a time');
+  await seconds(2);
+  await leaveAndReturn();
+  expect(textField().value).toBe('Once upon a time');
+  expect(timeLeft()).toBe(LIMIT - 6);
+});
+
+it('the draft goes when the turn is sent or its time is up', async () => {
+  await openStory(false);
+  await write('Once upon a time');
+  await send();
+  expect(Object.keys(localStorage).filter((key) => key.includes('draft'))).toEqual([]);
+  await write('there was');
+  await seconds(LIMIT);
+  expect(texts()).toEqual(['Once upon a time', 'there was']);
+  expect(Object.keys(localStorage).filter((key) => key.includes('draft'))).toEqual([]);
+  expect([writer(), textField().value]).toEqual(['Anna', '']);
 });

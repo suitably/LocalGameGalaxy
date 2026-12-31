@@ -1,10 +1,11 @@
 import React from 'react';
-import { DrawingCanvas } from '../../../modules/drawing';
+import { useTranslation } from 'react-i18next';
+import { DraftedDrawingCanvas } from '../../../modules/drawing';
 import { WordSelector } from './WordSelector';
 import { GuessPanel } from './GuessPanel';
 import { WaitingForDrawerView } from './WaitingForDrawerView';
 import { WaitingForGuesserView } from './WaitingForGuesserView';
-import { playerAssignment } from '../logic/playerAssignment';
+import { turnErrorText } from '../logic/turnError';
 import type { GuessArtGameRecord, GuessArtRound } from '../logic/types';
 import { LoadingState } from '../../../components/common/LoadingState';
 
@@ -17,6 +18,8 @@ interface GuessArtRoundBodyProps {
   isHost: boolean;
   /** Live in a party room: this device's player. */
   roomPlayerId?: string;
+  /** Live in a party room: names this game among all others; there every game has the same id. */
+  draftScope?: string;
   isCurrentDrawerLocal: boolean;
   isCurrentGuesserLocal: boolean;
   onSelectWord: (payload: SelectWordPayload) => Promise<void>;
@@ -25,9 +28,15 @@ interface GuessArtRoundBodyProps {
   onRequestHint: React.ComponentProps<typeof GuessPanel>['onRequestHint'];
   onOpenCatalogue?: () => void;
   onOpenShareLinks?: () => void;
-  triggerLocalUpdate: () => void;
-  refresh: () => Promise<void>;
+  /** Games over days, host only: play this player's turn on this device. */
+  onClaimPlayer?: (playerId: string) => void;
 }
+
+/** Whose turn an unsent drawing belongs to. The word shown follows the app's language, so not that. */
+const drawingTurn = ({ roundNumber, drawnById, wordId, translations, word }: GuessArtRound) => ({
+  turn: `${roundNumber}:${wordId ?? translations?.en?.canonical ?? word}`,
+  playerId: drawnById,
+});
 
 /** Picks the view for the current round status (word choice, drawing, guessing, waiting). */
 export const GuessArtRoundBody: React.FC<GuessArtRoundBodyProps> = ({
@@ -36,6 +45,7 @@ export const GuessArtRoundBody: React.FC<GuessArtRoundBodyProps> = ({
   gameLoading,
   isHost,
   roomPlayerId,
+  draftScope,
   isCurrentDrawerLocal,
   isCurrentGuesserLocal,
   onSelectWord,
@@ -44,15 +54,9 @@ export const GuessArtRoundBody: React.FC<GuessArtRoundBodyProps> = ({
   onRequestHint,
   onOpenCatalogue,
   onOpenShareLinks,
-  triggerLocalUpdate,
-  refresh,
+  onClaimPlayer,
 }) => {
-  const onClaimPlayer = async (playerId: string) => {
-    playerAssignment.claimTurnTemporary(game.id, playerId);
-    triggerLocalUpdate();
-    await refresh();
-  };
-
+  const { t } = useTranslation();
   if (gameLoading && !round) return <LoadingState fullHeight />;
   if ((round?.status === 'selecting' || round?.status === 'drawing') && !isCurrentDrawerLocal) {
     return (
@@ -78,9 +82,12 @@ export const GuessArtRoundBody: React.FC<GuessArtRoundBodyProps> = ({
   }
   if (round?.status === 'drawing') {
     return (
-      <DrawingCanvas
+      <DraftedDrawingCanvas
+        draft={{ gameId: draftScope ?? game.id, ...drawingTurn(round) }}
         initialCanvasData={round?.canvasData}
+        keepSentDraft={draftScope !== undefined}
         onSubmit={onSubmitDrawing}
+        submitErrorText={(error) => turnErrorText(t, error)}
         loading={gameLoading}
       />
     );

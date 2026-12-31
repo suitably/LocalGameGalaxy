@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import type { MicrophoneManager } from '../MicrophoneManager';
 import { useLatencyCalibration } from './useLatencyCalibration';
 import type { BeepSample } from './detectBeep';
+import { KEEP_COLORS } from '../../../lib/themeForcedColors';
 
 interface LatencyCalibratorPanelProps {
   deviceId: string;
@@ -48,6 +49,7 @@ export const LatencyCalibratorPanel: React.FC<LatencyCalibratorPanelProps> = ({
               height: '100%',
               bgcolor: volume > 0.1 ? 'success.light' : 'warning.light',
               transition: 'width 0.1s',
+              ...KEEP_COLORS,
             }}
           />
         </Box>
@@ -57,17 +59,7 @@ export const LatencyCalibratorPanel: React.FC<LatencyCalibratorPanelProps> = ({
       </Box>
 
       <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 1 }}>
-        <Button
-          variant="contained"
-          size="small"
-          onClick={startCalibration}
-          disabled={running}
-          sx={{
-            borderRadius: 999,
-            px: 3,
-            py: 1,
-          }}
-        >
+        <Button variant="contained" size="small" onClick={startCalibration} disabled={running}>
           {running ? t('latencyCalibrator.calibrating') : t('latencyCalibrator.auto')}
         </Button>
         {running && <CircularProgress size={20} />}
@@ -88,7 +80,7 @@ export const LatencyCalibratorPanel: React.FC<LatencyCalibratorPanelProps> = ({
       )}
 
       {status === 'idle' && (
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="body2" color="text.secondary">
           {t('latencyCalibrator.requires_speakers')}
         </Typography>
       )}

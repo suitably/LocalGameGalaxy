@@ -124,7 +124,7 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({ autoFocusPat, on
           href="https://github.com/settings/tokens/new?description=LocalGameGalaxy&scopes=repo"
           target="_blank"
           rel="noopener noreferrer"
-          sx={{ textTransform: 'none', borderRadius: 2 }}
+          sx={{ textTransform: 'none' }}
         >
           {t('github.create_token_button')}
         </Button>
@@ -227,17 +227,11 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({ autoFocusPat, on
                 <GitHubIcon />
               )
             }
-            sx={{ borderRadius: 2 }}
           >
             {t('github.test')}
           </Button>
           {token && (
-            <Button
-              variant="outlined"
-              color="warning"
-              onClick={handleClear}
-              sx={{ borderRadius: 2 }}
-            >
+            <Button variant="outlined" color="warning" onClick={handleClear}>
               {t('github.clear')}
             </Button>
           )}

@@ -21,6 +21,8 @@ interface SudokuNumpadProps {
   onTogglePencil: () => void;
   remainingCounts: Record<number, number>;
   disabled?: boolean;
+  /** Two rows of digits at every width: the pad stands in a column beside the board. */
+  narrow?: boolean;
 }
 
 const SudokuNumpadView: React.FC<SudokuNumpadProps> = ({
@@ -32,6 +34,7 @@ const SudokuNumpadView: React.FC<SudokuNumpadProps> = ({
   onTogglePencil,
   remainingCounts,
   disabled = false,
+  narrow = false,
 }) => {
   const { t } = useTranslation();
 
@@ -100,7 +103,7 @@ const SudokuNumpadView: React.FC<SudokuNumpadProps> = ({
             onClick={onTogglePencil}
             disabled={disabled}
             size="small"
-            sx={{ borderRadius: 2, fontWeight: 700 }}
+            sx={{ fontWeight: 700 }}
           >
             {isPencilMode ? t('sudoku.notes_on') : t('sudoku.notes_off')}
           </Button>
@@ -121,7 +124,7 @@ const SudokuNumpadView: React.FC<SudokuNumpadProps> = ({
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: 'repeat(5, 1fr)', sm: 'repeat(9, 1fr)' },
+          gridTemplateColumns: { xs: 'repeat(5, 1fr)', sm: `repeat(${narrow ? 5 : 9}, 1fr)` },
           gap: { xs: 0.5, sm: 1 },
         }}
       >
@@ -132,6 +135,7 @@ const SudokuNumpadView: React.FC<SudokuNumpadProps> = ({
           return (
             <Button
               key={num}
+              data-digit={num}
               disabled={disabled || isDone}
               onClick={() => onNumber(num)}
               variant="contained"

@@ -1,4 +1,5 @@
-import type SimplePeer from 'simple-peer';
+import type { SignalData } from '@thaunknown/simple-peer/lite.js';
+import type { DeviceProof } from './deviceSecrets';
 
 /**
  * Messages the WebRTC host and phone send each other on the tracker channel and the data
@@ -22,8 +23,11 @@ export interface ClientProbeMessage {
   name?: string;
 }
 
-/** Phone → host (both channels): the player's profile. */
-export interface IdentifyMessage {
+/**
+ * Phone → host (both channels): the player's profile and the proof of its device id, which is
+ * absent before #2190. The host takes the device id from the data channel only.
+ */
+export interface IdentifyMessage extends DeviceProof {
   type: 'identify';
   name: string;
   hue: number;
@@ -34,11 +38,11 @@ export interface IdentifyMessage {
 /** SDP/ICE signal for one connection attempt, carried over the tracker channel. */
 export interface WrappedSignal {
   connectionId: string;
-  signal: SimplePeer.SignalData;
+  signal: SignalData;
 }
 
-/** The profile a phone announces about itself. */
-export interface ClientIdentity {
+/** The profile a phone announces about itself; its proof goes into `identify` only. */
+export interface ClientIdentity extends DeviceProof {
   name: string;
   hue: number;
   deviceId?: string;
@@ -72,9 +76,12 @@ export const identifyMessage = (
   hue: identity.hue,
   deviceId: identity.deviceId,
   connectionId,
+  secret: identity.secret,
+  secretHash: identity.secretHash,
+  certificate: identity.certificate,
 });
 
-export const wrapSignal = (connectionId: string, signal: SimplePeer.SignalData): WrappedSignal => ({
+export const wrapSignal = (connectionId: string, signal: SignalData): WrappedSignal => ({
   connectionId,
   signal,
 });

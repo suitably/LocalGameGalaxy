@@ -6,8 +6,15 @@ import { alpha, Box, ButtonBase } from '@mui/material';
 import { SUIT_DATA } from '../../components/widgets/standardSuitCardFaceCore';
 import { SUIT_SYMBOL, cardText, isJoker, rankOf, suitOf, type CardId } from '../logic/cardDeck';
 import { transitionOf } from '../../../../lib/motion';
+import { FORCED_COLORS, KEEP_CARD_COLORS } from '../../../../lib/themeForcedColors';
 
 export const CARD_RATIO = 1.45;
+
+/**
+ * Figtree has no suits, and the `system-ui` after it may have only the heart (Inter on Linux), which
+ * is then larger than the others. Arial has all four.
+ */
+const SUIT_FONT = 'Arial, sans-serif';
 
 interface PlayingCardProps {
   /** `undefined`: the back. */
@@ -58,13 +65,14 @@ const Face: React.FC<{ card: CardId }> = ({ card }) => {
         }}
       >
         <Box sx={{ fontSize: '1.05em', letterSpacing: '-0.04em' }}>{rankOf(card)}</Box>
-        <Box sx={{ fontSize: '0.95em' }}>{symbol}</Box>
+        <Box sx={{ fontFamily: SUIT_FONT, fontSize: '0.95em' }}>{symbol}</Box>
       </Box>
       <Box
         sx={{
           position: 'absolute',
           right: '0.2em',
           bottom: '0.1em',
+          fontFamily: SUIT_FONT,
           fontSize: '2.1em',
           lineHeight: 1,
         }}
@@ -116,6 +124,13 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
     opacity: dimmed ? 0.55 : 1,
     transition: transitionOf(['opacity', 'box-shadow']),
     userSelect: 'none',
+    [FORCED_COLORS]: {
+      ...KEEP_CARD_COLORS[FORCED_COLORS],
+      // On a dark page the colour of the text is the white of the card.
+      '&:not(:focus-visible, .Mui-focusVisible)': { outlineColor: 'Highlight', outlineWidth: 4 },
+      // Over the edge of the next card.
+      zIndex: highlighted ? 1 : undefined,
+    },
   } as const;
   const content = card ? <Face card={card} /> : <Back />;
   if (!onClick) return <Box sx={sx}>{content}</Box>;

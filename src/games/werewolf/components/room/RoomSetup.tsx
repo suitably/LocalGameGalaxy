@@ -3,7 +3,7 @@
  * [ID: GAME-WEREWOLF-ROOM-SETUP]
  */
 import React, { useState } from 'react';
-import { Alert, Box, Checkbox, FormControlLabel, Paper, Typography } from '@mui/material';
+import { Alert, Checkbox, FormControlLabel, Paper, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { Role, RoleDefinition } from '../../logic/types';
 import {
@@ -12,6 +12,7 @@ import {
   seatedPlayers,
   type RoomSeat,
 } from '../../logic/werewolfRoom';
+import { SETUP_CARD_PADDING } from '../../../../modules/player-management';
 import { useWerewolfSetup } from '../../hooks/useWerewolfSetup';
 import { RoleSelectionGrid } from '../setup/RoleSelectionGrid';
 import { RoleDescriptionDialog } from '../setup/RoleDescriptionDialog';
@@ -33,8 +34,8 @@ export const RoomSetup: React.FC<Props> = ({ roster, hostId, onStart }) => {
   const tooFew = seats.length < MIN_ROOM_PLAYERS;
 
   return (
-    <Box maxWidth="sm" mx="auto">
-      <Paper variant="outlined" sx={{ p: 3, mb: 3 }}>
+    <>
+      <Paper variant="outlined" sx={{ p: SETUP_CARD_PADDING }}>
         <Typography variant="h6" gutterBottom>
           {t('games.werewolf.room.players', { count: seats.length })}
         </Typography>
@@ -52,7 +53,7 @@ export const RoomSetup: React.FC<Props> = ({ roster, hostId, onStart }) => {
         )}
       </Paper>
 
-      <Paper variant="outlined" sx={{ p: 3, mb: 3 }}>
+      <Paper variant="outlined" sx={{ p: SETUP_CARD_PADDING }}>
         {setup.tooManyRoles && (
           <Alert severity="warning" sx={{ mb: 2 }}>
             {t('games.werewolf.ui.too_many_roles')}
@@ -66,6 +67,7 @@ export const RoomSetup: React.FC<Props> = ({ roster, hostId, onStart }) => {
         <WerewolfCountStepper
           value={setup.numWerewolves}
           playerCount={seats.length}
+          customRoles={[]}
           onChange={setup.setNumWerewolves}
           onShowInfo={setInfo}
         />
@@ -86,6 +88,6 @@ export const RoomSetup: React.FC<Props> = ({ roster, hostId, onStart }) => {
         disabled={tooFew || setup.tooManyRoles || setup.tooManyWerewolves}
         onClick={setup.handleStart}
       />
-    </Box>
+    </>
   );
 };

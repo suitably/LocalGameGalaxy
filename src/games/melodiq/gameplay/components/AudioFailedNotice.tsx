@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useQueue } from '../../hooks/queueContext';
+import { useIsAnySongStarting } from '../../hooks/startingSongStore';
 
 interface AudioFailedActionsProps {
   onRetry: () => void;
@@ -11,16 +12,24 @@ interface AudioFailedActionsProps {
 const AudioFailedActions: React.FC<AudioFailedActionsProps> = ({ onRetry, onExit }) => {
   const { t } = useTranslation();
   const { queue } = useQueue();
+  const isStarting = useIsAnySongStarting();
+  const nextLabel =
+    queue.length > 0
+      ? t('melodiq.scoreboard_next_song', { title: queue[0].song.title })
+      : t('melodiq.session.exit');
   return (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2 }}>
       <Button variant="contained" onClick={onRetry}>
         {t('melodiq.session.audio_retry')}
       </Button>
       {/* Like "continue" on the score board: plays the next queue entry, or leaves the song */}
-      <Button variant="outlined" color="inherit" onClick={() => onExit(false)}>
-        {queue.length > 0
-          ? t('melodiq.scoreboard_next_song', { title: queue[0].song.title })
-          : t('melodiq.session.exit')}
+      <Button
+        variant="outlined"
+        color="inherit"
+        disabled={isStarting}
+        onClick={() => onExit(false)}
+      >
+        {isStarting ? t('melodiq.song_starting') : nextLabel}
       </Button>
     </Box>
   );

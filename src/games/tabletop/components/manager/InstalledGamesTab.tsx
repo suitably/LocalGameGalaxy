@@ -27,6 +27,8 @@ import { settingsPath } from '../../../../lib/settingsRoutes';
 interface InstalledGamesTabProps {
   games: TabletopGameSummary[];
   loading: boolean;
+  /** The server reads its folders again; the games of before stay usable. */
+  refreshing: boolean;
   error: string | null;
   serverConnected: boolean;
   supportsLocalFolder: boolean;
@@ -48,6 +50,7 @@ interface InstalledGamesTabProps {
 export const InstalledGamesTab: React.FC<InstalledGamesTabProps> = ({
   games,
   loading,
+  refreshing,
   error,
   serverConnected,
   supportsLocalFolder,
@@ -135,15 +138,15 @@ export const InstalledGamesTab: React.FC<InstalledGamesTabProps> = ({
             <Button
               size="small"
               variant="outlined"
-              startIcon={loading ? <CircularProgress size={14} /> : <RefreshIcon />}
+              startIcon={loading || refreshing ? <CircularProgress size={14} /> : <RefreshIcon />}
               onClick={onRefresh}
-              disabled={loading}
+              disabled={loading || refreshing}
             >
               {t('games.tabletop.refresh')}
             </Button>
           </Box>
 
-          {loading ? (
+          {loading || (refreshing && games.length === 0) ? (
             <ListSkeleton rows={3} rowHeight={72} />
           ) : games.length === 0 ? (
             <EmptyState

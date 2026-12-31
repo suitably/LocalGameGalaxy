@@ -23,7 +23,7 @@ const table = (name: string, id = SERVER_ID) => validateAndSanitizeGame({ id, na
 const server = vi.hoisted(() => ({
   games: [] as { id: string }[],
   serverConnected: true,
-  refresh: () => Promise.resolve(),
+  reload: () => Promise.resolve(),
   loadGameFromServer: vi.fn(),
   saveTemplates: true,
 }));
@@ -38,7 +38,7 @@ vi.mock('../../logic/tabletopServerApi', async (original) => ({
     saves: [],
     permissions: { saveStates: true, saveTemplates: server.saveTemplates },
   }),
-  saveTemplateOnServer: vi.fn(async () => undefined),
+  saveTemplateOnServer: vi.fn(async () => ({ missingImages: [] })),
   deleteGameOnServer: async () => ({ success: true }),
   storeWorkshopGameOnServer: vi.fn(),
 }));
@@ -189,6 +189,7 @@ describe('the origin of a Workshop game played right after its import', () => {
       widgetCount: 0,
       cardCount: 0,
       updatedAt: 1,
+      missingImages: [],
     });
     expect(await importGame()).toBe(SERVER_ID);
     expect((await open())?.origin).toBe('server');

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { melodiqFetch } from '../api/melodiqFetch';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import type { UsdbSongItem } from '../types';
 import type { SongMeta } from '../db';
 
@@ -14,8 +15,9 @@ export const useSongDownloader = ({ addToQueue, setFeedbackMessage }: UseSongDow
     usdbSong: UsdbSongItem,
     videoMode: string = 'stream',
   ): Promise<string[] | null> => {
+    let failure = t('melodiq.download_failed');
     try {
-      const data = await melodiqFetch('/api/usdb/download', {
+      const data = await melodiqFetch<{ jobIds?: string[] }>('/api/usdb/download', {
         method: 'POST',
         body: JSON.stringify({
           usdbId: usdbSong.usdbId,
@@ -29,7 +31,10 @@ export const useSongDownloader = ({ addToQueue, setFeedbackMessage }: UseSongDow
       }
     } catch (err) {
       console.error('Download failed', err);
+      // e.g. a key that may not replace a song that is there (#2227)
+      failure = companionErrorText(t, err, failure);
     }
+    setFeedbackMessage(failure);
     return null;
   };
 
@@ -37,8 +42,6 @@ export const useSongDownloader = ({ addToQueue, setFeedbackMessage }: UseSongDow
     const jobIds = await triggerSongDownload(usdbSong);
     if (jobIds) {
       setFeedbackMessage(t('melodiq.download_started', { title: usdbSong.title }));
-    } else {
-      setFeedbackMessage(t('melodiq.download_failed'));
     }
   };
 
@@ -56,8 +59,6 @@ export const useSongDownloader = ({ addToQueue, setFeedbackMessage }: UseSongDow
       };
       addToQueue(dummySong, 'User');
       setFeedbackMessage(t('melodiq.download_queued', { title: usdbSong.title }));
-    } else {
-      setFeedbackMessage(t('melodiq.download_failed'));
     }
   };
 

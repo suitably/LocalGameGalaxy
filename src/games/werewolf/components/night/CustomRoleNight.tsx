@@ -65,8 +65,8 @@ export const CustomRoleNight: React.FC<CustomRoleNightProps> = ({
 
     return (
       <Box maxWidth="sm" mx="auto" textAlign="center" mt={4}>
-        <Box sx={{ mb: 2, fontSize: '4rem' }}>
-          <RoleIcon icon={role.icon} fontSize="inherit" />
+        <Box sx={{ mb: 2 }}>
+          <RoleIcon icon={role.icon} fontSize="4rem" />
         </Box>
         <Typography variant="h4" gutterBottom>
           {role.name}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import {
   Box,
   Button,
@@ -16,7 +16,9 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
+import { useLastShown } from '../../../../hooks/useLastShown';
 import type { CategoryItem, WordItem } from '../../logic/types';
+import { categoryLabel, wordLabel } from '../../logic/wordEditing';
 import { useWordEditorState } from './useWordEditorState';
 import { WordFormDialog } from './WordFormDialog';
 import { WordListItem } from './WordListItem';
@@ -29,14 +31,18 @@ interface WordEditorTabProps {
 
 export const WordEditorTab: React.FC<WordEditorTabProps> = ({ categories, words, onChange }) => {
   const { t } = useTranslation();
+  const categoryLabelId = useId();
   const s = useWordEditorState(categories, words, onChange);
+  const wordToDelete = words.find((w) => w.id === s.wordToDelete);
+  const deleteName = useLastShown(wordToDelete && wordLabel(wordToDelete));
 
   return (
     <Box sx={{ py: 1 }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} mb={2} alignItems="center">
         <FormControl size="small" sx={{ minWidth: 180, width: { xs: '100%', sm: 'auto' } }}>
-          <InputLabel>{t('guessart.categoryFilter')}</InputLabel>
+          <InputLabel id={categoryLabelId}>{t('guessart.categoryFilter')}</InputLabel>
           <Select
+            labelId={categoryLabelId}
             value={s.selectedCategory}
             label={t('guessart.categoryFilter')}
             onChange={(e) => s.changeCategory(e.target.value)}
@@ -46,7 +52,7 @@ export const WordEditorTab: React.FC<WordEditorTabProps> = ({ categories, words,
               const count = words.filter((w) => String(w.categoryId) === String(c.id)).length;
               return (
                 <MenuItem key={c.id} value={String(c.id)}>
-                  {c.translations?.find((tr) => tr.languageCode === 'de')?.name || c.name} ({count})
+                  {categoryLabel(c)} ({count})
                 </MenuItem>
               );
             })}
@@ -130,7 +136,9 @@ export const WordEditorTab: React.FC<WordEditorTabProps> = ({ categories, words,
 
       <ConfirmDialog
         open={s.wordToDelete !== null}
-        message={t('guessart.confirmDeleteWord')}
+        title={t('guessart.deleteWordTitle')}
+        message={t('guessart.confirmDeleteWord', { name: deleteName })}
+        confirmText={t('common.delete')}
         confirmColor="error"
         onConfirm={s.handleConfirmDelete}
         onCancel={() => s.setWordToDelete(null)}

@@ -15,7 +15,10 @@ test('GET /api/songs: ?txt=0 leaves the karaoke texts out of the list (#1446)', 
   const addSong = (title, body) => {
     const dir = path.join(library, `Band - ${title}`);
     fs.mkdirSync(dir);
-    fs.writeFileSync(path.join(dir, 'song.txt'), `#TITLE:${title}\n#ARTIST:Band\n#BPM:120\n${body}E\n`);
+    fs.writeFileSync(
+      path.join(dir, 'song.txt'),
+      `#TITLE:${title}\n#ARTIST:Band\n#BPM:120\n${body}E\n`,
+    );
   };
   addSong('Sung', NOTES);
   addSong('Stub', '');

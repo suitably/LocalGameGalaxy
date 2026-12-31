@@ -8,7 +8,8 @@ generated:
   at: 2026-11-16T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-16
+  by: claude-code
+  at: 2026-11-16T00:00:00Z
   method: 'Five Haiku scouts read the .tsx files of src/games/*, src/components, src/modules and src/features (no tests); the orchestrator spot-checked five findings with grep and screenshotted Melodiq Notes at 390x844 and 1280x800 (dark, de) with Playwright. Lines marked Unverified were not confirmed at runtime.'
 sources:
   - 'DESIGN.md'

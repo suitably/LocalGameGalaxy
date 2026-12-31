@@ -10,11 +10,14 @@
 import { createLogger } from '../../logger';
 import { localId } from '../../secureRandom';
 import { createFrameReader, toFrames } from '../qrLink/chunking';
+import { isRecord } from '../../utils/isRecord';
 
 const log = createLogger('ListenerHostLink');
 
 /** The part of `WebSocket` the link uses; a real `WebSocket` satisfies it. */
 export interface SocketLike {
+  /** Bytes not yet handed to the listener. */
+  readonly bufferedAmount?: number;
   send(data: string): void;
   close(): void;
   addEventListener(type: string, listener: (event: Event) => void): void;
@@ -45,9 +48,6 @@ type ListenerFrame =
   | { t: 'hello'; peer: number; data: string }
   | { t: 'msg'; from: string; data: string }
   | { t: 'left'; id: string };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 function parseFrame(text: string): ListenerFrame | null {
   let frame: unknown;
@@ -87,6 +87,9 @@ export class ListenerHostLink {
   private readonly messageListeners = new Set<MessageListener>();
   private readonly peerListeners = new Set<PeerListener>();
   private readonly stateListeners = new Set<(state: ListenerHostState) => void>();
+  private readonly backListeners = new Set<() => void>();
+  /** The connection was lost or failed: what was sent since then reached no guest. */
+  private wasAway = false;
   private controlUrl: string;
   private readonly findControlUrl: ListenerHostLinkOptions['findControlUrl'];
   private isAskingUrl = false;
@@ -136,6 +139,17 @@ export class ListenerHostLink {
     });
   }
 
+  /**
+   * Called once per outage, when the listener has the page again and told which guests are still
+   * there (`PeerHostLike.onBack`). They noticed nothing: their own links stayed open (#2162).
+   */
+  onBack(listener: () => void): () => void {
+    this.backListeners.add(listener);
+    return () => {
+      this.backListeners.delete(listener);
+    };
+  }
+
   onState(listener: (state: ListenerHostState) => void): () => void {
     this.stateListeners.add(listener);
     return () => {
@@ -146,6 +160,14 @@ export class ListenerHostLink {
   /** False if the message was refused as too large. */
   sendToPeer(peerId: string, data: unknown): boolean {
     return !this.peers.has(peerId) || this.sendFrames(data, [peerId]);
+  }
+
+  /**
+   * Bytes still waiting for the listener (`PeerHostLike.bufferedAmount`), the same for every guest:
+   * all share one socket. What the listener itself still has to send to a guest is not known here.
+   */
+  bufferedAmount(peerId: string): number | null {
+    return this.peers.has(peerId) ? (this.socket?.bufferedAmount ?? 0) : null;
   }
 
   broadcast(data: unknown): boolean {
@@ -167,6 +189,7 @@ export class ListenerHostLink {
     this.messageListeners.clear();
     this.peerListeners.clear();
     this.stateListeners.clear();
+    this.backListeners.clear();
   }
 
   private connect(): void {
@@ -203,6 +226,7 @@ export class ListenerHostLink {
     if (this.currentState === 'closed') return;
     const pause = this.retryMs[Math.min(this.failedAttempts, this.retryMs.length - 1)];
     this.failedAttempts += 1;
+    this.wasAway = true;
     this.setState('waiting');
     if (this.failedAttempts >= ASK_URL_AFTER_FAILURES) void this.askControlUrl();
     this.retryTimer = setTimeout(() => {
@@ -233,6 +257,10 @@ export class ListenerHostLink {
           if (!present.has(peerId)) this.removePeer(peerId);
         }
         for (const peerId of frame.ids) this.addPeer(peerId);
+        // The listener also repeats the roster on an open connection, which is no outage.
+        if (!this.wasAway) return;
+        this.wasAway = false;
+        for (const listener of [...this.backListeners]) listener();
         return;
       }
       case 'hello':

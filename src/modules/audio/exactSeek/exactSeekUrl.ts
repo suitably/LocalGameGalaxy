@@ -1,3 +1,4 @@
+import { fetchUnread, fetchWhole } from '../../../lib/companion/companionRequest';
 import { encodeWav } from './exactSeek';
 import { mp3AudioStart, mp3Kind } from './mp3Bitrate';
 
@@ -8,7 +9,7 @@ const MAX_HEAD_BYTES = 8 * 1024 * 1024;
 
 /** A recording decoded once into a WAV object URL (the caller revokes it). */
 export async function decodeToWavUrl(url: string): Promise<string> {
-  const data = await (await fetch(url)).arrayBuffer();
+  const data = await (await fetchWhole(url)).arrayBuffer();
   const Ctx = window.AudioContext || window.webkitAudioContext;
   const ctx = new Ctx();
   try {
@@ -34,29 +35,31 @@ function concat(parts: Uint8Array[], length: number): Uint8Array {
 }
 
 /** The file's first bytes, through its ID3 tag; the rest of the download is cancelled. */
-async function readHead(url: string): Promise<Uint8Array> {
-  const res = await fetch(url);
-  if (!res.ok || !res.body) return new Uint8Array();
-  const reader = res.body.getReader();
-  const parts: Uint8Array[] = [];
-  let length = 0;
-  let need = 0;
-  while (need === 0 || length < need) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    parts.push(value);
-    length += value.length;
-    if (need === 0 && length >= 10) {
-      need = Math.min(MAX_HEAD_BYTES, mp3AudioStart(concat(parts, length)) + HEAD_BYTES);
+const readHead = (url: string): Promise<Uint8Array> =>
+  fetchUnread(url, {}, async (res, heard) => {
+    if (!res.ok || !res.body) return new Uint8Array();
+    const reader = res.body.getReader();
+    const parts: Uint8Array[] = [];
+    let length = 0;
+    let need = 0;
+    while (need === 0 || length < need) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      heard();
+      parts.push(value);
+      length += value.length;
+      if (need === 0 && length >= 10) {
+        need = Math.min(MAX_HEAD_BYTES, mp3AudioStart(concat(parts, length)) + HEAD_BYTES);
+      }
     }
-  }
-  void reader.cancel().catch(() => {});
-  return concat(parts, length);
-}
+    void reader.cancel().catch(() => {});
+    return concat(parts, length);
+  });
 
 /**
  * A WAV object URL to play `url` from when the browser cannot seek in it exactly (a VBR MP3),
  * else null: play `url` itself. Works for server and object URLs alike, as it reads the bytes.
+ * Rejects when the server stays silent (`fetchInTime`).
  */
 export async function exactSeekUrl(url: string): Promise<string | null> {
   return mp3Kind(await readHead(url)) === 'vbr' ? decodeToWavUrl(url) : null;

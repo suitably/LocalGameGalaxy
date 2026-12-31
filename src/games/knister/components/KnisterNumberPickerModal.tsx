@@ -182,7 +182,7 @@ export const KnisterNumberPickerModal: React.FC<KnisterNumberPickerModalProps> =
       </DialogContent>
 
       <DialogActions sx={{ px: 1, pb: 0.5, justifyContent: 'center' }}>
-        <Typography variant="caption" color="text.secondary" textAlign="center">
+        <Typography variant="body2" color="text.secondary" textAlign="center">
           {t('games.knister.tap_number_hint')}
         </Typography>
       </DialogActions>

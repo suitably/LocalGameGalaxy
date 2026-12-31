@@ -15,17 +15,20 @@ import { RoleIcon } from '../RoleIcon';
 interface Props {
   value: number;
   playerCount: number;
+  customRoles: RoleDefinition[];
   onChange: (update: (prev: number) => number) => void;
-  onShowInfo: (role: RoleDefinition | null) => void;
+  onShowInfo: (role: RoleDefinition) => void;
 }
 
 export const WerewolfCountStepper: React.FC<Props> = ({
   value,
   playerCount,
+  customRoles,
   onChange,
   onShowInfo,
 }) => {
   const { t } = useTranslation();
+  const werewolf = [...customRoles, ...DEFAULT_ROLES].find((r) => r.id === 'WEREWOLF')!;
   return (
     // Wraps on a phone: the label goes above the stepper instead of pushing its + off the screen.
     <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', mb: 3, columnGap: 2 }}>
@@ -37,7 +40,7 @@ export const WerewolfCountStepper: React.FC<Props> = ({
         <IconButton
           size="small"
           aria-label={t('games.werewolf.ui.role_info')}
-          onClick={() => onShowInfo(DEFAULT_ROLES.find((r) => r.id === 'WEREWOLF') || null)}
+          onClick={() => onShowInfo(werewolf)}
           sx={{ ml: 0.5, p: 0.5, color: 'text.secondary', opacity: 0.5 }}
         >
           <InfoIcon fontSize="inherit" />

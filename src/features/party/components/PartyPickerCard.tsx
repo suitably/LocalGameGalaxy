@@ -19,7 +19,7 @@ export const PartyPickerCard: React.FC<{
         <Typography variant="subtitle1" fontWeight={700}>
           {title}
         </Typography>
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="body2" color="text.secondary">
           {desc}
         </Typography>
       </Box>

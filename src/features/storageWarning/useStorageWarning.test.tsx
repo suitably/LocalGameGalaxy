@@ -10,17 +10,20 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => `${language} ${key}`, ready: true }),
 }));
 
+let tvDevice = false;
+vi.mock('../../lib/tvDevice', () => ({ isTvDevice: async () => tvDevice }));
+
 let root: Root;
 const notify = vi.fn();
 
 /** A fresh session: the app shell's hook and the storage it listens to. */
-async function openApp(beforeRender?: (write: () => void) => void) {
+async function openApp(beforeRender?: (write: () => void) => void, onScreen = false) {
   vi.resetModules();
   const { storage } = await import('../../lib/storage');
   const { NotifyContext } = await import('../../hooks/notifyContextCore');
   const { useStorageWarning } = await import('./useStorageWarning');
   const App = () => {
-    useStorageWarning();
+    useStorageWarning(onScreen);
     return null;
   };
   const write = () => void storage.set('k', 'v');
@@ -49,6 +52,7 @@ const failWrites = () =>
 
 beforeEach(() => {
   language = 'en';
+  tvDevice = false;
   notify.mockClear();
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   root = createRoot(document.createElement('div'));
@@ -72,11 +76,26 @@ it('warns once, however many writes fail and when the language changes', async (
   await app.write();
   language = 'de';
   await app.render();
-  expect(notify.mock.calls).toEqual([['en common.storageWriteFailed', 'warning']]);
+  expect(notify.mock.calls).toEqual([
+    ['en common.storageWriteFailed', 'warning', undefined, { untilClosed: true }],
+  ]);
 });
 
 it('warns about a write that failed before the first render', async () => {
   failWrites();
   await openApp((write) => write());
   expect(notify).toHaveBeenCalledTimes(1);
+});
+
+it('goes away by itself on a big screen, where nobody can close it', async () => {
+  failWrites();
+  await openApp((write) => write(), true);
+  expect(notify.mock.calls[0][3]).toEqual({ untilClosed: false });
+});
+
+it('goes away by itself in the TV app, which starts on the hub before its screen page', async () => {
+  tvDevice = true;
+  failWrites();
+  await openApp((write) => write());
+  expect(notify.mock.calls[0][3]).toEqual({ untilClosed: false });
 });

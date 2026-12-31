@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import {
   deleteSongFile,
   mergeLibrarySong,
@@ -6,14 +8,14 @@ import {
   uploadSongFile,
 } from '../../../lib/companion/notesLibraryApi';
 import { getCompanionSong, type CompanionSong } from '../../../lib/companion/songScoresApi';
+import type { ServerRights } from '../../../lib/companion/useServerRights';
 import {
+  canEditSongMeta,
   initialDraft,
   metaUpdate,
   type SongFileRow,
   type SongFilesDraft,
 } from './logic/songFileEdits';
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Keeps the user's unsaved labels when the song is re-read after an upload or delete. */
 function mergeDraft(draft: SongFilesDraft, song: CompanionSong): SongFilesDraft {
@@ -27,35 +29,42 @@ function mergeDraft(draft: SongFilesDraft, song: CompanionSong): SongFilesDraft 
 /**
  * State of the "manage files" dialog of one library song: the song as the server last answered,
  * the edited draft, and the actions (save labels / title / artist, upload, delete).
- * `changed` tells the library to reload once the dialog closes.
+ * `changed` tells the library to reload once the dialog closes. `canRename` and `canMove` say what
+ * the song and the rights of the server key allow (#2196).
  */
-export function useSongFilesManager(initial: CompanionSong) {
+export function useSongFilesManager(initial: CompanionSong, rights: ServerRights) {
+  const { t } = useTranslation();
   const [song, setSong] = useState(initial);
   const [draft, setDraft] = useState(() => initialDraft(initial));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [changed, setChanged] = useState(false);
 
-  const run = useCallback(async (action: () => Promise<CompanionSong | null>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const next = await action();
-      if (next) {
-        setSong(next);
-        setDraft((d) => mergeDraft(d, next));
+  const run = useCallback(
+    async (action: () => Promise<CompanionSong | null>) => {
+      setBusy(true);
+      setError(null);
+      try {
+        const next = await action();
+        if (next) {
+          setSong(next);
+          setDraft((d) => mergeDraft(d, next));
+        }
+        setChanged(true);
+        return true;
+      } catch (e) {
+        setError(companionErrorText(t, e));
+        return false;
+      } finally {
+        setBusy(false);
       }
-      setChanged(true);
-      return true;
-    } catch (e) {
-      setError(message(e));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+    },
+    [t],
+  );
 
-  const update = metaUpdate(song, draft);
+  const canRename = canEditSongMeta(song) && rights.allowSongEditing;
+  const canMove = canEditSongMeta(song) && rights.allowSongDeletion;
+  const update = metaUpdate(song, draft, canRename);
 
   const save = useCallback(async () => {
     if (update.kind !== 'update') return update.kind === 'none';
@@ -72,11 +81,11 @@ export function useSongFilesManager(initial: CompanionSong) {
         if (await alsoStore()) setChanged(true);
         return true;
       } catch (e) {
-        setError(message(e));
+        setError(companionErrorText(t, e));
         return false;
       }
     },
-    [update.kind, save],
+    [update.kind, save, t],
   );
 
   /** Uploads files; `label` names a single score in `song.json` (#563). */
@@ -125,6 +134,8 @@ export function useSongFilesManager(initial: CompanionSong) {
   return {
     song,
     draft,
+    canRename,
+    canMove,
     update,
     busy,
     error,

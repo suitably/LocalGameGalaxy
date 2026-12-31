@@ -8,8 +8,10 @@ import { cancelJob, runCancellable, untilCancelled } from './jobCancellation';
 import { DOWNLOAD_JOBS, persistJobs } from './jobStore';
 import { downloadMedia } from './downloadMedia';
 import { downloadTarget } from './downloadTarget';
+import { assertMayChangeSong } from './existingSong';
 import { rememberSource } from './downloadSource';
 import { resolveLyricsTxt, writeDownloadTxt } from './downloadTxt';
+import { youTubeVideoUrl } from './videoUrl';
 import { ensureYtDlp, spawnYtDlp } from './ytdlp';
 import { cleanSearchTerm } from './ultrastarTxt';
 import type { DownloadJob, SeparatorJob, Song } from '../../../core/types';
@@ -30,8 +32,8 @@ async function resolveYoutubeUrl(
   const searchQuery = `ytsearch1:${cleanSearchTerm(job.artist)} ${cleanSearchTerm(job.title)}`;
   const args = ['--print', 'webpage_url', '--no-playlist', '--', searchQuery];
   const ytOut = await spawnYtDlp(ytBin, args, undefined, signal);
-  const resolvedUrl = ytOut.trim().split('\n')[0];
-  if (!resolvedUrl || (!resolvedUrl.startsWith('http://') && !resolvedUrl.startsWith('https://'))) {
+  const resolvedUrl = youTubeVideoUrl(ytOut.trim().split('\n')[0]);
+  if (!resolvedUrl) {
     throw new Error(`Failed to resolve YouTube URL for: ${job.artist} - ${job.title}`);
   }
   job.log.push(`📡 Resolved URL: ${resolvedUrl}`);
@@ -71,6 +73,7 @@ function enqueueAutoSeparation(
     audioFile,
     txtFile: `${safeName}.txt`,
     safeName,
+    requestedBy: job.requestedBy,
     status: 'pending',
     progress: 0,
     log: [],
@@ -82,15 +85,16 @@ function enqueueAutoSeparation(
 async function runDownloadJob(job: DownloadJob, signal: AbortSignal): Promise<void> {
   try {
     job.status = 'running';
+    assertMayChangeSong(job);
     const ytBin = await untilCancelled(ensureYtDlp(job), signal);
 
     const { songDir, safeName } = downloadTarget(job);
-    fs.mkdirSync(songDir, { recursive: true });
-    job.log.push(`📁 Folder: ${songDir}`);
-
     const txtPath = path.join(songDir, `${safeName}.txt`);
     const txtContent = await untilCancelled(resolveLyricsTxt(job, txtPath), signal);
     job.progress = 15;
+    // only now: a job that gets no lyrics leaves no folder behind (#2261)
+    fs.mkdirSync(songDir, { recursive: true });
+    job.log.push(`📁 Folder: ${songDir}`);
 
     const url = await resolveYoutubeUrl(ytBin, job, signal);
     const newMedia = await downloadMedia(ytBin, job, url, { songDir, safeName }, signal);

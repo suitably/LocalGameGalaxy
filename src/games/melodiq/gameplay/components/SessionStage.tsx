@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { Box } from '@mui/material';
 import { useStageChrome } from '../hooks/useStageChrome';
 import { STAGE_CHROME_HIDE_MS, TV_STAGE_CHROME_HIDE_MS } from '../logic/stageChrome';
@@ -10,6 +10,7 @@ import { NoSingerChip } from './NoSingerChip';
 import { AudioFailedNotice } from './AudioFailedNotice';
 import { MicFailedNotice } from './MicFailedNotice';
 import { useMicTrouble } from '../hooks/useMicTrouble';
+import { useMediaSilence } from '../hooks/useMediaSilence';
 import { NoAudioNotice } from './NoAudioNotice';
 import { SessionPauseOverlay } from './SessionPauseOverlay';
 import { SessionBackgroundMedia } from './SessionBackgroundMedia';
@@ -42,6 +43,11 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
   const { switchTrack, audioCtrl, players, scoringCtrl, handleSongEndBound, singerQuestion } = core;
   const { audioRef, vocalsRef, audioFailed } = audioCtrl;
   const micTrouble = useMicTrouble(players, core.role);
+  useMediaSilence(audioRef, audioSrc, audioCtrl.markAudioFailed);
+  // The song does not count as playing before both play() calls are answered: without the vocals,
+  // it goes on alone
+  const giveUpVocals = useCallback(() => vocalsRef.current?.pause(), [vocalsRef]);
+  useMediaSilence(vocalsRef, vocalsSrc, giveUpVocals);
   // Phone, host and TV alike: the header is a title card at song start and while paused.
   const chrome = useStageChrome(
     audioCtrl.isPlaying,
@@ -164,6 +170,7 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
             console.warn('[Session] Audio element load error:', e);
             audioCtrl.markAudioFailed();
           }}
+          onPlaying={audioCtrl.clearAudioFailure}
           style={{ display: 'none' }}
         />
       )}

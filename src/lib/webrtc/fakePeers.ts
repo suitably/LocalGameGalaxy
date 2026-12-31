@@ -1,4 +1,4 @@
-/** In-memory stand-ins for `simple-peer` and `bittorrent-tracker`, for tests of the WebRTC layer. */
+/** In-memory stand-ins for `@thaunknown/simple-peer` and `bittorrent-tracker`, for tests of the WebRTC layer. */
 type Listener = (...args: unknown[]) => void;
 
 class FakeEmitter {
@@ -28,6 +28,7 @@ export class FakePeer extends FakeEmitter {
   static created: FakePeer[] = [];
   connected = false;
   destroyed = false;
+  bufferSize = 0;
   sent: string[] = [];
   signalled: unknown[] = [];
   opts?: unknown;
@@ -78,4 +79,33 @@ export class FakeTracker extends FakeEmitter {
   destroy() {
     this.destroyed = true;
   }
+}
+
+/** A phone's tracker channel: connected, with the host's side of it being `trackerPeer`. */
+export function openTrackerChannel(id = 'tp-1') {
+  const trackerPeer = new FakePeer() as FakePeer & { id: string };
+  trackerPeer.id = id;
+  trackerPeer.connected = true;
+  FakeTracker.last!.emit('peer', trackerPeer);
+  return trackerPeer;
+}
+
+/** An offer of a phone with the certificate `certificate` (64 hex digits), if it names one. */
+export const offer = (connectionId: string, certificate?: string) => ({
+  connectionId,
+  signal: {
+    type: 'offer',
+    sdp: certificate
+      ? `v=0\r\na=fingerprint:sha-256 ${certificate.toUpperCase().match(/../g)!.join(':')}\r\n`
+      : 'sdp',
+  },
+});
+
+/** Negotiates a data peer over the channel and returns it, connected. */
+export function connectPhone(trackerPeer: FakePeer, connectionId = 'c1', certificate?: string) {
+  const before = FakePeer.created.length;
+  trackerPeer.receive(offer(connectionId, certificate));
+  const dataPeer = FakePeer.created[before];
+  dataPeer.open();
+  return dataPeer;
 }

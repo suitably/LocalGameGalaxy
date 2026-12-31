@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import HistoryIcon from '@mui/icons-material/HistoryRounded';
 import PersonAddAlt1RoundedIcon from '@mui/icons-material/PersonAddAlt1Rounded';
 import BarChartRoundedIcon from '@mui/icons-material/BarChartRounded';
-import HelpOutlineRoundedIcon from '@mui/icons-material/HelpOutlineRounded';
+import { howToPlayItem } from '../../../components/common/howToPlayItem';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import type { WordleDialog } from './useWordleScreen';
 
@@ -36,12 +36,9 @@ export const useWordleHeaderActions = (open: (dialog: WordleDialog) => void): vo
         label: t('wordle.duel.btn_tooltip'),
         icon: <PersonAddAlt1RoundedIcon />,
         action: () => openRef.current('duel'),
+        place: 'players',
       },
-      {
-        label: t('wordle.help.title'),
-        icon: <HelpOutlineRoundedIcon />,
-        action: () => openRef.current('help'),
-      },
+      howToPlayItem(t, () => openRef.current('help')),
     ]);
     return () => setMenuItems([]);
   }, [t, setMenuItems]);

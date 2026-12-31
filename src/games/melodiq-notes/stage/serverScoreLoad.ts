@@ -1,5 +1,6 @@
 import {
   companionUrl,
+  fetchFileAt,
   fetchCompanionFile,
   songRecording,
   withTxt,
@@ -53,6 +54,9 @@ async function readServerScore(file: string, url: string, meta: { title: string;
   loaded.song.artist = meta.artist;
   return loaded;
 }
+
+/** The recording's bytes, to align it; fails as a refused request when the server lost the file. */
+export const readRecording = (recording: RecordingSource) => fetchFileAt(recording.url);
 
 /**
  * Which recording plays with a score: the song folder's recording the marks name; else the song's
