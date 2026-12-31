@@ -1,5 +1,5 @@
-import React from 'react';
-import { Alert, Box, Button, Typography } from '@mui/material';
+import React, { useState } from 'react';
+import { Alert, Box, Button, FormControlLabel, Switch, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { groupCode } from '../../../../lib/companion/libraryShareLogic';
 import type { LibraryShareState } from './useLibraryShare';
@@ -9,13 +9,14 @@ const valueSx = { fontFamily: 'monospace', fontWeight: 700, wordBreak: 'break-al
 interface LibraryShareGiveProps {
   share: LibraryShareState;
   /** Opens the share (the card asks for the copyright note first). */
-  onOpen: () => void;
+  onOpen: (remember: boolean) => void;
 }
 
 /** "Share my library": opens the share and shows address and one-time code for the other device. */
 export const LibraryShareGive: React.FC<LibraryShareGiveProps> = ({ share, onOpen }) => {
   const { t } = useTranslation();
   const { status, code, minutes, busy } = share;
+  const [remember, setRemember] = useState(false);
   if (!status) return null;
 
   return (
@@ -63,8 +64,26 @@ export const LibraryShareGive: React.FC<LibraryShareGiveProps> = ({ share, onOpe
         </Typography>
       )}
 
+      <Box sx={{ mb: 2 }}>
+        <FormControlLabel
+          control={<Switch checked={remember} onChange={(e) => setRemember(e.target.checked)} />}
+          label={t('server.library_share.remember')}
+        />
+        <Typography variant="body2" color="text.secondary">
+          {t(
+            status.active && status.remember !== remember
+              ? 'server.library_share.remember_next_code'
+              : 'server.library_share.remember_desc',
+          )}
+        </Typography>
+      </Box>
+
       <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-        <Button variant={status.active ? 'outlined' : 'contained'} onClick={onOpen} disabled={busy}>
+        <Button
+          variant={status.active ? 'outlined' : 'contained'}
+          onClick={() => onOpen(remember)}
+          disabled={busy}
+        >
           {t(
             status.active ? 'server.library_share.give_new_code' : 'server.library_share.give_open',
           )}
