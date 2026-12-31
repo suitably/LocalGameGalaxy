@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { NothingToChangeError } from '../../../lib/githubForkPr';
 import { sendAdditions } from './additionPr';
-import type { AddedCard, DeckAdditions } from './types';
+import { sendCorrection } from './correctionPr';
+import type { AddedCard, DeckAdditions, Song } from './types';
 
 /** A GitHub that only exists here: the collection, the user's fork and its pull request. */
 const REPO = '/repos/andygruber/songseeker-hitster-playlists';
@@ -116,4 +117,15 @@ it('sends nothing the collection has already, or cannot take', async () => {
   const homemade = { ...edition('00001'), region: undefined };
   await expect(sendAdditions([homemade], 'key')).rejects.toBeInstanceOf(NothingToChangeError);
   expect(fork).toBeNull();
+});
+
+it('sends a corrected video with its title and hash', async () => {
+  const listed: Song = { title: 'T', artist: 'X', year: '1980', youtubeId: 'bcdefghijkl' };
+  const song: Song = { ...listed, youtubeId: 'abcdefghijk', original: listed };
+  const deck = { id: 'zzzz0001', name: 'Known', cards: { '00001': song } };
+  expect(await sendCorrection(song, [deck], 'key')).toBe(PULL);
+  expect(fork).toEqual({
+    ...collection,
+    'hitster-pl-zzzz0001.csv': `${HEADER}1,X,T,${VIDEO},${HASH},Clip,1980\n`,
+  });
 });
