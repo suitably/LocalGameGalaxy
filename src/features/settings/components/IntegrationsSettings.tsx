@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { alpha, Alert, Box, Typography } from '@mui/material';
 import VpnKeyRoundedIcon from '@mui/icons-material/VpnKeyRounded';
 import { useTranslation } from 'react-i18next';
@@ -8,8 +8,8 @@ import { hasGitHubPAT } from '../../../lib/github';
 /** Integrations page: the optional GitHub token, with the reason when a feature sent the user here for it. */
 export const IntegrationsSettings: React.FC<{ highlightPat?: boolean }> = ({ highlightPat }) => {
   const { t } = useTranslation();
+  // Not on every change: leaving the token field for a button must not move that button (#2493).
   const [hasToken, setHasToken] = useState(hasGitHubPAT);
-  const refresh = useCallback(() => setHasToken(hasGitHubPAT()), []);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -33,7 +33,7 @@ export const IntegrationsSettings: React.FC<{ highlightPat?: boolean }> = ({ hig
           </Typography>
         </Alert>
       )}
-      <GitHubSettings autoFocusPat={highlightPat} onConfigChange={refresh} />
+      <GitHubSettings autoFocusPat={highlightPat} onTokenSettled={setHasToken} />
     </Box>
   );
 };
