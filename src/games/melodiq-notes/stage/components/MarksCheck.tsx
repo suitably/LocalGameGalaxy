@@ -8,7 +8,7 @@ const MODES: MarksMode[] = ['steady', 'bars', 'off'];
 
 /** How the bar marks play (steady tempo, bar by bar, score tempo) and what the check found in them. */
 export function MarksCheck({ state }: { state: StageSongState }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const k = (key: string, opts?: Record<string, unknown>) =>
     t(`games.melodiq_notes.stage.${key}`, opts ?? {});
   const { song, quality, mode, stale } = state;
@@ -16,7 +16,7 @@ export function MarksCheck({ state }: { state: StageSongState }) {
 
   const checked = stale
     ? { text: k('stale_marks'), unsure: true }
-    : markCheckText(k, song, quality);
+    : markCheckText(k, i18n.language, song, quality);
 
   return (
     <>

@@ -2,15 +2,16 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { localeT } from '../../../lib/testing/localeT';
 import { mountForTests } from '../../../lib/testing/mountForTests';
 import { MicrophoneManager } from '../MicrophoneManager';
 import { LatencyCalibratorPanel } from './LatencyCalibratorPanel';
 
+const keys = (key: string, values?: Record<string, unknown>) => key + (values?.error ?? '');
+const lang = vi.hoisted(() => ({ t: undefined as unknown, i18n: { language: 'en' } }));
 vi.mock('react-i18next', async (original) => ({
   ...(await original<typeof import('react-i18next')>()),
-  useTranslation: () => ({
-    t: (key: string, values?: { error?: string }) => key + (values?.error ?? ''),
-  }),
+  useTranslation: () => lang,
 }));
 
 const show = mountForTests();
@@ -19,6 +20,8 @@ const measure = vi.fn();
 let log: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+  lang.t = keys;
+  lang.i18n.language = 'en';
   log = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => {
@@ -55,4 +58,22 @@ it('does not blame the microphone when the measurement breaks later', async () =
   expect(text()).toContain('latencyCalibrator.error');
   expect(text()).not.toContain('beep broke');
   expect(text()).not.toContain('melodiq.mic_failed');
+});
+
+it.each([
+  ['de', 'Schwelle auf 4,0 % gesetzt', 'Letzter Pegel: 1,3 % bei Schwelle 4,0 %'],
+  ['en', 'Threshold set to 4.0 %', 'Last peak: 1.3 % vs threshold 4.0 %'],
+] as const)('writes the levels as numbers of the language: %s (#2444)', async (lng, set, hint) => {
+  lang.t = localeT(lng);
+  lang.i18n.language = lng;
+  vi.useFakeTimers();
+  vi.spyOn(MicrophoneManager.prototype, 'start').mockResolvedValue(undefined);
+  vi.spyOn(MicrophoneManager.prototype, 'context', 'get').mockReturnValue({} as AudioContext);
+  vi.spyOn(MicrophoneManager.prototype, 'getCurrentVolume').mockReturnValue(0);
+  measure.mockResolvedValue({ found: false, latency: 0, peak: 0.0126 });
+  await calibrate();
+  await act(async () => vi.advanceTimersByTimeAsync(700));
+  expect(text()).toContain(set);
+  await act(async () => vi.advanceTimersByTimeAsync(5000));
+  expect(text()).toContain(hint);
 });

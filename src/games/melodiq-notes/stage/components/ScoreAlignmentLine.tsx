@@ -11,7 +11,7 @@ interface ScoreAlignmentLineProps {
 
 /** Under a score in the folder view: how its bar marks stand, the check of a fresh alignment, "Align". */
 export function ScoreAlignmentLine({ row, disabled, onAlign }: ScoreAlignmentLineProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const k = (key: string, opts?: Record<string, unknown>) =>
     t(`games.melodiq_notes.stage.${key}`, opts ?? {});
   if (!row?.status) return null;
@@ -19,7 +19,7 @@ export function ScoreAlignmentLine({ row, disabled, onAlign }: ScoreAlignmentLin
   let text = k(`align_status_${row.pending ? 'pending' : row.status}`);
   let warn = row.status === 'outdated' && !row.pending;
   if (row.pending && row.quality && row.score) {
-    const checked = markCheckText(k, row.score, row.quality);
+    const checked = markCheckText(k, i18n.language, row.score, row.quality);
     text += ` · ${checked.text}`;
     warn = checked.unsure;
   }

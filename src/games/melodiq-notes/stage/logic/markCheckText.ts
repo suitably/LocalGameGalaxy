@@ -6,9 +6,10 @@ export type CheckSong = Pick<ScoreSong, 'measureNumbers' | 'tempoMap'>;
 
 type Translate = (key: string, opts?: Record<string, unknown>) => string;
 
-/** The check of bar marks as one sentence, and whether it asks for a look (`unsure`). */
+/** The check of bar marks as one sentence, and whether it asks for a look (`unsure`); numbers as `language` writes them. */
 export function markCheckText(
   k: Translate,
+  language: string,
   song: CheckSong,
   quality: MarkQuality,
 ): { text: string; unsure: boolean } {
@@ -24,7 +25,11 @@ export function markCheckText(
     };
   if (quality.steady) {
     const bpm = (song.tempoMap[0]?.bpm ?? 120) / quality.fit.ratio;
-    return { text: k('quality_good_steady', { bpm: bpm.toFixed(1) }), unsure: false };
+    const shown = bpm.toLocaleString(language, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+    return { text: k('quality_good_steady', { bpm: shown }), unsure: false };
   }
   return { text: k('quality_good'), unsure: false };
 }
