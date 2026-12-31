@@ -4,11 +4,12 @@ from gi.repository import Gtk, Pango
 
 from ludus import separation
 from ludus.i18n import _
+from ludus.share_frame import TOUCH
 
 
 def _button(text, action):
     label = Gtk.Label(label=text, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR)
-    button = Gtk.Button(child=label)
+    button = Gtk.Button(child=label, height_request=TOUCH)
     button.connect("clicked", lambda *_: action())
     return button
 
