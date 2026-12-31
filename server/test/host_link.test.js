@@ -43,13 +43,19 @@ const get = (lib, port, route, options = {}) =>
     request.on('error', reject);
   });
 
-/** A call to the host link of another server, with `identity` as the caller's certificate. */
-const call = (port, identity, route = '/api/host-link/whoami', options = {}) =>
-  get(https, port, route, {
-    rejectUnauthorized: false,
-    ...(identity ? { key: identity.key, cert: identity.cert } : {}),
-    ...options,
-  });
+/**
+ * TLS options of a calling host: it trusts exactly the certificate of the host it calls, whose names
+ * say nothing, and shows `identity` as its own.
+ */
+const asHost = (server, identity) => ({
+  ca: identityOf(server).cert,
+  checkServerIdentity: () => undefined,
+  ...(identity ? { key: identity.key, cert: identity.cert } : {}),
+});
+
+/** A call to the host link of `server`. */
+const call = (server, identity, route = '/api/host-link/whoami', options = {}) =>
+  get(https, server.linkPort, route, { ...asHost(server, identity), ...options });
 
 /** A real server process with its own state folder. */
 async function startServer(t, env = {}) {
@@ -100,28 +106,28 @@ test('two servers: only a paired host gets in', async (t) => {
   assert.equal(info.hostLink.fingerprint, identityOf(b).fingerprint);
   assert.notEqual(info.hostLink.fingerprint, caller.fingerprint);
 
-  assert.equal((await call(b.linkPort, null)).status, 401);
-  assert.equal((await call(b.linkPort, caller)).status, 403);
+  assert.equal((await call(b, null)).status, 401);
+  assert.equal((await call(b, caller)).status, 403);
 
   await trustOf(b).add({ fingerprint: caller.fingerprint, name: 'Laptop', scopes: ['pull'] });
-  const known = await call(b.linkPort, caller);
+  const known = await call(b, caller);
   assert.equal(known.status, 200);
   const { caller: who, host } = JSON.parse(known.body);
   assert.deepEqual(who, { fingerprint: caller.fingerprint, name: 'Laptop', scopes: ['pull'] });
   assert.deepEqual(host.capabilities, { aiTools: false });
   assert.ok(trustOf(b).find(caller.fingerprint).lastUsedAt);
   // trust goes one way: b is not known to a
-  assert.equal((await call(a.linkPort, identityOf(b))).status, 403);
+  assert.equal((await call(a, identityOf(b))).status, 403);
 
   // only this route, and only TLS 1.3
-  assert.equal((await call(b.linkPort, caller, '/api/info')).status, 404);
-  await assert.rejects(call(b.linkPort, caller, undefined, { maxVersion: 'TLSv1.2' }));
+  assert.equal((await call(b, caller, '/api/info')).status, 404);
+  await assert.rejects(call(b, caller, undefined, { maxVersion: 'TLSv1.2' }));
 
   // the same key in a new certificate
   const renewed = loadHostIdentity(a.dir, Date.now() + 600 * DAY);
   assert.notEqual(renewed.cert, caller.cert);
   assert.equal(renewed.fingerprint, caller.fingerprint);
-  assert.equal((await call(b.linkPort, renewed)).status, 200);
+  assert.equal((await call(b, renewed)).status, 200);
 
   // the plain port has no new route and asks for no certificate
   assert.equal((await get(http, b.port, '/api/host-link/whoami')).status, 404);
@@ -132,7 +138,7 @@ test('two servers: only a paired host gets in', async (t) => {
   assert.ok(!b.output().includes(keyBody));
 
   await trustOf(b).revoke(caller.fingerprint);
-  assert.equal((await call(b.linkPort, caller)).status, 403);
+  assert.equal((await call(b, caller)).status, 403);
 });
 
 test('a resumed TLS session is refused as soon as the host is revoked', async (t) => {
@@ -148,9 +154,7 @@ test('a resumed TLS session is refused as soon as the host is revoked', async (t
         {
           host: '127.0.0.1',
           port: b.linkPort,
-          key: caller.key,
-          cert: caller.cert,
-          rejectUnauthorized: false,
+          ...asHost(b, caller),
           session,
         },
         () =>
@@ -177,7 +181,7 @@ test('a resumed TLS session is refused as soon as the host is revoked', async (t
 test('HOST_LINK=off opens no port and makes no identity', async (t) => {
   const server = await startServer(t, { HOST_LINK: 'off' });
   assert.equal((await infoOf(server)).hostLink, undefined);
-  await assert.rejects(call(server.linkPort, null), { code: 'ECONNREFUSED' });
+  await assert.rejects(get(https, server.linkPort, '/'), { code: 'ECONNREFUSED' });
   assert.equal(fs.existsSync(path.join(server.dir, 'host-link-identity.json')), false);
 });
 
