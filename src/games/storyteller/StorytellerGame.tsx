@@ -17,7 +17,7 @@ import {
   type StorytellerSyncMessage,
 } from './logic/mailboxService';
 import { useMultiChannelSync } from '../../modules/sync';
-import { parseGameUrlParams } from '../../modules/sharing';
+import { JoinLinkNotice, parseGameUrlParams } from '../../modules/sharing';
 import { StoryRoomGame } from './components/StoryRoomGame';
 import type { StoryEntry, StoryGameRecord, StoryGameSnapshot, StoryTurnOptions } from './types';
 import { useStoryJoinLink } from './hooks/useStoryJoinLink';
@@ -54,12 +54,16 @@ const StorytellerLocalGame: React.FC = () => {
   useWakeLock(isGameActive);
   useScreenFocus(game?.id);
 
+  const showSnapshot = useCallback((newGame: StoryGameRecord, newEntries: StoryEntry[]) => {
+    setGame(newGame);
+    setEntries(newEntries);
+    setActiveGameId(newGame.id);
+  }, []);
+
   // Shared player links: import the story and take the player's seat here
-  useStoryJoinLink(async (joinedGame, joinedEntries) => {
-    setGame(joinedGame);
-    setEntries(joinedEntries);
+  const { joinStatus, dropFailedLink } = useStoryJoinLink(async (joinedGame, joinedEntries) => {
+    showSnapshot(joinedGame, joinedEntries);
     await loadActiveGames();
-    setActiveGameId(joinedGame.id);
   });
 
   const handleBack = useCallback(() => {
@@ -114,12 +118,6 @@ const StorytellerLocalGame: React.FC = () => {
     return () => ends.forEach((end) => end());
   }, [activeGameId]);
 
-  const showSnapshot = useCallback((newGame: StoryGameRecord, newEntries: StoryEntry[]) => {
-    setGame(newGame);
-    setEntries(newEntries);
-    setActiveGameId(newGame.id);
-  }, []);
-
   /** A new story or turn: published at once over BroadcastChannel & MQTT Mailbox. */
   const broadcastSnapshot = useCallback(
     (newGame: StoryGameRecord, newEntries: StoryEntry[]) => {
@@ -151,6 +149,7 @@ const StorytellerLocalGame: React.FC = () => {
     setGameLoading(true);
     try {
       const record = await createGame(options);
+      dropFailedLink();
       broadcastSnapshot(record, []);
     } catch (err) {
       console.error('Failed to start the story', err);
@@ -165,6 +164,7 @@ const StorytellerLocalGame: React.FC = () => {
     try {
       const snap = await LocalStoryEngine.getGameSnapshot(id);
       // Not published: this copy may be older than what the broker keeps (#1381).
+      dropFailedLink();
       showSnapshot(snap.game, snap.entries);
     } finally {
       setGameLoading(false);
@@ -203,6 +203,7 @@ const StorytellerLocalGame: React.FC = () => {
     return (
       <SetupLayout>
         <GameHelp i18nKey="games.storyteller.help" />
+        <JoinLinkNotice status={joinStatus} failedText={t('storyteller.joinFailed')} />
         <StoryLobby
           players={lobbyPlayers}
           modifiers={modifiers}

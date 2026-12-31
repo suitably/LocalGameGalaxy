@@ -12,7 +12,6 @@ import { useGuessArtUrlParam } from './hooks/useGuessArtUrlParam';
 import { useGuessArtGame } from './hooks/useGuessArtGame';
 import { useGuessArtJoinLink } from './hooks/useGuessArtJoinLink';
 import { SetupLayout } from '../../components/Layout/SetupLayout';
-import { JoinLinkNotice } from './components/JoinLinkNotice';
 import { useGuessArtTurnSeat } from './hooks/useGuessArtTurnSeat';
 import { GameSetup } from './components/GameSetup';
 import { GuessArtSessionView } from './components/GuessArtSessionView';
@@ -20,7 +19,7 @@ import { GuessArtDialogs } from './components/GuessArtDialogs';
 import { useGuessArtDialogState } from './hooks/useGuessArtDialogState';
 import { useCompletedRound } from './hooks/useCompletedRound';
 import { useGuessArtShareDialog } from './hooks/useGuessArtShareDialog';
-import { cleanWindowUrlQuery, parseGameUrlParams } from '../../modules/sharing';
+import { cleanWindowUrlQuery, JoinLinkNotice, parseGameUrlParams } from '../../modules/sharing';
 import { GuessArtRoomGame } from './components/GuessArtRoomGame';
 import { playerAssignment } from './logic/playerAssignment';
 
@@ -162,7 +161,11 @@ const GuessArtLocalGame: React.FC = () => {
   if (!activeGameId || !game) {
     return (
       <SetupLayout>
-        <JoinLinkNotice status={joinStatus} />
+        <JoinLinkNotice
+          status={joinStatus}
+          loadingText={t('guessart.joinLoading')}
+          failedText={t('guessart.joinFailed')}
+        />
         <GameSetup
           players={lobbyPlayers}
           onAddPlayer={addPlayer}

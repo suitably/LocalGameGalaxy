@@ -3850,6 +3850,7 @@
     "liveDesc": "Alle schreiben nacheinander am selben Abend: Mitspieler in die Lobby einladen, der Host startet.",
     "overDaysDesc": "Über Tage spielen: Mitspieler unten eintragen und jedem einen eigenen Link schicken.",
     "timeoutFallback": "…und plötzlich geschah eine unerwartete Wendung!",
+    "joinFailed": "Diese Geschichte lässt sich nicht öffnen. Vielleicht ist der Link unvollständig oder die Geschichte nicht mehr auf diesem Gerät. Lass dir den Link noch einmal schicken.",
     "startFailed": "Die Geschichte konnte nicht gespeichert werden und startet deshalb nicht. Der Speicher dieses Geräts ist vielleicht voll oder gesperrt.",
     "turnFailed": "Dein Text konnte nicht gespeichert werden und wurde deshalb nicht gesendet. Der Speicher dieses Geräts ist vielleicht voll oder gesperrt. Dein Text ist noch da.",
     "finishFailed": "Die Geschichte konnte nicht beendet werden: Der Speicher dieses Geräts ist vielleicht voll oder gesperrt.",
