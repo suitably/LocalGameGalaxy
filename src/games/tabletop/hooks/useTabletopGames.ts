@@ -77,13 +77,14 @@ export function useTabletopGames() {
   }, [fetchGames]);
 
   const loadGameFromServer = useCallback(
-    (id: string): Promise<TabletopGameDefinition> => loadServerGame(id),
-    [],
+    (id: string): Promise<TabletopGameDefinition> =>
+      loadServerGame(id, t('games.tabletop.imported_game')),
+    [t],
   );
 
   const pickLocalFolder = useCallback(async (): Promise<TabletopGameDefinition> => {
-    return pickAndLoadGameFolder();
-  }, []);
+    return pickAndLoadGameFolder(t('games.tabletop.imported_game'));
+  }, [t]);
 
   const [scansAwaited, setScansAwaited] = useState(0);
   const unmountSignal = useUnmountSignal();
