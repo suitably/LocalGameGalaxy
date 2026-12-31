@@ -105,6 +105,18 @@ def forget_host(port, token, host_id):
     )
 
 
+def show_songs(port, token, host_id, shown):
+    """Whether that host's songs appear in this phone's library."""
+    return _call(
+        port,
+        token,
+        f"/api/share/pull/hosts/{quote(host_id, safe='')}",
+        {"showSongs": shown},
+        method="PUT",
+        parse=share_devices.parse_hosts,
+    )
+
+
 def connect_remembered(port, token, host_id, address):
     """Without a code; `address` only when the host has a new one, else ""."""
     body = {"hostId": host_id}

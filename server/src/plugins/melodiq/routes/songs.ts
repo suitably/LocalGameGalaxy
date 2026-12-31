@@ -85,11 +85,13 @@ const NOTE_LINE = /^[:*FRG]\s/m;
 /** A list entry without the `.txt`, most of a list's size (#1446); `hasNotes` says if it has notes. */
 const withoutTxt = ({ txtContent, ...song }: ClientSong) => ({
   ...song,
-  hasNotes: NOTE_LINE.test(txtContent ?? ''),
+  // a song of another device says it itself: its `.txt` is not here
+  hasNotes: song.hasNotes ?? NOTE_LINE.test(txtContent ?? ''),
 });
 
 // GET /api/songs — List / search songs with pagination. Songs without a karaoke `.txt` (sheet
 // music only, #568) are left out unless `?all=1` (Melodiq Notes) asks for them.
+// `?remote=1` adds the songs of the owner's other devices that are not here (Melodiq's library).
 // `?txt=0` leaves the `.txt` out of each song; app versions before #1446 rely on it being there.
 songsRouter.get('/api/songs', async (c) => {
   const page = clampInt(c.req.query('page'), 1, 1, Number.MAX_SAFE_INTEGER);
@@ -103,14 +105,22 @@ songsRouter.get('/api/songs', async (c) => {
     results = results.filter((s) => matches(s.searchString));
   }
 
+  const token = getRequestToken(c) ?? '';
+  const remote =
+    c.req.query('remote') === '1' ? c.get('remoteSongs')?.list(getSongCache(), token, search) : [];
+
   const startIndex = (page - 1) * limit;
   const endIndex = startIndex + limit;
-  const paginated = results
-    .slice(startIndex, endIndex)
-    .map((s) => toClientSong(s, getRequestToken(c) ?? ''));
+  const paginated = results.slice(startIndex, endIndex).map((s) => toClientSong(s, token));
+  paginated.push(
+    ...(remote ?? []).slice(
+      Math.max(0, startIndex - results.length),
+      Math.max(0, endIndex - results.length),
+    ),
+  );
   const slim = c.req.query('txt') === '0';
 
-  c.header('X-Total-Count', String(results.length));
+  c.header('X-Total-Count', String(results.length + (remote?.length ?? 0)));
   c.header('X-Page', String(page));
   c.header('X-Limit', String(limit));
 
@@ -121,12 +131,16 @@ songsRouter.get('/api/songs', async (c) => {
 songsRouter.get('/api/songs/:id', async (c) => {
   const song = findSongById(getSongCache(), c.req.param('id'));
 
-  if (!song) {
+  const token = getRequestToken(c) ?? '';
+  const found = song
+    ? toClientSong(song, token)
+    : await c.get('remoteSongs')?.get(c.req.param('id'), getSongCache(), token);
+  if (!found) {
     return c.json({ error: 'Song not found' }, 404);
   }
 
   c.header('Cache-Control', 'no-store');
-  return c.json(toClientSong(song, getRequestToken(c) ?? ''));
+  return c.json(found);
 });
 
 // DELETE /api/songs/:id — Delete song + cleanup

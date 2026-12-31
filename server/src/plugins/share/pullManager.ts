@@ -24,6 +24,7 @@ import {
 } from './pullMerge';
 import { hostStore, type HostStore } from './hosts';
 import type { HostPairing } from './pairing';
+import { keepSongId } from './keepSongId';
 import { targetFolderName, targetPath } from './pullPlan';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
 import { getSongCache, refreshSongFolder } from '../../plugins/melodiq/services/scanner';
@@ -201,7 +202,7 @@ export class PullManager {
 
   async list(): Promise<PullManifestItem[]> {
     this.manifest = await fetchManifest(this.require());
-    return this.manifest.map((item) => {
+    return this.manifest.map(({ song: _song, ...item }) => {
       const folder = targetFolder(item);
       return { ...item, folderExists: folder !== null && fs.existsSync(folder) };
     });
@@ -321,8 +322,10 @@ export class PullManager {
     if (staged.length === 0 && patches.length === 0) {
       return state.differs.length > 0 ? 'differs' : 'present';
     }
+    const isNew = isSong && !getSongCache().some((s) => path.resolve(s.folder) === folder);
     await applyMerge(folder, staged, patches);
     await indexItem(item.kind, folder);
+    if (isNew) await keepSongId(folder, item.id);
     return 'done';
   }
 }

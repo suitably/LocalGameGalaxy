@@ -127,6 +127,9 @@ export function registerShareRoutes(
   registerGrantRoutes(app, store, pairing, lanOnly, (id) => processing.endGrant(id));
   registerProcessRoutes(app, store, grants, processing, lanOnly);
 
+  // cheap, so that a device can notice that this server is gone or no longer lets it read
+  app.get('/api/share/ping', lanOnly, requireShare, (c) => c.json({ ok: true }));
+
   app.get('/api/share/manifest', lanOnly, requireShare, async (c) =>
     c.json({ expiresAt: store.status().expiresAt, items: await buildManifest() }),
   );

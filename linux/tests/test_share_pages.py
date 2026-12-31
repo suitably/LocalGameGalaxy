@@ -149,6 +149,12 @@ def test_a_remembered_host_connects_without_a_code_and_is_forgotten(running):
     window._share.get.emit("activated")
     page = window._navigation.get_visible_page()
     spin_until(lambda: len(page.hosts.rows) == 1)
+    switch = page.hosts.switches["h1"]
+    assert switch.get_active()
+    switch.set_active(False)
+    spin_until(lambda: page.session.hosts[0].show_songs is False)
+    assert not page.hosts.switches["h1"].get_active()
+
     page.address.set_text("192.168.1.99")
 
     page.hosts.rows[0].emit("activated")

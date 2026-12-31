@@ -11,7 +11,9 @@ class Device:
     never); `url` is set only for a host that remembers this phone. `link`
     is the state of the pairing for the encrypted connection: "confirmed",
     "pending" (then `check` is the code to compare), "none", or "" from a
-    server that has no such connection."""
+    server that has no such connection. `show_songs`: its songs appear in
+    this phone's library; None where there is no such choice (a grant, an
+    older server)."""
 
     device_id: str
     name: str
@@ -20,6 +22,7 @@ class Device:
     last_used_at: float
     link: str = ""
     check: str = ""
+    show_songs: bool | None = None
 
 
 def _number(value):
@@ -55,6 +58,9 @@ def _parse(body, key):
             last_used_at=_number(item.get("lastUsedAt")),
             link=_link(item)[0],
             check=_link(item)[1],
+            show_songs=item["showSongs"]
+            if isinstance(item.get("showSongs"), bool)
+            else None,
         )
         for item in items
         if isinstance(item, dict) and _text(item.get("id"))
