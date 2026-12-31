@@ -277,9 +277,6 @@
         "black_cat": {
           "instruction": "The night calls for misfortune. Choose a player to curse. Tomorrow, an invisible force will push the village to vote against them."
         },
-        "lovers": {
-          "label": "Lovers"
-        },
         "dorfmatratze": {
           "instruction": "Choose whose bed you want to sleep in tonight. If they die, you die. If you are attacked at home, you survive."
         },
@@ -380,8 +377,14 @@
         "skip": "Skip vote / no elimination"
       },
       "game_over": "Game over",
-      "winner_nobody": "nobody",
-      "winner_label": "Winner: {{winner}}",
+      "all_roles": "All roles",
+      "wins": {
+        "werewolves": "The werewolves win!",
+        "village": "The village wins!",
+        "lovers": "The lovers win!",
+        "nobody": "Nobody survived.",
+        "role": "{{role}} wins!"
+      },
       "play_again": "Play again",
       "room": {
         "connecting": "Connecting to the party room…",
@@ -414,7 +417,6 @@
         "discuss_hint": "Discuss who the werewolves are, then tap “Ready to vote”.",
         "your_vote": "Your vote: {{name}}",
         "voted_waiting": "{{count}} of {{total}} have voted.",
-        "roles_title": "All roles",
         "table_hint": "This device shows the table",
         "pack_agree": "The kill happens once all wolves pick the same player. You can change your pick.",
         "pack_pick": "{{name}}: {{target}}",

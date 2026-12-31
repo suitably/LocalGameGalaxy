@@ -9,8 +9,8 @@ import type { GameState, RoleDefinition } from '../logic/types';
 type Winner = NonNullable<GameState['winner']>;
 
 interface WinnerStyle {
-  /** Translation key of the winner's name; without it the winner is a role and has its name. */
-  label?: string;
+  /** Translation key of the sentence; without it a single role won and is named in it. */
+  text?: string;
   /** Trophy and title, on the page. */
   color: string;
   card: string;
@@ -27,11 +27,11 @@ const filled = (role: 'error' | 'success' | 'warning' | 'secondary' | 'info') =>
 const neutral = { color: 'text.secondary', card: 'background.paper', onCard: 'text.primary' };
 
 const WINNERS: Record<Winner, WinnerStyle> = {
-  WEREWOLVES: { ...filled('error'), label: 'games.werewolf.roles.WEREWOLF' },
-  VILLAGERS: { ...filled('success'), label: 'games.werewolf.roles.VILLAGER' },
+  WEREWOLVES: { ...filled('error'), text: 'games.werewolf.wins.werewolves' },
+  VILLAGERS: { ...filled('success'), text: 'games.werewolf.wins.village' },
   WHITE_WEREWOLF: neutral,
-  LOVERS: { ...filled('secondary'), label: 'games.werewolf.ui.lovers.label' },
-  NOBODY: { ...neutral, label: 'games.werewolf.winner_nobody' },
+  LOVERS: { ...filled('secondary'), text: 'games.werewolf.wins.lovers' },
+  NOBODY: { ...neutral, text: 'games.werewolf.wins.nobody' },
   ANGEL: filled('info'),
   RIPPER: filled('error'),
   SURVIVOR: filled('warning'),
@@ -61,8 +61,10 @@ export const GameOver: React.FC<GameOverProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const { label, color, card, onCard } = WINNERS[winner];
-  const name = label ? t(label) : roleLabel(winner, customRoles, t).name;
+  const { text, color, card, onCard } = WINNERS[winner];
+  const sentence = text
+    ? t(text)
+    : t('games.werewolf.wins.role', { role: roleLabel(winner, customRoles, t).name });
 
   return (
     <Box maxWidth="sm" mx="auto" textAlign="center" mt={4}>
@@ -82,7 +84,7 @@ export const GameOver: React.FC<GameOverProps> = ({
           <Typography variant="h4" gutterBottom>
             <RoleIcon icon={winner} fontSize={48} />
           </Typography>
-          <Typography variant="h5">{t('games.werewolf.winner_label', { winner: name })}</Typography>
+          <Typography variant="h5">{sentence}</Typography>
         </Paper>
 
         {children}
