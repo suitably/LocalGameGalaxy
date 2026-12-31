@@ -1,6 +1,7 @@
 // #2457: a port the server cannot use ends the start with one sentence, not with a stack trace.
 const test = require('node:test');
 const assert = require('node:assert');
+const { EventEmitter } = require('node:events');
 const fs = require('node:fs');
 const net = require('node:net');
 const os = require('node:os');
@@ -79,16 +80,63 @@ test(
   },
 );
 
-test('a port that needs more rights is said to, other errors keep their trace', () => {
-  const { listenErrorMessage } = require('../dist/core/listenError.js');
-  const failed = (code) => Object.assign(new Error(code), { code, syscall: 'listen' });
+test('the jobs of the server that has the port are left alone', async (t) => {
+  const dir = tempDir(t);
+  const songDir = path.join(dir, 'library', 'Band - Song');
+  const partial = path.join(songDir, 'Band - Song.m4a.part');
+  fs.mkdirSync(songDir, { recursive: true });
+  fs.writeFileSync(partial, 'half a song');
+  const job = {
+    jobId: 'running-elsewhere',
+    usdbId: null,
+    artist: 'Band',
+    title: 'Song',
+    videoMode: 'none',
+    youtubeUrl: 'https://youtu.be/xxxxxxxxxxx',
+    targetDir: null,
+    safeName: null,
+    skipAudio: false,
+    audioFile: null,
+    songId: null,
+    autoSeparate: false,
+    status: 'running',
+    progress: 40,
+    log: [],
+    error: null,
+  };
+  const jobsFile = path.join(dir, 'melodiq-jobs.json');
+  const saved = JSON.stringify({ version: 1, download: [job], separator: [] });
+  fs.writeFileSync(jobsFile, saved);
+  // No PATH: a server that starts the job all the same finds no yt-dlp and stays offline.
+  const run = await runServer(
+    dir,
+    { port: await occupyPort(t), downloadDir: path.join(dir, 'library') },
+    { PATH: '' },
+  );
+  assert.strictEqual(run.code, 1, run.output);
+  assert.strictEqual(fs.readFileSync(jobsFile, 'utf-8'), saved);
+  assert.ok(fs.existsSync(partial), run.output);
+});
+
+test('a port that needs more rights is said to, other errors keep their trace', (t) => {
+  const { exitOnListenError } = require('../dist/core/listenError.js');
+  const exit = t.mock.method(process, 'exit', () => {});
+  const print = t.mock.method(console, 'error', () => {});
+  const server = new EventEmitter();
+  exitOnListenError(server, 80, '"port" in /srv/config.json');
+  const failed = (code, syscall) => Object.assign(new Error(code), { code, syscall });
+
+  for (const other of [failed('EADDRNOTAVAIL', 'listen'), failed('EACCES', 'open')]) {
+    assert.throws(() => server.emit('error', other), other);
+  }
+  assert.strictEqual(exit.mock.callCount(), 0);
+
+  server.emit('error', failed('EACCES', 'listen'));
+  assert.deepStrictEqual(exit.mock.calls[0].arguments, [1]);
   assert.match(
-    listenErrorMessage(failed('EACCES'), 80, '"port" in /srv/config.json'),
+    print.mock.calls[0].arguments[0],
     /port 80\b.*more rights.*another "port" in \/srv\/config\.json/,
   );
-  assert.strictEqual(listenErrorMessage(failed('EADDRNOTAVAIL'), 80, 'PORT'), null);
-  const later = Object.assign(new Error('x'), { code: 'EACCES', syscall: 'open' });
-  assert.strictEqual(listenErrorMessage(later, 80, 'PORT'), null);
 });
 
 for (const [script, binary] of [

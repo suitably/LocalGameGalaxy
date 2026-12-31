@@ -6,7 +6,7 @@ import type { Server as HttpServer } from 'node:http';
  *
  * @param portSetting where the port is set, e.g. `"port" in /srv/config.json`
  */
-export function listenErrorMessage(
+function listenErrorMessage(
   err: NodeJS.ErrnoException,
   port: number,
   portSetting: string,
@@ -22,19 +22,13 @@ export function listenErrorMessage(
 }
 
 /**
- * Ends the server when it cannot open its port. `stop` ends what the start has already begun; it
- * must not save anything, as the files may belong to the server that has the port.
+ * Ends the server when it cannot open its port. Nothing may have been started or changed before:
+ * the files may belong to the server that has the port.
  */
-export function exitOnListenError(
-  server: HttpServer,
-  port: number,
-  portSetting: string,
-  stop: () => void,
-): void {
+export function exitOnListenError(server: HttpServer, port: number, portSetting: string): void {
   server.on('error', (err: NodeJS.ErrnoException) => {
     const message = listenErrorMessage(err, port, portSetting);
     if (!message) throw err; // ends the process with the trace, as without a listener
-    stop();
     console.error(`[Server] ${message}`);
     process.exit(1);
   });
