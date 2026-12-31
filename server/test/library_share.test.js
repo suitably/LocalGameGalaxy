@@ -50,6 +50,7 @@ test('ShareStore', async (t) => {
       active: false,
       expiresAt: null,
       codePending: false,
+      remember: false,
       peer: null,
     });
     const { code, expiresAt } = store.open();
