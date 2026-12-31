@@ -189,6 +189,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # history and tags: the version counts the commits since the release (#2502)
           persist-credentials: false
 
       - name: Setup Node & Dependencies
