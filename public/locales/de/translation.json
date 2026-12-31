@@ -3885,18 +3885,18 @@
     "spectatorTurn": "Zug {{n}}"
   },
   "notifications": {
-    "turnTitleDraw": "{{gameName}}: Du bist am Zeichnen",
-    "turnTitleGuess": "{{gameName}}: Du bist am Raten",
+    "turnTitleDraw": "{{gameName}}: Du bist dran mit Zeichnen",
+    "turnTitleGuess": "{{gameName}}: Du bist dran mit Raten",
     "turnTitleGeneric": "{{gameName}}: Du bist dran",
     "turnTitleGameStart": "{{gameName}}: Das Spiel beginnt",
-    "turnBodyDrawWithActor": "{{actor}} hat das Wort erraten. Du bist jetzt am Zeichnen.",
-    "turnBodyDrawGeneric": "Das Wort wurde erraten. Du bist jetzt am Zeichnen.",
-    "turnBodyGuessWithActor": "{{actor}} hat das Bild fertig gezeichnet. Du bist jetzt dran mit Raten.",
-    "turnBodyGuessGeneric": "Ein neues Bild wartet auf dich. Du bist am Raten.",
-    "turnBodyStoryWithActor": "{{actor}} hat den Abschnitt beendet. Du bist jetzt am Zug.",
+    "turnBodyDrawWithActor": "{{actor}} hat das Wort erraten. Jetzt zeichnest du.",
+    "turnBodyDrawGeneric": "Das Wort wurde erraten. Jetzt zeichnest du.",
+    "turnBodyGuessWithActor": "{{actor}} hat fertig gezeichnet. Was ist es?",
+    "turnBodyGuessGeneric": "Ein neues Bild wartet auf dich. Was ist es?",
+    "turnBodyStoryWithActor": "{{actor}} hat den Abschnitt beendet. Du bist dran.",
     "turnBodyStoryGeneric": "Die Geschichte geht weiter – schreibe deinen Teil.",
     "turnBodyGenericWithActor": "{{actor}} hat den Zug beendet. Du bist dran.",
-    "turnBodyGeneric": "Du bist am Zug."
+    "turnBodyGeneric": "Du bist dran."
   },
   "latencyCalibrator": {
     "device_label": "Mikrofon",
