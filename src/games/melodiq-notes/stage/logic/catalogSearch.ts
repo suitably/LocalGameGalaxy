@@ -1,7 +1,7 @@
 import type { InstrumentKind } from '../../../../modules/music-score';
 import { songTags } from '../../../../modules/song-library';
+import { queryMatcher } from '../../../../lib/utils/searchText';
 import {
-  matchesQuery,
   SCORE_FORMATS,
   type CatalogEntry,
   type CatalogItem,
@@ -94,13 +94,14 @@ export function searchCatalog(
   terms: (item: CatalogItem) => string = () => '',
 ): CatalogMatch[] {
   const narrowsItems = f.formats.length > 0 || f.instruments.length > 0;
+  const matchesQuery = queryMatcher(f.query);
   const matches: CatalogMatch[] = [];
   for (const entry of entries) {
     if (!anyOf(f.languages, songTags(entry.language))) continue;
     if (!anyOf(f.genres, songTags(entry.genre))) continue;
     const words = entry.items.map((item) => `${itemName(item)} ${terms(item)}`);
     const text = [entry.artist, entry.title, entry.genre, entry.language, ...words].join(' ');
-    if (!matchesQuery(text, f.query)) continue;
+    if (!matchesQuery(text)) continue;
     const items = entry.items.filter((item) => itemMatches(item, f));
     if (narrowsItems && items.length === 0) continue;
     if (!f.formats.every((format) => items.some((item) => item.format === format))) continue;

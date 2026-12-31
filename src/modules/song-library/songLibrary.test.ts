@@ -11,6 +11,7 @@ import {
   withFavorite,
   type LibraryPlaylist,
 } from './songLibrary';
+import { ACCENT_QUERIES, ACCENT_SONGS } from '../../lib/utils/searchText.fixture';
 
 const songs = [
   { id: '1', title: 'Zeta', artist: 'Band', album: 'Second' },
@@ -55,6 +56,10 @@ describe('filterLibrary', () => {
     expect(filterLibrary(songs, 'band first').map((s) => s.id)).toEqual(['2', '3']);
     expect(filterLibrary(songs, '  ')).toHaveLength(songs.length);
     expect(filterLibrary(songs, 'nothing')).toEqual([]);
+  });
+
+  it.each(ACCENT_QUERIES)('finds "%s" with or without its accents (#2437)', (query, id) => {
+    expect(filterLibrary(ACCENT_SONGS, query).map((s) => s.id)).toEqual([id]);
   });
 });
 

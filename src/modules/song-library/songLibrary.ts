@@ -2,6 +2,7 @@
  * Song library browsing (#636, ADR-0010): pure grouping, sorting and filtering of the song list by
  * artist and album, plus favourite and playlist helpers. No storage, no React.
  */
+import { queryMatcher } from '../../lib/utils/searchText';
 
 /** The song fields the library needs (a subset of `SongMeta`). */
 export interface LibrarySong {
@@ -91,14 +92,10 @@ export function groupByArtist<S extends LibrarySong>(songs: readonly S[]): Artis
   return [...artists.values()].sort((a, b) => compareNames(a.artist, b.artist));
 }
 
-/** Songs whose title, artist or album contain every word of `query` (case-insensitive). */
+/** Songs whose title, artist or album contain every word of `query` (`queryMatcher`). */
 export function filterLibrary<S extends LibrarySong>(songs: readonly S[], query: string): S[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [...songs];
-  return songs.filter((s) => {
-    const text = `${s.title} ${s.artist} ${s.album ?? ''}`.toLowerCase();
-    return words.every((w) => text.includes(w));
-  });
+  const matches = queryMatcher(query);
+  return songs.filter((s) => matches(`${s.title} ${s.artist} ${s.album ?? ''}`));
 }
 
 /** The favourites with `songId` in (`on`) or out; keeps the order, a new one goes to the front. */

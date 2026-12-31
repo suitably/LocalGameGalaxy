@@ -6,6 +6,7 @@ import {
   type CompanionSong,
   type SongScore,
 } from '../../../../lib/companion/songScoresApi';
+import { normaliseSearchText } from '../../../../lib/utils/searchText';
 
 /**
  * The sheet-music library of Melodiq Notes: one entry per song folder, the only store for Melodiq
@@ -49,18 +50,8 @@ export interface CatalogEntry {
   recordings: number;
 }
 
-/** Case, accents, punctuation and extra spaces do not make two titles different. */
-export function normaliseCatalogText(text: string): string {
-  return text
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
-}
-
 export const catalogKey = (title: string, artist: string) =>
-  `${normaliseCatalogText(artist)}\u0000${normaliseCatalogText(title)}`;
+  `${normaliseSearchText(artist)}\u0000${normaliseSearchText(title)}`;
 
 /** The song folder with the same artist and title (see catalogKey), if there is one. */
 export function findSongFolder(
@@ -85,8 +76,8 @@ export function scoreFormatOf(file: string): ScoreFormat {
  * Song title and artist are left out first, so "Arctic Monkeys" is no keyboard.
  */
 function scoreInstruments(score: CatalogScore, title: string, artist: string) {
-  const name = normaliseCatalogText(score.label ?? score.file.replace(/\.[^.]+$/, ''));
-  const unrelated = [title, artist].map(normaliseCatalogText).filter(Boolean);
+  const name = normaliseSearchText(score.label ?? score.file.replace(/\.[^.]+$/, ''));
+  const unrelated = [title, artist].map(normaliseSearchText).filter(Boolean);
   return instrumentsInName(unrelated.reduce((n, words) => n.split(words).join(' '), name));
 }
 
@@ -125,13 +116,6 @@ export function buildScoreCatalog(songs: CompanionSong[]): CatalogEntry[] {
   return songs
     .map(catalogEntry)
     .sort((a, b) => a.artist.localeCompare(b.artist) || a.title.localeCompare(b.title));
-}
-
-/** Every word of the query appears in the text (case, accents and punctuation aside). */
-export function matchesQuery(text: string, query: string): boolean {
-  const words = normaliseCatalogText(query).split(' ').filter(Boolean);
-  const haystack = normaliseCatalogText(text);
-  return words.every((w) => haystack.includes(w));
 }
 
 /** Reads every song folder of the server (also those without `.txt`). */
