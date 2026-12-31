@@ -1,4 +1,5 @@
 import type { InstrumentKind } from '../../../../modules/music-score';
+import { songTags } from '../../../../modules/song-library';
 import {
   matchesQuery,
   SCORE_FORMATS,
@@ -95,7 +96,8 @@ export function searchCatalog(
   const narrowsItems = f.formats.length > 0 || f.instruments.length > 0;
   const matches: CatalogMatch[] = [];
   for (const entry of entries) {
-    if (!anyOf(f.languages, [entry.language]) || !anyOf(f.genres, [entry.genre])) continue;
+    if (!anyOf(f.languages, songTags(entry.language))) continue;
+    if (!anyOf(f.genres, songTags(entry.genre))) continue;
     const words = entry.items.map((item) => `${itemName(item)} ${terms(item)}`);
     const text = [entry.artist, entry.title, entry.genre, entry.language, ...words].join(' ');
     if (!matchesQuery(text, f.query)) continue;
@@ -107,8 +109,7 @@ export function searchCatalog(
   return matches.sort((a, b) => SORTS[f.sort](a.entry, b.entry));
 }
 
-const distinct = (values: string[]) =>
-  [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+const distinct = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b));
 
 export function catalogFacets(entries: CatalogEntry[]): CatalogFacets {
   const items = entries.flatMap((e) => e.items);
@@ -117,7 +118,7 @@ export function catalogFacets(entries: CatalogEntry[]): CatalogFacets {
   return {
     formats: SCORE_FORMATS.filter((f) => formats.has(f)),
     instruments: INSTRUMENT_ORDER.filter((i) => instruments.has(i)),
-    languages: distinct(entries.map((e) => e.language)),
-    genres: distinct(entries.map((e) => e.genre)),
+    languages: distinct(entries.flatMap((e) => songTags(e.language))),
+    genres: distinct(entries.flatMap((e) => songTags(e.genre))),
   };
 }

@@ -12,4 +12,12 @@ describe('searchLibrary audit', () => {
   it('matches words across title and artist', () => {
     expect(searchLibrary(songs, 'abba dancing')).toHaveLength(1);
   });
+  it('finds a song by any of its languages and genres (#2387)', () => {
+    const mixed = [
+      { id: '1', title: 'A', artist: 'X', genre: 'Rock, Pop', language: 'English, French' },
+    ] as SongMeta[];
+    expect(searchLibrary(mixed, '', { language: 'french' })).toHaveLength(1);
+    expect(searchLibrary(mixed, '', { genre: 'Pop' })).toHaveLength(1);
+    expect(searchLibrary(mixed, '', { language: 'German' })).toHaveLength(0);
+  });
 });
