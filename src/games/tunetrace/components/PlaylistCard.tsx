@@ -37,6 +37,8 @@ export const PlaylistCard: React.FC<PlaylistCardProps> = ({
   const { t } = useTranslation();
   const [deleting, setDeleting] = useState<Deck | null>(null);
   const isEmpty = isReady && !decks.length;
+  const addedTo = (deck: Deck | null) =>
+    Object.values(deck?.cards ?? {}).filter(({ added }) => added).length;
   const nameOf = (deck: Deck) =>
     deck.name ?? t('games.tunetrace.playlists.unnamed', { id: deck.id });
 
@@ -87,9 +89,14 @@ export const PlaylistCard: React.FC<PlaylistCardProps> = ({
       </Typography>
       <ConfirmDialog
         open={deleting !== null}
-        message={t('games.tunetrace.playlists.delete_question', {
-          name: deleting ? nameOf(deleting) : '',
-        })}
+        message={[
+          t('games.tunetrace.playlists.delete_question', {
+            name: deleting ? nameOf(deleting) : '',
+          }),
+          ...(addedTo(deleting)
+            ? [t('games.tunetrace.playlists.delete_added', { count: addedTo(deleting) })]
+            : []),
+        ].join(' ')}
         confirmText={t('common.delete')}
         confirmColor="error"
         onCancel={() => setDeleting(null)}

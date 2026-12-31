@@ -3,15 +3,16 @@
  * [ID: GAME-TUNETRACE-CORRECT]
  */
 import React, { useState } from 'react';
-import { Button, Dialog, DialogActions, DialogContent, Stack, TextField } from '@mui/material';
+import { Button, Dialog, DialogActions, DialogContent, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { DialogTitleBar } from '../../../components/common/DialogTitleBar';
 import { useNotify } from '../../../hooks/notifyContextCore';
 import { useIsPhone } from '../../../hooks/useBreakpoint';
+import { useSongForm } from '../hooks/useSongForm';
 import { changedFields, listedSong } from '../logic/corrections';
 import type { Deck, Song } from '../logic/types';
 import { CorrectionReport } from './CorrectionReport';
-import { VideoPicker } from './VideoPicker';
+import { SongFields } from './SongFields';
 
 interface CorrectionDialogProps {
   song: Song;
@@ -31,31 +32,24 @@ export const CorrectionDialog: React.FC<CorrectionDialogProps> = ({
   const { t } = useTranslation();
   const notify = useNotify();
   const isPhone = useIsPhone();
-  const [title, setTitle] = useState(song.title);
-  const [artist, setArtist] = useState(song.artist);
-  const [year, setYear] = useState(song.year ?? '');
-  const [videoId, setVideoId] = useState(song.youtubeId);
+  const form = useSongForm(song);
+  const { edited, isWrongYear } = form;
   const [saved, setSaved] = useState<Song | null>(null);
 
-  const isWrongYear = !/^(\d{4})?$/.test(year.trim());
-  const edited: Song = {
-    ...song,
-    title: title.trim(),
-    artist: artist.trim(),
-    year: year.trim() || undefined,
-    youtubeId: videoId,
-  };
   const canSave =
     changedFields(edited, song).length > 0 &&
     !isWrongYear &&
+    (!song.added || form.hasListYear) &&
     edited.title !== '' &&
     edited.artist !== '';
 
   const store = async (next: Song | null) => {
     try {
       await onSave(next);
-      if (next) setSaved({ ...next, original: listedSong(song) });
-      else onClose();
+      // An added card is in no list that could be corrected; it is submitted as a new one.
+      if (next && !song.added) return setSaved({ ...next, original: listedSong(song) });
+      if (next) notify(t('games.tunetrace.correct.saved'), 'success');
+      onClose();
     } catch {
       notify(t('games.tunetrace.correct.save_failed'), 'error');
     }
@@ -75,29 +69,7 @@ export const CorrectionDialog: React.FC<CorrectionDialogProps> = ({
       <DialogTitleBar title={t('games.tunetrace.correct.title')} onClose={onClose} />
       <DialogContent dividers>
         <Stack spacing={2}>
-          <TextField
-            label={t('games.tunetrace.correct.song_title')}
-            value={title}
-            onChange={({ target }) => setTitle(target.value)}
-          />
-          <TextField
-            label={t('games.tunetrace.correct.artist')}
-            value={artist}
-            onChange={({ target }) => setArtist(target.value)}
-          />
-          <TextField
-            label={t('games.tunetrace.correct.year')}
-            value={year}
-            error={isWrongYear}
-            slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4 } }}
-            onChange={({ target }) => setYear(target.value)}
-          />
-          <VideoPicker
-            song={edited}
-            current={song.youtubeId}
-            videoId={videoId}
-            onChange={setVideoId}
-          />
+          <SongFields form={form} />
           {song.original && (
             <Button color="error" onClick={() => void store(null)}>
               {t('games.tunetrace.correct.reset')}
