@@ -26,7 +26,13 @@ export const ScreenScriptedGame: React.FC<{ scriptId: string; roomId: string }> 
   return (
     <TvThemeProvider>
       {!synced || !packet || !packet.view ? (
-        <LoadingState />
+        <LoadingState
+          label={t(
+            synced
+              ? 'games.tabletop.scripted.setup.waitingForHost'
+              : 'games.tabletop.scripted.connecting',
+          )}
+        />
       ) : (
         <CardTable
           view={packet.view}

@@ -3,6 +3,7 @@
  *
  * `PartyRoomConnecting`: the spinner while the host's state is on its way; after
  * `CONNECTING_TOO_LONG_MS` it says so and offers "Try again" and the way back to the party room.
+ * It brings `PartyGameWait` and `PartyDeviceNotice` from the start: do not render them next to it.
  * `PartyRoomNotices`: above a running game (or the lobby) when no broker answers, a direct (QR)
  * connection to the host was lost, the host device is gone and took the running game with it, a
  * message was too large for the direct connection, or the host stopped pinging.
@@ -43,9 +44,7 @@ export const PartyRoomConnecting: React.FC<{
   const room = roomId ?? universalPartyManager.getRoomId();
   const health = usePartyRoomHealth(room);
   const [since, setSince] = useState(() => Date.now());
-  if (!waitedTooLong(since, health.now, CONNECTING_TOO_LONG_MS)) {
-    return <LoadingState label={label} sx={{ py: 6 }} />;
-  }
+  const tooLong = waitedTooLong(since, health.now, CONNECTING_TOO_LONG_MS);
   const retry = () => {
     health.retry();
     onRetry?.();
@@ -55,15 +54,21 @@ export const PartyRoomConnecting: React.FC<{
     <Stack alignItems="center" gap={2} py={6}>
       <PartyGameWait roomId={room} />
       <PartyDeviceNotice roomId={room} />
-      <Alert severity="warning" sx={{ width: '100%' }}>
-        {t(health.brokerDown ? 'party.status.offline' : 'party.status.noAnswer')}
-      </Alert>
-      <Stack direction="row" gap={1}>
-        <Button variant="contained" onClick={retry}>
-          {t('party.status.retry')}
-        </Button>
-        <BackToRoom roomId={room} />
-      </Stack>
+      {tooLong ? (
+        <>
+          <Alert severity="warning" sx={{ width: '100%' }}>
+            {t(health.brokerDown ? 'party.status.offline' : 'party.status.noAnswer')}
+          </Alert>
+          <Stack direction="row" gap={1}>
+            <Button variant="contained" onClick={retry}>
+              {t('party.status.retry')}
+            </Button>
+            <BackToRoom roomId={room} />
+          </Stack>
+        </>
+      ) : (
+        <LoadingState label={label} sx={{ py: 0 }} />
+      )}
     </Stack>
   );
 };

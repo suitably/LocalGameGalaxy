@@ -3,7 +3,13 @@ import { Box, Button, Stack, Typography } from '@mui/material';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { InvitePlayersButton, useFollowPartyLobby, SkipAwayPlayers } from '../../../modules/party';
+import {
+  InvitePlayersButton,
+  PartyRoomConnecting,
+  PartyRoomNotices,
+  SkipAwayPlayers,
+  useFollowPartyLobby,
+} from '../../../modules/party';
 import { usePageTitle } from '../../../context/titleContextCore';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../../hooks/useWakeLock';
@@ -11,6 +17,7 @@ import { useStoryRoom } from '../hooks/useStoryRoom';
 import { StoryWriterView } from './StoryWriterView';
 import { StoryReaderModal } from './StoryReaderModal';
 import { StorySpectatorView } from './StorySpectatorView';
+import { GameLayout } from '../../../components/Layout/GameLayout';
 import { GameHelpDialog } from '../../../components/common/GameHelp';
 import { howToPlayItem } from '../../../components/common/howToPlayItem';
 import { LoadingState } from '../../../components/common/LoadingState';
@@ -62,6 +69,7 @@ export const StoryRoomGame: React.FC<{ roomId: string; language: string }> = ({
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%' }}>
       <Box sx={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        {live.synced && <PartyRoomNotices roomId={roomId} hostId={live.state.hostId} />}
         {live.isHost && writer && !done && (
           <SkipAwayPlayers
             roomId={roomId}
@@ -71,12 +79,14 @@ export const StoryRoomGame: React.FC<{ roomId: string; language: string }> = ({
             onSkip={live.skipPlayer}
           />
         )}
-        {!live.synced || !game ? (
+        {!live.synced ? (
+          <GameLayout maxWidth="sm">
+            <PartyRoomConnecting label={t('storyteller.roomConnecting')} roomId={roomId} />
+          </GameLayout>
+        ) : !game ? (
           <LoadingState
             label={
-              live.synced && live.isHost
-                ? t('lobby.minPlayers', { min: 2 })
-                : t('storyteller.roomConnecting')
+              live.isHost ? t('lobby.minPlayers', { min: 2 }) : t('storyteller.roomConnecting')
             }
           />
         ) : done ? (

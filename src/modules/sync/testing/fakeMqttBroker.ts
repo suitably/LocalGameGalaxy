@@ -56,6 +56,9 @@ class FakeMqttClient {
   end(): this {
     return this;
   }
+  reconnect(): this {
+    return this;
+  }
   hasTopic(topic: string): boolean {
     return this.topics.has(topic);
   }
