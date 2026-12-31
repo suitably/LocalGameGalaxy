@@ -14,6 +14,7 @@ import { definition as storyteller } from '../../games/storyteller/definition';
 import { definition as cards } from '../../games/cards/definition';
 import { definition as melodiq } from '../../games/melodiq/definition';
 import { definition as melodiqNotes } from '../../games/melodiq-notes/definition';
+import { definition as tunetrace } from '../../games/tunetrace/definition';
 import { definition as werewolf } from '../../games/werewolf/definition';
 import { definition as imposter } from '../../games/imposter/definition';
 import { definition as whisperword } from '../../games/whisperword/definition';
@@ -37,6 +38,7 @@ export const ROUTE_GAMES: readonly GameDefinition[] = [
   cards,
   melodiq,
   melodiqNotes,
+  tunetrace,
   werewolf,
   imposter,
   whisperword,

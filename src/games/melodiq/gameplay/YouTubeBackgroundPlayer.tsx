@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState, useId } from 'react';
 import { Box } from '@mui/material';
 import {
-  ensureYouTubeIframeApi,
+  createYouTubePlayer,
   disableYouTubeCaptions,
+  ensureYouTubeIframeApi,
+  type YTPlayerEvent,
   type YTPlayerInstance,
-} from './youtubeApi';
+} from '../../../modules/youtube';
 import { createYouTubeVideoAdapter } from './createYouTubeVideoAdapter';
 
 interface YouTubeBackgroundPlayerProps {
@@ -12,11 +14,6 @@ interface YouTubeBackgroundPlayerProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   initialTime?: number;
   onError?: (error: unknown) => void;
-}
-
-interface YTPlayerEvent {
-  target: YTPlayerInstance;
-  data: unknown;
 }
 
 export const YouTubeBackgroundPlayer: React.FC<YouTubeBackgroundPlayerProps> = ({
@@ -50,52 +47,21 @@ export const YouTubeBackgroundPlayer: React.FC<YouTubeBackgroundPlayerProps> = (
     (videoRef as React.MutableRefObject<HTMLVideoElement | null>).current =
       adapter as unknown as HTMLVideoElement;
 
-    ensureYouTubeIframeApi().then(() => {
+    const load = async () => {
+      try {
+        await ensureYouTubeIframeApi();
+      } catch {
+        return; // offline: the song goes on without its background video
+      }
       if (!isMounted) return;
 
       const container = document.getElementById(containerId);
       if (!container) return;
 
       try {
-        const win = window as unknown as {
-          YT: {
-            Player: new (
-              id: string,
-              config: {
-                videoId: string;
-                host: string;
-                playerVars: Record<string, unknown>;
-                events: {
-                  onReady: (event: YTPlayerEvent) => void;
-                  onError: (event: YTPlayerEvent) => void;
-                  onStateChange?: (event: YTPlayerEvent) => void;
-                  onApiChange?: (event: YTPlayerEvent) => void;
-                };
-              },
-            ) => YTPlayerInstance;
-          };
-        };
-
-        playerRef.current = new win.YT.Player(containerId, {
+        playerRef.current = createYouTubePlayer(containerId, {
           videoId,
-          host: 'https://www.youtube-nocookie.com',
-          playerVars: {
-            autoplay: 1,
-            controls: 0,
-            disablekb: 1,
-            fs: 0,
-            modestbranding: 1,
-            rel: 0,
-            iv_load_policy: 3,
-            mute: 1,
-            playsinline: 1,
-            origin:
-              typeof window !== 'undefined' &&
-              window.location.origin &&
-              window.location.origin !== 'null'
-                ? window.location.origin
-                : undefined,
-          },
+          playerVars: { mute: 1 },
           events: {
             onReady: (event: YTPlayerEvent) => {
               if (!isMounted) return;
@@ -138,7 +104,8 @@ export const YouTubeBackgroundPlayer: React.FC<YouTubeBackgroundPlayerProps> = (
         console.error('[YouTubeBackgroundPlayer] Failed to instantiate YT.Player:', err);
         onErrorRef.current?.(err);
       }
-    });
+    };
+    void load();
 
     return () => {
       isMounted = false;

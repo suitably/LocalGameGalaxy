@@ -103,6 +103,7 @@ describe('game catalogue', { timeout: 30000 }, () => {
       'storyteller',
       'melodiq',
       'melodiq-notes',
+      'tunetrace',
       'werewolf',
       'imposter',
       'whisperword',

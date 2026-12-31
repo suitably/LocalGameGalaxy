@@ -1,8 +1,9 @@
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { useSyncExternalStore } from 'react';
+import { storage, STORAGE_KEYS } from '../../lib/storage';
 
 /**
- * The player's choice about YouTube background videos on this device (#645).
- * `unset` = never asked: the session asks once before the first song with a YouTube background.
+ * The player's choice about YouTube videos on this device (#645), one answer for every game: Melodiq
+ * backgrounds and TuneTrace songs. `unset` = never asked.
  */
 export type YouTubeConsent = 'granted' | 'denied' | 'unset';
 
@@ -17,7 +18,7 @@ export const getYouTubeConsent = (): YouTubeConsent => {
 const listeners = new Set<() => void>();
 
 /** Lets the open session and the settings toggle react to each other's changes. */
-export const subscribeYouTubeConsent = (listener: () => void) => {
+const subscribeYouTubeConsent = (listener: () => void) => {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -29,7 +30,11 @@ export const setYouTubeConsent = (consent: Exclude<YouTubeConsent, 'unset'>) => 
   listeners.forEach((listener) => listener());
 };
 
-/** Whether a YouTube background may be loaded on this device. */
+/** The device's YouTube consent, re-rendering on every change (dialog, settings toggle). */
+export const useYouTubeConsent = (): YouTubeConsent =>
+  useSyncExternalStore(subscribeYouTubeConsent, getYouTubeConsent);
+
+/** Whether YouTube videos may be loaded on this device. */
 export const hasYouTubeConsent = () => getYouTubeConsent() === 'granted';
 
 export interface YouTubeConsentGateInput {

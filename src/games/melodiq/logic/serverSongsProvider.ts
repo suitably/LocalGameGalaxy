@@ -1,7 +1,7 @@
 import { type SongMeta, type Song } from '../db';
 import { melodiqFetch } from '../api/melodiqFetch';
 import { withHelperToken } from '../gameplay/logic/mediaUrls';
-import { getYouTubeVideoId } from '../gameplay/youtubeApi';
+import { getYouTubeVideoId } from '../../../modules/youtube';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import type { SongScore } from '../../../lib/companion/songScoresApi';
 import { isSingableServerSong } from './scoreVocals';

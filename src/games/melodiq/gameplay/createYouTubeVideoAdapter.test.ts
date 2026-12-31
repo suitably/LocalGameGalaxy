@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createYouTubeVideoAdapter } from './createYouTubeVideoAdapter';
-import type { YTPlayerInstance } from './youtubeApi';
+import type { YTPlayerInstance } from '../../../modules/youtube';
 
 describe('createYouTubeVideoAdapter', () => {
   let mockPlayer: Partial<YTPlayerInstance>;

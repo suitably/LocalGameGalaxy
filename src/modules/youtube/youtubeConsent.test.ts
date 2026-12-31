@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { storage, STORAGE_KEYS } from '../../lib/storage';
 import {
   getYouTubeConsent,
   hasYouTubeConsent,

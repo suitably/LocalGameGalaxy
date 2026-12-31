@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { type Song } from '../../db';
-import { getYouTubeVideoId } from '../youtubeApi';
+import { getYouTubeVideoId } from '../../../../modules/youtube';
 import { createLogger } from '../../../../lib/logger';
 import { cleanMediaName, findFolderFile } from '../logic/mediaTargets';
 import type { ParsedSongMediaHeaders } from './useVideoSource';

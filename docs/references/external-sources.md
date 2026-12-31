@@ -24,16 +24,17 @@ Spec summary: <https://specification.website/spec/agent-readiness/okf-bundle/>
 
 ## Frontend stack
 
-| Project                                                                          | Version (package.json) | Used for                                    |
-| -------------------------------------------------------------------------------- | ---------------------- | ------------------------------------------- |
-| [React](https://react.dev/)                                                      | 19.3                   | UI                                          |
-| [Vite](https://vite.dev/) + [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) | 7.3 / 2.0              | build, PWA service worker                   |
-| [MUI](https://mui.com/)                                                          | 7.3                    | components, theme                           |
-| [Dexie](https://dexie.org/)                                                      | 4.4                    | `MelodiqDB`, `MelodiqNotesDB`, `ImposterDB` |
-| [i18next](https://www.i18next.com/) / react-i18next                              | 25 / 16                | translations                                |
-| [Capacitor](https://capacitorjs.com/docs)                                        | 8.5                    | Android app (`android/`)                    |
-| [Excalidraw](https://docs.excalidraw.com/)                                       | 0.18                   | `src/modules/drawing`                       |
-| [Vitest](https://vitest.dev/)                                                    | 5                      | frontend tests                              |
+| Project                                                                                    | Version (package.json) | Used for                                                                                       |
+| ------------------------------------------------------------------------------------------ | ---------------------- | ---------------------------------------------------------------------------------------------- |
+| [React](https://react.dev/)                                                                | 19.3                   | UI                                                                                             |
+| [Vite](https://vite.dev/) + [vite-plugin-pwa](https://vite-pwa-org.netlify.app/)           | 7.3 / 2.0              | build, PWA service worker                                                                      |
+| [MUI](https://mui.com/)                                                                    | 7.3                    | components, theme                                                                              |
+| [Dexie](https://dexie.org/)                                                                | 4.4                    | `MelodiqDB`, `MelodiqNotesDB`, `ImposterDB`, `TuneTraceDB`                                     |
+| [songseeker-hitster-playlists](https://github.com/andygruber/songseeker-hitster-playlists) | `main`                 | Song lists of card decks (CSV, MIT), fetched by TuneTrace in the browser at the user's request |
+| [i18next](https://www.i18next.com/) / react-i18next                                        | 25 / 16                | translations                                                                                   |
+| [Capacitor](https://capacitorjs.com/docs)                                                  | 8.5                    | Android app (`android/`)                                                                       |
+| [Excalidraw](https://docs.excalidraw.com/)                                                 | 0.18                   | `src/modules/drawing`                                                                          |
+| [Vitest](https://vitest.dev/)                                                              | 5                      | frontend tests                                                                                 |
 
 ## Sync infrastructure (public, third-party)
 
