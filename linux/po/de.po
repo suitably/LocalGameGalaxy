@@ -10,7 +10,7 @@ msgstr ""
 
 #: ludus/downloads.py:22
 msgid "Unknown Song"
-msgstr "Unbekanntes Lied"
+msgstr "Unbekannter Song"
 
 #: ludus/downloads.py:42
 msgid "{count} running"
@@ -178,15 +178,15 @@ msgstr "Server"
 
 #: ludus/window.py:50
 msgid "Games in the browser use the server on this phone for songs and files."
-msgstr "Spiele im Browser holen Lieder und Dateien vom Server auf diesem Telefon."
+msgstr "Spiele im Browser holen Songs und Dateien vom Server auf diesem Telefon."
 
 #: ludus/window.py:56 ludus/window.py:229
 msgid "Song Folder"
-msgstr "Liederordner"
+msgstr "Songordner"
 
 #: ludus/window.py:62
 msgid "Songs"
-msgstr "Lieder"
+msgstr "Songs"
 
 #: ludus/window.py:77
 msgid "Open Game"
@@ -262,7 +262,7 @@ msgstr "Party Games macht ein Linux-Telefon zum Gastgeber für Nexumia, eine Sam
 
 #: data/de.nexumia.Ludus.metainfo.xml:14
 msgid "The app runs the Nexumia server on the phone itself, so songs are downloaded to and played from the phone and no other computer is needed. The games open in the web browser."
-msgstr "Die App führt den Nexumia-Server auf dem Telefon selbst aus: Lieder werden auf das Telefon geladen und von dort gespielt, ein weiterer Computer ist nicht nötig. Die Spiele öffnen sich im Webbrowser."
+msgstr "Die App führt den Nexumia-Server auf dem Telefon selbst aus: Songs werden auf das Telefon geladen und von dort gespielt, ein weiterer Computer ist nicht nötig. Die Spiele öffnen sich im Webbrowser."
 
 #: data/de.nexumia.Ludus.metainfo.xml:39 data/de.nexumia.Ludus.metainfo.xml:43
 msgid "Run the server and share its address with the room"
