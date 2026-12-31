@@ -48,7 +48,7 @@ sources:
 
 ## 3. One place where strings live
 
-Every string, of the app shell and of every game, is in `public/locales/{en,de}/translation.json`, loaded by the HTTP backend at start-up. Two exceptions: the start message of `TextsGate`, needed exactly when that file is missing, and the What's New texts per release, which come in both languages from `src/lib/whatsNew/releases.json`, which the release script writes ([ci-cd-pipelines §2.6](../workflows/ci-cd-pipelines.md#26-changelog-release-pr--tag-changelog-releaseyml)). There are no per-game bundles (`addResourceBundle`); `npm run check:hygiene` fails when one is added. Decision and reasons: [ADR-0011 item 8](../adr/0011-one-game-catalogue.md#decision).
+Every string, of the app shell and of every game, is in `public/locales/{en,de}/translation.json`, loaded by the HTTP backend at start-up. Two exceptions: the start message of `TextsGate`, needed exactly when that file is missing, and the What's New texts per release, which come in both languages from `src/lib/whatsNew/releases.json`, which the release script writes, and from the fragments in `changelog.d/` for what is not released yet ([ci-cd-pipelines §2.6](../workflows/ci-cd-pipelines.md#26-changelog-release-pr--tag-changelog-releaseyml)). There are no per-game bundles (`addResourceBundle`); `npm run check:hygiene` fails when one is added. Decision and reasons: [ADR-0011 item 8](../adr/0011-one-game-catalogue.md#decision).
 
 ## 4. Namespaces in `translation.json`
 

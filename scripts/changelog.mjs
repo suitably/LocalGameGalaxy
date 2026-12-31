@@ -4,7 +4,9 @@
  *
  *   node scripts/changelog.mjs check                       validate changelog.d/ and docs/log.d/
  *   node scripts/changelog.mjs next-version [--bump auto|major|minor|patch] [--version X.Y.Z]
- *                                                          print the next version ("" = nothing to release)
+ *                                 [--user-visible]         print the next version ("" = nothing to release;
+ *                                                          with --user-visible also when no fragment has
+ *                                                          a line for users)
  *   node scripts/changelog.mjs collect <version> [--date YYYY-MM-DD]
  *                                                          fragments → CHANGELOG.md section and the app's
  *                                                          What's New list, delete fragments
@@ -22,7 +24,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  IGNORED_FILES,
   bumpGradle,
   bumpLockfile,
   bumpPackageJson,
@@ -31,7 +32,6 @@ import {
   extractNotes,
   truncateNotes,
   nextVersion,
-  parseFragmentName,
   parseUnreleased,
   parseVersion,
   readGradleVersionName,
@@ -39,7 +39,8 @@ import {
   validateLogFragment,
   verifyRelease,
 } from './lib/changelog.mjs';
-import { addRelease } from './lib/whats-new.mjs';
+import { readFragments, readLogFragments } from './lib/fragment-files.mjs';
+import { addRelease, userItems } from './lib/whats-new.mjs';
 
 const PACKAGE_DIRS = ['.', 'server', 'signaling'];
 const GRADLE = 'android/app/build.gradle';
@@ -55,37 +56,11 @@ function parseArgs(argv) {
     else if (a === '--bump') opts.bump = argv[++i];
     else if (a === '--version') opts.version = argv[++i];
     else if (a === '--max-bytes') opts.maxBytes = Number(argv[++i]);
+    else if (a === '--user-visible') opts.userVisible = true;
     else if (a.startsWith('--')) throw new Error(`unknown option: ${a}`);
     else opts.args.push(a);
   }
   return opts;
-}
-
-function listDir(dir) {
-  if (!fs.existsSync(dir)) return [];
-  return fs
-    .readdirSync(dir)
-    .filter((name) => !IGNORED_FILES.has(name) && fs.statSync(path.join(dir, name)).isFile())
-    .sort();
-}
-
-function readFragments(root) {
-  const dir = path.join(root, 'changelog.d');
-  return listDir(dir).map((name) => ({
-    name,
-    file: path.join(dir, name),
-    type: parseFragmentName(name)?.type,
-    content: fs.readFileSync(path.join(dir, name), 'utf8'),
-  }));
-}
-
-function readLogFragments(root) {
-  const dir = path.join(root, 'docs', 'log.d');
-  return listDir(dir).map((name) => ({
-    name,
-    file: path.join(dir, name),
-    content: fs.readFileSync(path.join(dir, name), 'utf8'),
-  }));
 }
 
 function validateAll(root) {
@@ -175,10 +150,12 @@ function run(opts) {
       if (!['auto', 'major', 'minor', 'patch'].includes(bumpArg)) {
         throw new Error(`--bump must be auto, major, minor or patch, not ${bumpArg}`);
       }
+      const fragments = readFragments(root);
+      if (opts.userVisible && userItems(fragments).length === 0) return 0;
       const current = JSON.parse(read(root, 'package.json')).version;
       const next = nextVersion({
         current,
-        types: readFragments(root).map((f) => f.type),
+        types: fragments.map((f) => f.type),
         legacyHeadings: [...parseUnreleased(read(root, 'CHANGELOG.md')).categories.keys()],
         bump: bumpArg,
         override: opts.version ? requireVersion(opts.version) : undefined,
