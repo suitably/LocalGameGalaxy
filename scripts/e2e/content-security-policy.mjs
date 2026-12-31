@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { serveDist } from './lib/serve-dist.mjs';
 
 const require = createRequire(import.meta.url);
+const { toDataURL } = require('qrcode');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const TIMEOUT = 20_000;
 /** Time for a page to load its late parts. */
@@ -95,6 +96,50 @@ async function startLuaWorker() {
     worker.onerror = (event) => resolve([event.message || 'worker error']);
     worker.postMessage({ t: 'start', game, seed: 1 });
   });
+}
+
+/** Runs in every page before it loads: the camera shows `code` instead of a test picture. */
+function showCodeToCamera(code) {
+  navigator.mediaDevices.getUserMedia = async () => {
+    const image = new Image();
+    image.src = code;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 600;
+    const context = canvas.getContext('2d');
+    context.fillStyle = 'white';
+    context.fillRect(0, 0, 600, 600);
+    // Small enough for the frame of the scanner
+    const draw = () => context.drawImage(image, 190, 190, 220, 220);
+    draw();
+    // A canvas sends a picture only when something is drawn
+    setInterval(draw, 100);
+    return canvas.captureStream(10);
+  };
+}
+
+/** Runs in the page: a photo of an invented card on a table, a little turned, as a data URL. */
+function photographCard() {
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [1500, 2000];
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#8a6242';
+  context.fillRect(0, 0, 1500, 2000);
+  context.translate(750, 1000);
+  context.rotate(0.05);
+  context.fillStyle = '#f7c948';
+  context.fillRect(-500, -500, 1000, 1000);
+  context.fillStyle = '#1b1b1b';
+  context.textAlign = 'center';
+  for (const [text, size, y] of [
+    ['The Tin Harbour', 80, -330],
+    ['1984', 240, 80],
+    ['Paper Lanterns', 80, 380],
+  ]) {
+    context.font = `${size}px sans-serif`;
+    context.fillText(text, 0, y);
+  }
+  return canvas.toDataURL('image/jpeg', 0.9);
 }
 
 /** Runs in the page: a recording made and played back through a `blob:` URL. */
@@ -276,6 +321,45 @@ function scenarios(site) {
         await video.waitFor({ timeout: TIMEOUT });
         await page.waitForTimeout(SETTLE_MS);
         return video.evaluate((element) => element.videoWidth > 0 && !element.paused);
+      },
+    ],
+    [
+      'TuneTrace: reads the photo of a card, also without a connection the second time',
+      async (page, context) => {
+        const card = 'https://www.hitstergame.com/de/zzzz0001/00003';
+        await context.addInitScript(showCodeToCamera, await toDataURL(card, { width: 600 }));
+        await context.route(/youtube\.com/, (route) => route.fulfill({ status: 404 }));
+        // The card collection without the deck of this card
+        await context.route(/githubusercontent\.com/, (route) =>
+          route.fulfill({
+            headers: { 'Access-Control-Allow-Origin': '*' },
+            body: 'File,Game\nhitster-nl.csv,Dutch\n',
+          }),
+        );
+        await open(page, '/games/tunetrace');
+        await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+        for (const name of ['Scan card', 'Load songs', 'Load and play', 'Add this card']) {
+          await page.getByRole('button', { name }).first().click();
+        }
+        const buffer = Buffer.from((await page.evaluate(photographCard)).split(',')[1], 'base64');
+        const read = async () => {
+          await page
+            .locator('input[type=file]')
+            .setInputFiles({ name: 'card.jpg', mimeType: 'image/jpeg', buffer });
+          await page.getByText('Please compare').waitFor({ timeout: TIMEOUT });
+          const fields = ['Title', 'Artist', 'Year'].map((name) => page.getByLabel(name).first());
+          const found = await Promise.all(fields.map((field) => field.inputValue()));
+          await Promise.all(fields.map((field) => field.fill('')));
+          return found.join() === 'Paper Lanterns,The Tin Harbour,1984' || found.join();
+        };
+        const first = await read();
+        if (first !== true) throw new Error(first);
+        await context.setOffline(true);
+        // The hint of the first reading must not count for the second one
+        const second = page.getByText('Reading the card').waitFor({ timeout: TIMEOUT });
+        const again = read();
+        await second;
+        return (await again) === true;
       },
     ],
     [

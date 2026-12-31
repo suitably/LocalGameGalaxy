@@ -16,6 +16,6 @@
       "project": ["src/**/*.js"]
     }
   },
-  "ignoreDependencies": ["playwright", "ws", "dictionary-de", "dictionary-en"],
+  "ignoreDependencies": ["playwright", "ws", "dictionary-de", "dictionary-en", "@tesseract.js-data/.+"],
   "ignoreBinaries": ["ffmpeg", "cloudflared", "audio-separator", "pip3", "wget"]
 }

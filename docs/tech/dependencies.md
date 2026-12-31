@@ -62,6 +62,8 @@ A new third-party file needs an override entry in `REUSE.toml` (and its licence 
 
 Tests: `scripts/lib/licences.test.mjs` (`node --test`, part of `npm run test:scripts`).
 
+- **Text recognition (#2496)**: `tesseract.js` and `tesseract.js-core` are Apache-2.0. The packages `@tesseract.js-data/eng`, `deu` and `fra` say MIT; the data in them (`4.0.0_best_int`) is made from [tessdata_best](https://github.com/tesseract-ocr/tessdata_best), which is Apache-2.0. Both are allowed. `vite.config.ts` copies the data to `public/tesseract/` (gitignored).
+
 ## 3. Where it runs
 
 - **CI** (`ci.yml`, job "Deterministic Prechecks (no install)"): `fsfe/reuse-action` v6.0.0 (SHA-pinned) runs `reuse lint`; `npm run check:licences` follows. Both need no `npm ci`. GitLab runs the licence check through `npm run ci:gates` (no `reuse lint` there).

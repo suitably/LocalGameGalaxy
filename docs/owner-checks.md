@@ -19,6 +19,15 @@ sources:
 
 Each section belongs to a closed issue. Everything that works without a device, an account, a secret or an upstream release is done in code, tests and docs; the boxes below were **not** run by an agent. Tick a box (or delete the section) when done; open a new issue if a check fails.
 
+## #2496 — TuneTrace: reading a real card
+
+Done without a card and a phone: 120 synthetic photos of invented cards ([report](reports/2026-12-31-tunetrace-card-ocr.md)), and the way through the built app in headless Chromium (`npm run e2e:csp`). The entry in the Android manifest that opens the camera app was never tried.
+
+- [ ] In the browser of a phone: scan a card no list has, "Add this card", "Read from card" opens the camera; for ten cards note how many need no typing or a small fix, and how long one takes.
+- [ ] The same in the Android app.
+
+Do not put photos or texts of real cards into the repository or an issue.
+
 ## #1478 — Android backup and phone transfer
 
 Done without a device: the rule files were run through the rule parser of Android 8, 9, 11, 12 and 16 (AOSP classes) and are pinned by a test. No backup or transfer was made.

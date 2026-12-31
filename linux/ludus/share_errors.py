@@ -1,0 +1,59 @@
+"""The server's English sharing errors in plain words. The messages come
+from server/src/plugins/share/{pullClient,pullManager,pullPlan}.ts; an
+unknown one is shown as it is."""
+import re
+
+from ludus.i18n import N_, _
+
+_KNOWN = {
+    "That is not a server address.": N_("That is not an address"),
+    "The server address could not be found.": N_("No device was found at that address"),
+    "Library sharing works only with a server on the local network.": N_(
+        "The other device must be in the same local network"
+    ),
+    "The other server did not answer.": N_(
+        "The other device did not answer. Check the address and that both are in the same network"
+    ),
+    "The share has ended or the code was wrong.": N_(
+        "The code is wrong, or sharing has ended on the other device"
+    ),
+    "Too many attempts. Try again in a minute.": N_("Too many attempts. Try again in a minute"),
+    "Not connected to a shared library.": N_("The connection has ended. Connect again"),
+    "A download is running.": N_("A copy is already running"),
+    "Nothing chosen that the other server shares.": N_(
+        "The chosen items are not shared any more"
+    ),
+    "This server has no library folder for songs yet.": N_("There is no song folder yet"),
+    "The other server sent an unreadable answer.": N_(
+        "The other device sent an answer that could not be read"
+    ),
+    "The other server sent an unreadable item.": N_(
+        "The other device sent an answer that could not be read"
+    ),
+    "The copy failed.": N_("The copy failed. The server log may say why"),
+}
+_FILE = (
+    (
+        re.compile(r'"(.*)" already exists here with other content\.'),
+        N_("“{name}” is already here with other content and was not replaced"),
+    ),
+    (
+        re.compile(r'"(.*)" arrived damaged \(size or hash differs\)\.'),
+        N_("“{name}” arrived damaged"),
+    ),
+)
+_NO_ANSWER = N_("The server on this phone did not answer")
+
+
+def plain(message):
+    """`message` of the server in the app language; "" (no answer from the
+    own server) has its own text."""
+    if not message:
+        return _(_NO_ANSWER)
+    if message in _KNOWN:
+        return _(_KNOWN[message])
+    for pattern, text in _FILE:
+        found = pattern.fullmatch(message)
+        if found:
+            return _(text).format(name=found.group(1))
+    return message
