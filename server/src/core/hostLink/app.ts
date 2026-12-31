@@ -20,7 +20,7 @@ export interface HostFacts {
  * key of the certificate it sent; who that is, only the fingerprint says. The sender's address
  * and the certificate's names, dates and issuer play no part.
  */
-export const requireTrustedHost =
+const requireTrustedHost =
   (trust: TrustStore): MiddlewareHandler<HostLinkEnv> =>
   async (c, next) => {
     const certificate = (c.env.incoming.socket as TLSSocket).getPeerX509Certificate();
