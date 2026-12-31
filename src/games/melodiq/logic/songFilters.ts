@@ -1,3 +1,4 @@
+import { songTags } from '../../../modules/song-library';
 import type { SongMeta } from '../db';
 import type { DownloadJob } from '../hooks/useDownloads';
 
@@ -24,23 +25,30 @@ export interface FilterableSong {
   edition?: string;
 }
 
+/** A song may have several genres and languages; an edition name may contain a comma (#2387). */
+const facetValues = (song: FilterableSong, facet: (typeof FACETS)[number]): string[] => {
+  if (facet !== 'edition') return songTags(song[facet]);
+  return song.edition ? [song.edition] : [];
+};
+
 /** Keeps songs matching every non-empty facet selection. */
 export function applyFacetFilters<T extends FilterableSong>(
   songs: T[],
   filters: ActiveFilters,
 ): T[] {
   return songs.filter((song) =>
-    FACETS.every((facet) => {
-      const value = song[facet];
-      return filters[facet].length === 0 || (!!value && filters[facet].includes(value));
-    }),
+    FACETS.every(
+      (facet) =>
+        filters[facet].length === 0 ||
+        facetValues(song, facet).some((value) => filters[facet].includes(value)),
+    ),
   );
 }
 
 /** The values the songs have for each facet, sorted. */
 export function facetOptions(songs: FilterableSong[]): ActiveFilters {
   const values = (facet: (typeof FACETS)[number]) =>
-    [...new Set(songs.map((song) => song[facet]))].filter((v): v is string => !!v).sort();
+    [...new Set(songs.flatMap((song) => facetValues(song, facet)))].sort();
   return { genre: values('genre'), language: values('language'), edition: values('edition') };
 }
 

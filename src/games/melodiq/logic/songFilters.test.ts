@@ -33,6 +33,29 @@ describe('applyFacetFilters', () => {
       edition: [],
     });
   });
+  describe('songs with several languages or genres (#2387)', () => {
+    const mixed = [
+      { title: 'A', genre: 'Pop', language: 'German' },
+      { title: 'B', genre: 'Rock', language: 'English' },
+      { title: 'C', genre: 'Rock, Pop', language: 'English, French', edition: 'Rock, Vol. 1' },
+    ];
+    const mixedTitles = (filters: object) =>
+      applyFacetFilters(mixed, { ...NO_FILTERS, ...filters }).map((s) => s.title);
+    it('offers each part once, the edition as a whole', () => {
+      expect(facetOptions(mixed)).toEqual({
+        genre: ['Pop', 'Rock'],
+        language: ['English', 'French', 'German'],
+        edition: ['Rock, Vol. 1'],
+      });
+    });
+    it('finds a song by any of its parts', () => {
+      expect(mixedTitles({ language: ['English'] })).toEqual(['B', 'C']);
+      expect(mixedTitles({ language: ['French'] })).toEqual(['C']);
+      expect(mixedTitles({ genre: ['Pop'] })).toEqual(['A', 'C']);
+      expect(mixedTitles({ edition: ['Rock, Vol. 1'] })).toEqual(['C']);
+      expect(mixedTitles({ edition: ['Rock'] })).toEqual([]);
+    });
+  });
   it('counts the chosen values', () => {
     expect(activeFilterCount(NO_FILTERS)).toBe(0);
     expect(activeFilterCount({ genre: ['Pop', 'Rock'], language: [], edition: ['X'] })).toBe(3);
