@@ -1,5 +1,6 @@
 import type { CompanionSong } from '../../../../lib/companion/songScoresApi';
-import { catalogKey, normaliseCatalogText } from './scoreCatalog';
+import { queryMatcher } from '../../../../lib/utils/searchText';
+import { catalogKey } from './scoreCatalog';
 
 /**
  * Choosing the song a score goes to (#563): when saving a score that is not on the server yet,
@@ -35,13 +36,12 @@ export function rankSongChoices(
   excludeId?: string,
 ): SongChoice[] {
   const key = catalogKey(score.title, score.artist);
-  const words = normaliseCatalogText(query).split(' ').filter(Boolean);
+  const matches = queryMatcher(query);
   const choices: SongChoice[] = [];
   for (const song of songs) {
     if (song.id === excludeId) continue;
     const exact = !!score.title.trim() && catalogKey(song.title, song.artist) === key;
-    const text = normaliseCatalogText(`${song.artist} ${song.title}`);
-    if (exact || words.every((w) => text.includes(w))) choices.push({ song, exact });
+    if (exact || matches(`${song.artist} ${song.title}`)) choices.push({ song, exact });
   }
   choices.sort((a, b) => Number(b.exact) - Number(a.exact) || byName(a.song, b.song));
   return choices.slice(0, MAX_SONG_CHOICES);
