@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Checkbox, FormControl, InputLabel, ListItemText, MenuItem, Select } from '@mui/material';
 
 export interface MultiFilterSelectProps {
@@ -18,26 +18,30 @@ export const MultiFilterSelect: React.FC<MultiFilterSelectProps> = ({
   onChange,
   minWidth,
   maxWidth,
-}) => (
-  <FormControl size="small" sx={{ minWidth, maxWidth }}>
-    <InputLabel>{label}</InputLabel>
-    <Select
-      multiple
-      value={value}
-      label={label}
-      onChange={(e) => {
-        const next = e.target.value;
-        onChange(typeof next === 'string' ? next.split(',') : next);
-      }}
-      renderValue={(selected) => selected.join(', ')}
-      sx={{ borderRadius: 999 }}
-    >
-      {options.map((option) => (
-        <MenuItem key={option} value={option}>
-          <Checkbox checked={value.indexOf(option) > -1} />
-          <ListItemText primary={option} />
-        </MenuItem>
-      ))}
-    </Select>
-  </FormControl>
-);
+}) => {
+  const labelId = useId();
+  return (
+    <FormControl size="small" sx={{ minWidth, maxWidth }}>
+      <InputLabel id={labelId}>{label}</InputLabel>
+      <Select
+        labelId={labelId}
+        multiple
+        value={value}
+        label={label}
+        onChange={(e) => {
+          const next = e.target.value;
+          onChange(typeof next === 'string' ? next.split(',') : next);
+        }}
+        renderValue={(selected) => selected.join(', ')}
+        sx={{ borderRadius: 999 }}
+      >
+        {options.map((option) => (
+          <MenuItem key={option} value={option}>
+            <Checkbox checked={value.indexOf(option) > -1} />
+            <ListItemText primary={option} />
+          </MenuItem>
+        ))}
+      </Select>
+    </FormControl>
+  );
+};
