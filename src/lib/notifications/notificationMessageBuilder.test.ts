@@ -101,7 +101,7 @@ describe('notificationMessageBuilder', () => {
         targetPlayerName: 'Alice',
         targetPlayerId: 'player-1',
       });
-      expect(msg.title).toBe('Nexumia: Du bist am Zeichnen');
+      expect(msg.title).toBe('Nexumia: Du bist dran mit Zeichnen');
     });
 
     it('formats draw notification without actor name', () => {

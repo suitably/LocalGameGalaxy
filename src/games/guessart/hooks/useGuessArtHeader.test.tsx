@@ -41,6 +41,7 @@ function withHeader(
     useGuessArtHeader({
       game,
       round,
+      canToggleTurn: options.isHost,
       isTemporaryTurn: false,
       onToggleLocalRemote: noop,
       onExit: noop,

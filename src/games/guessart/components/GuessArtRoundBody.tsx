@@ -4,7 +4,6 @@ import { WordSelector } from './WordSelector';
 import { GuessPanel } from './GuessPanel';
 import { WaitingForDrawerView } from './WaitingForDrawerView';
 import { WaitingForGuesserView } from './WaitingForGuesserView';
-import { playerAssignment } from '../logic/playerAssignment';
 import type { GuessArtGameRecord, GuessArtRound } from '../logic/types';
 import { LoadingState } from '../../../components/common/LoadingState';
 
@@ -27,8 +26,8 @@ interface GuessArtRoundBodyProps {
   onRequestHint: React.ComponentProps<typeof GuessPanel>['onRequestHint'];
   onOpenCatalogue?: () => void;
   onOpenShareLinks?: () => void;
-  triggerLocalUpdate: () => void;
-  refresh: () => Promise<void>;
+  /** Games over days, host only: play this player's turn on this device. */
+  onClaimPlayer?: (playerId: string) => void;
 }
 
 /** Whose turn an unsent drawing belongs to. The word shown follows the app's language, so not that. */
@@ -53,15 +52,8 @@ export const GuessArtRoundBody: React.FC<GuessArtRoundBodyProps> = ({
   onRequestHint,
   onOpenCatalogue,
   onOpenShareLinks,
-  triggerLocalUpdate,
-  refresh,
+  onClaimPlayer,
 }) => {
-  const onClaimPlayer = async (playerId: string) => {
-    playerAssignment.claimTurnTemporary(game.id, playerId);
-    triggerLocalUpdate();
-    await refresh();
-  };
-
   if (gameLoading && !round) return <LoadingState fullHeight />;
   if ((round?.status === 'selecting' || round?.status === 'drawing') && !isCurrentDrawerLocal) {
     return (

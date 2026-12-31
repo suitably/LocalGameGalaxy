@@ -1,6 +1,10 @@
 import { storage, STORAGE_PREFIXES } from '../../../lib/storage';
 import { pushClient } from '../../../lib/push/pushClient';
-import { createSeatedAssignment } from '../../../modules/player-management';
+import {
+  createSeatedAssignment,
+  playerSeatStatus,
+  type SeatedGame,
+} from '../../../modules/player-management';
 import { isClaimList, onlyStrings } from './persistedClaims';
 
 const tempClaims = (gameId: string): string[] => {
@@ -17,8 +21,30 @@ const baseAssignment = createSeatedAssignment(STORAGE_PREFIXES.GUESSART_LOCAL_PL
   claimed: (gameId, playerId) => tempClaims(gameId).includes(playerId),
 });
 
+/**
+ * Did this device create the game? Players who opened a link are `isRemote` on the device that
+ * plays them; the creator's own players are not. So every taken seat has to fit that.
+ */
+const looksCreatedHere = (game: SeatedGame): boolean =>
+  game.players.every((player) => {
+    const status = playerSeatStatus(player);
+    if (status === 'local') return !player.isRemote;
+    return status !== 'remote' || Boolean(player.isRemote);
+  });
+
 export const playerAssignment = {
   ...baseAssignment,
+
+  /**
+   * The host shares links and moves turns: the device that plays the first player. Older app
+   * versions could give that player away and left the game without a host; while nobody has taken
+   * the seat, the device that created the game is still the host (#2463).
+   */
+  isHost(game: SeatedGame): boolean {
+    const first = game.players[0];
+    if (!first || this.isLocal(game, first.id)) return true;
+    return playerSeatStatus(first) === 'invited' && looksCreatedHere(game);
+  },
 
   isPlayerLocal(gameId: string, playerId: string, fallbackAllLocal = false): boolean {
     if (this.isTurnClaimedTemporarily(gameId, playerId)) {
