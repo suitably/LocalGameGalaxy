@@ -35,6 +35,7 @@ import {
   createEmptyRound,
 } from './transitions';
 import { writeGameWithRounds } from './gameTransactions';
+import { TurnError } from './turnError';
 import { loadPreviousRound, storePreviousRound } from './previousRound';
 import { KeyedQueue } from '../../../lib/keyedQueue';
 import { isGameBaseSnapshotNewer } from '../../../lib/utils/turnAssignment';
@@ -219,7 +220,7 @@ export const LocalGameEngine = {
   ): Promise<GameSnapshot> {
     const game = await getLocalGame(gameId);
     if (!game) {
-      throw new Error('Local game not found');
+      throw new TurnError('game_gone', 'Local game not found');
     }
 
     const updatedGame = await updateLocalGame(gameId, (current) => {
@@ -238,7 +239,7 @@ export const LocalGameEngine = {
   async getGameSnapshot(gameId: string, language?: string): Promise<GameSnapshot> {
     const game = await getLocalGame(gameId);
     if (!game) {
-      throw new Error('Local game not found');
+      throw new TurnError('game_gone', 'Local game not found');
     }
     const round = await getRoundByNumber(gameId, game.roundNumber);
     return toSnapshot(game, round, language);
@@ -262,7 +263,7 @@ export const LocalGameEngine = {
   ): Promise<GameSnapshot> {
     const game = await getLocalGame(gameId);
     if (!game) {
-      throw new Error('Local game not found');
+      throw new TurnError('game_gone', 'Local game not found');
     }
     const round = await getRoundByNumber(gameId, game.roundNumber);
     if (!round) {
@@ -289,10 +290,10 @@ export const LocalGameEngine = {
   ): Promise<GameSnapshot> {
     const game = await getLocalGame(gameId);
     if (!game) {
-      throw new Error('Local game not found');
+      throw new TurnError('game_gone', 'Local game not found');
     }
     if (game.status !== 'drawing') {
-      throw new Error('Drawing submission only allowed during drawing phase');
+      throw new TurnError('turn_over', 'Drawing submission only allowed during drawing phase');
     }
     const round = await getRoundByNumber(gameId, game.roundNumber);
     if (!round) {
@@ -324,7 +325,7 @@ export const LocalGameEngine = {
   ): Promise<GameSnapshot & { correct: boolean }> {
     const game = await getLocalGame(gameId);
     if (!game) {
-      throw new Error('Local game not found');
+      throw new TurnError('game_gone', 'Local game not found');
     }
     const round = await getRoundByNumber(gameId, game.roundNumber);
     if (!round) {
@@ -337,7 +338,7 @@ export const LocalGameEngine = {
     if (correct) {
       const temporaryClaim = isTemporaryClaim ?? Boolean(round.temporaryClaim);
       const updatedGame = await writeGameWithRounds(gameId, (current) => {
-        if (!current) throw new Error('Game not found');
+        if (!current) throw new TurnError('game_gone', 'Game not found');
         const next = { ...advanceAfterCorrectGuess(current), updatedAt: new Date().toISOString() };
         const nextRound = buildRound(gameId, createEmptyRound(next, temporaryClaim));
         return { game: next, rounds: [guessedRound, nextRound] };
@@ -356,7 +357,7 @@ export const LocalGameEngine = {
   ): Promise<GameSnapshot & { hint?: HintResult; exhausted?: boolean }> {
     const game = await getLocalGame(gameId);
     if (!game) {
-      throw new Error('Local game not found');
+      throw new TurnError('game_gone', 'Local game not found');
     }
 
     const round = await getRoundByNumber(gameId, game.roundNumber);

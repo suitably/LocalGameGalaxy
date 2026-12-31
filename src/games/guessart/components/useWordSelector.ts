@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getWordDisplay, listCategories, listWordsForCategory } from '../logic/catalogueManager';
+import { turnErrorText } from '../logic/turnError';
 import type { CategoryItem, SelectWordPayload, WordItem } from '../logic/types';
 
 /** Category/word browsing and manual-word submission for the drawer's word selection. */
@@ -58,7 +59,7 @@ export const useWordSelector = (
     try {
       await onSelectWord(payload);
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : t('guessart.genericError'));
+      setFeedback(turnErrorText(t, err));
     } finally {
       setSubmitting(false);
     }

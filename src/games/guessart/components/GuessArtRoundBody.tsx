@@ -1,9 +1,11 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { DraftedDrawingCanvas } from '../../../modules/drawing';
 import { WordSelector } from './WordSelector';
 import { GuessPanel } from './GuessPanel';
 import { WaitingForDrawerView } from './WaitingForDrawerView';
 import { WaitingForGuesserView } from './WaitingForGuesserView';
+import { turnErrorText } from '../logic/turnError';
 import type { GuessArtGameRecord, GuessArtRound } from '../logic/types';
 import { LoadingState } from '../../../components/common/LoadingState';
 
@@ -54,6 +56,7 @@ export const GuessArtRoundBody: React.FC<GuessArtRoundBodyProps> = ({
   onOpenShareLinks,
   onClaimPlayer,
 }) => {
+  const { t } = useTranslation();
   if (gameLoading && !round) return <LoadingState fullHeight />;
   if ((round?.status === 'selecting' || round?.status === 'drawing') && !isCurrentDrawerLocal) {
     return (
@@ -84,6 +87,7 @@ export const GuessArtRoundBody: React.FC<GuessArtRoundBodyProps> = ({
         initialCanvasData={round?.canvasData}
         keepSentDraft={draftScope !== undefined}
         onSubmit={onSubmitDrawing}
+        submitErrorText={(error) => turnErrorText(t, error)}
         loading={gameLoading}
       />
     );
