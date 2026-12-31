@@ -12,6 +12,7 @@ const SETUP = [
   '/games/werewolf',
   '/games/cards',
   '/games/storyteller',
+  '/games/tunetrace',
   '/games/tabletop?gameId=skat&local=1',
 ];
 /** Window, page margin, and padding of a card (DESIGN.md §4). */

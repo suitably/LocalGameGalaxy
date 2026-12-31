@@ -1,4 +1,4 @@
-import type { YTPlayerInstance } from './youtubeApi';
+import type { YTPlayerInstance } from '../../../modules/youtube';
 
 export interface YouTubeVideoAdapterOptions {
   videoId: string;

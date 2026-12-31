@@ -2,7 +2,7 @@ import { songEndSec } from './songRange';
 import { type Song } from '../db';
 import { parseUltraStarTxt, type UltraStarSong } from '../../../modules/music-score';
 import { isInstrumentalName } from '../gameplay/logic/mediaTargets';
-import { getYouTubeVideoId } from '../gameplay/youtubeApi';
+import { getYouTubeVideoId } from '../../../modules/youtube';
 import { createCoverThumbnail } from './coverThumbnail';
 
 /** Sources whose songs are read as files on this device. */

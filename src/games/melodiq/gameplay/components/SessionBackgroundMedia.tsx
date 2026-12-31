@@ -2,11 +2,11 @@ import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../../../hooks/notifyContextCore';
 import { YouTubeBackgroundPlayer } from '../YouTubeBackgroundPlayer';
-import { getYouTubeVideoId } from '../youtubeApi';
+import { getYouTubeVideoId } from '../../../../modules/youtube';
 import { useYouTubeConsentGate } from '../hooks/useYouTubeConsentGate';
 import { AudioBlockedOverlay } from './AudioBlockedOverlay';
 import { YouTubeConsentDialog } from './YouTubeConsentDialog';
-import type { YouTubeConsent } from '../youtubeConsent';
+import type { YouTubeConsent } from '../../../../modules/youtube';
 import { safeMediaSrc } from '../../../../lib/url/safeUrl';
 
 export interface SessionBackgroundMediaProps {

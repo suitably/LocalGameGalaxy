@@ -58,7 +58,7 @@ To resolve this:
 1. Open your browser Developer Tools (F12).
 2. Go to the **Application** (Chrome/Edge) or **Storage** (Firefox) tab.
 3. Select **IndexedDB** in the sidebar.
-4. Locate the relevant database (`MelodiqDB`, `MelodiqNotesDB`, `ImposterDB`, `guessart-local`, `storyteller-local`, `galaxy_tabletop_db`, `lgg_device_keys` — see [persistence §2](persistence.md#2-indexeddb-databases)).
+4. Locate the relevant database (`MelodiqDB`, `MelodiqNotesDB`, `ImposterDB`, `TuneTraceDB`, `guessart-local`, `storyteller-local`, `galaxy_tabletop_db`, `lgg_device_keys` — see [persistence §2](persistence.md#2-indexeddb-databases)).
 5. Click **Delete Database**.
 6. Refresh the page to create the database again with the updated schema (Imposter also seeds its words again, `src/games/imposter/logic/dbSeeder.ts`).
 

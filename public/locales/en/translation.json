@@ -614,6 +614,80 @@
         ]
       }
     },
+    "tunetrace": {
+      "title": "TuneTrace",
+      "description": "Listen to a song and guess title, artist and year – from a playlist or from song cards with a QR code.",
+      "playlists": {
+        "title": "Playlists",
+        "hint": "Tap a playlist to hear random songs from it.",
+        "unnamed": "Card deck {{id}}",
+        "songs_one": "{{count}} song",
+        "songs_other": "{{count}} songs",
+        "delete": "Delete {{name}}",
+        "delete_question": "Delete “{{name}}” from this device?",
+        "empty": "No playlists on this device yet. Load the card decks you own or want to hear."
+      },
+      "scan": {
+        "title": "Song cards",
+        "hint": "Scan the QR code on a card to hear its song. If its deck is not here yet, one tap loads it.",
+        "button": "Scan card",
+        "camera": "Point the camera at the QR code on the card.",
+        "no_card": "This is not a song card.",
+        "unknown_song": "There is no song for card {{number}}.",
+        "no_song": "There is no song for this card.",
+        "missing_title": "Load card deck?",
+        "missing_body": "The deck of this card is not on this device yet. It is loaded from GitHub, which sends GitHub your IP address.",
+        "missing_load": "Load and play",
+        "not_offered": "Sorry, the online collection does not have this deck.",
+        "loading": "Loading the card deck…"
+      },
+      "import": {
+        "done_one": "{{count}} playlist loaded",
+        "done_other": "{{count}} playlists loaded",
+        "incomplete": "Not loaded: {{names}}. Try again.",
+        "offline": "The playlists could not be loaded. Check the internet connection.",
+        "bad_files": "There are no playlists in the files. CSV files of the online collection work, or songs.json and playlists.json together."
+      },
+      "play": {
+        "question": "Which song is this?",
+        "play": "Play",
+        "pause": "Pause",
+        "reveal": "Show solution",
+        "next": "Next song",
+        "next_card": "Next card",
+        "offline": "The YouTube player cannot be loaded. Check the internet connection or an ad blocker.",
+        "unavailable": "YouTube does not play this song here, mostly because it is blocked in your country. Take the next one or",
+        "search": "search for it on YouTube (gives the solution away)."
+      },
+      "youtube": {
+        "title": "Load songs from YouTube?",
+        "body": "TuneTrace plays the songs through YouTube. This sends your IP address to YouTube (Google). Your choice applies to all games on this device; you can change it in the Melodiq settings.",
+        "allow": "Load songs"
+      },
+      "info": {
+        "rules": [
+          "Pick a playlist or scan the QR code of a song card.",
+          "The song plays while the video stays covered. Guess title, artist and year.",
+          "Tap “Show solution” to see the answer and the video.",
+          "In a playlist every song comes once before one repeats.",
+          "The songs come from YouTube, so you need internet."
+        ]
+      },
+      "load": {
+        "open": "Load more playlists",
+        "title": "Load playlists",
+        "hint": "Choose your card decks. Then you can scan their cards or listen to random songs from them.",
+        "all": "Select all",
+        "present": "Already on this device – updated if you select it",
+        "nordics": "Nordic countries",
+        "button_one": "Load {{count}} playlist",
+        "button_other": "Load {{count}} playlists",
+        "source": "Volunteers keep the lists on GitHub:",
+        "from_files": "Choose files instead",
+        "privacy": "Comes from GitHub, which receives your IP address.",
+        "privacy_link": "Privacy notice"
+      }
+    },
     "qwixx": {
       "title": "Color Rows",
       "description": "Tactical dice-rolling score sheet game. Cross numbers, lock rows, and maximize your score.",
@@ -4151,8 +4225,8 @@
       "deny": "Not now",
       "own_background": "Use my own background image or video instead",
       "use_own_background": "Use my background",
-      "setting": "Allow YouTube background videos",
-      "setting_desc": "Loads background videos from YouTube (Google receives your IP address). Applies to this device only."
+      "setting": "Allow YouTube videos",
+      "setting_desc": "Loads background videos in Melodiq and songs in TuneTrace from YouTube (Google receives your IP address). Applies to this device only."
     },
     "help": {
       "rules": [
