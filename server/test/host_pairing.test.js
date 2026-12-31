@@ -226,18 +226,13 @@ test('pairing: an unconfirmed entry lapses, and pairing again needs no removal',
   assert.equal((await whoami(a, b)).status, 200);
 });
 
-test('pairing: a device remembered before has no fingerprint; the plain port is unchanged', async (t) => {
+test('pairing: a host without the port is not remembered', async (t) => {
   const [a, b] = [await startServer(t), await startServer(t, { HOST_LINK: 'off' })];
   await pair(a, b);
-  assert.deepEqual((await a.devices())[0].link, { state: 'none' });
-  // a host without the port shows no state at all
-  assert.equal((await b.hosts())[0].link, undefined);
+  assert.deepEqual(await a.devices(), []);
+  assert.deepEqual(await b.hosts(), []);
   assert.equal(fs.existsSync(path.join(a.dir, 'host-link-trust.json')), false);
-
-  // the bearer secret opens the library, paired or not
-  const [{ id }] = await b.hosts();
-  await b.owner('/api/share/pull/disconnect', {});
-  assert.equal((await b.owner('/api/share/pull/connect', { hostId: id })).status, 200);
+  // the one-time share itself works as ever, on the plain port
   assert.equal((await b.owner('/api/share/pull/manifest')).status, 200);
 });
 

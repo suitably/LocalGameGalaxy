@@ -18,6 +18,20 @@ export interface HostFacts {
 /** The "My devices" grant of a `ref`, or null when it is gone. */
 export type GrantLookup = (ref: string) => { name: string; scopes: string[] } | null;
 
+/** `code` of a refusal because of the caller's pairing, not because of a missing right. */
+export const NOT_PAIRED = 'not_paired';
+export const NOT_CONFIRMED = 'not_confirmed';
+
+/** Refuses a host whose entry lacks the scope (ADR-0015: each direction has its own rights). */
+export const requireScope =
+  (scope: string): MiddlewareHandler<HostLinkEnv> =>
+  async (c, next) => {
+    if (!c.get('peer').scopes.includes(scope)) {
+      return c.json({ error: 'This host may not do that here.' }, 403);
+    }
+    await next();
+  };
+
 /**
  * Lets a trusted host through and attaches its entry. TLS has proved that the caller holds the
  * key of the certificate it sent; who that is, only the fingerprint says. The sender's address
@@ -28,10 +42,16 @@ const requireTrustedHost =
   async (c, next) => {
     const certificate = (c.env.incoming.socket as TLSSocket).getPeerX509Certificate();
     if (!certificate) return c.json({ error: 'A host certificate is required.' }, 401);
-    const entry = trust.find(keyFingerprint(certificate.publicKey));
+    const fingerprint = keyFingerprint(certificate.publicKey);
+    const entry = trust.find(fingerprint);
     // an entry of "My devices" counts only as long as its grant does, with the grant's rights
     const grant = entry?.ref ? grantOf(entry.ref) : entry;
-    if (!entry || !grant) return c.json({ error: 'This host is not paired.' }, 403);
+    if (!entry || !grant) {
+      // only the holder of the key learns that its pairing still waits for the owner
+      return trust.pendingCaller(fingerprint)
+        ? c.json({ error: 'The check code is not confirmed yet.', code: NOT_CONFIRMED }, 403)
+        : c.json({ error: 'This host is not paired.', code: NOT_PAIRED }, 403);
+    }
     const peer = { ...entry, name: grant.name, scopes: grant.scopes };
     c.set('peer', peer);
     // a full disk must not lock a paired host out
@@ -46,6 +66,8 @@ export function createHostLinkApp(
   trust: TrustStore,
   facts: () => Promise<HostFacts>,
   grantOf: GrantLookup,
+  /** What a paired host may do here besides asking who it is. */
+  routes?: (app: Hono<HostLinkEnv>) => void,
 ): Hono<HostLinkEnv> {
   const app = new Hono<HostLinkEnv>();
   app.use('*', requireTrustedHost(trust, grantOf));
@@ -53,5 +75,6 @@ export function createHostLinkApp(
     const { fingerprint, name, scopes } = c.get('peer');
     return c.json({ caller: { fingerprint, name, scopes }, host: await facts() });
   });
+  routes?.(app);
   return app;
 }

@@ -5,7 +5,6 @@ import type { ShareItem, ShareItemKind } from './manifest';
 import {
   fetchItem,
   fetchManifest,
-  openRememberedShare,
   PullError,
   redeemShare,
   resolveShareUrl,
@@ -23,6 +22,7 @@ import {
   type TxtPatch,
 } from './pullMerge';
 import { hostStore, type HostStore } from './hosts';
+import { openPairedShare } from './pairedShare';
 import type { HostPairing } from './pairing';
 import { keepSongId } from './keepSongId';
 import { targetFolderName, targetPath } from './pullPlan';
@@ -158,25 +158,25 @@ export class PullManager {
       pairing?.ownFingerprint(),
     );
     if (grant) {
-      const { serverId: id, link, ...rest } = grant;
-      const name = grant.name || new URL(url).host;
-      orUnremembered(() => this.hosts.save({ ...rest, id, name, url }));
+      const { serverId: id, link, scopes } = grant;
+      const { hostname, host } = new URL(url);
+      const name = grant.name || host;
+      orUnremembered(() =>
+        this.hosts.save({ id, name, scopes, linkPort: link.port }, `${hostname}:${link.port}`),
+      );
       // like the grant itself, a pin that cannot be stored costs only the remembering
       await pairing
-        ?.accept({ id, name, scopes: grant.scopes }, link)
+        ?.accept({ id, name, scopes }, link)
         .catch(() => console.warn('[Share] The fingerprint could not be stored.'));
     }
     return this.adopt(share);
   }
 
-  /** Connects to a remembered host, without a code; `address` when it has a new one. */
+  /** Connects to a paired host, without a code; `address` when it has a new one. */
   async connectRemembered(id: string, address?: string): Promise<PullStatus> {
     if (this.abort) throw new PullError('A download is running.');
-    const host = this.hosts.get(id);
-    if (!host) throw new PullError('This device is not remembered.');
-    const url = await resolveShareUrl(address || host.url);
-    const share = await openRememberedShare(url, host);
-    orUnremembered(() => this.hosts.used(id, url));
+    const share = await openPairedShare(this.hosts, id, address);
+    // kept only once it worked: a typing mistake must not fill the list
     return this.adopt(share);
   }
 

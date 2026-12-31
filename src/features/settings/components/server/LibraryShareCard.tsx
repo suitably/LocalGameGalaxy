@@ -62,6 +62,7 @@ const LibraryShareContent: React.FC = () => {
         ) : (
           <LibraryPullConnect
             busy={pull.busy}
+            awayCount={pull.awayCount}
             onConnect={pull.connect}
             onConnectRemembered={pull.connectRemembered}
           />

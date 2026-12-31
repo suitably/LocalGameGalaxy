@@ -8,6 +8,8 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 
+const { pairHosts, freePort: freeLinkPort } = require('../test-support/paired-hosts.cjs');
+
 const { installFakeSeparator } = require('../test-support/fake-separator.cjs');
 
 const freePort = () =>
@@ -61,6 +63,7 @@ test('separation asked from another server over localhost', async (t) => {
     );
 
   const port = await freePort();
+  const linkPort = await freeLinkPort();
   const B = `http://127.0.0.1:${port}`;
   const bMaster = { Authorization: 'Bearer b-master-token', 'Content-Type': 'application/json' };
   let child = null;
@@ -71,6 +74,7 @@ test('separation asked from another server over localhost', async (t) => {
         CONFIG_PATH: path.join(dirs.bConfig, 'config.json'),
         TOKEN: 'b-master-token',
         PORT: String(port),
+        HOST_LINK_PORT: String(linkPort),
         MUSIC_DIR: dirs.bSongs,
         NOTES_DIR: dirs.bNotes,
         DRAWPOT_DIR: path.join(dirs.bConfig, 'drawpots'),
@@ -157,9 +161,7 @@ test('separation asked from another server over localhost', async (t) => {
   };
 
   await t.test('the owner of the other server has to allow it', async () => {
-    const { code } = await owner('/api/share/open', 'POST', { remember: true });
-    await manager.connect(`127.0.0.1:${port}`, code);
-    manager.disconnect();
+    await pairHosts({ manager, stateDir: dirs.aState, owner, port });
     hostId = hosts.list()[0].id;
     let { hosts: found } = await (await a('/hosts')).json();
     assert.deepStrictEqual(
@@ -247,12 +249,13 @@ test('separation asked from another server over localhost', async (t) => {
 
   /** Lets `change` replace one answer of B, the first for which it returns something. */
   const intercept = (t, change) => {
-    const original = globalThis.fetch;
-    t.after(() => (globalThis.fetch = original));
-    globalThis.fetch = async (url, init) => {
-      const res = await original(url, init);
-      const changed = await change(String(url), init, res);
-      if (changed) globalThis.fetch = original;
+    const client = require('../dist/core/hostLink/client.js');
+    const original = client.linkFetch;
+    t.after(() => (client.linkFetch = original));
+    client.linkFetch = async (target, route, init = {}) => {
+      const res = await original(target, route, init);
+      const changed = await change(route, init, res);
+      if (changed) client.linkFetch = original;
       return changed ?? res;
     };
   };

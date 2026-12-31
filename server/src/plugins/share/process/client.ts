@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import { Readable } from 'node:stream';
-import { auth, failure, PullError, UnreachableError, type RemoteShare } from '../pullClient';
+import { NOT_PAIRED } from '../../../core/hostLink/app';
+import type { LinkRequest } from '../../../core/hostLink/client';
+import { failure, PullError, UnreachableError, type RemoteShare } from '../pullClient';
 import type {
   ProcessCapability,
   ProcessRequestBody,
@@ -25,23 +27,29 @@ const CALL_TIMEOUT_MS = 60_000;
 async function call(
   share: RemoteShare,
   path: string,
-  init: RequestInit & { duplex?: 'half' } = {},
+  init: LinkRequest = {},
   timeoutMs: number | null = CALL_TIMEOUT_MS,
 ): Promise<unknown> {
   const signals = [init.signal, timeoutMs ? AbortSignal.timeout(timeoutMs) : null];
-  const res = await fetch(`${share.url}/api/share/process${path}`, {
-    ...init,
-    headers: { ...auth(share), ...(init.headers as Record<string, string>) },
-    redirect: 'error',
-    signal: AbortSignal.any(signals.filter((s): s is AbortSignal => !!s)),
-  }).catch((e: unknown) => {
-    if (init.signal?.aborted) throw e;
-    throw new UnreachableError('The other device did not answer.');
-  });
+  const res = await share
+    .fetch(`/api/share/process${path}`, {
+      ...init,
+      signal: AbortSignal.any(signals.filter((s): s is AbortSignal => !!s)),
+    })
+    .catch((e: unknown) => {
+      if (init.signal?.aborted) throw e;
+      throw new UnreachableError('The other device did not answer.');
+    });
   if (res.status === 401) throw new SessionEnded('The other device no longer remembers this one.');
   if (res.status === 404) throw new RequestGone('The other device does not know this request.');
   if (res.status === 429 || res.status === 403 || res.status === 409 || res.status === 413) {
-    const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+    const body = (await res.json().catch(() => null)) as {
+      error?: unknown;
+      code?: unknown;
+    } | null;
+    if (body?.code === NOT_PAIRED) {
+      throw new SessionEnded('The other device no longer remembers this one.');
+    }
     const Refusal = res.status === 429 ? Busy : PullError;
     if (typeof body?.error === 'string') throw new Refusal(body.error.slice(0, 300));
   }
@@ -145,8 +153,7 @@ export async function uploadFile(
     {
       method: 'PUT',
       headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': `${file.size}` },
-      body: Readable.toWeb(Readable.from(counted())) as unknown as BodyInit,
-      duplex: 'half',
+      body: Readable.toWeb(Readable.from(counted())) as ReadableStream<Uint8Array>,
       signal,
     },
     null,

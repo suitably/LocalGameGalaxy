@@ -23,6 +23,8 @@ export interface LibraryPullState {
   selection: { items: PullManifestItem[]; bytes: number };
   busy: boolean;
   error: string | null;
+  /** Grows when a remembered device turned out to be away, so that its list is read again. */
+  awayCount: number;
   connect: (address: string, code: string) => Promise<void>;
   connectRemembered: (hostId: string, address?: string) => Promise<void>;
   disconnect: () => Promise<void>;
@@ -40,6 +42,7 @@ export function useLibraryPull(): LibraryPullState {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [awayCount, setAwayCount] = useState(0);
 
   const loadItems = useCallback(async () => {
     try {
@@ -101,6 +104,11 @@ export function useLibraryPull(): LibraryPullState {
     (request: () => Promise<PullStatus>) =>
       run(async () => {
         const next = await request();
+        // the device is away: its row says so, nothing else changes
+        if (next.away) {
+          setAwayCount((count) => count + 1);
+          return next;
+        }
         setSelected(new Set());
         await loadItems();
         return next;
@@ -151,6 +159,7 @@ export function useLibraryPull(): LibraryPullState {
     selection,
     busy,
     error,
+    awayCount,
     connect,
     connectRemembered,
     disconnect,

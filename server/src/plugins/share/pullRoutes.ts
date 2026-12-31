@@ -3,7 +3,8 @@ import type { HonoEnv } from '../../core/types';
 import { requireAuth, requireMasterToken } from '../../core/auth';
 import { readJsonObject } from '../../utils/body';
 import { isShareItemKind } from './manifest';
-import { askLinkState, PullError } from './pullClient';
+import { openPairedShare } from './pairedShare';
+import { PullError, UnreachableError } from './pullClient';
 import type { HostPairing } from './pairing';
 import type { PullManager, PullSelection } from './pullManager';
 
@@ -17,7 +18,8 @@ const parseSelection = (raw: unknown): PullSelection[] =>
 /**
  * The pulling side of a library share (TWO-HOSTS slice 8), owner only (master token or
  * management key): `POST /api/share/pull/connect` `{ address, code }` or `{ hostId, address? }`,
- * `GET /api/share/pull/hosts` (with the state of each pinned fingerprint),
+ * `GET /api/share/pull/hosts` (with the state of each pinned fingerprint and whether the host
+ * was away); connecting to a host that is away answers the status with `away: true`,
  * `DELETE /api/share/pull/hosts/:id` (forget a remembered host),
  * `GET /api/share/pull/manifest`, `POST /api/share/pull/start` `{ items: [{ kind, id }] }`,
  * `GET /api/share/pull/status`, `POST /api/share/pull/cancel`, `POST /api/share/pull/disconnect`.
@@ -45,7 +47,15 @@ export function registerSharePullRoutes(
     const code = typeof body.code === 'string' ? body.code.trim() : '';
     const { hostId } = body;
     if (typeof hostId === 'string') {
-      return guarded(c, () => manager.connectRemembered(hostId, address));
+      // a device that is away is a state, not an error
+      return guarded(c, async () => {
+        try {
+          return await manager.connectRemembered(hostId, address);
+        } catch (e: unknown) {
+          if (e instanceof UnreachableError) return { ...manager.status(), away: true };
+          throw e;
+        }
+      });
     }
     if (!address || !code) return c.json({ error: 'address and code are required' }, 400);
     return guarded(c, () => manager.connect(address, code, pairing));
@@ -66,10 +76,11 @@ export function registerSharePullRoutes(
     // a pairing that waits here may have been confirmed or refused on the other device
     await Promise.all(
       manager.hosts.list().map(async ({ id }) => {
-        const host = manager.hosts.get(id);
-        if (!host || pairing.status('host', id).state !== 'pending') return;
-        const state = await askLinkState(host.url, host);
-        if (state) await pairing.settle(id, state);
+        if (pairing.status('host', id).state !== 'pending') return;
+        // connecting settles it; what goes wrong shows in the state
+        await openPairedShare(manager.hosts, id).catch((e: unknown) => {
+          if (!(e instanceof PullError)) throw e;
+        });
       }),
     );
     return c.json(devices());

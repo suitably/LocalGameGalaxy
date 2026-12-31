@@ -3328,14 +3328,17 @@
           "no_device": "First let a device remember this one (“Copy from another device”).",
           "choose_device": "Several devices can separate: choose one.",
           "busy": "The other device is busy. Waiting for room.",
-          "unreachable": "The other device cannot be reached. The songs wait.",
+          "unreachable": "The other device is away. The songs wait.",
           "not_allowed": "The other device has not allowed this one to ask for vocal separation: switch it on there under “My devices”.",
           "not_installed": "Vocal separation is not installed on the other device.",
           "no_library": "The other device has no library folder for songs.",
           "forgotten": "The other device no longer remembers this one.",
-          "unsupported": "The other device needs an update before it can separate vocals for others."
+          "unsupported": "The other device needs an update before it can separate vocals for others.",
+          "not_paired": "Not paired for the encrypted connection: confirm the check code on the other device, or pair again."
         }
-      }
+      },
+      "away": "Away",
+      "pair_again": "Pair again"
     },
     "setup_new": "Set up",
     "connect": {
@@ -4935,7 +4938,7 @@
     "remote_separation": {
       "title": "Separate vocals on {{name}}",
       "desc": "Sends the song there and brings the stems back here.",
-      "unreachable": "No connection to the other device; asking again later.",
+      "unreachable": "The other device is away; asking again later.",
       "failed": "Failed: {{reason}}",
       "state": {
         "sending": "Sending the song",
@@ -4952,9 +4955,10 @@
         "not_allowed": "“{{name}}” has not allowed this device to ask for vocal separation: switch it on there under “My devices”.",
         "not_installed": "Vocal separation is not installed on “{{name}}”.",
         "no_library": "“{{name}}” has no library folder for songs.",
-        "unreachable": "“{{name}}” cannot be reached on the network.",
+        "unreachable": "“{{name}}” is away.",
         "forgotten": "“{{name}}” no longer remembers this device.",
-        "unsupported": "“{{name}}” needs an update before it can separate vocals for others."
+        "unsupported": "“{{name}}” needs an update before it can separate vocals for others.",
+        "not_paired": "Pair again with “{{name}}” for the encrypted connection, or confirm the check code there."
       }
     },
     "remote_library": {

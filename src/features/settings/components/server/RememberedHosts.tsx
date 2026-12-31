@@ -11,16 +11,21 @@ interface RememberedHostsProps {
   busy: boolean;
   /** Typed into the address field: used instead of the stored address. */
   address: string;
+  /** Changes when a device turned out to be away. */
+  reloadKey: number;
   onConnect: (hostId: string, address?: string) => Promise<void>;
+  /** Pairing again is a new code with "Remember this device": leads to the code field. */
+  onPairAgain: () => void;
 }
 
 /** Devices that remember this one: connect without a code, or forget them here. */
-export const RememberedHosts: React.FC<RememberedHostsProps> = ({ busy, address, onConnect }) => {
+export const RememberedHosts: React.FC<RememberedHostsProps> = (props) => {
+  const { busy, address, reloadKey, onConnect, onPairAgain } = props;
   const { t, i18n } = useTranslation();
   const { devices, error, remove, change } = useDeviceList(
     libraryShareApi.hosts,
     libraryShareApi.forgetHost,
-    undefined,
+    reloadKey,
     hasPending,
   );
   const date = (value: number) => formatDate(value, i18n.language);
@@ -33,16 +38,28 @@ export const RememberedHosts: React.FC<RememberedHostsProps> = ({ busy, address,
         name: host.name,
         details: `${host.url} · ${t('server.library_share.last_used', {
           date: date(host.lastUsedAt),
-        })}${host.link ? ` · ${t(`server.library_share.link_${host.link.state}`)}` : ''}`,
+        })}${host.link ? ` · ${t(`server.library_share.link_${host.link.state}`)}` : ''}${
+          host.away ? ` · ${t('server.library_share.away')}` : ''
+        }`,
       }))}
       error={error}
       action={(id) => {
-        const show = devices.find((host) => host.id === id)?.showSongs;
+        const { showSongs: show, link } = devices.find((host) => host.id === id) ?? {};
         return (
           <>
-            <Button variant="outlined" disabled={busy} onClick={() => void onConnect(id, address)}>
-              {t('server.library_share.connect')}
-            </Button>
+            {link?.state === 'none' ? (
+              <Button variant="contained" onClick={onPairAgain}>
+                {t('server.library_share.pair_again')}
+              </Button>
+            ) : (
+              <Button
+                variant="outlined"
+                disabled={busy}
+                onClick={() => void onConnect(id, address)}
+              >
+                {t('server.library_share.connect')}
+              </Button>
+            )}
             {show !== undefined && (
               <FormControlLabel
                 control={

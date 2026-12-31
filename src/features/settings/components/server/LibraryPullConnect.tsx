@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Box, Button, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { RememberedHosts } from './RememberedHosts';
 
 interface LibraryPullConnectProps {
   busy: boolean;
+  awayCount: number;
   onConnect: (address: string, code: string) => Promise<void>;
   onConnectRemembered: (hostId: string, address?: string) => Promise<void>;
 }
@@ -12,12 +13,14 @@ interface LibraryPullConnectProps {
 /** "Copy from another device": address and one-time code of the sharing server. */
 export const LibraryPullConnect: React.FC<LibraryPullConnectProps> = ({
   busy,
+  awayCount,
   onConnect,
   onConnectRemembered,
 }) => {
   const { t } = useTranslation();
   const [address, setAddress] = useState('');
   const [code, setCode] = useState('');
+  const codeField = useRef<HTMLInputElement>(null);
   const ready = address.trim() !== '' && code.trim() !== '';
 
   return (
@@ -48,6 +51,7 @@ export const LibraryPullConnect: React.FC<LibraryPullConnectProps> = ({
           size="small"
           label={t('server.library_share.code')}
           value={code}
+          inputRef={codeField}
           onChange={(e) => setCode(e.target.value)}
           autoComplete="off"
           slotProps={{ htmlInput: { spellCheck: false, autoCapitalize: 'none' } }}
@@ -57,7 +61,13 @@ export const LibraryPullConnect: React.FC<LibraryPullConnectProps> = ({
           {t(busy ? 'server.library_share.connecting' : 'server.library_share.connect')}
         </Button>
       </Box>
-      <RememberedHosts busy={busy} address={address} onConnect={onConnectRemembered} />
+      <RememberedHosts
+        busy={busy}
+        address={address}
+        reloadKey={awayCount}
+        onConnect={onConnectRemembered}
+        onPairAgain={() => codeField.current?.focus()}
+      />
     </Box>
   );
 };

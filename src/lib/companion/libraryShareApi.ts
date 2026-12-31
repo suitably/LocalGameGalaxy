@@ -59,6 +59,8 @@ export interface PullStatus {
   source: { url: string; expiresAt: number } | null;
   running: boolean;
   items: PullItemState[];
+  /** The answer to a connect: the remembered device did not answer at any address. */
+  away?: boolean;
 }
 
 /**
@@ -83,7 +85,10 @@ export interface ShareGrant {
 export interface RememberedHost {
   id: string;
   name: string;
+  /** The address tried first. */
   url: string;
+  /** No address answered the last time. */
+  away?: boolean;
   createdAt: number;
   lastUsedAt: number;
   link?: HostLinkStatus;

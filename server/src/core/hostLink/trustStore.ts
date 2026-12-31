@@ -74,6 +74,16 @@ export class TrustStore {
     return entry && !entry.pending ? entry : null;
   }
 
+  /** Whether this caller's pairing waits for the owner's confirmation. */
+  pendingCaller(fingerprint: string): boolean {
+    return this.list().some(
+      (h) =>
+        h.role === 'caller' &&
+        h.fingerprint === fingerprint &&
+        entryState(h, this.now()) === 'pending',
+    );
+  }
+
   /** The entry of a "My devices" entry, unless its confirmation has lapsed. */
   byRef(role: TrustRole, ref: string): TrustedHost | null {
     const entry = this.list().find((h) => h.role === role && h.ref === ref);

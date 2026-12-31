@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act } from 'react';
+import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { libraryShareApi } from '../../../../../lib/companion/libraryShareApi';
@@ -35,6 +35,17 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
 });
+
+const hosts = (props: Partial<ComponentProps<typeof RememberedHosts>>) => (
+  <RememberedHosts
+    busy={false}
+    address=""
+    reloadKey={0}
+    onConnect={vi.fn()}
+    onPairAgain={vi.fn()}
+    {...props}
+  />
+);
 
 const click = async (label: string) => {
   const button = [...document.querySelectorAll('button')]
@@ -79,11 +90,29 @@ it('connects to a remembered device with the typed address', async () => {
     { id: 'h1', name: 'Laptop', url: 'http://192.168.1.20:3000', createdAt: 1, lastUsedAt: 2 },
   ]);
   const onConnect = vi.fn().mockResolvedValue(undefined);
-  await act(async () =>
-    root.render(<RememberedHosts busy={false} address="192.168.1.30" onConnect={onConnect} />),
-  );
+  await act(async () => root.render(hosts({ address: '192.168.1.30', onConnect })));
   await click('server.library_share.connect');
   expect(onConnect).toHaveBeenCalledWith('h1', '192.168.1.30');
+});
+
+it('shows a device as away, and offers to pair one without a fingerprint again', async () => {
+  vi.mocked(libraryShareApi.hosts).mockResolvedValue([
+    {
+      id: 'h1',
+      name: 'Laptop',
+      url: '192.168.1.20:47801',
+      away: true,
+      createdAt: 1,
+      lastUsedAt: 2,
+      link: { state: 'none' },
+    },
+  ]);
+  const onPairAgain = vi.fn();
+  await act(async () => root.render(hosts({ onPairAgain })));
+  expect(container.textContent).toContain('server.library_share.away');
+  expect(container.textContent).not.toContain('server.library_share.connect');
+  await click('server.library_share.pair_again');
+  expect(onPairAgain).toHaveBeenCalled();
 });
 
 const waiting = {

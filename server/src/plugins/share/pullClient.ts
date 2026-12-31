@@ -9,24 +9,25 @@ import { isLanAddress } from './lan';
 import { parseItemDetail, parseManifest, partPath } from './pullPlan';
 import type { LinkOffer } from './pairing';
 import { FINGERPRINT } from '../../core/hostLink/trustStore';
-import type { LinkStatus } from '../../core/hostLink/entryState';
+import { NOT_PAIRED } from '../../core/hostLink/app';
+import type { LinkRequest } from '../../core/hostLink/client';
 
+/** A connection to the library of another server: by one-time code, or to a paired host. */
 export interface RemoteShare {
   /** Origin of the sharing server, e.g. `http://192.168.1.20:3000`. */
   url: string;
-  token: string;
   expiresAt: number;
+  /** A request to one of its share routes, with what proves this server's right. */
+  fetch(path: string, init?: LinkRequest): Promise<Response>;
 }
 
 /** What the other server gives when its owner remembers this one. */
 interface ReceivedGrant {
   serverId: string;
   name: string;
-  grantId: string;
-  secret: string;
   scopes: string[];
-  /** The other host's fingerprint; missing when either host cannot be paired. */
-  link?: LinkOffer;
+  /** The other host's fingerprint and TLS port. */
+  link: LinkOffer;
 }
 
 /** An error whose message may be shown to the owner as it is. */
@@ -35,12 +36,13 @@ export class PullError extends Error {}
 /** The other server no longer accepts this one (revoked, or forgotten there). */
 export class ForgottenError extends PullError {}
 
+/** The pairing for the encrypted connection is missing or not confirmed yet. */
+export class NotPairedError extends ForgottenError {}
+
 /** The other server cannot be reached right now; what was asked may work later. */
 export class UnreachableError extends PullError {}
 
 const REQUEST_TIMEOUT_MS = 15_000;
-/** A list of devices does not wait long for one that is away. */
-const LINK_TIMEOUT_MS = 3_000;
 
 /**
  * The origin of a sharing server from what the owner typed; the host must be on the local
@@ -67,16 +69,14 @@ export async function resolveShareUrl(input: string): Promise<string> {
   return url.origin;
 }
 
-async function request(url: string, init: RequestInit, signal?: AbortSignal): Promise<Response> {
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+async function request(url: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(url, {
       ...init,
       redirect: 'error',
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-  } catch (e: unknown) {
-    if (signal?.aborted) throw e;
+  } catch {
     throw new UnreachableError('The other server did not answer.');
   }
 }
@@ -84,44 +84,63 @@ async function request(url: string, init: RequestInit, signal?: AbortSignal): Pr
 export const failure = async (res: Response): Promise<PullError> => {
   if (res.status === 401) return new PullError('The share has ended or the code was wrong.');
   if (res.status === 429) return new PullError('Too many attempts. Try again in a minute.');
-  const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+  const body = (await res.json().catch(() => null)) as { error?: unknown; code?: unknown } | null;
+  if (res.status === 403 && body?.code === NOT_PAIRED) {
+    return new ForgottenError('The other device no longer remembers this one.');
+  }
   const detail = typeof body?.error === 'string' ? `: ${body.error.slice(0, 200)}` : '';
   return new PullError(`The other server answered ${res.status}${detail}`);
 };
 
-export const auth = (share: RemoteShare) => ({ Authorization: `Bearer ${share.token}` });
-
 const parseLink = (raw: unknown): LinkOffer | undefined => {
-  const { fingerprint, nonce } = (raw ?? {}) as Record<string, unknown>;
-  return typeof fingerprint === 'string' &&
+  const { fingerprint, nonce, port } = (raw ?? {}) as Record<string, unknown>;
+  return typeof port === 'number' &&
+    Number.isInteger(port) &&
+    port > 0 &&
+    port < 65536 &&
+    typeof fingerprint === 'string' &&
     FINGERPRINT.test(fingerprint) &&
     typeof nonce === 'string' &&
     /^[0-9a-f]{32}$/.test(nonce)
-    ? { fingerprint, nonce }
+    ? { fingerprint, nonce, port }
     : undefined;
 };
 
 const parseGrant = (raw: unknown): ReceivedGrant | undefined => {
   const g = raw as Record<string, unknown> | undefined;
-  const { id, serverId, secret, name, scopes } = g ?? {};
-  if ([id, serverId, secret].some((v) => typeof v !== 'string' || !v)) return undefined;
+  const { serverId, name, scopes } = g ?? {};
+  const link = parseLink(g?.link);
+  if (typeof serverId !== 'string' || !serverId || !link) return undefined;
   return {
-    serverId: serverId as string,
-    grantId: id as string,
-    secret: secret as string,
+    serverId,
     name: typeof name === 'string' ? name.slice(0, 60) : '',
     scopes: Array.isArray(scopes) ? scopes.filter((s): s is string => typeof s === 'string') : [],
-    link: parseLink(g?.link),
+    link,
   };
 };
+
+/** The connection a one-time code opens: its token works on the plain port until it ends. */
+const tokenShare = (url: string, token: string, expiresAt: number): RemoteShare => ({
+  url,
+  expiresAt,
+  fetch: (path, init = {}) =>
+    fetch(`${url}${path}`, {
+      ...init,
+      headers: { ...init.headers, Authorization: `Bearer ${token}` },
+      redirect: 'error',
+      ...(init.body && typeof init.body !== 'string' ? { duplex: 'half' } : {}),
+    } as RequestInit),
+});
 
 const shareAnswer = async (url: string, res: Response) => {
   const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
   if (typeof body?.token !== 'string' || typeof body.expiresAt !== 'number') {
     throw new PullError('The other server sent an unreadable answer.');
   }
-  const share: RemoteShare = { url, token: body.token, expiresAt: body.expiresAt };
-  return { share, grant: parseGrant(body.grant) };
+  return {
+    share: tokenShare(url, body.token, body.expiresAt),
+    grant: parseGrant(body.grant),
+  };
 };
 
 const postJson = (url: string, value: unknown) =>
@@ -147,75 +166,18 @@ export async function redeemShare(
   return shareAnswer(url, res);
 }
 
-interface RememberedGrant {
-  id: string;
-  grantId: string;
-  secret: string;
-}
-
-/**
- * The secret is only sent after the server at this address said that it is the remembered one:
- * addresses in a home network change hands.
- */
-async function expectHost(url: string, id: string, signal?: AbortSignal): Promise<void> {
-  const known = await request(`${url}/api/share/host`, {}, signal);
-  const answer = (await known.json().catch(() => null)) as { serverId?: unknown } | null;
-  if (!known.ok || answer?.serverId !== id) {
-    throw new UnreachableError('Another device answers at this address.');
-  }
-}
-
-/** Whether the granting host still waits for its owner, or null when it cannot tell. */
-export async function askLinkState(
-  url: string,
-  host: RememberedGrant,
-): Promise<LinkStatus['state'] | null> {
-  const signal = AbortSignal.timeout(LINK_TIMEOUT_MS);
-  try {
-    await expectHost(url, host.id, signal);
-    const res = await request(
-      `${url}/api/share/link`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: host.grantId, secret: host.secret }),
-      },
-      signal,
-    );
-    if (res.status === 401) return 'none';
-    const { state } = (await res.json()) as { state?: unknown };
-    return res.ok && (state === 'confirmed' || state === 'pending' || state === 'none')
-      ? state
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Connects with a lasting grant. */
-export async function openRememberedShare(
-  url: string,
-  host: RememberedGrant,
-): Promise<RemoteShare> {
-  await expectHost(url, host.id);
-  const res = await postJson(`${url}/api/share/session`, {
-    id: host.grantId,
-    secret: host.secret,
-  });
-  if (res.status === 401)
-    throw new ForgottenError('The other device no longer remembers this one.');
-  if (!res.ok) throw await failure(res);
-  return (await shareAnswer(url, res)).share;
-}
-
 export async function fetchManifest(share: RemoteShare): Promise<ShareItem[]> {
-  const res = await request(`${share.url}/api/share/manifest`, { headers: auth(share) });
+  const res = await share
+    .fetch('/api/share/manifest', { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+    .catch(() => {
+      throw new UnreachableError('The other server did not answer.');
+    });
   if (!res.ok) throw await failure(res);
   return parseManifest(await res.json().catch(() => null));
 }
 
-const itemUrl = (share: RemoteShare, kind: ShareItemKind, id: string): string =>
-  `${share.url}/api/share/items/${kind}/${encodeURIComponent(id)}`;
+export const itemPath = (kind: ShareItemKind, id: string): string =>
+  `/api/share/items/${kind}/${encodeURIComponent(id)}`;
 
 export async function fetchItem(
   share: RemoteShare,
@@ -224,12 +186,10 @@ export async function fetchItem(
   signal?: AbortSignal,
 ): Promise<ShareItemDetail> {
   // hashing a large item on the other side takes longer than a normal request
-  const res = await fetch(itemUrl(share, kind, id), { headers: auth(share), signal }).catch(
-    (e: unknown) => {
-      if (signal?.aborted) throw e;
-      throw new UnreachableError('The other server did not answer.');
-    },
-  );
+  const res = await share.fetch(itemPath(kind, id), { signal }).catch((e: unknown) => {
+    if (signal?.aborted) throw e;
+    throw new UnreachableError('The other server did not answer.');
+  });
   if (!res.ok) throw await failure(res);
   const detail = parseItemDetail(await res.json().catch(() => null));
   if (typeof detail === 'string') throw new PullError(detail);
@@ -270,15 +230,15 @@ export async function stageFile(
 ): Promise<string> {
   await fs.promises.mkdir(path.dirname(target), { recursive: true });
   const part = partPath(target);
-  const url = `${itemUrl(share, item.kind, item.id)}/file?name=${encodeURIComponent(file.name)}`;
+  const route = `${itemPath(item.kind, item.id)}/file?name=${encodeURIComponent(file.name)}`;
 
   for (let attempt = 0; attempt < 2; attempt++) {
     let offset = attempt === 0 ? ((await sizeOf(part)) ?? 0) : 0;
     if (offset < 0 || offset > file.size) offset = 0;
     if (offset === 0) await fs.promises.rm(part, { force: true });
     if (offset < file.size || file.size === 0) {
-      const headers = { ...auth(share), ...(offset > 0 ? { Range: `bytes=${offset}-` } : {}) };
-      const res = await fetch(url, { headers, signal, redirect: 'error' }).catch((e: unknown) => {
+      const headers: Record<string, string> = offset > 0 ? { Range: `bytes=${offset}-` } : {};
+      const res = await share.fetch(route, { headers, signal }).catch((e: unknown) => {
         if (signal?.aborted) throw e;
         throw new UnreachableError('The other server did not answer.');
       });
@@ -293,7 +253,7 @@ export async function stageFile(
       });
       await pipeline(body, fs.createWriteStream(part, { flags: append ? 'a' : 'w' })).catch(
         (e: unknown) => {
-          // `fetch` reports a connection lost in the middle as a TypeError; a full disk is none
+          // `fetch` and `linkFetch` report a connection lost in the middle as a TypeError; a full disk is none
           if (signal?.aborted || !(e instanceof TypeError)) throw e;
           throw new UnreachableError('The other server did not answer.');
         },

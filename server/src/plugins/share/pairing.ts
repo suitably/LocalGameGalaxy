@@ -15,6 +15,8 @@ import { grantStore, type GrantInfo, type GrantStore } from './grants';
 export interface LinkOffer {
   fingerprint: string;
   nonce: string;
+  /** The granting host's TLS port. */
+  port: number;
 }
 
 /**
@@ -36,6 +38,12 @@ export class HostPairing {
     return this.link()?.fingerprint;
   }
 
+  /** Whether both hosts have the TLS port, so that remembering means something. */
+  canPair(theirs: unknown): theirs is string {
+    const own = this.ownFingerprint();
+    return !!own && typeof theirs === 'string' && FINGERPRINT.test(theirs) && theirs !== own;
+  }
+
   private async pend(
     role: TrustRole,
     ref: string,
@@ -52,10 +60,9 @@ export class HostPairing {
    * either host cannot be paired; the grant then works as before.
    */
   async offer(grant: Omit<GrantInfo, 'createdAt' | 'lastUsedAt'>, theirs: unknown) {
-    const own = this.ownFingerprint();
-    if (!own || typeof theirs !== 'string' || !FINGERPRINT.test(theirs) || theirs === own) {
-      return undefined;
-    }
+    const link = this.link();
+    if (!link || !this.canPair(theirs)) return undefined;
+    const own = link.fingerprint;
     const nonce = crypto.randomBytes(16).toString('hex');
     await this.pend(
       'caller',
@@ -63,7 +70,7 @@ export class HostPairing {
       { fingerprint: theirs, name: grant.name, scopes: grant.scopes },
       { granter: own, grantee: theirs, nonce },
     );
-    return { fingerprint: own, nonce } satisfies LinkOffer;
+    return { fingerprint: own, nonce, port: link.port } satisfies LinkOffer;
   }
 
   /** Receiving side: pins the granting host; without an offer, an earlier pin goes. */
@@ -136,14 +143,6 @@ export class HostPairing {
   /** Forgets the fingerprint of a grant that another one replaced. */
   async dropCaller(grantId: string): Promise<void> {
     await this.trust.removeByRef('caller', grantId);
-  }
-
-  /** Receiving side: what the granting host answered about a pending pin. */
-  async settle(hostId: string, state: LinkStatus['state']): Promise<void> {
-    const entry = this.trust.list().find((h) => h.role === 'host' && h.ref === hostId);
-    if (!entry?.pending) return;
-    if (state === 'confirmed') await this.trust.confirm('host', hostId, entry.pending.check);
-    if (state === 'none') await this.trust.removeByRef('host', hostId);
   }
 
   async forgetHost(hostId: string): Promise<void> {

@@ -8,6 +8,8 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 
+const { pairHosts, freePort: freeLinkPort } = require('../test-support/paired-hosts.cjs');
+
 const { installFakeSeparator } = require('../test-support/fake-separator.cjs');
 
 const freePort = () =>
@@ -56,6 +58,7 @@ test('automatic separation on another server', async (t) => {
   writeSong('Broken');
 
   const port = await freePort();
+  const linkPort = await freeLinkPort();
   const B = `http://127.0.0.1:${port}`;
   const bMaster = { Authorization: 'Bearer b-master-token', 'Content-Type': 'application/json' };
   let child = null;
@@ -66,6 +69,7 @@ test('automatic separation on another server', async (t) => {
         CONFIG_PATH: path.join(dirs.bConfig, 'config.json'),
         TOKEN: 'b-master-token',
         PORT: String(port),
+        HOST_LINK_PORT: String(linkPort),
         MUSIC_DIR: dirs.bSongs,
         NOTES_DIR: dirs.bNotes,
         DRAWPOT_DIR: path.join(dirs.bConfig, 'drawpots'),
@@ -104,7 +108,7 @@ test('automatic separation on another server', async (t) => {
   const scanner = require('../dist/plugins/melodiq/services/scanner.js');
   const { HostStore } = require('../dist/plugins/share/hosts.js');
   const { PullManager } = require('../dist/plugins/share/pullManager.js');
-  const { openRememberedShare } = require('../dist/plugins/share/pullClient.js');
+  const { openPairedShare } = require('../dist/plugins/share/pairedShare.js');
   const { createRequest, cancelRequest } = require('../dist/plugins/share/process/client.js');
   const { separableSong, songUpload } = require('../dist/plugins/share/process/localSong.js');
   const { ProcessRunner } = require('../dist/plugins/share/process/runner.js');
@@ -170,10 +174,7 @@ test('automatic separation on another server', async (t) => {
     waitFor(() => songOf(title).hasSeparation && !itemOf(title), `${title} separated`);
   const blocked = (reason) => waitFor(() => auto.view().blocked === reason, `blocked: ${reason}`);
 
-  const { code } = await owner('/api/share/open', 'POST', { remember: true });
-  await manager.connect(`127.0.0.1:${port}`, code);
-  manager.disconnect();
-  const [grant] = (await owner('/api/share/grants')).grants;
+  const grant = await pairHosts({ manager, stateDir: dirs.aState, owner, port });
   const allow = (process) => owner(`/api/share/grants/${grant.id}`, 'PUT', { process });
 
   await t.test('off: a download is not queued', async () => {
@@ -214,7 +215,7 @@ test('automatic separation on another server', async (t) => {
 
   await t.test('B full: the song waits and loses no try', async () => {
     const [host] = hosts.list();
-    const share = await openRememberedShare(host.url, hosts.get(host.id));
+    const share = await openPairedShare(hosts, host.id);
     const others = [];
     for (const title of ['F1', 'F2', 'F3']) {
       await addSong(title);
@@ -227,8 +228,7 @@ test('automatic separation on another server', async (t) => {
     await pause(500);
     assert.strictEqual(itemOf('Full').state, 'waiting');
     assert.strictEqual(store.read().items.find((i) => i.title === 'Full').attempts, 0);
-    // the queue's own question opened a new session for this device
-    const fresh = await openRememberedShare(host.url, hosts.get(host.id));
+    const fresh = await openPairedShare(hosts, host.id);
     for (const other of others) await cancelRequest(fresh, other.id);
     await separated('Full');
   });

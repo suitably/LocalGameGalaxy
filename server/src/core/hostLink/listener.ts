@@ -16,6 +16,8 @@ export interface HostLink extends HostLinkInfo {
 }
 
 const HANDSHAKE_TIMEOUT_MS = 10_000;
+/** As on the plain port: a large recording over a slow link takes longer than Node's 5 minutes. */
+const REQUEST_TIMEOUT_MS = 60 * 60 * 1000;
 
 /**
  * Opens the TLS port for other hosts: TLS 1.3 only, every caller is asked for a certificate and no
@@ -54,6 +56,7 @@ export function startHostLink(
             }),
         }),
     ) as https.Server;
+    server.requestTimeout = REQUEST_TIMEOUT_MS;
     server.once('error', reject);
   });
 }
