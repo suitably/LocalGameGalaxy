@@ -3,6 +3,8 @@
  *
  * One player keeps the plain single-sheet game (no table). With two or more names every player
  * has a sheet; "<name> fertig" passes the device on through the shared handover cover.
+ * Once the sheets end the game (`isOver`) the others may still cross the last roll. The device does
+ * not know who has, so the players ask for the ranking themselves (`showResult`).
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
@@ -10,6 +12,7 @@ import { usePassAndPlay, type HandoverPlayer } from '../../modules/pass-and-play
 import { createInitialSheet } from './logic/qwixxReducer';
 import {
   isQwixxTable,
+  isTableOver,
   openSheet,
   renameTable,
   resetTable,
@@ -75,6 +78,11 @@ export function useQwixxLocalTable(mySheet: PlayerSheet, loadSheet: (sheet: Play
   }, [table, mySheet, loadSheet]);
 
   const scores = useMemo(() => (table ? tableScores(table, mySheet) : []), [table, mySheet]);
+  const isOver = useMemo(() => !!table && isTableOver(table, mySheet), [table, mySheet]);
+  const [resultAsked, setResultAsked] = useState(false);
+  // The closing entry was taken back, or a new game started: the next end asks again.
+  if (resultAsked && !isOver) setResultAsked(false);
+  const showResult = useCallback(() => setResultAsked(true), []);
   const players: HandoverPlayer[] = useMemo(
     () => scores.map(({ id, name }) => ({ id, name })),
     [scores],
@@ -92,6 +100,9 @@ export function useQwixxLocalTable(mySheet: PlayerSheet, loadSheet: (sheet: Play
     activeId,
     players,
     handover,
+    isOver,
+    resultShown: isOver && resultAsked,
+    showResult,
     setPlayers,
     renamePlayers,
     newGame,
