@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 """The main window reflects the supervisor's state (needs a display)."""
 from types import SimpleNamespace
 
@@ -114,13 +115,14 @@ def test_downloads_show_while_the_server_runs(tmp_path, monkeypatch):
 def test_the_downloads_page_says_when_there_are_none():
     Adw.init()
     from ludus.downloads_page import DownloadsPage
+    from ludus.separation_watch import SeparationWatch
 
     class Monitor(GObject.Object):
         __gsignals__ = {"changed": (GObject.SignalFlags.RUN_FIRST, None, ())}
         jobs, failed, available = [], False, True
 
     monitor = Monitor()
-    page = DownloadsPage(monitor)
+    page = DownloadsPage(monitor, SeparationWatch(SimpleNamespace(launch=None)))
     assert page.status.get_title() == "No Downloads"
     assert page.status.get_description() == "Search and start them in the game."
 

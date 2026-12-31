@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import path from 'node:path';
 import { AI_JOB_DENIED, needsEditRight } from './aiJobRights';
 import { cancelDownloadJob, enqueueDownloadJobs } from './download';
 import { resolveDownloadRequest, type DownloadJobRequest } from './downloadRequest';
@@ -115,8 +116,21 @@ export function addDownloadJobs(
   return { jobIds, refused };
 }
 
+/**
+ * The song a finished download is in the library now, and whether it still lacks stems: what the
+ * Linux host app needs to ask another device for them.
+ */
+function downloadedSong(job: DownloadJob): { librarySongId?: string; separable?: boolean } {
+  if (job.status !== 'done') return {};
+  const { songDir, safeName } = downloadTarget(job);
+  const txtPath = path.resolve(songDir, `${safeName}.txt`);
+  const song = getSongCache().find((s) => s.txtPath && path.resolve(s.txtPath) === txtPath);
+  return song ? { librarySongId: song.id, separable: !song.hasSeparation } : {};
+}
+
 export function getDownloadJobsList() {
   return Array.from(DOWNLOAD_JOBS.values()).map((j) => ({
+    ...downloadedSong(j),
     jobId: j.jobId,
     usdbId: j.usdbId,
     artist: j.artist,

@@ -4,7 +4,7 @@ import { melodiqStateDir } from '../../../plugins/melodiq/services/stateDir';
 import { readStateFile, writeStateFile } from '../stateFile';
 import type { ProcessType } from './types';
 
-export type TaskState =
+type TaskState =
   'sending' | 'queued' | 'running' | 'fetching' | 'cancelling' | 'done' | 'failed' | 'cancelled';
 
 /** What this server asked another one to do with one of its songs, in `share-tasks.json`. */

@@ -57,11 +57,7 @@ export async function resolveShareUrl(input: string): Promise<string> {
   return url.origin;
 }
 
-export async function request(
-  url: string,
-  init: RequestInit,
-  signal?: AbortSignal,
-): Promise<Response> {
+async function request(url: string, init: RequestInit, signal?: AbortSignal): Promise<Response> {
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   try {
     return await fetch(url, {

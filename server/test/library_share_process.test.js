@@ -226,6 +226,29 @@ test('separation for a remembered device: routes of the processing server', asyn
     assert.strictEqual(foreign.status, 404);
   });
 
+  await t.test('a finished download says which song it is and whether it lacks stems', () => {
+    const { DOWNLOAD_JOBS } = require('../dist/plugins/melodiq/services/jobStore.js');
+    const { getDownloadJobsList } = require('../dist/plugins/melodiq/services/queueManager.js');
+    const job = (title, status) => ({
+      jobId: title,
+      artist: 'Band',
+      title,
+      targetDir: path.join(library, `Band - ${title}`),
+      safeName: title,
+      status,
+      progress: 0,
+      log: [],
+      error: null,
+    });
+    DOWNLOAD_JOBS.set('One', job('One', 'done'));
+    DOWNLOAD_JOBS.set('Open', job('Open', 'running'));
+    const listed = getDownloadJobsList();
+    DOWNLOAD_JOBS.clear();
+    assert.strictEqual(listed[0].separable, false);
+    assert.ok(listed[0].librarySongId);
+    assert.strictEqual(listed[1].librarySongId, undefined);
+  });
+
   await t.test('the same recording without stems is separated without an upload', async () => {
     const folder = path.join(library, 'Here already');
     fs.mkdirSync(folder);
