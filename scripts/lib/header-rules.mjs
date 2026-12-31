@@ -145,7 +145,7 @@ export function readOpeningTagAttributes(code, from) {
  * Splits attribute text into the part outside every `{ }` (strings kept, expressions reduced to
  * `{}`) and whether one of the top-level braces is a `{...spread}` of the element itself.
  */
-function topLevelAttributes(attrs) {
+export function topLevelAttributes(attrs) {
   let depth = 0;
   let quote = '';
   let text = '';

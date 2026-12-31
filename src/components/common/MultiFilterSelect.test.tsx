@@ -3,19 +3,12 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import { accessibleName, dropdownNames } from '../../lib/testing/dropdownNames';
 import { MultiFilterSelect } from './MultiFilterSelect';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 let root: Root;
-
-/** The texts of the elements `aria-labelledby` points to: the accessible name. */
-const nameOf = (el: Element) =>
-  (el.getAttribute('aria-labelledby') ?? '')
-    .split(' ')
-    .map((id) => document.getElementById(id)?.textContent ?? '')
-    .join(' ')
-    .trim();
 
 const dropdowns = () => [...document.querySelectorAll('[role="combobox"]')];
 
@@ -48,7 +41,7 @@ afterEach(async () => {
 });
 
 it('names each dropdown after its own label', () => {
-  expect(dropdowns().map(nameOf)).toEqual(['Language', 'Genre']);
+  expect(dropdownNames()).toEqual(['Language', 'Genre']);
 });
 
 it('names the open list after the label too', async () => {
@@ -57,5 +50,5 @@ it('names the open list after the label too', async () => {
   });
   const list = document.querySelector('[role="listbox"]')!;
   expect(list.textContent).toContain('Rock');
-  expect(nameOf(list)).toBe('Genre');
+  expect(accessibleName(list)).toBe('Genre');
 });

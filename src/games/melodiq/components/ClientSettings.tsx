@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useId, useState } from 'react';
 import {
   Box,
   Button,
@@ -31,6 +31,8 @@ interface ClientSettingsProps {
 
 export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabel }) => {
   const { t } = useTranslation();
+  const microphoneLabelId = useId();
+  const displayModeLabelId = useId();
   const { clientProfile, updateClientProfile, sendClientCommand, activeSongId } = useClientEngine();
 
   const [name, setName] = useState(clientProfile.name);
@@ -106,8 +108,9 @@ export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabe
         {access === 'ask' && <MicrophoneAccessRequest onAllow={allow} />}
         {access === 'open' && (
           <FormControl fullWidth sx={{ mt: 2 }}>
-            <InputLabel>{t('melodiq.microphone')}</InputLabel>
+            <InputLabel id={microphoneLabelId}>{t('melodiq.microphone')}</InputLabel>
             <Select
+              labelId={microphoneLabelId}
               value={deviceId}
               onChange={(e) => setDeviceId(e.target.value)}
               label={t('melodiq.microphone')}
@@ -125,8 +128,9 @@ export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabe
         )}
 
         <FormControl fullWidth sx={{ mt: 2 }}>
-          <InputLabel>{t('melodiq.display_mode')}</InputLabel>
+          <InputLabel id={displayModeLabelId}>{t('melodiq.display_mode')}</InputLabel>
           <Select
+            labelId={displayModeLabelId}
             value={displayMode}
             onChange={(e) => setDisplayMode(e.target.value as DisplayMode)}
             label={t('melodiq.display_mode')}

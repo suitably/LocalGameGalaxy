@@ -41,6 +41,7 @@ export const AddToPlaylistDialog: React.FC<AddToPlaylistDialogProps> = ({
       <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
         <Select
           value={selectedPlaylistId}
+          inputProps={{ 'aria-label': t('melodiq.add_to_playlist') }}
           onChange={(e) => onSelectPlaylist(e.target.value)}
           fullWidth
         >

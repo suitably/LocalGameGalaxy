@@ -42,6 +42,7 @@
  *   node scripts/check-architecture.mjs --init-ratchets   # Write those baselines from the current tree
  * 16. [CRITICAL] a `vh` size in src .ts/.tsx: any occurrence fails (use dvh)
  * 17. [CRITICAL] a Button / ToggleButton with a borderRadius of its own in src .tsx: any occurrence fails, except the keypad keys named (scripts/lib/button-shape.mjs)
+ * 18. [CRITICAL] a dropdown without a name (Select or InputLabel not connected) in src .tsx: any occurrence fails (scripts/lib/select-names.mjs)
  */
 
 import fs from 'node:fs';
@@ -66,6 +67,7 @@ import {
 } from './lib/header-rules.mjs';
 import { countRawMediaQueries, isMediaQueryCheckedFile } from './lib/media-query.mjs';
 import { compareToBaseline, lowerBaseline, sortCounts } from './lib/lint-budget.mjs';
+import { findUnnamedSelects, isSelectNameCheckedFile } from './lib/select-names.mjs';
 import { countVhUnits } from './lib/viewport-units.mjs';
 import { catalogIds, findGameLists, isGameListCheckedFile } from './lib/game-lists.mjs';
 import { findLayerViolations } from './lib/layer-rules.mjs';
@@ -193,6 +195,9 @@ const viewportScanned = new Set();
 /** Buttons with a radius of their own per file (only files with at least one) and the files scanned. */
 const reshapedButtonCounts = {};
 const reshapedButtonScanned = new Set();
+/** Dropdowns without a name per file (only files with at least one) and the files scanned. */
+const unnamedSelectCounts = {};
+const unnamedSelectScanned = new Set();
 /** Files each ratchet looked at, so diff mode compares only those. */
 const backIconScanned = new Set();
 const iconButtonScanned = new Set();
@@ -287,6 +292,13 @@ for (const filePath of allFiles) {
     reshapedButtonScanned.add(posixPath);
     const n = findReshapedButtons(content).length;
     if (n > 0) reshapedButtonCounts[posixPath] = n;
+  }
+
+  // Check 18: dropdowns without a name
+  if (isSelectNameCheckedFile(posixPath)) {
+    unnamedSelectScanned.add(posixPath);
+    const n = findUnnamedSelects(content).length;
+    if (n > 0) unnamedSelectCounts[posixPath] = n;
   }
 
   // Checks 7-10: header rules (second top bar, setHeaderHidden, back icons, unlabeled IconButtons)
@@ -666,6 +678,15 @@ const RATCHETS = [
     counts: iconButtonCounts,
     scanned: iconButtonScanned,
     rule: 'Every icon-only button needs a name for screen readers: add aria-label={t(...)} (or wrap it in <Tooltip title={t(...)}>). No exceptions.',
+  },
+  {
+    title: 'Dropdowns Without An Accessible Name Increased',
+    unit: 'unnamed Select(s) / unconnected InputLabel(s)',
+    file: null,
+    label: 'unnamed dropdowns',
+    counts: unnamedSelectCounts,
+    scanned: unnamedSelectScanned,
+    rule: "A label drawn next to a Select does not name it for screen readers: <InputLabel id={labelId}> plus <Select labelId={labelId}> with labelId = useId(); without a label inputProps={{ 'aria-label': t(...) }}; or a <TextField select label={t(...)}>. No exceptions.",
   },
   {
     title: 'Raw Media Queries Increased',
