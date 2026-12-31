@@ -2,7 +2,6 @@ const test = require('node:test');
 const assert = require('node:assert');
 
 const {
-  MAX_ATTEMPTS,
   addItems,
   afterFailure,
   askedAgain,
@@ -60,7 +59,7 @@ test('a failed song waits longer each time, then is given up; others go on', () 
   assert.strictEqual(nextItem(items(), [], first).songId, 'bad');
   bad = afterFailure(bad, 'no', first);
   assert.ok(bad.notBefore - first > first - 1000);
-  for (let i = bad.attempts; i < MAX_ATTEMPTS; i++) bad = afterFailure(bad, 'still no', 0);
+  bad = afterFailure(bad, 'still no', 0);
   assert.strictEqual(bad.failed, true);
   assert.strictEqual(bad.error, 'still no');
   assert.deepStrictEqual(ids(sendOrder(items(), ['bad'])), ['good']);

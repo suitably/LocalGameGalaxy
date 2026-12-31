@@ -22,7 +22,7 @@ export interface AutoItem {
   error: string | null;
 }
 
-export const MAX_ATTEMPTS = 3;
+const MAX_ATTEMPTS = 3;
 /** Pause after the first and after the second failed try. */
 const RETRY_PAUSES_MS = [60_000, 10 * 60_000];
 
