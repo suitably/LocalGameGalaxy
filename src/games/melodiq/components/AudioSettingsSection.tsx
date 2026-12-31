@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, Typography, Button } from '@mui/material';
+import { Box, Typography, Button, sliderClasses } from '@mui/material';
 import SpeedIcon from '@mui/icons-material/SpeedRounded';
 import { useTranslation } from 'react-i18next';
 import { ScrollSafeSlider } from '../../../components/common/ScrollSafeSlider';
@@ -108,7 +108,13 @@ export const AudioSettingsSection: React.FC<SettingsSectionProps> = ({
             step={5}
             marks={LATENCY_MARKS}
             valueLabelDisplay="auto"
-            sx={{ width: '100%' }}
+            sx={{
+              width: '100%',
+              // MUI centres a label on its mark; the last one would leave the card (#2428)
+              [`& .${sliderClasses.markLabel}[data-index="${LATENCY_MARKS.length - 1}"]`]: {
+                transform: 'translateX(-100%)',
+              },
+            }}
           />
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             {t('melodiq.settings_panel.mic_latency_desc')}
