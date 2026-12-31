@@ -16,7 +16,6 @@ vi.mock('react-i18next', async (original) => ({
 const page = vi.hoisted(() => ({
   update: null as AppUpdate | null,
   changed: () => {},
-  room: null as { roomId: string; players: number } | null,
 }));
 vi.mock('../../lib/appUpdate', () => ({
   readyAppUpdate: () => page.update,
@@ -25,13 +24,6 @@ vi.mock('../../lib/appUpdate', () => ({
     return () => {};
   },
 }));
-vi.mock('../party/hooks/useOpenPartyRoom', () => ({
-  watchOpenPartyRoom: (listener: (room: typeof page.room) => void) => {
-    listener(page.room);
-    return () => {};
-  },
-}));
-
 let root: Root;
 let go: NavigateFunction;
 const notify = vi.fn();
@@ -64,67 +56,45 @@ const navigate = (path: string) => act(async () => void go(path));
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  vi.useFakeTimers();
   page.update = null;
-  page.room = null;
   root = createRoot(document.body.appendChild(document.createElement('div')));
 });
 afterEach(async () => {
   await act(async () => root.unmount());
   document.body.innerHTML = '';
-  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
 
-it('loads a new build on the hub without a word', async () => {
+it('asks on the hub until it is answered and does not reload by itself (#2500)', async () => {
   await open('/');
   await deploy();
-  expect(load).toHaveBeenCalledExactlyOnceWith();
-  expect(notify).not.toHaveBeenCalled();
+  await navigate('/games/kniffel');
+  await navigate('/');
+  expect(load).not.toHaveBeenCalled();
+  expect(notify).toHaveBeenCalledOnce();
+  expect(notify.mock.calls[0][3]).toEqual({ untilClosed: true });
 });
 
-it('offers it once in a game and loads it back on the hub (#1456)', async () => {
+it('asks once in a game, for a moment, and once more back on the hub (#1456)', async () => {
   await open('/games/kniffel');
   await deploy();
   await navigate('/games/qwixx');
-  expect(load).not.toHaveBeenCalled();
   expect(notify).toHaveBeenCalledOnce();
+  expect(notify.mock.calls[0][3]).toEqual({ untilClosed: false });
   await navigate('/');
-  expect(load).toHaveBeenCalledExactlyOnceWith();
+  await navigate('/games/qwixx');
+  await navigate('/');
+  expect(notify).toHaveBeenCalledTimes(2);
+  expect(notify.mock.calls[1][3]).toEqual({ untilClosed: true });
+  expect(load).not.toHaveBeenCalled();
 });
 
-it('the button of the toast loads it at once', async () => {
+it('the button of the toast loads it', async () => {
   await open('/games/kniffel');
   await deploy();
   notify.mock.calls[0][2].onClick();
-  expect(load).toHaveBeenCalledExactlyOnceWith(true);
-});
-
-it('waits for an open dialog on the hub', async () => {
-  await open('/');
-  const dialog = document.body.appendChild(document.createElement('dialog'));
-  dialog.setAttribute('open', '');
-  await deploy();
-  await act(async () => vi.advanceTimersByTime(5_000));
-  expect(load).not.toHaveBeenCalled();
-  expect(notify).not.toHaveBeenCalled();
-  dialog.remove();
-  await act(async () => vi.advanceTimersByTime(5_000));
   expect(load).toHaveBeenCalledOnce();
-});
-
-it('does not end a party room or a Melodiq session that runs behind the hub', async () => {
-  page.room = { roomId: 'ABCD', players: 3 };
-  await open('/');
-  await deploy();
-  expect(load).not.toHaveBeenCalled();
-  expect(notify).toHaveBeenCalledOnce();
-
-  page.room = null;
-  await navigate('/games/melodiq');
-  await navigate('/');
-  expect(load).not.toHaveBeenCalled();
 });
 
 it.each([
@@ -134,7 +104,6 @@ it.each([
 ])('says nothing on a TV (%s)', async (path) => {
   await open(path);
   await deploy();
-  await act(async () => vi.advanceTimersByTime(5_000));
   expect(load).not.toHaveBeenCalled();
   expect(notify).not.toHaveBeenCalled();
 });

@@ -74,14 +74,12 @@ const loadsNewBuild = (page) =>
       () => true,
       () => false,
     );
-const toast = (page) => page.getByText('A new version is ready.').first();
-const toastShows = (page) =>
-  toast(page)
-    .waitFor({ timeout: TIMEOUT })
-    .then(
-      () => true,
-      () => false,
-    );
+const shows = (locator) =>
+  locator.waitFor({ timeout: TIMEOUT }).then(
+    () => true,
+    () => false,
+  );
+const toastShows = (page) => shows(page.getByText('A new version is ready.').first());
 /** What the browser does by itself when the app is opened. */
 const lookForUpdate = (page) =>
   page.evaluate(async () => {
@@ -125,7 +123,8 @@ const SCENARIOS = [
       history.pushState(null, '', '/');
       dispatchEvent(new PopStateEvent('popstate'));
     });
-    record('game: back on the hub the new build is loaded', await loadsNewBuild(page));
+    await page.waitForTimeout(QUIET_MS);
+    record('game: back on the hub the page is not reloaded either', !(await isNewBuild(page)));
   },
   async (open, site) => {
     const page = await open('/games/kniffel');
@@ -139,13 +138,37 @@ const SCENARIOS = [
     const page = await open('/');
     site.deploy();
     await lookForUpdate(page);
-    record('hub: the new build is loaded by itself', await loadsNewBuild(page));
+    record('hub: a toast asks', await toastShows(page));
+    await page.waitForTimeout(QUIET_MS);
+    record('hub: the page is not reloaded by itself', !(await isNewBuild(page)));
+    await page.reload();
+    record('hub: it asks again after a reload by the browser', await toastShows(page));
+    await page.getByRole('button', { name: 'Reload' }).click();
+    record('hub: Reload loads the new build', await loadsNewBuild(page));
+  },
+  async (open, site) => {
+    const page = await open('/settings/about');
+    const button = page.getByRole('button', { name: 'Check for a new version' });
+    await button.click();
+    const newest = page.getByText('You already have the newest version.').first();
+    record('settings: says that there is no new build', await shows(newest));
+    if (process.env.SHOTS) {
+      await page.screenshot({ path: path.join(process.env.SHOTS, 'app-update-settings.png') });
+    }
+    site.deploy();
+    await button.click();
+    record('settings: the button loads the new build', await loadsNewBuild(page));
+    site.stop();
+    await button.click();
+    const failure = page.getByText('The new version could not be loaded.').first();
+    record('settings: says that it could not look', await shows(failure));
   },
   async (open, site) => {
     const game = await open('/games/kniffel');
     const hub = await open('/');
     site.deploy();
     await lookForUpdate(hub);
+    await hub.getByRole('button', { name: 'Reload' }).click();
     record('two tabs: the hub loads the new build', await loadsNewBuild(hub));
     await game.waitForTimeout(QUIET_MS);
     record('two tabs: the game in the other tab is not reloaded', !(await isNewBuild(game)));

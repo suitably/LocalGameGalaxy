@@ -3,10 +3,20 @@
     "more_one": "+{{count}} more message",
     "more_other": "+{{count}} more messages"
   },
+  "app_version": {
+    "title": "App version",
+    "installed": "Installed: {{version}}.",
+    "desc": "If there is a newer version, the app loads it and starts again.",
+    "idle": "Check for a new version",
+    "checking": "Checking…",
+    "downloading": "Downloading…",
+    "newest": "You already have the newest version.",
+    "failed": "The new version could not be loaded. Check your internet connection and try again."
+  },
   "whats_new": {
     "title": "What's New",
     "show": "Show changes",
-    "settings_desc": "What has changed in the app. Installed version: {{version}}.",
+    "settings_desc": "What has changed in the app.",
     "updated": "Updated to {{version}}",
     "version": "Version {{version}}",
     "more_one": "{{count}} more improvement or fix",

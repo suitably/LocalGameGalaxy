@@ -1,77 +1,40 @@
 /**
- * Loads a new build when nothing gets lost: at once on the hub, elsewhere one toast offers it
- * [ID: HOOK-APP-UPDATE]
+ * Asks whether to load a new build; never reloads by itself (#2500) [ID: HOOK-APP-UPDATE]
  */
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
-import { isKeepAlivePath } from '../../components/Layout/keepAliveRoutes';
 import { useNotify } from '../../hooks/notifyContextCore';
 import { onAppUpdate, readyAppUpdate } from '../../lib/appUpdate';
-import { findOpenModal } from '../../lib/backNavigation';
 import { isScreenRoute } from '../tv/screenRoute';
-import { updateStep } from './updatePolicy';
 
-/** How often the hub looks whether the open dialog was closed. */
-const RECHECK_MS = 1_000;
-
-/** Whether a party room is open; undefined until asked, which happens once `needed`. */
-function useRoomOpen(needed: boolean): boolean | undefined {
-  const [open, setOpen] = useState<boolean>();
-  useEffect(() => {
-    if (!needed) return;
-    let stop: (() => void) | undefined;
-    let left = false;
-    void import('../party/hooks/useOpenPartyRoom').then(({ watchOpenPartyRoom }) => {
-      if (!left) stop = watchOpenPartyRoom((room) => setOpen(room !== null));
-    });
-    return () => {
-      left = true;
-      stop?.();
-    };
-  }, [needed]);
-  return open;
-}
-
+/**
+ * On the hub the question stays until it is answered. In a game it goes away by itself, and the
+ * hub asks once more. A TV view, which nobody operates, says nothing: its next start has the build.
+ */
 export function useAppUpdate(): void {
   const update = useSyncExternalStore(onAppUpdate, readyAppUpdate);
   const { pathname, search } = useLocation();
   const onScreen = isScreenRoute(pathname, search);
-  const roomOpen = useRoomOpen(update !== null);
+  const onHub = pathname === '/';
   const notify = useNotify();
   // the texts load after the first render; without them the toast would show its key
   const { t, ready } = useTranslation();
-  // A keep-alive game stays mounted after its first visit, with its music, phones and TV.
-  const keptGame = useRef(false);
-  const told = useRef(false);
+  const asked = useRef<'no' | 'elsewhere' | 'hub'>('no');
 
   useEffect(() => {
-    if (isKeepAlivePath(pathname)) keptGame.current = true;
-  }, [pathname]);
-
-  useEffect(() => {
-    if (!update || !ready || roomOpen === undefined) return;
-    const check = () => {
-      const step = updateStep({
-        onHub: pathname === '/',
-        onScreen,
-        sessionBehind: roomOpen || keptGame.current,
-        modalOpen: findOpenModal() !== null,
-      });
-      if (step === 'wait') return;
-      clearInterval(timer);
-      if (step === 'load') update.load();
-      else if (!told.current) {
-        told.current = true;
-        notify(t('common.updateReady'), 'info', {
-          label: t('common.reloadPage'),
-          // The latest step: another tab may have activated the build meanwhile.
-          onClick: () => readyAppUpdate()?.load(true),
-        });
-      }
-    };
-    const timer = setInterval(check, RECHECK_MS);
-    check();
-    return () => clearInterval(timer);
-  }, [update, pathname, onScreen, roomOpen, notify, ready, t]);
+    if (!update || !ready || onScreen) return;
+    if (asked.current === 'hub' || (asked.current === 'elsewhere' && !onHub)) return;
+    asked.current = onHub ? 'hub' : 'elsewhere';
+    notify(
+      t('common.updateReady'),
+      'info',
+      {
+        label: t('common.reloadPage'),
+        // The latest step: another tab may have activated the build meanwhile.
+        onClick: () => readyAppUpdate()?.load(),
+      },
+      { untilClosed: onHub },
+    );
+  }, [update, onHub, onScreen, notify, ready, t]);
 }
