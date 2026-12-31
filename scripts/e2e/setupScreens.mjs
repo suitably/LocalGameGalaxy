@@ -1,8 +1,8 @@
 /**
  * Smoke step: the start screens share one column (#2377). Going from game to game, the column keeps
  * its width, the distance below the header, the gaps and the corners of its cards; the settings use
- * the same page margin and card padding (DESIGN.md §4, §5). Runs in a browser because only it lays
- * out the page.
+ * the same page margin and card padding (DESIGN.md §4, §5), and the marks of their sliders stay
+ * inside that padding (#2428). Runs in a browser because only it lays out the page.
  */
 const SETUP = [
   '/games/whisperword',
@@ -52,6 +52,13 @@ function measure() {
         padding: parseFloat(getComputedStyle(content).paddingLeft),
       };
     }),
+    // Text below a slider that ends outside the slider, whose ends are the padding of the card.
+    marksOutside: [...main.querySelectorAll('.MuiSlider-markLabel')].filter(seen).flatMap((el) => {
+      const mark = el.getBoundingClientRect();
+      const slider = el.closest('.MuiSlider-root').getBoundingClientRect();
+      const over = Math.max(slider.left - mark.left, mark.right - slider.right);
+      return over > 1 ? [`${el.textContent} by ${over.toFixed(1)} px`] : [];
+    }),
   };
 }
 
@@ -90,12 +97,13 @@ function setupProblems({ parts, cards }, { margin, column }) {
   return wrong;
 }
 
-function settingsProblems({ cards, margin: found }, { margin, padding }) {
+function settingsProblems({ cards, margin: found, marksOutside }, { margin, padding }) {
   const wrong = cornerProblems(cards);
   if (!near(found, margin)) wrong.push(`margin ${found}`);
   // A list or a folding section has its padding inside.
   const paddings = cards.map((card) => card.padding).filter((p) => p > 0 && !near(p, padding));
   if (paddings.length) wrong.push(`padding ${paddings}`);
+  if (marksOutside.length) wrong.push(`slider marks outside: ${marksOutside.join(', ')}`);
   return wrong;
 }
 
