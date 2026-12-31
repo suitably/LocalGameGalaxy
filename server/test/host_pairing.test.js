@@ -31,7 +31,7 @@ const freePort = () =>
   });
 
 /** A real server process with its own state folder and master token. */
-async function startServer(t, env = {}) {
+async function startOnce(t, env) {
   const dir = tempDir(t);
   fs.writeFileSync(path.join(dir, 'config.json'), '{}');
   const port = await freePort();
@@ -78,7 +78,25 @@ async function startServer(t, env = {}) {
   };
   const devices = async () => (await owner('/api/share/grants')).body.grants;
   const hosts = async () => (await owner('/api/share/pull/hosts')).body.hosts;
-  return { dir, port, linkPort, url, owner, devices, hosts };
+  return { dir, port, linkPort, url, owner, devices, hosts, output: () => output };
+}
+
+/**
+ * A port found free can be taken again before the server opens it, by another test file running
+ * at the same time: then the start is repeated with other ports.
+ */
+async function startServer(t, env = {}) {
+  // a test that sets the port or switches it off takes what it gets
+  const own = !('HOST_LINK' in env) && !('HOST_LINK_PORT' in env);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const server = await startOnce(t, env);
+      if (!own || server.output().includes(`TCP ${server.linkPort} (TLS)`)) return server;
+      throw new Error(`port ${server.linkPort} was taken:\n${server.output()}`);
+    } catch (e) {
+      if (attempt === 3) throw e;
+    }
+  }
 }
 
 const identityOf = (server) => loadHostIdentity(server.dir);
@@ -225,24 +243,21 @@ test('pairing: a device remembered before has no fingerprint; the plain port is 
 
 /**
  * Somebody in the middle of the plain connection from `b` to `a`, who puts an own key in place of
- * each fingerprint.
+ * each fingerprint. It passes on only the redeeming of the code.
  */
 async function interceptor(t, target) {
   const fake = () => crypto.randomBytes(32).toString('hex');
   const proxy = http.createServer(async (req, res) => {
-    let body = Buffer.concat(await req.toArray()).toString();
-    if (body) {
-      const value = JSON.parse(body);
-      if (value.fingerprint) value.fingerprint = fake();
-      body = JSON.stringify(value);
-    }
-    const answer = await fetch(`${target}${req.url}`, {
-      method: req.method,
+    // the later question about the confirmation gets no answer: the pin stays as it is
+    if (req.method !== 'POST') return res.writeHead(404).end();
+    const sent = JSON.parse(Buffer.concat(await req.toArray()).toString());
+    const answer = await fetch(`${target}/api/share/redeem`, {
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: body || undefined,
+      body: JSON.stringify({ ...sent, fingerprint: fake() }),
     });
     const value = await answer.json();
-    if (value.grant?.link) value.grant.link.fingerprint = fake();
+    value.grant.link.fingerprint = fake();
     res.writeHead(answer.status, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(value));
   });

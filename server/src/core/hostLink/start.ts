@@ -33,9 +33,7 @@ export async function startConfiguredHostLink(activePlugins: string[]): Promise<
   if (port === null) return null;
   try {
     const identity = loadHostIdentity(melodiqStateDir());
-    const app = createHostLinkApp(trustStore, hostFacts(activePlugins), (id) =>
-      grantStore.get(id),
-    );
+    const app = createHostLinkApp(trustStore, hostFacts(activePlugins), (id) => grantStore.get(id));
     return await startHostLink(app, identity, port);
   } catch (e: unknown) {
     console.warn(
