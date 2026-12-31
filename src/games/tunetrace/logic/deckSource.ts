@@ -2,7 +2,7 @@
  * The public collection of card decks on GitHub (MIT licence), read only when the user asks for it
  * [ID: GAME-TUNETRACE-DECK-SOURCE]
  */
-import { parseCatalogue, parseDeckCsv } from './deckFiles';
+import { parseCatalogue, parseDeckCards } from './deckFiles';
 import type { Deck, DeckOffer } from './types';
 
 export const DECK_REPOSITORY = 'andygruber/songseeker-hitster-playlists';
@@ -27,9 +27,9 @@ export async function fetchCatalogue(): Promise<DeckOffer[]> {
 }
 
 async function fetchDeck({ id, name, file }: DeckOffer): Promise<Deck> {
-  const cards = parseDeckCsv(await fetchText(file));
-  if (!Object.keys(cards).length) throw new Error(`${file}: no cards`);
-  return { id, name, cards };
+  const deck = parseDeckCards(await fetchText(file));
+  if (!Object.keys(deck.cards).length) throw new Error(`${file}: no cards`);
+  return { id, name, ...deck };
 }
 
 /** Fetches the decks side by side; one that fails does not stop the others. */

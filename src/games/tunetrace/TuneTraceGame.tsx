@@ -16,6 +16,7 @@ import { useWakeLock } from '../../hooks/useWakeLock';
 import { hasYouTubeConsent, setYouTubeConsent } from '../../modules/youtube';
 import { AddCardDialog } from './components/AddCardDialog';
 import { CardScanner } from './components/CardScanner';
+import { DeckEditorView } from './components/DeckEditorView';
 import { LoadDecksDialog } from './components/LoadDecksDialog';
 import { RoundView } from './components/RoundView';
 import { SetupView } from './components/SetupView';
@@ -31,6 +32,8 @@ export const TuneTraceGame: React.FC = () => {
   const { decks, isReady, round, leave, ...play } = useTuneTrace();
   const [scanning, setScanning] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  /** The deck in the editor, as it was when it was opened. */
+  const [opened, setOpened] = useState<Deck | null>(null);
   /** A scanned card whose deck is not on this device yet. */
   const [missing, setMissing] = useState<{ code: string; card: SongCard } | null>(null);
   /** A scanned card that neither this device nor, as far as it was asked, the collection has. */
@@ -40,13 +43,14 @@ export const TuneTraceGame: React.FC = () => {
   const [asking, setAsking] = useState<Start | null>(null);
   const isPlaying = round !== null;
   useWakeLock(isPlaying);
-  useScreenFocus(isPlaying ? `song-${round.song.youtubeId}` : 'setup');
+  const isEditing = opened !== null;
+  useScreenFocus(isPlaying ? `song-${round.song.youtubeId}` : isEditing ? 'editor' : 'setup');
 
   const { setHomeAction } = useHeaderLayout();
   useEffect(() => {
-    setHomeAction(isPlaying ? leave : null);
+    setHomeAction(isPlaying ? leave : isEditing ? () => setOpened(null) : null);
     return () => setHomeAction(null);
-  }, [isPlaying, leave, setHomeAction]);
+  }, [isPlaying, isEditing, leave, setHomeAction]);
 
   const begin = (start: Start) => {
     if (start.type === 'scan') setScanning(true);
@@ -61,10 +65,18 @@ export const TuneTraceGame: React.FC = () => {
     else if (loaded.length && play.playCard(code, loaded).type !== 'song') setUnknown(card);
   };
 
+  // A deck of own cards is gone with its last one; the editor stays open for the next.
+  const editing = opened && (decks.find(({ id }) => id === opened.id) ?? { ...opened, cards: {} });
+
   return (
     <>
       <GameHelp i18nKey="games.tunetrace.info" />
-      {round ? (
+      {editing && (
+        <GameLayout maxWidth="md">
+          <DeckEditorView deck={editing} />
+        </GameLayout>
+      )}
+      {!editing && round && (
         <GameLayout maxWidth="sm">
           <RoundView
             round={round}
@@ -75,12 +87,14 @@ export const TuneTraceGame: React.FC = () => {
             onNext={round.source === 'card' ? () => setScanning(true) : play.nextSong}
           />
         </GameLayout>
-      ) : (
+      )}
+      {!editing && !round && (
         <SetupLayout>
           <SetupView
             decks={decks}
             isReady={isReady}
             onPlay={(deck) => start({ type: 'playlist', deck })}
+            onEdit={setOpened}
             onLoadMore={() => setLoadingMore(true)}
             onScan={() => start({ type: 'scan' })}
           />

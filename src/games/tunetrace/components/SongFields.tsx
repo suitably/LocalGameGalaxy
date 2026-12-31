@@ -7,12 +7,19 @@ import { useTranslation } from 'react-i18next';
 import type { SongForm } from '../hooks/useSongForm';
 import { VideoPicker } from './VideoPicker';
 
-export const SongFields: React.FC<{ form: SongForm }> = ({ form }) => {
+interface SongFieldsProps {
+  form: SongForm;
+  /** Typing starts right away. */
+  autoFocus?: boolean;
+}
+
+export const SongFields: React.FC<SongFieldsProps> = ({ form, autoFocus }) => {
   const { t } = useTranslation();
   const { fields, edited, current, isWrongYear } = form;
   return (
     <>
       <TextField
+        autoFocus={autoFocus}
         label={t('games.tunetrace.correct.song_title')}
         value={fields.title}
         onChange={({ target }) => fields.setTitle(target.value)}

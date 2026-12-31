@@ -4,12 +4,15 @@ import {
   ensureYouTubeIframeApi,
   type YTPlayerInstance,
 } from '../../../modules/youtube';
+import { rememberPlayable } from '../logic/library';
 
 export type PlayerStatus = 'loading' | 'paused' | 'playing' | 'unavailable' | 'offline';
 
 /** Player states of the IFrame API. */
 const PLAYING = 1;
 const BUFFERING = 3;
+/** Errors about the video itself: bad id, gone, not embeddable. Others can pass by themselves. */
+const REFUSED = new Set<unknown>([2, 100, 101, 150]);
 
 /**
  * Plays one YouTube video inside the element of `containerRef`, starting by itself where allowed.
@@ -49,9 +52,11 @@ export function useSongPlayer(videoId: string, onUnavailable?: () => void) {
             onStateChange: ({ data }) => {
               if (!active || data === BUFFERING) return;
               setStatus(data === PLAYING ? 'playing' : 'paused');
+              if (data === PLAYING) void rememberPlayable(videoId, true).catch(() => {});
             },
-            onError: () => {
+            onError: ({ data }) => {
               if (!active) return;
+              if (REFUSED.has(data)) void rememberPlayable(videoId, false).catch(() => {});
               setStatus('unavailable');
               unavailable.current?.();
             },

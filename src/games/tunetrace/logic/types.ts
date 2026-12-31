@@ -30,6 +30,17 @@ export interface Deck {
   cards: Record<string, Song>;
   /** There is no list for it on this device, only cards the user added. */
   isOwn?: boolean;
+  /** Cards the list names without a usable video; `youtubeId` is empty. They cannot be played. */
+  incomplete?: Record<string, Song>;
+  /** Cards of the list the user took out on this device. */
+  removed?: Record<string, Song>;
+}
+
+/** A card of a list the user took out; `id` names its song as the list has it. */
+export interface Removal {
+  deck: string;
+  number: string;
+  id: string;
 }
 
 /** A deck the online collection has. */

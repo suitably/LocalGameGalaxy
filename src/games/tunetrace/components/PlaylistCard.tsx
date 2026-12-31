@@ -1,8 +1,9 @@
 /**
- * Playlists to play from; loaded decks can be deleted [ID: GAME-TUNETRACE-PLAYLISTS]
+ * Playlists to play from; decks can be edited and deleted [ID: GAME-TUNETRACE-PLAYLISTS]
  */
 import React, { useState } from 'react';
 import {
+  Box,
   Button,
   Card,
   IconButton,
@@ -14,6 +15,7 @@ import {
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/DeleteRounded';
 import DownloadIcon from '@mui/icons-material/DownloadRounded';
+import EditIcon from '@mui/icons-material/EditRounded';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { SETUP_CARD_PADDING } from '../../../modules/player-management';
@@ -25,6 +27,8 @@ interface PlaylistCardProps {
   /** False until it is known which decks the device has. */
   isReady: boolean;
   onPlay: (deck: Deck) => void;
+  /** The player knows that the editor shows the solutions. */
+  onEdit: (deck: Deck) => void;
   onLoadMore: () => void;
 }
 
@@ -32,10 +36,12 @@ export const PlaylistCard: React.FC<PlaylistCardProps> = ({
   decks,
   isReady,
   onPlay,
+  onEdit,
   onLoadMore,
 }) => {
   const { t } = useTranslation();
   const [deleting, setDeleting] = useState<Deck | null>(null);
+  const [opening, setOpening] = useState<Deck | null>(null);
   const isEmpty = isReady && !decks.length;
   const addedTo = (deck: Deck | null) =>
     Object.values(deck?.cards ?? {}).filter(({ added }) => added).length;
@@ -56,16 +62,29 @@ export const PlaylistCard: React.FC<PlaylistCardProps> = ({
             key={deck.id}
             disablePadding
             secondaryAction={
-              <IconButton
-                edge="end"
-                aria-label={t('games.tunetrace.playlists.delete', { name: nameOf(deck) })}
-                onClick={() => setDeleting(deck)}
-              >
-                <DeleteIcon />
-              </IconButton>
+              <Box sx={{ display: 'flex' }}>
+                <IconButton
+                  aria-label={t('games.tunetrace.edit.open', { name: nameOf(deck) })}
+                  onClick={() => setOpening(deck)}
+                >
+                  <EditIcon />
+                </IconButton>
+                <IconButton
+                  edge="end"
+                  aria-label={t('games.tunetrace.playlists.delete', { name: nameOf(deck) })}
+                  onClick={() => setDeleting(deck)}
+                >
+                  <DeleteIcon />
+                </IconButton>
+              </Box>
             }
           >
-            <ListItemButton onClick={() => onPlay(deck)}>
+            {/* Room for two buttons; the theme leaves it for one. */}
+            <ListItemButton
+              disabled={!Object.keys(deck.cards).length}
+              sx={{ '&&': { pr: 12 } }}
+              onClick={() => onPlay(deck)}
+            >
               <ListItemText
                 primary={nameOf(deck)}
                 secondary={t('games.tunetrace.playlists.songs', {
@@ -87,6 +106,17 @@ export const PlaylistCard: React.FC<PlaylistCardProps> = ({
       <Typography variant="body2" color="text.secondary" align="center" sx={{ mt: 1 }}>
         {t('games.tunetrace.load.privacy')}
       </Typography>
+      <ConfirmDialog
+        open={opening !== null}
+        title={t('games.tunetrace.edit.spoiler_title')}
+        message={t('games.tunetrace.edit.spoiler')}
+        confirmText={t('games.tunetrace.edit.spoiler_open')}
+        onCancel={() => setOpening(null)}
+        onConfirm={() => {
+          if (opening) onEdit(opening);
+          setOpening(null);
+        }}
+      />
       <ConfirmDialog
         open={deleting !== null}
         message={[
