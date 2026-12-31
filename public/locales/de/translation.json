@@ -731,7 +731,8 @@
         "sent": "Eingereicht. Sobald der Pull Request angenommen ist, bekommen alle die Korrektur.",
         "view": "Pull Request ansehen",
         "nothing": "In der Sammlung steht der Song nicht mehr so oder das Kartenset gehört nicht dazu. Lade das Set neu.",
-        "failed": "Einreichen hat nicht geklappt: {{reason}}"
+        "failed": "Einreichen hat nicht geklappt: {{reason}}",
+        "outdated": "Dein offener Pull Request ist älter als dieses Kartenset und lässt sich nicht auf den neuesten Stand bringen ({{error}}). Öffne stattdessen die Meldung oder versuche es noch einmal, sobald der Pull Request angenommen oder geschlossen ist."
       },
       "add": {
         "unknown_title": "Unbekannte Karte",

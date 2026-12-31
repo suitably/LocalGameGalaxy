@@ -9,7 +9,11 @@ import { useTranslation } from 'react-i18next';
 import { GitHubKeySetup } from '../../../features/settings/components/GitHubKeySetup';
 import { hasGitHubPAT, resolveGitHubConfig } from '../../../lib/github';
 import { githubErrorText } from '../../../lib/githubErrorText';
-import { forkFailureOf, NothingToChangeError } from '../../../lib/githubForkPr';
+import {
+  forkFailureOf,
+  NothingToChangeError,
+  OutdatedPullRequestError,
+} from '../../../lib/githubForkPr';
 
 type Sending =
   | { step: 'ready' }
@@ -57,7 +61,10 @@ export const CollectionReport: React.FC<CollectionReportProps> = ({
         error instanceof NothingToChangeError
           ? texts.nothing
           : t('games.tunetrace.report.failed', {
-              reason: githubErrorText(t, forkFailureOf(error)),
+              reason:
+                error instanceof OutdatedPullRequestError
+                  ? t('games.tunetrace.report.outdated', { error: error.message })
+                  : githubErrorText(t, forkFailureOf(error)),
             });
       setSending({ step: 'failed', reason });
     }
