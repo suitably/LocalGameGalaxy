@@ -27,6 +27,9 @@ interface ReceivedGrant {
 /** An error whose message may be shown to the owner as it is. */
 export class PullError extends Error {}
 
+/** The other server no longer accepts this one (revoked, or forgotten there). */
+export class ForgottenError extends PullError {}
+
 /** The other server cannot be reached right now; what was asked may work later. */
 export class UnreachableError extends PullError {}
 
@@ -134,7 +137,7 @@ export async function openRememberedShare(
     id: host.grantId,
     secret: host.secret,
   });
-  if (res.status === 401) throw new PullError('The other device no longer remembers this one.');
+  if (res.status === 401) throw new ForgottenError('The other device no longer remembers this one.');
   if (!res.ok) throw await failure(res);
   return (await shareAnswer(url, res)).share;
 }

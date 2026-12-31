@@ -6,9 +6,10 @@ import type { Song, TabletopGameEntry } from '../../core/types';
 import { resolveSecurePath } from '../../utils/helpers';
 import { withKeyLock } from '../../utils/keyedLock';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { getSongCache } from '../../plugins/melodiq/services/scanner';
+import { getSongCache, initialScan } from '../../plugins/melodiq/services/scanner';
 import { isLibraryRoot, songArchiveEntries } from '../../plugins/melodiq/services/songArchive';
 import { hashFile } from './hash';
+import { songMetaOf, type ShareSongMeta } from './remote/songMeta';
 import { getGameCache } from '../../plugins/tabletop/services/scanner';
 import { withoutMediaKeys } from '../../plugins/tabletop/services/mediaAddresses';
 
@@ -40,6 +41,8 @@ export interface ShareItem {
   folder: string;
   files: number;
   bytes: number;
+  /** Songs only: what another host needs to list and play it without copying it. */
+  song?: ShareSongMeta;
 }
 
 export interface ShareItemDetail extends Omit<ShareItem, 'files'> {
@@ -171,16 +174,24 @@ const summarize = ({ item, files }: LocalItem): ShareItem => ({
 
 /** Every shareable item with its file count and size; items without readable files are left out. */
 export async function buildManifest(): Promise<ShareItem[]> {
+  // a server that just started still reads its library: half a list would pass as the whole one
+  await initialScan();
   const items: ShareItem[] = [];
-  const add = async (item: LocalItem['item'], files: () => Promise<LocalFile[]>) => {
+  const add = async (
+    item: LocalItem['item'],
+    files: () => Promise<LocalFile[]>,
+    song?: Song,
+  ) => {
     try {
-      const summary = summarize({ item, files: await files() });
-      if (summary.files > 0) items.push(summary);
+      const list = await files();
+      const summary = summarize({ item, files: list });
+      const meta = song && songMetaOf(song, list);
+      if (summary.files > 0) items.push(meta ? { ...summary, song: meta } : summary);
     } catch {
       // a folder that vanished since the last scan is not offered
     }
   };
-  for (const song of getSongCache()) await add(songItem(song), () => songFiles(song));
+  for (const song of getSongCache()) await add(songItem(song), () => songFiles(song), song);
   for (const game of shareableGames()) await add(gameItem(game), () => gameFiles(game));
   return items;
 }
