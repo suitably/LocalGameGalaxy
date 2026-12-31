@@ -65,6 +65,17 @@ def test_progress_counts_ended_items_as_complete():
     assert share.summary_text(ended.counts) == "1 failed, 1 cancelled"
 
 
+def test_an_item_that_differs_has_ended_and_names_the_files():
+    job = {"kind": "song", "id": "a", "status": "differs", "bytesTotal": 9}
+    body = {"connected": True, "items": [{**job, "differs": ["a.txt", 5]}, job]}
+    items = share.parse_pull_status(body).items
+    assert [item.differs for item in items] == [("a.txt",), ()]
+    ended = share.progress(items)
+    assert (ended.fraction, ended.finished) == (1.0, True)
+    assert share.summary_text(ended.counts) == "2 different"
+    assert share.status_label("differs") == "Differs"
+
+
 def test_server_errors_become_plain_words_and_unknown_ones_stay():
     assert share_errors.plain("The share has ended or the code was wrong.").startswith(
         "The code is wrong"

@@ -311,6 +311,12 @@ msgstr "Kopiert"
 msgid "Already here"
 msgstr "Schon vorhanden"
 
+msgid "Differs"
+msgstr "Abweichend"
+
+msgid "Kept yours, they differ: {files}"
+msgstr "Abweichend, deine Fassung bleibt: {files}"
+
 msgid "Cancelled"
 msgstr "Abgebrochen"
 
@@ -323,6 +329,11 @@ msgid "{count} already here"
 msgid_plural "{count} already here"
 msgstr[0] "{count} schon vorhanden"
 msgstr[1] "{count} schon vorhanden"
+
+msgid "{count} different"
+msgid_plural "{count} different"
+msgstr[0] "{count} abweichend"
+msgstr[1] "{count} abweichend"
 
 msgid "{count} cancelled"
 msgid_plural "{count} cancelled"
@@ -370,8 +381,8 @@ msgstr "Das andere Gerät hat eine unlesbare Antwort geschickt"
 msgid "The copy failed. The server log may say why"
 msgstr "Das Kopieren ist fehlgeschlagen. Das Server-Protokoll sagt vielleicht, warum"
 
-msgid "“{name}” is already here with other content and was not replaced"
-msgstr "„{name}“ ist schon mit anderem Inhalt vorhanden und wurde nicht ersetzt"
+msgid "“{name}” was added here meanwhile and was not replaced"
+msgstr "„{name}“ kam inzwischen hier dazu und wurde nicht ersetzt"
 
 msgid "“{name}” arrived damaged"
 msgstr "„{name}“ kam beschädigt an"

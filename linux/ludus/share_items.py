@@ -35,6 +35,9 @@ class ItemRow(Adw.ActionRow):
         text = " · ".join(parts)
         if job and job.error:
             text += "\n" + job.error
+        elif job and job.differs:
+            names = ", ".join(job.differs)
+            text += "\n" + _("Kept yours, they differ: {files}").format(files=names)
         self.set_subtitle(text)
 
 

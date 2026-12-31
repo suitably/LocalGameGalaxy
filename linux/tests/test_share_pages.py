@@ -109,6 +109,16 @@ def test_songs_are_chosen_copied_and_the_result_shown(running):
     spin_until(lambda: page.stack.get_visible_child() is page.connect_view)
 
 
+def test_a_row_names_the_files_that_were_left_out(running):
+    from ludus import share
+    from ludus.share_items import ItemRow
+
+    row = ItemRow(share.Item("song", "a", "Halo", "", 10, True), lambda *_: None)
+    job = share.CopyItem("song", "a", "", "done", 10, 10, "", ("a & b.txt", "c.mp3"))
+    row.update(False, job, False)
+    assert row.get_subtitle().endswith("Copied\nKept yours, they differ: a & b.txt, c.mp3")
+
+
 def test_a_list_that_could_not_be_read_is_asked_for_again(running):
     """The code is used up, so the user could not simply connect again."""
     window, _supervisor, _shown = running
