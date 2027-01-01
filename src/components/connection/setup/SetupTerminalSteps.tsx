@@ -3,7 +3,7 @@ import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { SettingToggleGroup } from '../../settings/SettingControls';
 import { CommandBox } from './CommandBox';
-import { SetupSteps } from './SetupSteps';
+import { SetupSteps, type ToolStepsProps } from './SetupSteps';
 
 type Shell = 'bash' | 'powershell';
 
@@ -16,7 +16,7 @@ const COMMANDS: Record<Shell, (token: string) => string> = {
 };
 
 /** One command that downloads, configures and starts the server. */
-export const SetupTerminalSteps: React.FC<{ token: string }> = ({ token }) => {
+export const SetupTerminalSteps: React.FC<ToolStepsProps> = ({ token, keepToken }) => {
   const { t } = useTranslation();
   const [shell, setShell] = useState<Shell>('bash');
   return (
@@ -39,9 +39,13 @@ export const SetupTerminalSteps: React.FC<{ token: string }> = ({ token }) => {
       }}
       start={{
         text: t('server.setup.terminal.start'),
-        content: <CommandBox text={COMMANDS[shell](token)} />,
+        content: <CommandBox text={COMMANDS[shell](token)} onCopied={keepToken} />,
       }}
-      pair={{ text: t('server.setup.terminal.pair') }}
+      pair={{
+        text: keepToken
+          ? t('server.setup.pair_elsewhere', { port: 3000 })
+          : t('server.setup.terminal.pair'),
+      }}
     />
   );
 };
