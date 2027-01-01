@@ -13,13 +13,18 @@ const UNSPLIT_LETTERS: Record<string, string> = {
   đ: 'd',
 };
 
-/** Case, accents, letters like ß and ø, punctuation and extra spaces make no difference. */
-export function normaliseSearchText(text: string): string {
+/** Lower case, without accents, and ss for ß, o for ø and so on; signs and spaces stay. */
+export function foldLetters(text: string): string {
   return text
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[ßøæœłđ]/g, (letter) => UNSPLIT_LETTERS[letter])
+    .replace(/[ßøæœłđ]/g, (letter) => UNSPLIT_LETTERS[letter]);
+}
+
+/** Case, accents, letters like ß and ø, punctuation and extra spaces make no difference. */
+export function normaliseSearchText(text: string): string {
+  return foldLetters(text)
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 }

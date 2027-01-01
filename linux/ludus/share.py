@@ -19,6 +19,9 @@ _STATUS_LABELS = {
     "error": N_("Failed"),
     "cancelled": N_("Cancelled"),
 }
+# Lower-case letters that NFKD does not split into a base letter and an
+# accent, as in src/lib/utils/searchText.ts; casefold() turns ß into ss.
+_UNSPLIT_LETTERS = str.maketrans({"ø": "o", "æ": "ae", "œ": "oe", "ł": "l", "đ": "d"})
 _ENDED = ("done", "present", "differs", "error", "cancelled")
 
 
@@ -234,9 +237,11 @@ def status_label(status):
 
 
 def _fold(text):
-    """Lower case without accents, so "beyonce" finds "Beyoncé"."""
+    """Lower case without accents and letters like ø, so "royksopp" finds
+    "Røyksopp"."""
     decomposed = unicodedata.normalize("NFKD", text.casefold())
-    return "".join(char for char in decomposed if not unicodedata.combining(char))
+    base = "".join(char for char in decomposed if not unicodedata.combining(char))
+    return base.translate(_UNSPLIT_LETTERS)
 
 
 def filter_items(items, query):
