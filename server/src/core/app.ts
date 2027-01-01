@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { compress } from 'hono/compress';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import { logger } from 'hono/logger';
@@ -87,6 +88,11 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
       maxAge: 86400,
     }),
   );
+
+  // JSON only: a song list is megabytes, mostly the same address parts again (#2591). Media and
+  // event streams go out as they are. The list carries the caller's own key, which compression
+  // could leak only if others could make requests with it; it is never sent by a cookie.
+  app.use('/api/*', compress({ contentTypeFilter: /^application\/json\b/i }));
 
   // after CORS, so the browser can read a 413
   registerBodyLimits(app);

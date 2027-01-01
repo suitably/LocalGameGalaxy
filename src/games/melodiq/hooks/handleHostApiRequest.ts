@@ -6,6 +6,7 @@ import { listedPhoneCover, makePhoneCover } from '../logic/phoneCover';
 import { withoutCompanionKeys } from '../logic/phoneSafeData';
 import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 import { PHONE_REQUEST_REFUSED, phoneApiRequest } from '../logic/phoneApiPolicy';
+import { allSongPages } from '../../../lib/companion/songPages';
 import { isHelperActive } from '../../../lib/companion/companionSettings';
 import { isDeviceSongHost } from '../../../lib/deviceSongs';
 
@@ -69,7 +70,9 @@ export async function handleHostApiRequest({
         }));
       } else if (hasSongBackend()) {
         try {
-          resData = await melodiqFetchDirect(request.path, request.options);
+          resData = await allSongPages(request.path, (path) =>
+            melodiqFetchDirect(path, request.options),
+          );
         } catch {
           resData = [];
         }

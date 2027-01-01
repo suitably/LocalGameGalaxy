@@ -69,11 +69,11 @@ export const STORAGE_KEYS = {
   // Melodiq Playlists & Session
   /** Favourite song ids (JSON array) when the song library is stored on this device (#636). */
   MELODIQ_FAVORITES: 'melodiq_favorites',
+  /** Song lists of versions before #2591, which now keeps them in the Cache API; removed on sight. */
   MELODIQ_META_CACHE: 'melodiq_library_cache',
+  MELODIQ_PHONE_META_CACHE: 'melodiq_phone_meta_cache',
   /** Before #1241 one key held a phone's copy of its host's list too; removed on sight. */
   MELODIQ_META_CACHE_LEGACY: 'melodiq_meta_cache',
-  /** A phone's copy of its host's song list, apart from this device's own library (#1241). */
-  MELODIQ_PHONE_META_CACHE: 'melodiq_phone_meta_cache',
 
   // Melodiq Settings
   MELODIQ_SHOW_OVERLAY: 'melodiq_show_overlay',

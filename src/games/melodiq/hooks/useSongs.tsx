@@ -4,7 +4,6 @@ import { useSongFiles } from './useSongFiles';
 import { isDeviceSongHost } from '../../../lib/deviceSongs';
 import { SongLibraryProvider } from './SongLibraryProvider';
 import { mergeLibraries, toLocalSongMeta } from '../logic/localSongMeta';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import {
   onPhoneHostConnected,
   PhoneHostDisconnectedError,
@@ -12,8 +11,6 @@ import {
 import {
   getHelperConfig,
   processServerSongs,
-  loadCachedServerSongs,
-  saveServerSongsToCache,
   fetchServerSongs,
   fetchServerSongDetails,
 } from '../logic/serverSongsProvider';
@@ -23,16 +20,17 @@ import {
   onCompanionSettingsChanged,
   type CompanionSettingsChange,
 } from '../../../lib/companion/companionSettingsEvents';
-import { isSongMetaEntry, readList, storeListIfChanged } from '../logic/persistedState';
+import {
+  PHONE_LIST_KEY,
+  readStoredSongs,
+  removeOldStoredSongs,
+  serverListKey,
+  storeSongs,
+} from '../logic/storedServerSongs';
 import { migrateStoredSongIds } from '../logic/songIdMigration';
-import { withoutRemoteSongs } from '../logic/remoteLibrary';
 import { useRemoteLibrary } from './useRemoteLibrary';
 
 const isPhoneClient = () => new URLSearchParams(window.location.search).get('role') === 'client';
-/** A phone lists its host's songs: kept apart, so it never passes them off as its own (#1241). */
-const metaCacheKey = (isClient: boolean) =>
-  isClient ? STORAGE_KEYS.MELODIQ_PHONE_META_CACHE : STORAGE_KEYS.MELODIQ_META_CACHE;
-const readMetaCache = () => readList(metaCacheKey(isPhoneClient()), isSongMetaEntry) ?? [];
 /** A phone always asks its host; the host needs the helper enabled, unless the app has the songs. */
 const usesServerLibrary = () =>
   isPhoneClient() || (getHelperConfig().enabled && !isDeviceSongHost());
@@ -44,16 +42,12 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const files = useSongFiles(!isPhoneClient());
   const { localLibrary, songs: fileSongs, refresh: refreshFiles } = files;
 
-  // The stored list can be megabytes of JSON: parsed once per mount (#1448)
-  const [cachedSongs] = useState(readMetaCache);
-  const [serverSongs, setServerSongs] = useState<SongMeta[]>(cachedSongs);
+  const [serverSongs, setServerSongs] = useState<SongMeta[]>([]);
   // Mount state is computed here, so the mount effect only fetches (#846).
-  const [isServerLoading, setIsServerLoading] = useState(
-    () => usesServerLibrary() && cachedSongs.length === 0,
-  );
+  const [isServerLoading, setIsServerLoading] = useState(usesServerLibrary);
   const [hasConnectionError, setHasConnectionError] = useState(false);
   const [loadingProgress, setLoadingProgress] = useState<LoadingProgress | null>(() =>
-    usesServerLibrary() && cachedSongs.length === 0 ? { loaded: 0, total: 0 } : null,
+    usesServerLibrary() ? { loaded: 0, total: 0 } : null,
   );
 
   /** Counts up when stored favourites or playlists got new song ids (#1290), to load them again. */
@@ -61,13 +55,14 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const serverContentCache = useRef(new Map<string, string>());
   /** Songs listed now, stored or loaded (state is not readable in the async loader). */
-  const serverSongCount = useRef(cachedSongs.length);
+  const serverSongCount = useRef(0);
   /** Number of the newest load; results and errors of an older one are dropped (#1301). */
   const latestLoad = useRef(0);
 
   /**
-   * Fetches the server library; sets state only after awaiting (cache first, then fresh). Resolves
-   * with the songs the server just answered (also when a newer load takes over), else undefined.
+   * Loads the server library: the stored list first, then a fresh one when this device uses a
+   * server. Sets state only after awaiting. Resolves with the songs the server just answered (also
+   * when a newer load takes over), else undefined.
    */
   const fetchServerLibrary = useCallback(
     (forceRefresh: boolean): Promise<SongMeta[] | undefined> => {
@@ -75,8 +70,8 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const isOutdated = () => load !== latestLoad.current;
       // Read now: the page may have changed its role by the time the answer arrives
       const isClient = isPhoneClient();
-      const cacheKey = metaCacheKey(isClient);
       const { url, token } = getHelperConfig();
+      const listKey = isClient ? PHONE_LIST_KEY : serverListKey(url);
 
       const toSongs = (rawData: Record<string, unknown>[]) => {
         const metas = processServerSongs(rawData, url, token, serverContentCache.current);
@@ -86,30 +81,22 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const applyServerData = (unique: SongMeta[]) => {
         serverSongCount.current = unique.length;
         setServerSongs(unique);
-        storeListIfChanged(
-          cacheKey,
-          withoutRemoteSongs(unique).map((s) => ({ ...s, txtContent: undefined })),
-        );
         setLoadingProgress({ loaded: unique.length, total: unique.length });
         setIsServerLoading(false);
       };
 
-      // Caching doesn't make sense for Phone clients since the Host serves it
-      const cached =
-        !forceRefresh && !isClient ? loadCachedServerSongs(url) : Promise.resolve(null);
+      const stored = forceRefresh ? Promise.resolve(null) : readStoredSongs(listKey);
       // fetchServerSongs uses melodiqFetch: the local helper on the host, WebRTC to the host on a phone.
-      return cached.then(async (cachedData) => {
+      return stored.then(async (storedData) => {
         if (isOutdated()) return undefined;
-        const loadedFromCache = Boolean(cachedData && cachedData.length > 0);
-        if (cachedData && loadedFromCache) applyServerData(toSongs(cachedData));
+        if (storedData) applyServerData(toSongs(storedData));
+        if (!usesServerLibrary()) return undefined;
         try {
           const freshData = await fetchServerSongs();
           const freshSongs = toSongs(freshData);
           if (isOutdated()) return freshSongs;
           setHasConnectionError(false);
-          if (!isClient) {
-            await saveServerSongsToCache(url, freshData);
-          }
+          await storeSongs(listKey, freshData);
           const migrated = await migrateStoredSongIds(freshData).catch((e: unknown) => {
             console.warn('[SongsProvider] Stored song ids not updated:', e);
             return false;
@@ -120,7 +107,8 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         } catch (e) {
           if (isOutdated()) return undefined;
           console.warn('[SongsProvider] Helper/WebRTC connection failed:', e);
-          if (!loadedFromCache) {
+          // A phone without its host can play nothing of the stored list, so it says so
+          if (!storedData || isClient) {
             setIsServerLoading(false);
             setHasConnectionError(true);
             setLoadingProgress(null);
@@ -157,8 +145,8 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   useEffect(() => {
-    storage.remove(STORAGE_KEYS.MELODIQ_META_CACHE_LEGACY);
-    if (usesServerLibrary()) void fetchServerLibrary(false);
+    removeOldStoredSongs();
+    void fetchServerLibrary(false);
 
     const handleSettingsUpdate = (detail: CompanionSettingsChange | undefined) => {
       if (concernsServerConnection(detail)) loadServerSongs();

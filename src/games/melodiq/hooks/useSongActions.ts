@@ -5,7 +5,7 @@ import type { SongMeta } from '../db';
 import { usePlaylists } from './usePlaylists';
 import { useDownloads } from './useDownloads';
 import { companionErrorText } from '../../../lib/companion/companionErrorText';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { clearStoredSongs } from '../logic/storedServerSongs';
 import { normalizePlaylistName } from '../logic/playlistName';
 import { REQUEST_SENT_KEY } from '../logic/songRequestFeedback';
 import { currentSeparationFailure } from '../logic/separationFailure';
@@ -112,15 +112,7 @@ export function useSongActions({
     setFeedbackMessage(t('melodiq.song_deleted'));
     setConfirmDeleteOpen(false);
     setQueueDialogOpen(false);
-    try {
-      storage.remove(STORAGE_KEYS.MELODIQ_META_CACHE);
-      storage.remove(STORAGE_KEYS.MELODIQ_PHONE_META_CACHE);
-      if (window.caches) {
-        await window.caches.delete('melodiq-api-cache');
-      }
-    } catch {
-      /* ignore cache clean error */
-    }
+    await clearStoredSongs();
     await refreshSongs();
   };
 
