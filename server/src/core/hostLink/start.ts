@@ -3,6 +3,7 @@ import { checkIsInstalled } from '../../plugins/melodiq/services/separator';
 import { grantStore } from '../../plugins/share/grants';
 import { registerShareLinkRoutes } from '../../plugins/share/linkRoutes';
 import { melodiqStateDir } from '../../plugins/melodiq/services/stateDir';
+import { hasLibrary, hasPlugin } from '../activePlugins';
 import { SERVER_VERSION } from '../version';
 import { createHostLinkApp, type HostFacts } from './app';
 import { loadHostIdentity } from './identity';
@@ -14,7 +15,7 @@ import { trustStore } from './trustStore';
 const INSTALLED_FOR_MS = 60_000;
 
 function hostFacts(activePlugins: string[]): () => Promise<HostFacts> {
-  const songs = activePlugins.some((p) => p.trim().toLowerCase() === 'melodiq');
+  const songs = hasPlugin(activePlugins, 'melodiq');
   let installed: { value: Promise<boolean>; at: number } | null = null;
   return async () => {
     if (songs && (!installed || Date.now() - installed.at > INSTALLED_FOR_MS)) {
@@ -34,15 +35,12 @@ export async function startConfiguredHostLink(activePlugins: string[]): Promise<
   if (port === null) return null;
   try {
     const identity = loadHostIdentity(melodiqStateDir());
-    // library sharing needs a library
-    const sharing = activePlugins.some((p) =>
-      ['melodiq', 'tabletop'].includes(p.trim().toLowerCase()),
-    );
     const app = createHostLinkApp(
       trustStore,
       hostFacts(activePlugins),
       (id) => grantStore.get(id),
-      sharing ? registerShareLinkRoutes : undefined,
+      // library sharing needs a library
+      hasLibrary(activePlugins) ? registerShareLinkRoutes : undefined,
     );
     // a pairing that waits for its confirmation asks briefly, like a stranger
     return await startHostLink(app, identity, port, {

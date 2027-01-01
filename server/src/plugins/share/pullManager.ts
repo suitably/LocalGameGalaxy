@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { ShareItem, ShareItemKind } from './manifest';
+import type { ShareItem, ShareItemKind } from './kinds';
 import {
   fetchItem,
   fetchManifest,
@@ -28,7 +28,7 @@ import { fileNamesOnlyOwnFiles } from './process/songPaths';
 import type { HostPairing } from './pairing';
 import { keepSongId } from './keepSongId';
 import { targetPath } from './pullPlan';
-import { indexItem, targetFolder } from './pullTargets';
+import { indexItem, requireKind, takesKind, targetFolder } from './pullTargets';
 import {
   checkLyricsOffers,
   lyricsOffersState,
@@ -219,12 +219,15 @@ export class PullManager {
     return share;
   }
 
+  /** What the other server shares and this one has a library for. */
   async list(): Promise<PullManifestItem[]> {
     this.manifest = await fetchManifest(this.require());
-    return this.manifest.map(({ song: _song, lyrics: _lyrics, ...item }) => {
-      const folder = targetFolder(item);
-      return { ...item, folderExists: folder !== null && fs.existsSync(folder) };
-    });
+    return this.manifest
+      .filter((item) => takesKind(item.kind))
+      .map(({ song: _song, lyrics: _lyrics, ...item }) => {
+        const folder = targetFolder(item);
+        return { ...item, folderExists: folder !== null && fs.existsSync(folder) };
+      });
   }
 
   /** Starts copying the chosen items; resolves at once, progress is read with `status()`. */
@@ -277,6 +280,7 @@ export class PullManager {
       }
       state.status = 'running';
       try {
+        requireKind(item.kind);
         if (item.takeLyrics) state.status = await takeSongLyrics(share, item, state, signal);
         else if (item.choice) {
           state.status = await copySongStems(share, item, item.choice, state, signal);

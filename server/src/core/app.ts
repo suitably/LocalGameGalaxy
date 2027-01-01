@@ -4,6 +4,7 @@ import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import { logger } from 'hono/logger';
 import type { ServerConfig, HonoEnv } from './types';
+import { hasLibrary, hasPlugin } from './activePlugins';
 import { registerAdminRoutes } from './adminRoutes';
 import { registerBodyLimits } from './bodyLimits';
 import { redactQuery } from './logSecrets';
@@ -136,7 +137,8 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
   registerAdminRoutes(app, getScanState);
 
   // Songs of the owner's other devices, in Melodiq's library: before the plugins' routes
-  if (config.activePlugins.some((p) => p.trim().toLowerCase() === 'melodiq')) {
+  const songs = hasPlugin(config.activePlugins, 'melodiq');
+  if (songs) {
     const library = config.remoteLibrary ?? remoteLibrary;
     registerRemoteLibrary(app, library, new SongDownload(library));
   }
@@ -144,8 +146,9 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
   // Load requested plugins
   await loadPlugins(app, config);
 
-  // Library sharing with one other device on the LAN (ADR-0015); only where a library exists.
-  if (config.activePlugins.some((p) => ['melodiq', 'tabletop'].includes(p.trim().toLowerCase()))) {
+  // Library sharing with one other device on the LAN (ADR-0015); only where a library exists. What
+  // it offers and takes, the loaded plugins have registered (`plugins/share/kinds.ts`).
+  if (hasLibrary(config.activePlugins)) {
     const grants = config.grantStore ?? grantStore;
     const pairing = new HostPairing(grants, trustStore, () => config.hostLinkInfo?.() ?? null);
     registerShareRoutes(
@@ -157,18 +160,19 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
     );
     registerSharePullRoutes(app, config.pullManager ?? pullManager, pairing);
     registerDiscoveryRoutes(app, config.hostDiscovery);
-    const runner = config.processRunner ?? processRunner;
-    const auto = config.autoSeparation ?? new AutoSeparation({ runner });
-    registerAskRoutes(
-      app,
-      runner,
-      (songId) => auto.cancelled(songId),
-      (songId) => auto.asked(songId),
-    );
-    registerAutoRoutes(app, auto);
-    onSongDownloaded((songId, wantsStems) => auto.downloaded(songId, wantsStems));
-    // requests that were open when the server stopped go on, once the library is read
-    if (config.activePlugins.some((p) => p.trim().toLowerCase() === 'melodiq')) {
+    // vocal separation on another device, and doing it by itself: only for a song library
+    if (songs) {
+      const runner = config.processRunner ?? processRunner;
+      const auto = config.autoSeparation ?? new AutoSeparation({ runner });
+      registerAskRoutes(
+        app,
+        runner,
+        (songId) => auto.cancelled(songId),
+        (songId) => auto.asked(songId),
+      );
+      registerAutoRoutes(app, auto);
+      onSongDownloaded((songId, wantsStems) => auto.downloaded(songId, wantsStems));
+      // requests that were open when the server stopped go on, once the library is read
       void initialScan().then(() => {
         runner.resume();
         auto.start();

@@ -4,7 +4,7 @@ import path from 'node:path';
 import type { Song } from '../../core/types';
 import { hashFile } from './hash';
 import { lyricsKey, lyricsOf, takeLyrics, type ShareLyrics } from './lyrics';
-import type { ShareItem } from './manifest';
+import type { ShareItem } from './kinds';
 import { OfferCheck, type OffersState } from './offerCheck';
 import { namesOnlyOwnFiles } from './process/songPaths';
 import { fetchItem, PullError, sizeOf, type RemoteShare } from './pullClient';
