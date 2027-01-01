@@ -2,10 +2,27 @@
  * Imported decks and what the user changed in them on this device (IndexedDB) [ID: GAME-TUNETRACE-LIBRARY]
  */
 import Dexie, { type Table } from 'dexie';
-import { applyCorrections, changedFields, correctionId, listedSong } from './corrections';
+import {
+  applyCorrections,
+  changedFields,
+  correctionId,
+  correctionOf,
+  fieldsOf,
+  listedSong,
+} from './corrections';
 import { additionsFor, mergeAdded, songOfCard } from './additions';
 import { applyRemovals } from './removals';
-import type { AddedCard, Correction, Deck, DeckAdditions, Removal, Song, SongCard } from './types';
+import type {
+  AddedCard,
+  Correction,
+  Deck,
+  DeckAdditions,
+  DeckChanges,
+  OwnChanges,
+  Removal,
+  Song,
+  SongCard,
+} from './types';
 
 const db = new Dexie('TuneTraceDB') as Dexie & {
   decks: Table<Deck, string>;
@@ -61,19 +78,12 @@ export const deleteDeck = (id: string): Promise<void> =>
 
 type Fields = Correction['song'];
 
-const fieldsOf = ({ title, artist, year, youtubeId }: Song): Fields => ({
-  title,
-  artist,
-  year,
-  youtubeId,
-});
-
 /** Keeps `song` as the corrected `before`; null goes back to what the list says. */
 export const saveCorrection = async (before: Song, song: Song | null): Promise<void> => {
   const listed = listedSong(before);
-  const id = correctionId(listed);
-  if (!song || !changedFields(song, listed).length) return db.corrections.delete(id);
-  await db.corrections.put({ id, song: fieldsOf(song), listed: fieldsOf(listed) });
+  if (!song || !changedFields(song, listed).length)
+    return db.corrections.delete(correctionId(listed));
+  await db.corrections.put(correctionOf(listed, song));
 };
 
 /** Not one song with a mended title or another video. */
@@ -125,9 +135,33 @@ export const loadAdditions = async (): Promise<DeckAdditions[]> => {
   return additionsFor(decks, added);
 };
 
-/** Remembers the pull request of the cards; one that was changed meanwhile stays unsent. */
-export const markSent = (cards: readonly AddedCard[], url: string): Promise<void> =>
-  db.transaction('rw', db.added, async () => {
+/** What the user changed on this device: every corrected song, and the cards of `deck`. */
+export const loadOwnChanges = (deck: string): Promise<OwnChanges> =>
+  db.transaction('r', db.corrections, db.added, db.removed, async () => ({
+    corrections: await db.corrections.toArray(),
+    added: await db.added.where('deck').equals(deck).toArray(),
+    removals: await db.removed.where('deck').equals(deck).toArray(),
+  }));
+
+/** Remembers the pull request of the changes; one that was changed meanwhile stays unsent. */
+export const markSent = (
+  {
+    corrections = [],
+    cards = [],
+    removals = [],
+  }: Partial<Pick<DeckChanges, 'corrections' | 'cards' | 'removals'>>,
+  url: string,
+): Promise<void> =>
+  db.transaction('rw', db.corrections, db.added, db.removed, async () => {
+    for (const { id, song } of corrections) {
+      const now = await db.corrections.get(id);
+      if (now && !changedFields(now.song, song).length)
+        await db.corrections.update(id, { sent: url });
+    }
+    for (const { deck, number, id } of removals) {
+      const now = await db.removed.get([deck, number]);
+      if (now?.id === id) await db.removed.update([deck, number], { sent: url });
+    }
     for (const { deck, number, song } of cards) {
       const now = await db.added.get([deck, number]);
       if (now && !changedFields(now.song, song).length)

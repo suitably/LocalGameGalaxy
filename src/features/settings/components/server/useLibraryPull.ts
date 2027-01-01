@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { companionErrorText } from '../../../../lib/companion/companionErrorText';
+import { CompanionRequestError } from '../../../../lib/companion/companionRequest';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   libraryShareApi,
@@ -13,12 +14,21 @@ import {
   toggleAll,
   toggleKey,
 } from '../../../../lib/companion/libraryShareLogic';
+import { usePullItems, type PullListState } from './usePullItems';
 
 const POLL_MS = 1000;
+
+/** The other server closed the share or was restarted; this server notices only its expiry. */
+const isShareEnded = (error: unknown): boolean =>
+  error instanceof CompanionRequestError && error.code === 'share_refused';
 
 export interface LibraryPullState {
   status: PullStatus | null;
   items: PullManifestItem[];
+  /** Whether `items` is what the other server shares now. */
+  list: PullListState;
+  /** Asks again for a list that could not be read. */
+  reload: () => Promise<void>;
   selected: ReadonlySet<string>;
   selection: { items: PullManifestItem[]; bytes: number };
   busy: boolean;
@@ -38,20 +48,11 @@ export interface LibraryPullState {
 export function useLibraryPull(): LibraryPullState {
   const { t } = useTranslation();
   const [status, setStatus] = useState<PullStatus | null>(null);
-  const [items, setItems] = useState<PullManifestItem[]>([]);
+  const { items, list, clear: clearItems, load: loadItems, fail: failItems } = usePullItems();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [awayCount, setAwayCount] = useState(0);
-
-  const loadItems = useCallback(async () => {
-    try {
-      setItems(await libraryShareApi.manifest());
-    } catch (e: unknown) {
-      setItems([]);
-      setError(companionErrorText(t, e));
-    }
-  }, [t]);
 
   // a connection or a running copy survives leaving the page: the server holds both
   useEffect(() => {
@@ -110,10 +111,11 @@ export function useLibraryPull(): LibraryPullState {
           return next;
         }
         setSelected(new Set());
+        clearItems();
         await loadItems();
         return next;
       }),
-    [run, loadItems],
+    [run, clearItems, loadItems],
   );
   const connect = useCallback(
     (address: string, code: string, remember: boolean) =>
@@ -134,12 +136,31 @@ export function useLibraryPull(): LibraryPullState {
     () =>
       run(async () => {
         const next = await libraryShareApi.disconnect();
-        setItems([]);
+        clearItems();
         setSelected(new Set());
         return next;
       }),
-    [run],
+    [run, clearItems],
   );
+
+  // the share may have ended since: then the page asks for a new code instead
+  const reload = useCallback(async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const current = await libraryShareApi.pullStatus();
+      setStatus(current);
+      const failure = current.connected ? await loadItems() : undefined;
+      if (isShareEnded(failure) && !current.running) {
+        setStatus(await libraryShareApi.disconnect());
+        setError(companionErrorText(t, failure));
+      }
+    } catch (e: unknown) {
+      failItems(e);
+    } finally {
+      setBusy(false);
+    }
+  }, [t, loadItems, failItems]);
 
   const selection = useMemo(() => selectionOf(items, selected), [items, selected]);
   const toggle = useCallback(
@@ -159,6 +180,8 @@ export function useLibraryPull(): LibraryPullState {
   return {
     status,
     items,
+    list,
+    reload,
     selected,
     selection,
     busy,
