@@ -76,6 +76,8 @@ describe('after submitting', () => {
       { ...own, added: [added('00002')], removals: [{ ...removal, sent }] },
     );
     expect(unsentChanges(replaced)).toMatchObject({ cards: [{}], removals: [{ sent }] });
+    // The card shows the new song, which nobody has yet.
+    expect(sentNumbers(deck, replaced)).not.toContain('00002');
   });
 });
 
