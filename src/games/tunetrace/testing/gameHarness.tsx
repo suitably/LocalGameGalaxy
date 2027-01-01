@@ -8,7 +8,7 @@ import type { YTPlayerOptions } from '../../../modules/youtube';
 import { deleteDeck, saveCorrection, saveDecks } from '../logic/library';
 import { TuneTraceGame } from '../TuneTraceGame';
 
-const header = vi.hoisted(() => ({ setMenuItems: () => {}, setHomeAction: vi.fn() }));
+const header = vi.hoisted(() => ({ setMenuItems: vi.fn(), setHomeAction: vi.fn() }));
 vi.mock('../../../context/headerLayoutContextCore', () => ({ useHeaderLayout: () => header }));
 vi.mock('../../../context/titleContextCore', () => ({ usePageTitle: () => {} }));
 vi.mock('react-i18next', async (original) => {

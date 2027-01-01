@@ -213,6 +213,17 @@ export const changeAddedCard = async ({ deck, number }: SongCard, song: Song): P
   await db.added.update([deck, number], { song: fieldsOf(song), sent: undefined });
 };
 
+/** Keeps `fixed` (null: what the list says) for the song of a turn; returns it as it plays on. */
+export const keepCorrection = async (song: Song, fixed: Song | null): Promise<Song> => {
+  if (song.added && fixed) {
+    await changeAddedCard(song.added, fixed);
+    return fixed;
+  }
+  await saveCorrection(song, fixed);
+  const listed = listedSong(song);
+  return fixed ? { ...fixed, original: listed } : listed;
+};
+
 /** The added cards the collection can take, sent ones included. */
 export const loadAdditions = async (): Promise<DeckAdditions[]> => {
   const [decks, added] = await Promise.all([db.decks.toArray(), db.added.toArray()]);

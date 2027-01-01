@@ -1,0 +1,146 @@
+/**
+ * The game with timelines on one device, from the setup to the winner [ID: GAME-TUNETRACE-TIMELINE-SCREEN]
+ */
+import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
+import { GameHelpDialog } from '../../../components/common/GameHelp';
+import { playersItem, restartItem } from '../../../components/common/headerItems';
+import { howToPlayItem } from '../../../components/common/howToPlayItem';
+import { GameLayout } from '../../../components/Layout/GameLayout';
+import { SetupLayout } from '../../../components/Layout/SetupLayout';
+import { useScreenFocus } from '../../../components/Layout/useScreenFocus';
+import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
+import { useWakeLock } from '../../../hooks/useWakeLock';
+import { defaultPlayerNames } from '../../../lib/defaultPlayerName';
+import { STORAGE_KEYS } from '../../../lib/storage';
+import { LocalPlayersDialog } from '../../../modules/pass-and-play';
+import { useLobbyPlayers } from '../../../modules/player-management';
+import { useTimelineGame } from '../hooks/useTimelineGame';
+import { countFresh, DEFAULT_TARGET, MAX_TIMELINE_PLAYERS, songsNeeded } from '../logic/timeline';
+import type { Deck } from '../logic/types';
+import { TimelineEnd } from './TimelineEnd';
+import { TimelineRoundView } from './TimelineRoundView';
+import { TimelineSetup } from './TimelineSetup';
+
+interface TimelineScreenProps {
+  /** The playlist, with every correction made since. */
+  deck: Deck;
+  decks: readonly Deck[];
+  onExit: () => void;
+}
+
+export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onExit }) => {
+  const { t } = useTranslation();
+  const lobby = useLobbyPlayers({
+    shared: true,
+    storageKey: STORAGE_KEYS.TUNETRACE_PLAYERS,
+    defaultPlayers: defaultPlayerNames(2),
+    minPlayers: 1,
+    maxPlayers: MAX_TIMELINE_PLAYERS,
+  });
+  const { players: seats, setPlayers } = lobby;
+  const [target, setTarget] = useState<number>(DEFAULT_TARGET);
+  const { game, gameNumber, start, rename, leave, ...play } = useTimelineGame(deck);
+  const [dialog, setDialog] = useState<'help' | 'players' | 'restart' | 'leave' | null>(null);
+  const closeDialog = () => setDialog(null);
+  const phase = game?.phase ?? 'setup';
+  const isRunning = phase === 'placing' || phase === 'revealed';
+  useWakeLock(isRunning);
+  const drawn = `${gameNumber}-${game?.played.length ?? 0}`;
+  useScreenFocus(`${phase}-${drawn}`);
+
+  const startWith = (names: readonly string[]) => {
+    // A longer list of players can need more songs than the playlist has; the setup says so.
+    if (countFresh(deck) < songsNeeded(names.length, target)) leave();
+    else start(names, target);
+  };
+  const seatNames = seats.map(({ name }) => name);
+
+  const { setHomeAction, setMenuItems } = useHeaderLayout();
+  useEffect(() => {
+    setHomeAction(isRunning ? () => setDialog('leave') : phase === 'finished' ? leave : onExit);
+    return () => setHomeAction(null);
+  }, [isRunning, phase, leave, onExit, setHomeAction]);
+  useEffect(() => {
+    setMenuItems([
+      ...(isRunning
+        ? [
+            playersItem(t, () => setDialog('players')),
+            restartItem(t('games.tunetrace.timeline.restart'), () => setDialog('restart')),
+          ]
+        : []),
+      howToPlayItem(t, () => setDialog('help'), { showAlways: true }),
+    ]);
+    return () => setMenuItems([]);
+  }, [t, isRunning, setMenuItems]);
+
+  return (
+    <>
+      {!game && (
+        <SetupLayout>
+          <TimelineSetup
+            deck={deck}
+            lobby={lobby}
+            target={target}
+            onTarget={setTarget}
+            onStart={() => startWith(seatNames)}
+          />
+        </SetupLayout>
+      )}
+      {game && (
+        <GameLayout maxWidth="sm">
+          {game.phase === 'finished' ? (
+            <TimelineEnd game={game} onAgain={() => startWith(seatNames)} onSetup={leave} />
+          ) : (
+            <TimelineRoundView
+              key={drawn}
+              turn={game}
+              deck={deck}
+              decks={decks}
+              onPlace={play.place}
+              onGiveAway={play.giveAway}
+              onSkip={play.skip}
+              onNext={play.next}
+              onCorrect={play.correct}
+            />
+          )}
+        </GameLayout>
+      )}
+      <GameHelpDialog
+        i18nKey="games.tunetrace.info"
+        open={dialog === 'help'}
+        onClose={closeDialog}
+      />
+      <LocalPlayersDialog
+        open={dialog === 'players'}
+        names={seatNames}
+        maxPlayers={MAX_TIMELINE_PLAYERS}
+        onRename={(names) => {
+          setPlayers((now) => now.map((seat, i) => ({ ...seat, name: names[i] ?? seat.name })));
+          rename(names);
+          closeDialog();
+        }}
+        onApply={(names) => {
+          setPlayers((now) => names.map((name) => now.find((p) => p.name === name) ?? { name }));
+          startWith(names);
+          closeDialog();
+        }}
+        onClose={closeDialog}
+      />
+      <ConfirmDialog
+        open={dialog === 'restart' || dialog === 'leave'}
+        title={t(`games.tunetrace.timeline.${dialog === 'leave' ? 'leave' : 'restart'}_title`)}
+        message={t('games.tunetrace.timeline.lost')}
+        confirmText={t(`games.tunetrace.timeline.${dialog === 'leave' ? 'leave' : 'restart'}`)}
+        confirmColor="error"
+        onCancel={closeDialog}
+        onConfirm={() => {
+          if (dialog === 'leave') leave();
+          else startWith(seatNames);
+          closeDialog();
+        }}
+      />
+    </>
+  );
+};

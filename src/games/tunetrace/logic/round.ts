@@ -3,13 +3,23 @@ import type { Deck, Round, Song } from './types';
 /** A whole number from 0 up to, not including, `limit`. */
 export type Pick = (limit: number) => number;
 
+type PlaylistRound = Extract<Round, { source: 'playlist' }>;
+
+/** The songs of a playlist, each once: the same song can be on two cards of a deck. */
+export const songsOf = (deck: Deck): Song[] => [
+  ...new Map(Object.values(deck.cards).map((song) => [song.youtubeId, song])).values(),
+];
+
 /**
  * Draws a song that was not played yet. When all were, the playlist starts over, without the song
  * just heard. Null for an empty playlist.
  */
-export function drawFromPlaylist(deck: Deck, played: readonly string[], pick: Pick): Round | null {
-  // The same song can be on two cards of a deck.
-  const songs = [...new Map(Object.values(deck.cards).map((s) => [s.youtubeId, s])).values()];
+export function drawFromPlaylist(
+  deck: Deck,
+  played: readonly string[],
+  pick: Pick,
+): PlaylistRound | null {
+  const songs = songsOf(deck);
   if (!songs.length) return null;
   const heard = new Set(played);
   const fresh = songs.filter((song) => !heard.has(song.youtubeId));
@@ -28,14 +38,16 @@ export function drawFromPlaylist(deck: Deck, played: readonly string[], pick: Pi
 
 export const cardRound = (song: Song): Round => ({ source: 'card', song, revealed: false });
 
-/** The round goes on with the corrected song. */
-export const replaceSong = (round: Round, song: Song): Round =>
-  round.source === 'card'
-    ? { ...round, song }
-    : {
-        ...round,
-        song,
-        played: round.played.map((id) => (id === round.song.youtubeId ? song.youtubeId : id)),
-      };
+/** The round, or the turn on a timeline, goes on with the corrected song. */
+export const replaceSong = <T extends { song: Song; played?: readonly string[] }>(
+  round: T,
+  song: Song,
+): T => ({
+  ...round,
+  song,
+  ...(round.played && {
+    played: round.played.map((id) => (id === round.song.youtubeId ? song.youtubeId : id)),
+  }),
+});
 
 export const reveal = (round: Round): Round => ({ ...round, revealed: true });

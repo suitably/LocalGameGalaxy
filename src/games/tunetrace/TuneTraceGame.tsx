@@ -1,7 +1,7 @@
 /**
  * TuneTrace: guess songs from a playlist or from scanned song cards [ID: GAME-TUNETRACE]
  */
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Dialog } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
@@ -21,11 +21,12 @@ import { LoadDecksDialog } from './components/LoadDecksDialog';
 import { NewDeckDialog } from './components/NewDeckDialog';
 import { RoundView } from './components/RoundView';
 import { SetupView } from './components/SetupView';
+import { TimelineScreen } from './components/TimelineScreen';
 import { useDeckImport } from './hooks/useDeckImport';
 import { useTuneTrace } from './hooks/useTuneTrace';
 import type { Deck, SongCard } from './logic/types';
 
-type Start = { type: 'playlist'; deck: Deck } | { type: 'scan' };
+type Start = { type: 'playlist' | 'timeline'; deck: Deck } | { type: 'scan' };
 
 export const TuneTraceGame: React.FC = () => {
   const { t } = useTranslation();
@@ -43,19 +44,26 @@ export const TuneTraceGame: React.FC = () => {
   const { busy, importDeck } = useDeckImport();
   /** What the player wanted to start when the YouTube question came up. */
   const [asking, setAsking] = useState<Start | null>(null);
+  /** The playlist of the game with timelines; its screen brings its own header items. */
+  const [timelineDeck, setTimelineDeck] = useState<Deck | null>(null);
+  const closeTimeline = useCallback(() => setTimelineDeck(null), []);
+  const isTimeline = timelineDeck !== null;
   const isPlaying = round !== null;
   useWakeLock(isPlaying);
   const isEditing = opened !== null;
-  useScreenFocus(isPlaying ? `song-${round.song.youtubeId}` : isEditing ? 'editor' : 'setup');
+  const screen = isTimeline ? 'timeline' : isEditing ? 'editor' : 'setup';
+  useScreenFocus(isPlaying ? `song-${round.song.youtubeId}` : screen);
 
   const { setHomeAction } = useHeaderLayout();
   useEffect(() => {
+    if (isTimeline) return;
     setHomeAction(isPlaying ? leave : isEditing ? () => setOpened(null) : null);
     return () => setHomeAction(null);
-  }, [isPlaying, isEditing, leave, setHomeAction]);
+  }, [isPlaying, isEditing, isTimeline, leave, setHomeAction]);
 
   const begin = (start: Start) => {
     if (start.type === 'scan') setScanning(true);
+    else if (start.type === 'timeline') setTimelineDeck(start.deck);
     else play.playPlaylist(start.deck);
   };
   // Every song comes from YouTube, so a "no" given earlier (Melodiq backgrounds) is asked again.
@@ -70,6 +78,12 @@ export const TuneTraceGame: React.FC = () => {
   // A deck of own cards is gone with its last one; the editor stays open for the next.
   const editing =
     opened && (decks.find(({ id }) => id === opened.deck.id) ?? { ...opened.deck, cards: {} });
+
+  if (timelineDeck) {
+    // The playlist as it is now: a song may have been corrected since the start.
+    const deck = decks.find(({ id }) => id === timelineDeck.id) ?? timelineDeck;
+    return <TimelineScreen deck={deck} decks={decks} onExit={closeTimeline} />;
+  }
 
   return (
     <>
@@ -97,6 +111,7 @@ export const TuneTraceGame: React.FC = () => {
             decks={decks}
             isReady={isReady}
             onPlay={(deck) => start({ type: 'playlist', deck })}
+            onPlayTimeline={(deck) => start({ type: 'timeline', deck })}
             onEdit={(deck) => setOpened({ deck })}
             onLoadMore={() => setLoadingMore(true)}
             onCreate={() => setCreating(true)}

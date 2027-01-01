@@ -2,8 +2,7 @@ import { useCallback, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { randomInt } from '../../../lib/secureRandom';
 import { lookUpCard } from '../logic/cards';
-import { listedSong } from '../logic/corrections';
-import { changeAddedCard, loadDecks, saveCard, saveCorrection } from '../logic/library';
+import { keepCorrection, loadDecks, saveCard } from '../logic/library';
 import { cardRound, drawFromPlaylist, replaceSong, reveal } from '../logic/round';
 import type { AddedCard, CardLookup, Deck, Round, Song } from '../logic/types';
 
@@ -49,15 +48,7 @@ export function useTuneTrace() {
   const correct = useCallback(
     async (fixed: Song | null) => {
       if (!round) return;
-      const { added } = round.song;
-      if (added && fixed) {
-        await changeAddedCard(added, fixed);
-        setRound((now) => now && replaceSong(now, fixed));
-        return;
-      }
-      const listed = listedSong(round.song);
-      await saveCorrection(round.song, fixed);
-      const song = fixed ? { ...fixed, original: listed } : listed;
+      const song = await keepCorrection(round.song, fixed);
       setRound((now) => now && replaceSong(now, song));
     },
     [round],

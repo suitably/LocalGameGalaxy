@@ -1,7 +1,7 @@
 /**
  * Playlists to play from; decks can be edited and deleted [ID: GAME-TUNETRACE-PLAYLISTS]
  */
-import React, { useState } from 'react';
+import React, { Fragment, useState } from 'react';
 import {
   Box,
   Button,
@@ -17,6 +17,7 @@ import AddIcon from '@mui/icons-material/AddRounded';
 import DeleteIcon from '@mui/icons-material/DeleteRounded';
 import DownloadIcon from '@mui/icons-material/DownloadRounded';
 import EditIcon from '@mui/icons-material/EditRounded';
+import TimelineIcon from '@mui/icons-material/TimelineRounded';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { SETUP_CARD_PADDING } from '../../../modules/player-management';
@@ -28,6 +29,7 @@ interface PlaylistCardProps {
   /** False until it is known which decks the device has. */
   isReady: boolean;
   onPlay: (deck: Deck) => void;
+  onPlayTimeline: (deck: Deck) => void;
   /** The player knows that the editor shows the solutions. */
   onEdit: (deck: Deck) => void;
   onLoadMore: () => void;
@@ -38,6 +40,7 @@ export const PlaylistCard: React.FC<PlaylistCardProps> = ({
   decks,
   isReady,
   onPlay,
+  onPlayTimeline,
   onEdit,
   onLoadMore,
   onCreate,
@@ -61,41 +64,53 @@ export const PlaylistCard: React.FC<PlaylistCardProps> = ({
       </Typography>
       <List disablePadding sx={{ my: 1 }}>
         {decks.map((deck) => (
-          <ListItem
-            key={deck.id}
-            disablePadding
-            secondaryAction={
-              <Box sx={{ display: 'flex' }}>
-                <IconButton
-                  aria-label={t('games.tunetrace.edit.open', { name: nameOf(deck) })}
-                  onClick={() => setOpening(deck)}
-                >
-                  <EditIcon />
-                </IconButton>
-                <IconButton
-                  edge="end"
-                  aria-label={t('games.tunetrace.playlists.delete', { name: nameOf(deck) })}
-                  onClick={() => setDeleting(deck)}
-                >
-                  <DeleteIcon />
-                </IconButton>
-              </Box>
-            }
-          >
-            {/* Room for two buttons; the theme leaves it for one. */}
-            <ListItemButton
-              disabled={!Object.keys(deck.cards).length}
-              sx={{ '&&': { pr: 12 } }}
-              onClick={() => onPlay(deck)}
+          <Fragment key={deck.id}>
+            <ListItem
+              disablePadding
+              secondaryAction={
+                <Box sx={{ display: 'flex' }}>
+                  <IconButton
+                    aria-label={t('games.tunetrace.edit.open', { name: nameOf(deck) })}
+                    onClick={() => setOpening(deck)}
+                  >
+                    <EditIcon />
+                  </IconButton>
+                  <IconButton
+                    edge="end"
+                    aria-label={t('games.tunetrace.playlists.delete', { name: nameOf(deck) })}
+                    onClick={() => setDeleting(deck)}
+                  >
+                    <DeleteIcon />
+                  </IconButton>
+                </Box>
+              }
             >
-              <ListItemText
-                primary={nameOf(deck)}
-                secondary={t('games.tunetrace.playlists.songs', {
-                  count: Object.keys(deck.cards).length,
-                })}
-              />
-            </ListItemButton>
-          </ListItem>
+              {/* Room for two buttons; the theme leaves it for one. */}
+              <ListItemButton
+                disabled={!Object.keys(deck.cards).length}
+                sx={{ '&&': { pr: 12 } }}
+                onClick={() => onPlay(deck)}
+              >
+                <ListItemText
+                  primary={nameOf(deck)}
+                  secondary={t('games.tunetrace.playlists.songs', {
+                    count: Object.keys(deck.cards).length,
+                  })}
+                />
+              </ListItemButton>
+            </ListItem>
+            <ListItem disablePadding sx={{ pl: 1, pb: 1 }}>
+              <Button
+                size="small"
+                startIcon={<TimelineIcon />}
+                disabled={!Object.keys(deck.cards).length}
+                aria-label={t('games.tunetrace.timeline.play_deck', { name: nameOf(deck) })}
+                onClick={() => onPlayTimeline(deck)}
+              >
+                {t('games.tunetrace.timeline.play')}
+              </Button>
+            </ListItem>
+          </Fragment>
         ))}
       </List>
       <Button

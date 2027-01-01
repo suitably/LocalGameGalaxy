@@ -1,0 +1,178 @@
+// @vitest-environment happy-dom
+import { act } from 'react';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import type { MenuItem } from '../../context/headerMenuItems';
+import {
+  button,
+  closeGame,
+  event,
+  header,
+  openGame,
+  press,
+  shows,
+  text,
+  type,
+  youtube,
+} from './testing/gameHarness';
+import { deleteDeck, saveCorrection, saveDecks } from './logic/library';
+import type { Song } from './logic/types';
+
+const t = (key: string) => `games.tunetrace.timeline.${key}`;
+const SONGS: Song[] = Array.from({ length: 12 }, (_, i) => ({
+  title: `Hit ${'ABCDEFGHIJKL'[i]}`,
+  artist: 'Band',
+  year: String(1980 + i),
+  youtubeId: `video-${String(i).padStart(5, '0')}`,
+}));
+
+beforeEach(async () => {
+  await openGame();
+  await act(async () =>
+    saveDecks([
+      {
+        id: 'long',
+        name: 'Long deck',
+        cards: Object.fromEntries(SONGS.map((s, i) => [String(i + 1).padStart(5, '0'), s])),
+      },
+    ]),
+  );
+  await shows('Long deck');
+});
+afterEach(async () => {
+  await closeGame();
+  await deleteDeck('long');
+  // A year corrected in one test would make `current()` wrong in the next.
+  for (const song of SONGS) await saveCorrection(song, null);
+});
+
+const dialogButton = (label: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find(
+    (b) => b.textContent === label,
+  )!;
+const entries = () =>
+  [...document.querySelectorAll('ol > li')].filter((li) => !li.querySelector('button'));
+const gaps = () => [...document.querySelectorAll<HTMLElement>('ol button')];
+const current = () => SONGS.find(({ youtubeId }) => youtubeId === youtube.videos.at(-1))!;
+const startButton = () => button('common.start') as HTMLButtonElement;
+const menu = (label: string) =>
+  act(async () => {
+    const items = header.setMenuItems.mock.lastCall?.[0] as MenuItem[];
+    items.find((item) => item.label === label)!.action();
+  });
+
+/** Opens the setup and starts with the two default players and five songs to win. */
+async function startGame() {
+  const entry = document.querySelector<HTMLElement>(`[aria-label="${t('play_deck')} Long deck"]`)!;
+  await act(async () => entry.click());
+  await press('games.tunetrace.youtube.allow');
+  await press('5');
+  await act(async () => startButton().click());
+}
+
+/** Taps the right gap, or a wrong one, and confirms it. */
+async function place(right: boolean) {
+  const years = entries().map((li) => Number(li.querySelector('span')!.textContent));
+  const at = years.filter((year) => year < Number(current().year)).length;
+  await act(async () => gaps()[right ? at : (at + 1) % (years.length + 1)].click());
+  await press(t('place'));
+}
+const next = () => act(async () => (button(t('next_for')) ?? button(t('show_result')))!.click());
+
+it('starts only with enough songs for players and target', async () => {
+  await startGame();
+  const back = header.setHomeAction.mock.lastCall?.[0] as () => void;
+  await act(async () => back());
+  await act(async () => dialogButton(t('leave')).click());
+  expect(startButton().disabled).toBe(false);
+  await press('10');
+  expect(startButton().disabled).toBe(true);
+  expect(text()).toContain(`${t('too_few')} 12 20 10`);
+});
+
+it('takes turns until one player has five songs, then shows the winner', async () => {
+  await startGame();
+  const played: string[] = [];
+  for (let turn = 0; turn < 8; turn++) {
+    const { title, youtubeId } = current();
+    expect(played).not.toContain(youtubeId);
+    played.push(youtubeId);
+    expect(text()).toContain(`${t('turn')} Player ${(turn % 2) + 1}`);
+    expect(text()).not.toContain(title);
+    expect((button(t('place')) as HTMLButtonElement).disabled).toBe(true);
+    const before = entries().length;
+    // Player 1 is always right, player 2 never.
+    const right = turn % 2 === 0;
+    await place(right);
+    expect(text()).toContain(t(right ? 'right' : 'wrong'));
+    expect(text()).toContain(title);
+    expect(entries()).toHaveLength(before + (right ? 1 : 0));
+    await next();
+  }
+  expect(text()).toContain(`${t('won')} 1 Player 1`);
+  expect(text()).toContain('1. Player 1');
+  expect(text()).toContain('2. Player 2');
+  await press(t('again'));
+  expect(text()).toContain(`${t('turn')} Player 1`);
+  expect(entries()).toHaveLength(1);
+});
+
+it('offers another song for the same player when the video does not play', async () => {
+  await startGame();
+  expect(button(t('skip'))).toBeUndefined();
+  const blocked = current();
+  await event('onError', 150);
+  await press(t('skip'));
+  expect(current()).not.toBe(blocked);
+  expect(text()).toContain(`${t('turn')} Player 1`);
+  expect(text()).not.toContain(blocked.title);
+});
+
+it('goes by the corrected year, and not at all when the solution was shown first', async () => {
+  await startGame();
+  await place(false);
+  expect(text()).toContain(t('wrong'));
+  await press('games.tunetrace.correct.title');
+  // The year of the only song on the timeline is right on both sides.
+  const own = entries()[0].querySelector('span')!.textContent!;
+  await type('games.tunetrace.correct.year', own);
+  await press('games.tunetrace.correct.save');
+  await shows(t('right'));
+  await act(async () => dialogButton('games.tunetrace.correct.done').click());
+  expect(entries()).toHaveLength(2);
+  await next();
+
+  expect(text()).toContain(`${t('turn')} Player 2`);
+  await event('onError', 150);
+  await press('games.tunetrace.play.correct');
+  expect(text()).toContain(t('void'));
+  const close = document.querySelector<HTMLElement>('[role="dialog"] [aria-label="common.close"]')!;
+  await act(async () => close.click());
+  await next();
+  expect(text()).toContain(`${t('turn')} Player 2`);
+});
+
+it('asks before a running game is lost, and keeps it when players are only renamed', async () => {
+  await startGame();
+  await place(true);
+  await menu('common.passAndPlay.players');
+  await act(async () => dialogButton('common.save').click());
+  expect(text()).toContain(t('right'));
+
+  await menu(t('restart'));
+  expect(text()).toContain(t('lost'));
+  await act(async () => dialogButton('common.cancel').click());
+  expect(text()).toContain(t('right'));
+  await menu(t('restart'));
+  await act(async () => dialogButton(t('restart')).click());
+  expect(text()).not.toContain(t('right'));
+  expect(entries()).toHaveLength(1);
+});
+
+it('forgets the chosen gap when the game starts over in the first turn', async () => {
+  await startGame();
+  await act(async () => gaps()[0].click());
+  expect((button(t('place')) as HTMLButtonElement).disabled).toBe(false);
+  await menu(t('restart'));
+  await act(async () => dialogButton(t('restart')).click());
+  expect((button(t('place')) as HTMLButtonElement).disabled).toBe(true);
+});
