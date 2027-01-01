@@ -16,6 +16,7 @@ import { defaultPlayerNames } from '../../../lib/defaultPlayerName';
 import { STORAGE_KEYS } from '../../../lib/storage';
 import { LocalPlayersDialog } from '../../../modules/pass-and-play';
 import { useLobbyPlayers } from '../../../modules/player-management';
+import { useDecadePlayers } from '../hooks/useDecadePlayers';
 import { useTimelineGame } from '../hooks/useTimelineGame';
 import { useTimelineTeams } from '../hooks/useTimelineTeams';
 import { UNHURRIED, type Pace } from '../logic/pace';
@@ -43,6 +44,7 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
     maxPlayers: MAX_TIMELINE_PLAYERS,
   });
   const { players: seats, setPlayers } = lobby;
+  const decade = useDecadePlayers();
   const [target, setTarget] = useState<number>(DEFAULT_TARGET);
   const [mode, setMode] = useState<TimelineRules['mode']>('versus');
   const [pace, setPace] = useState<Pace>(UNHURRIED);
@@ -65,7 +67,7 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
     else start(sides, rules);
   };
   /** Pinned, so that a player who leaves later moves nobody else to another team. */
-  const startAgain = () => startWith(teams.replace(seatNames));
+  const startAgain = () => startWith(decade.follow(teams.replace(seatNames), seatNames));
 
   const { setHomeAction, setMenuItems } = useHeaderLayout();
   useEffect(() => {
@@ -93,6 +95,7 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
             deck={deck}
             lobby={lobby}
             teams={teams}
+            decade={decade}
             rules={rules}
             onMode={setMode}
             onTarget={setTarget}
@@ -133,12 +136,12 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
         maxPlayers={MAX_TIMELINE_PLAYERS}
         onRename={(names) => {
           setPlayers((now) => now.map((seat, i) => ({ ...seat, name: names[i] ?? seat.name })));
-          rename(teams.rename(names));
+          rename(decade.follow(teams.rename(names), names, seatNames));
           closeDialog();
         }}
         onApply={(names, before) => {
           setPlayers((now) => names.map((name) => now.find((p) => p.name === name) ?? { name }));
-          startWith(teams.replace(names, before));
+          startWith(decade.follow(teams.replace(names, before), names, before));
           closeDialog();
         }}
         onClose={closeDialog}

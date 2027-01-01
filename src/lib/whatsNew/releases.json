@@ -1,5 +1,261 @@
 [
   {
+    "version": "1.8.0",
+    "date": "2027-01-01",
+    "items": [
+      {
+        "type": "security",
+        "en": "**Drawings:** A YouTube link in a drawing stays text and no longer loads a video on the other players' devices.",
+        "de": "**Zeichnungen:** Ein YouTube-Link in einer Zeichnung bleibt Text und lädt kein Video mehr bei den Mitspielern."
+      },
+      {
+        "type": "changed",
+        "en": "**Party room:** Every device now needs version 1.7 or newer; moves from older versions no longer arrive.",
+        "de": "**Party-Raum:** Alle Geräte brauchen jetzt Version 1.7 oder neuer; Züge älterer Versionen kommen nicht mehr an."
+      },
+      {
+        "type": "fixed",
+        "en": "Texts about a single thing are right: \"Solved round 1 in 1 attempt!\", \"1 card\", \"1 trick\", \"1 point possible\".",
+        "de": "Texte über ein einzelnes Ding stimmen: „Runde 1 mit 1 Versuch gelöst!“, „1 Karte“, „1 Stich“, „1 Punkt möglich“."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** the genre, language and edition filters are in alphabetical order, also with capitals and umlauts.",
+        "de": "**Melodiq:** Die Filter für Genre, Sprache und Edition sind alphabetisch sortiert, auch mit Großbuchstaben und Umlauten."
+      },
+      {
+        "type": "fixed",
+        "en": "**Card games on the TV:** a TV opened with \"Show on TV\" shows the table again instead of connecting for good.",
+        "de": "**Kartenspiele am Fernseher:** Der über „Auf TV zeigen“ geöffnete Fernseher zeigt wieder den Tisch."
+      },
+      {
+        "type": "fixed",
+        "en": "**Storyteller:** when your device's storage is full, an invite link says so instead of seeming incomplete.",
+        "de": "**Storyteller:** Ist der Speicher deines Geräts voll, sagt ein Einladungslink das, statt unvollständig zu wirken."
+      },
+      {
+        "type": "fixed",
+        "en": "Server on macOS and Windows: it says when another program has its port, instead of showing a dead pairing link.",
+        "de": "Server auf macOS und Windows: Er meldet, wenn ein anderes Programm seinen Port hat, statt vergeblich zu koppeln."
+      },
+      {
+        "type": "fixed",
+        "en": "**Song search:** \"Royksopp\" finds \"Røyksopp\" and \"Strasse\" finds \"Straße\".",
+        "de": "**Songsuche:** „Royksopp“ findet „Røyksopp“ und „Strasse“ findet „Straße“."
+      },
+      {
+        "type": "fixed",
+        "en": "**Game Table:** hidden zones of different players no longer lie over each other, and you can always move your own zone away.",
+        "de": "**Spieltisch:** Verdeckte Bereiche mehrerer Spieler überdecken sich nicht mehr; deinen kannst du immer wegziehen."
+      },
+      {
+        "type": "fixed",
+        "en": "The commands for setting up your own Cloudflare push worker are easy to read in the light design too.",
+        "de": "Die Befehle zum Einrichten eines eigenen Cloudflare-Push-Workers sind auch im hellen Design gut lesbar."
+      },
+      {
+        "type": "fixed",
+        "en": "**GitHub settings:** the first press on \"Test & save\" now tests a newly typed key.",
+        "de": "**GitHub-Einstellungen:** Schon der erste Druck auf „Testen & Speichern“ prüft einen neu eingegebenen Schlüssel."
+      },
+      {
+        "type": "added",
+        "en": "**TuneTrace:** add an unknown song card or a whole new edition after scanning it, and submit it for everyone.",
+        "de": "**TuneTrace:** Füge unbekannte Musikkarten oder neue Ausgaben nach dem Scannen hinzu und reiche sie für alle ein."
+      },
+      {
+        "type": "added",
+        "en": "**TuneTrace:** see all cards of a deck, correct, add or remove them, and enter many cards in a row by scanning.",
+        "de": "**TuneTrace:** Sieh alle Karten eines Sets, korrigiere, ergänze oder entferne sie und scanne viele nacheinander ein."
+      },
+      {
+        "type": "added",
+        "en": "**TuneTrace:** when you add a card, a photo of its back can fill in title, artist and year.",
+        "de": "**TuneTrace:** Beim Hinzufügen einer Karte kann ein Foto der Rückseite Titel, Interpret und Jahr ausfüllen."
+      },
+      {
+        "type": "added",
+        "en": "**Which version do I have?** Settings → About now shows a build number that rises with every update, and its date.",
+        "de": "**Welche Version habe ich?** Einstellungen → Info zeigt jetzt eine mit jedem Update steigende Nummer und ihr Datum."
+      },
+      {
+        "type": "added",
+        "en": "**What's New keeps up:** it now starts with what changed since the last version.",
+        "de": "**Neuigkeiten auf dem neuesten Stand:** Sie beginnen jetzt mit allem, was seit der letzten Version neu ist."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** a song the browser stops right after its start plays on, and there is only one play button.",
+        "de": "**Melodiq:** Stoppt der Browser ein Lied gleich nach dem Start, läuft es weiter. Es gibt nur noch einen Play-Knopf."
+      },
+      {
+        "type": "fixed",
+        "en": "**TuneTrace:** corrections in brand-new decks can be submitted while an earlier pull request is still open.",
+        "de": "**TuneTrace:** Korrekturen in ganz neuen Kartensets lassen sich einreichen, auch wenn ein Pull Request noch offen ist."
+      },
+      {
+        "type": "fixed",
+        "en": "**TuneTrace:** added cards can be submitted again when their pull request was closed without being accepted.",
+        "de": "**TuneTrace:** Karten lassen sich noch einmal einreichen, wenn ihr Pull Request ohne Annahme geschlossen wurde."
+      },
+      {
+        "type": "added",
+        "en": "**TuneTrace:** create a playlist for a new edition, and save any deck as a file, as a backup or for a friend.",
+        "de": "**TuneTrace:** Erstelle eine Playlist für eine neue Ausgabe und speichere jedes Set als Datei, auch für Freunde."
+      },
+      {
+        "type": "added",
+        "en": "**TuneTrace:** submit all changes of a deck for everyone at once: corrected songs, added cards and cards taken out.",
+        "de": "**TuneTrace:** Reiche alle Änderungen eines Sets auf einmal für alle ein: korrigierte Songs, neue und entfernte Karten."
+      },
+      {
+        "type": "security",
+        "en": "**Old games over days:** share them once more to go on; the game itself tells you when it is needed.",
+        "de": "**Alte Spiele über Tage:** einmal neu teilen, dann geht es weiter; das Spiel sagt dir, wann das nötig ist."
+      },
+      {
+        "type": "fixed",
+        "en": "**Library sharing:** if the other device's list cannot be read, the app says so and offers \"Try again\".",
+        "de": "**Bibliothek teilen:** Ist die Liste des anderen Geräts nicht lesbar, zeigt die App „Erneut versuchen“."
+      },
+      {
+        "type": "fixed",
+        "en": "**TuneTrace:** \"Save and next\" no longer undoes a correction when the next card has the same song.",
+        "de": "**TuneTrace:** „Speichern und weiter“ macht eine Korrektur nicht mehr rückgängig, wenn die nächste Karte denselben Song hat."
+      },
+      {
+        "type": "fixed",
+        "en": "**Card games:** on a small phone the line that says what to do is no longer cut off.",
+        "de": "**Kartenspiele:** Auf kleinen Handys ist die Zeile, die sagt, was zu tun ist, nicht mehr abgeschnitten."
+      },
+      {
+        "type": "fixed",
+        "en": "**Storyteller:** a story from an invite link is no longer saved without its text when your storage runs full.",
+        "de": "**Storyteller:** Ein voller Speicher hinterlässt beim Einladungslink keine Geschichte ohne Text mehr."
+      },
+      {
+        "type": "fixed",
+        "en": "**TuneTrace:** the card search finds \"Røyksopp\" as \"Royksopp\" and \"Straße\" as \"Strasse\".",
+        "de": "**TuneTrace:** Die Kartensuche findet „Røyksopp“ als „Royksopp“ und „Straße“ als „Strasse“."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** the instrument filter \"Melody\" also finds scores labelled \"Flöte\".",
+        "de": "**Melodiq Notes:** Der Instrumentenfilter „Melodie“ findet auch Noten mit dem Namen „Flöte“."
+      },
+      {
+        "type": "security",
+        "en": "**Game Table:** nobody can replace another player's hidden zone with a modified app to see the pieces in it.",
+        "de": "**Spieltisch:** Niemand kann mit veränderter App den verdeckten Bereich anderer ersetzen und Teile darin sehen."
+      },
+      {
+        "type": "added",
+        "en": "**TuneTrace:** a deck loaded from your saved file can be submitted: the game finds your changes in it.",
+        "de": "**TuneTrace:** Reiche auch ein Set aus einer gespeicherten Datei ein: Das Spiel findet deine Änderungen darin."
+      },
+      {
+        "type": "fixed",
+        "en": "**Android app:** saving and downloading files now works everywhere, for example scores, songs and your own games.",
+        "de": "**Android-App:** Dateien lassen sich jetzt überall speichern, zum Beispiel Noten, Songs und eigene Spiele."
+      },
+      {
+        "type": "added",
+        "en": "**TuneTrace:** play a playlist with timelines, without cards: place each song between the years you already have.",
+        "de": "**TuneTrace:** Spielt Playlists mit Zeitstrahl, ganz ohne Karten: Ordnet jeden Song zwischen euren Jahren ein."
+      },
+      {
+        "type": "added",
+        "en": "**TuneTrace:** play the timeline game in two to four teams; each team shares one timeline.",
+        "de": "**TuneTrace:** Spielt mit Zeitstrahl in zwei bis vier Teams; jedes Team teilt sich einen Zeitstrahl."
+      },
+      {
+        "type": "added",
+        "en": "**TuneTrace:** play with a timeline together: one timeline for all, and three lives for wrong places.",
+        "de": "**TuneTrace:** Spielt den Zeitstrahl gemeinsam: ein Zeitstrahl für alle und drei Leben für falsche Stellen."
+      },
+      {
+        "type": "fixed",
+        "en": "Server setup on a phone: saving the configuration no longer connects the app to the phone itself.",
+        "de": "Server-Einrichtung am Handy: Die Konfiguration zu speichern verbindet die App nicht mehr mit dem Handy."
+      },
+      {
+        "type": "fixed",
+        "en": "Server setup on a phone: the Docker steps ask for the computer's address, and the token is filled in.",
+        "de": "Server-Einrichtung am Handy: Docker fragt nach der Adresse des Computers, das Token wird eingetragen."
+      },
+      {
+        "type": "added",
+        "en": "**Dice games in a party:** play with your own dice and use the phones only for the score sheets.",
+        "de": "**Würfelspiele in der Party:** Spielt mit euren eigenen Würfeln und nutzt die Handys nur zum Eintragen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Separate new songs automatically** now also takes uploaded, copied and rescanned songs at once.",
+        "de": "**Neue Songs automatisch trennen** erfasst jetzt auch hochgeladene, kopierte und neu eingelesene Songs sofort."
+      },
+      {
+        "type": "added",
+        "en": "**Separate new songs automatically:** your device sends them to your computer as soon as it can be reached.",
+        "de": "**Neue Songs automatisch trennen:** Dein Gerät schickt sie an deinen Computer, sobald er erreichbar ist."
+      },
+      {
+        "type": "added",
+        "en": "Hosts on your network show up in a list, and a paired host is found again at a new address.",
+        "de": "Hosts im Netzwerk erscheinen in einer Liste, ein gekoppelter wird auch mit neuer Adresse gefunden."
+      },
+      {
+        "type": "changed",
+        "en": "Your paired hosts now talk over an encrypted connection. Pair devices added earlier once more.",
+        "de": "Gekoppelte Hosts verbinden sich jetzt verschlüsselt. Kopple früher hinzugefügte Geräte einmal neu."
+      },
+      {
+        "type": "added",
+        "en": "Pairing your own devices now has you compare a short check code once, for encrypted links.",
+        "de": "Beim Koppeln eigener Geräte vergleichst du nun einmal einen Prüfcode, für verschlüsselte Verbindungen."
+      },
+      {
+        "type": "added",
+        "en": "**My devices:** remember your own devices for library sharing and connect them without a new code.",
+        "de": "**Meine Geräte:** eigene Geräte beim Teilen der Bibliothek merken und ohne neuen Code verbinden."
+      },
+      {
+        "type": "added",
+        "en": "**Share at the party:** offer your library to a guest with their own host, without typing a code.",
+        "de": "**Teilen auf der Party:** Biete Gästen mit eigenem Host deine Bibliothek an, ohne Code abzutippen."
+      },
+      {
+        "type": "added",
+        "en": "**Sing songs from your computer:** the songs on your other devices appear in your library and play without being copied.",
+        "de": "**Songs vom Computer singen:** Songs deiner anderen Geräte laufen aus deiner Bibliothek, ohne Kopie."
+      },
+      {
+        "type": "added",
+        "en": "**Separate vocals on your computer:** a device without the AI tools can have your computer do it.",
+        "de": "**Gesang am Computer trennen:** Ein Gerät ohne KI-Werkzeuge kann deinen Computer das erledigen lassen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Library sharing:** copying a song you already have now adds its separated tracks. Your files are kept.",
+        "de": "**Teilen:** Beim Kopieren eines vorhandenen Songs kommen die getrennten Spuren dazu. Deine Dateien bleiben."
+      },
+      {
+        "type": "added",
+        "en": "Copying from another device offers separated vocals and instrumental for songs you already have.",
+        "de": "Beim Kopieren von einem anderen Gerät gibt es getrennten Gesang und Instrumental für deine vorhandenen Songs."
+      },
+      {
+        "type": "added",
+        "en": "Copying from another host can take its lyrics for songs you have, for example AI-synced ones.",
+        "de": "Beim Kopieren kannst du Songtexte eines anderen Hosts übernehmen, z. B. KI-synchronisierte."
+      },
+      {
+        "type": "changed",
+        "en": "A song now uses only files from its own folder or web addresses.",
+        "de": "Ein Song nutzt nur noch Dateien aus seinem eigenen Ordner oder Webadressen."
+      }
+    ]
+  },
+  {
     "version": "1.7.0",
     "date": "2026-12-31",
     "items": [

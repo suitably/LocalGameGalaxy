@@ -69,3 +69,13 @@ export function sidesOf(
 
 export const hasEmptyTeam = (sides: readonly TimelineSide[]): boolean =>
   sides.some(({ members }) => members?.length === 0);
+
+/** The handicap "decade is enough" for marked players, and for teams in which everybody is marked. */
+export const giveDecade = (
+  sides: readonly TimelineSide[],
+  marked: readonly string[],
+): TimelineSide[] =>
+  sides.map((side) => ({
+    ...side,
+    decadeIsEnough: (side.members ?? [side.name]).every((name) => marked.includes(name)),
+  }));

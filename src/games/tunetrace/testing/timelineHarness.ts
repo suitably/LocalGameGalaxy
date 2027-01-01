@@ -3,7 +3,7 @@ import { act } from 'react';
 import type { MenuItem } from '../../../context/headerMenuItems';
 import { deleteDeck, saveCorrection, saveDecks } from '../logic/library';
 import type { Song } from '../logic/types';
-import { button, closeGame, header, openGame, press, shows, youtube } from './gameHarness';
+import { button, closeGame, header, openGame, press, shows, type, youtube } from './gameHarness';
 
 export const t = (key: string) => `games.tunetrace.timeline.${key}`;
 const SONGS: Song[] = Array.from({ length: 12 }, (_, i) => ({
@@ -70,3 +70,29 @@ export async function place(right: boolean) {
 }
 export const next = () =>
   act(async () => (button(t('next_for')) ?? button(t('show_result')))!.click());
+
+/** Takes a player off the list, in the dialog when it is open. */
+export const removePlayer = (name: string) =>
+  act(async () => {
+    // The setup names the players on other chips too, which have no such icon.
+    const icon = [...document.querySelectorAll('.MuiChip-root')]
+      .filter((chip) => chip.textContent === name)
+      .flatMap((chip) => [...chip.querySelectorAll('.MuiChip-deleteIcon')])
+      .at(-1)!;
+    icon.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+export async function addPlayer(name: string) {
+  await type('lobby.playerName', name);
+  await press('common.add');
+}
+/** Gives a player another name in the open dialog with the players. */
+export async function renameInDialog(from: string, to: string) {
+  const chips = [...document.querySelectorAll<HTMLElement>('[role="dialog"] .MuiChip-root')];
+  await act(async () => chips.find((c) => c.textContent === from)!.click());
+  await type('lobby.playerName', to);
+  // The dialog of the name lies over the one of the players, which has the same button.
+  const saves = [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].filter(
+    (b) => b.textContent === 'common.save',
+  );
+  await act(async () => saves.at(-1)!.click());
+}

@@ -90,11 +90,23 @@ export function isRightGap(timeline: readonly DatedSong[], gap: number, year: st
   );
 }
 
+const decadeOf = (year: string) => Math.floor(Number(year) / 10);
+
+/** Whether a song next to the gap is from the same decade, like 1980 to 1989. */
+const isSameDecade = (timeline: readonly DatedSong[], gap: number, year: string): boolean =>
+  [timeline[gap - 1], timeline[gap]].some(
+    (neighbour) => neighbour && decadeOf(neighbour.year) === decadeOf(year),
+  );
+
 /** The timeline on which the song of this turn belongs. */
 export const timelineOf = (table: TimelineTable, playerId: string): readonly DatedSong[] =>
   table.mode === 'together'
     ? table.songs
     : (table.players.find(({ id }) => id === playerId)?.songs ?? []);
+
+/** Whether the player on turn has the handicap, also on the shared timeline. */
+export const isDecadeEnough = ({ players, playerId }: PlacingTurn | RevealedTurn): boolean =>
+  !!players.find(({ id }) => id === playerId)?.decadeIsEnough;
 
 /** Shows the solution; `gap` is null when the player asks for it without having chosen. */
 export const placeSong = (turn: PlacingTurn, gap: GapChoice | null): RevealedTurn => ({
@@ -109,20 +121,36 @@ export function verdictOf(turn: RevealedTurn): Verdict {
   // Out of time is a wrong place, whatever the year turns out to be.
   if (gap === 'late') return 'wrong';
   if (gap === null || !isDated(song)) return 'void';
-  return isRightGap(timelineOf(turn, turn.playerId), gap, song.year) ? 'right' : 'wrong';
+  const songs = timelineOf(turn, turn.playerId);
+  const isRight =
+    isRightGap(songs, gap, song.year) ||
+    (isDecadeEnough(turn) && isSameDecade(songs, gap, song.year));
+  return isRight ? 'right' : 'wrong';
+}
+
+/**
+ * How many songs of the timeline are left of the song once it is placed right; null when it is not.
+ * With only the decade right that is not the chosen gap, so that the timeline stays in year order.
+ */
+export function positionOf(turn: RevealedTurn): number | null {
+  const { song, gap } = turn;
+  if (typeof gap !== 'number' || !isDated(song) || verdictOf(turn) !== 'right') return null;
+  const songs = timelineOf(turn, turn.playerId);
+  if (isRightGap(songs, gap, song.year)) return gap;
+  return songs.filter(({ year }) => Number(year) <= Number(song.year)).length;
 }
 
 /** The table after this turn: a right song is on the timeline, a wrong one costs a shared life. */
 export function tableAfter(turn: RevealedTurn): TimelineTable {
-  const { song, gap, round, played } = turn;
-  const verdict = verdictOf(turn);
+  const { song, round, played } = turn;
+  const position = positionOf(turn);
   const withSong = (songs: readonly DatedSong[]) =>
-    verdict === 'right' && typeof gap === 'number' && isDated(song)
-      ? [...songs.slice(0, gap), song, ...songs.slice(gap)]
+    position !== null && isDated(song)
+      ? [...songs.slice(0, position), song, ...songs.slice(position)]
       : songs;
   if (turn.mode === 'together') {
     const { mode, players, songs, lives } = turn;
-    const left = verdict === 'wrong' ? lives - 1 : lives;
+    const left = verdictOf(turn) === 'wrong' ? lives - 1 : lives;
     return { mode, players, songs: withSong(songs), lives: left, round, played };
   }
   const { mode, target, playerId } = turn;

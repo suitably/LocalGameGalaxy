@@ -6,6 +6,7 @@ import {
   LIVES,
   nextTurn,
   placeSong,
+  positionOf,
   skipSong,
   startTimelineGame,
   tableAfter,
@@ -22,6 +23,7 @@ import type {
   Song,
   TimelineGame,
   TimelineRules,
+  TimelineSide,
   TimelineTable,
 } from './types';
 
@@ -44,7 +46,11 @@ const BEN = { id: 'b', name: 'Ben' };
 const TO_THREE: TimelineRules = { mode: 'versus', target: 3 };
 const TOGETHER: TimelineRules = { mode: 'together' };
 
-const start = (deck: Deck, players = [ANNA, BEN], rules: TimelineRules = TO_THREE): PlacingTurn => {
+const start = (
+  deck: Deck,
+  players: TimelineSide[] = [ANNA, BEN],
+  rules: TimelineRules = TO_THREE,
+): PlacingTurn => {
   const game = startTimelineGame(deck, players, rules, first);
   if (!game) throw new Error('not started');
   return game;
@@ -201,6 +207,9 @@ it('discards the song when the time ran out, whatever its year', () => {
   expect(verdictOf({ ...late, song: { ...late.song, year: undefined } })).toBe('wrong');
   expect(songCounts(tableAfter(late))).toEqual([1, 1]);
   expect(nextTurn(late, deck, first)).toMatchObject({ phase: 'placing', playerId: 'b' });
+  const handicap = placeSong(start(deck, [{ ...ANNA, decadeIsEnough: true }, BEN]), 'late');
+  expect(verdictOf(handicap)).toBe('wrong');
+  expect(positionOf(handicap)).toBeNull();
   const together = placeSong(start(deck, [ANNA, BEN], TOGETHER), 'late');
   expect(tableAfter(together)).toMatchObject({ songs: [song(2000)], lives: LIVES - 1 });
 });

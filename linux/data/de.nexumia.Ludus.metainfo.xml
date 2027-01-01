@@ -37,22 +37,42 @@
   <screenshots>
     <screenshot type="default">
       <caption>Run the server and share its address with the room</caption>
-      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.2/main-phone-light.png</image>
+      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.4.0/main-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Run the server and share its address with the room</caption>
-      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.2/main-desktop-light.png</image>
+      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.4.0/main-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>See what the server reports</caption>
-      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.2/server-log-phone-light.png</image>
+      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.4.0/server-log-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>See what the server reports</caption>
-      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.2/server-log-desktop-light.png</image>
+      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.4.0/server-log-desktop-light.png</image>
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.4.0" date="2027-01-01">
+      <description>
+        <ul>
+          <li>Separate new songs on your computer automatically, as soon as it can be reached.</li>
+          <li>Paired devices now connect encrypted; one that is switched off shows as away, and older pairings offer “Pair Again”.</li>
+          <li>Pairing your own devices shows a check code to compare; devices remembered earlier need pairing again.</li>
+          <li>Hosts on your network show up in a list, and a paired one is found again at a new address.</li>
+          <li>Remember your own devices for library sharing, so they connect without a new code, and revoke them any time.</li>
+          <li>Share your songs with another host in the same network, or get songs from it, right in the app.</li>
+          <li>Sing the songs of your other devices without copying them; a switch per remembered device turns this off.</li>
+          <li>Separate the vocals of a downloaded song on your computer and get the stems back on the phone.</li>
+          <li>“Get Songs from Another Host” now adds separated vocals and instrumental to songs you already have.</li>
+          <li>“Get Songs from Another Host” can take the other host's lyrics for songs you already have, for example AI-synced ones.</li>
+          <li>See the songs in your library and whether their vocals are separated, and separate or download each one.</li>
+          <li>The built-in Nexumia server is updated to version 1.8.0.</li>
+          <li>The song searches find “Røyksopp” as “Royksopp”, and names with æ, œ, ł or đ without these letters.</li>
+          <li>Getting a song you already have now names the files that differ and were left as yours.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.3.2" date="2026-12-31">
       <description>
         <ul>

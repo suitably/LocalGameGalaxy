@@ -692,6 +692,11 @@
         "too_few_other": "The playlist has only {{count}} songs with a year, but {{needed}} are needed. Choose a lower target, fewer players or another playlist.",
         "too_few_teams_one": "The playlist has only {{count}} song with a year, but {{needed}} are needed. Choose a lower target, fewer teams or another playlist.",
         "too_few_teams_other": "The playlist has only {{count}} songs with a year, but {{needed}} are needed. Choose a lower target, fewer teams or another playlist.",
+        "decade_title": "Decade is enough",
+        "decade_hint": "Easier for children or guests: for the players you tap, a place next to a song of the same decade is right too.",
+        "decade_hint_teams": "For a team the decade is enough when you tap everyone in it.",
+        "decade_turn": "The right decade is enough for you.",
+        "decade_turn_team": "The right decade is enough for you.",
         "turn": "{{name}}'s turn",
         "gap_before": "Before {{year}}",
         "gap_between": "Between {{from}} and {{to}}",
@@ -701,6 +706,7 @@
         "place_hint_team": "Agree where the song belongs, then tap there.",
         "skip": "Take another song",
         "right": "Right! The song goes into the timeline.",
+        "right_decade": "Right decade! The song goes to its year in the timeline.",
         "wrong": "Wrong place. The song is out.",
         "late": "Time is up. The song is out.",
         "void": "This song does not count. There is another one for the same turn.",
@@ -768,6 +774,7 @@
           "In teams, everyone in a team shares one timeline and agrees on the place together. The device goes from team to team.",
           "With “Together”, everyone shares one timeline and takes turns placing. A wrong place costs one of three lives; the last one ends the game. The best result of each playlist stays on this device.",
           "Before the start you can make it harder: only the start of a song plays, or every turn has a time limit. When the time is up, the song is out; with “Together” that costs a life.",
+          "In the setup you can mark players for whom the decade is enough: a place next to a song of the same decade is then right for them too, and the song goes to its year.",
           "The songs come from YouTube, so you need internet.",
           "The pencil next to a playlist opens all of its cards, to correct, add or remove songs."
         ]

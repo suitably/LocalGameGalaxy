@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assignTeams, carryTeams, hasEmptyTeam, pinTeams, sidesOf } from './teams';
+import { assignTeams, carryTeams, giveDecade, hasEmptyTeam, pinTeams, sidesOf } from './teams';
 
 const NAMES = ['Anna', 'Ben', 'Clara', 'David', 'Eva'];
 const teamName = (team: number) => `Team ${team + 1}`;
@@ -65,5 +65,21 @@ describe('sidesOf', () => {
   it('keeps a team nobody is in, so the setup can say so', () => {
     expect(hasEmptyTeam(sidesOf(['Anna', 'Ben'], [0, 0], 2, teamName))).toBe(true);
     expect(hasEmptyTeam(sidesOf(['Anna', 'Ben'], [0, 1], 2, teamName))).toBe(false);
+  });
+});
+
+describe('giveDecade', () => {
+  const marksOf = (...args: Parameters<typeof giveDecade>) =>
+    giveDecade(...args).map(({ decadeIsEnough }) => decadeIsEnough);
+
+  it('goes to the marked players', () => {
+    const sides = sidesOf(['Anna', 'Ben'], [], 0, teamName);
+    expect(marksOf(sides, ['Ben'])).toEqual([false, true]);
+  });
+
+  it('goes to a team only when all its members are marked', () => {
+    const sides = sidesOf(['Anna', 'Ben', 'Clara'], [0, 1, 0], 2, teamName);
+    expect(marksOf(sides, ['Anna', 'Ben'])).toEqual([false, true]);
+    expect(marksOf(sides, ['Anna', 'Clara'])).toEqual([true, false]);
   });
 });
