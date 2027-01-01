@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 /** #2520: a Stammtisch saved without the room's key is locked until an invite brought it, once. */
-import { act } from 'react';
+import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { universalPartyManager } from '../../../modules/party';
+import { universalPartyManager, type PartyRoomState } from '../../../modules/party';
 import { getRoomKey, setRoomKey } from '../../../modules/sync/roomKeys';
 import { fakeBroker } from '../../../modules/sync/testing/fakeMqttBroker';
 import { loadStammtische, saveStammtische, type StammtischRoom } from '../logic/stammtisch';
@@ -52,6 +52,21 @@ it('keeps the key an invite brings', async () => {
   expect(loadStammtische().map((r) => r.roomKey)).toEqual([null, null]);
   await act(async () => setRoomKey('FRIDAY', KEY, 'session'));
   expect(loadStammtische().map((r) => r.roomKey)).toEqual([KEY, null]);
+  await end();
+});
+
+it('keeps the key when the host has renamed the Stammtisch meanwhile', async () => {
+  saveStammtische([room('FRIDAY')]);
+  setRoomKey('FRIDAY', KEY, 'session');
+  let renameTo: (name: string) => void = () => {};
+  const end = await render(() => {
+    const [name, setName] = useState('Friday');
+    renameTo = setName;
+    useStammtisch('FRIDAY', { stammtisch: name, players: [] } as unknown as PartyRoomState);
+    return null;
+  });
+  await act(async () => renameTo('Saturday'));
+  expect(loadStammtische()).toMatchObject([{ name: 'Saturday', roomKey: KEY }]);
   await end();
 });
 

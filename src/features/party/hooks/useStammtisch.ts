@@ -18,6 +18,7 @@ import {
   getAutoOpenStammtisch,
   loadStammtische,
   removeStammtisch,
+  renameStammtisch,
   saveStammtische,
   setAutoOpenStammtisch,
   upsertStammtisch,
@@ -69,10 +70,11 @@ export function useStammtisch(roomId: string, roomState: PartyRoomState | null) 
   };
 
   // The hub shows the room's current name (storage only: this hook already reads it from the room).
+  // Into the entry as stored now: `saved` may lack the key that `useKeepStammtischKey` added.
   useEffect(() => {
     if (saved && roomName && saved.name !== roomName)
-      saveStammtische(upsertStammtisch(loadStammtische(), { ...saved, name: roomName }));
-  }, [saved, roomName]);
+      saveStammtische(renameStammtisch(loadStammtische(), roomId, roomName));
+  }, [saved, roomId, roomName]);
 
   useKeepStammtischKey(roomId);
 
