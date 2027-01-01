@@ -7,9 +7,11 @@ import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import SkipNextIcon from '@mui/icons-material/SkipNextRounded';
 import { useTranslation } from 'react-i18next';
 import type { ChipPlay } from '../hooks/useChips';
+import { useTurnLimit } from '../hooks/useTurnLimit';
 import { useVerdictText } from '../hooks/useVerdictText';
 import { gapMarks } from '../logic/gapMarks';
 import { isDecadeEnough, timelineOf, verdictOf, type Verdict } from '../logic/gaps';
+import type { Pace } from '../logic/pace';
 import { tableAfter } from '../logic/timeline';
 import type { Deck, Song, TimelineTurn } from '../logic/types';
 import { ChipActions } from './ChipActions';
@@ -21,12 +23,16 @@ import { TimelineScores } from './TimelineScores';
 import { TimelineView } from './TimelineView';
 import { TogetherScore } from './TogetherScore';
 import { TurnBar } from './TurnBar';
+import { TurnClock } from './TurnClock';
 
 interface TimelineRoundViewProps {
   turn: TimelineTurn;
   deck: Deck;
   decks: readonly Deck[];
+  pace: Pace;
   onPlace: (gap: number) => void;
+  /** The time to choose a gap ran out. */
+  onTimeUp: () => void;
   /** Shows the solution; without a choice before, the song does not count. */
   onShow: () => void;
   onSkip: () => void;
@@ -47,7 +53,9 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
   turn,
   deck,
   decks,
+  pace,
   onPlace,
+  onTimeUp,
   onShow,
   onSkip,
   onNext,
@@ -59,6 +67,7 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
   const [gap, setGap] = useState<number | null>(null);
   const [vetoerId, setVetoerId] = useState<string | null>(null);
   const [correcting, setCorrecting] = useState(false);
+  const limit = useTurnLimit(pace.turnSeconds, onTimeUp);
   const revealed = turn.phase === 'revealed';
   const verdict = revealed ? verdictOf(turn) : null;
   const table = revealed ? tableAfter(turn) : turn;
@@ -124,6 +133,8 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
           decks={decks}
           revealed={revealed}
           onCorrect={openCorrection}
+          clipSeconds={pace.clipSeconds}
+          onStatus={limit.followSong}
           fallback={
             !revealed && (
               <Button variant="outlined" startIcon={<SkipNextIcon />} onClick={onSkip}>
@@ -163,6 +174,13 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
         deck={deck}
         gap={gap}
         isVeto={vetoerId !== null}
+        clock={
+          turn.phase === 'placing' &&
+          pace.turnSeconds > 0 && (
+            <TurnClock seconds={pace.turnSeconds} endsAt={limit.endsAt} onTimeUp={limit.timeUp} />
+          )
+        }
+        isResting={limit.isResting}
         onConfirm={confirm}
         onShow={onShow}
         onNext={onNext}

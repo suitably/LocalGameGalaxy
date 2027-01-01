@@ -101,6 +101,15 @@ export const showSolution = (turn: PlacingTurn | VetoingTurn): RevealedTurn => (
   taken: [],
 });
 
+/** The time ran out before a choice: a wrong place, and without a gap nobody can object to it. */
+export const placeLate = (turn: PlacingTurn): RevealedTurn => ({
+  ...turn,
+  phase: 'revealed',
+  gap: 'late',
+  vetoes: [],
+  taken: [],
+});
+
 /** The players with the song of this turn on the timeline of whoever placed it right. */
 export function playersAfter(turn: Versus<RevealedTurn>): TimelinePlayer[] {
   const { song, playerId } = turn;

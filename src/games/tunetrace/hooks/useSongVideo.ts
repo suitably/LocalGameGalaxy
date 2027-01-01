@@ -16,9 +16,10 @@ const searchOnline = async (song: Song): Promise<string[]> => {
 
 /**
  * Plays a song. When its video cannot be played here (blocked in the country, removed, not
- * embeddable), the next one is tried: from the other decks, then from a search.
+ * embeddable), the next one is tried: from the other decks, then from a search. `clipSeconds` as in
+ * `useSongPlayer`.
  */
-export function useSongVideo(song: Song, decks: readonly Deck[]) {
+export function useSongVideo(song: Song, decks: readonly Deck[], clipSeconds = 0) {
   const [videoId, setVideoId] = useState(song.youtubeId);
   const [searching, setSearching] = useState(false);
   const tried = useRef(new Set<string>());
@@ -38,6 +39,6 @@ export function useSongVideo(song: Song, decks: readonly Deck[]) {
     if (next) setVideoId(next);
   };
 
-  const player = useSongPlayer(videoId, () => void tryNext());
+  const player = useSongPlayer(videoId, () => void tryNext(), clipSeconds);
   return { ...player, status: searching ? ('loading' as const) : player.status };
 }

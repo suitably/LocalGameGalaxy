@@ -708,6 +708,7 @@
         "right": "Right! The song goes into the timeline.",
         "right_decade": "Right decade! The song goes to its year in the timeline.",
         "wrong": "Wrong place. The song is out.",
+        "late": "Time is up. The song is out.",
         "void": "This song does not count. There is another one for the same turn.",
         "next_for": "Next song for {{name}}",
         "show_result": "Show result",
@@ -758,6 +759,7 @@
         "take_back_of": "Take back the veto of {{name}}",
         "veto_won": "Wrong place. {{name}} gets the song with the veto.",
         "discarded": "Wrong place. The song goes to the discard pile.",
+        "late": "Time is up. The song goes to the discard pile.",
         "void": "This song does not count. There is another one for the same turn, and the chips on the timeline go back.",
         "give": "Give a chip",
         "give_who": "Who gets a chip?",
@@ -779,6 +781,9 @@
         "wrong_one": "Wrong place. You have {{count}} life left.",
         "wrong_other": "Wrong place. You have {{count}} lives left.",
         "wrong_last": "Wrong place. That was your last life.",
+        "late_one": "Time is up. You have {{count}} life left.",
+        "late_other": "Time is up. You have {{count}} lives left.",
+        "late_last": "Time is up. That was your last life.",
         "done_one": "{{count}} song on your timeline",
         "done_other": "{{count}} songs on your timeline",
         "best_one": "Best result with this selection: {{count}} song",
@@ -788,6 +793,15 @@
         "no_lives": "All lives are used up.",
         "ran_out": "You have played every song.",
         "lost": "The timeline of this game is lost."
+      },
+      "pace": {
+        "clip": "Play time per song",
+        "whole_song": "Whole song",
+        "clip_note": "Only the first {{seconds}} seconds play. You can listen to them again.",
+        "limit": "Time limit per turn",
+        "no_limit": "None",
+        "limit_hint": "The clock starts with the song. Running out of time counts as a wrong place.",
+        "left": "Time left"
       },
       "youtube": {
         "title": "Load songs from YouTube?",
@@ -808,6 +822,7 @@
           "The app only counts the chips, the rules are up to you. Our suggestion: start with 2 chips and hold at most 5. Naming title and artist before the solution earns 1 chip. A veto costs the chip you place.",
           "Also suggested: a discarded song costs 3 chips, once per turn and on top of your own song, but not as the last song you need. In a tie, more chips win. With 5 or 6 players take 7 songs to win, with 7 or 8 players take 5.",
           "With “Together”, everyone shares one timeline and takes turns placing. A wrong place costs one of three lives; the last one ends the game. The best result for each selection of playlists stays on this device.",
+          "Before the start you can make it harder: only the start of a song plays, or every turn has a time limit. When the time is up, the song is out; with chips it goes to the discard pile without a veto, with “Together” it costs a life.",
           "In the setup you can mark players for whom the decade is enough: a place next to a song of the same decade is then right for them too, and the song goes to its year.",
           "The songs come from YouTube, so you need internet.",
           "The pencil next to a playlist opens all of its cards, to correct, add or remove songs."

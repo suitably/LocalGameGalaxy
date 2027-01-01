@@ -4,7 +4,14 @@ import { randomInt } from '../../../lib/secureRandom';
 import { verdictOf } from '../logic/gaps';
 import { keepCorrection } from '../logic/library';
 import { replaceSong } from '../logic/round';
-import { nextTurn, placeSong, showSolution, skipSong, startTimelineGame } from '../logic/timeline';
+import {
+  nextTurn,
+  placeLate,
+  placeSong,
+  showSolution,
+  skipSong,
+  startTimelineGame,
+} from '../logic/timeline';
 import type {
   Deck,
   PlacingTurn,
@@ -47,6 +54,12 @@ export function useTimelineGame(deck: Deck) {
     },
     [game],
   );
+  const timeUp = useCallback(() => {
+    if (game?.phase !== 'placing') return;
+    const late = placeLate(game);
+    feelVerdict(late);
+    setGame(late);
+  }, [game]);
   /** Shows the solution. Before a gap was chosen that gives the song away: it does not count. */
   const show = useCallback(() => {
     if (!game || !isOpen(game)) return;
@@ -85,5 +98,18 @@ export function useTimelineGame(deck: Deck) {
   const leave = useCallback(() => setGame(null), []);
   const chips = useChips(setGame);
 
-  return { game, gameNumber, start, place, show, skip, next, correct, rename, leave, chips };
+  return {
+    game,
+    gameNumber,
+    start,
+    place,
+    timeUp,
+    show,
+    skip,
+    next,
+    correct,
+    rename,
+    leave,
+    chips,
+  };
 }
