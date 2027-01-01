@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubCanvas } from '../../../lib/testing/stubCanvas';
 import appTheme from '../../../lib/theme';
 import type { PitchResult } from '../audio/MicrophoneManager';
+import { applySungSegments } from '../logic/hostStateStream';
 import { LyricsDisplay } from './LyricsDisplay';
 import { PitchVisualizer, type SongWithNotes, type SungSegment } from './PitchVisualizer';
 
@@ -84,8 +85,15 @@ describe('PitchVisualizer', () => {
   it('shows what was sung when it arrives during a pause (a TV that joins)', () => {
     showLane();
     pictures(2);
-    segmentsRef.current = { 0: [{ noteIndex: 0, startBeat: 0, endBeat: 4, trackIndex: 0 }] };
+    const sung = (endBeat: number) => ({
+      0: [{ noteIndex: 0, startBeat: 0, endBeat, trackIndex: 0 }],
+    });
+    segmentsRef.current = applySungSegments(segmentsRef.current, sung(4), false);
     expect(pictures(60)).toBe(1);
+    segmentsRef.current = applySungSegments(segmentsRef.current, sung(6), true);
+    expect(pictures(60)).toBe(1);
+    segmentsRef.current = applySungSegments(segmentsRef.current, {}, true);
+    expect(pictures(60)).toBe(0);
   });
 
   it('lets the sparks end in a pause on a note that is sung right', () => {

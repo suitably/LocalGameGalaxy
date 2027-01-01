@@ -9,6 +9,8 @@ import { PultEngine } from '../../pult/PultEngine';
 import { fakeSound, run, song } from '../engine/__tests__/fixtures';
 import { seatRemotes, showRemoteInput } from '../engine/remote';
 import { StageEngine } from '../engine/StageEngine';
+import { getJudgementPalette, setJudgementPalette } from '../logic/judgementStyle';
+import { getVocalLaneMode, setVocalLaneMode } from '../logic/vocalLaneMode';
 import type { StageDisplay } from '../render/stageRenderer';
 import type { StageTexts } from '../render/common';
 import { StageCanvas } from './StageCanvas';
@@ -147,6 +149,18 @@ describe('StageCanvas', () => {
     expectOnePicture();
     resized();
     expectOnePicture();
+  });
+
+  it('shows a setting changed in the sheet over the stage', () => {
+    const before = { lane: getVocalLaneMode(), palette: getJudgementPalette() };
+    stage();
+    canvas.frames(2);
+    setVocalLaneMode('pitch');
+    expectOnePicture();
+    setJudgementPalette('colorblind');
+    expectOnePicture();
+    setVocalLaneMode(before.lane);
+    setJudgementPalette(before.palette);
   });
 
   it('shows what a pult plays before the start', () => {

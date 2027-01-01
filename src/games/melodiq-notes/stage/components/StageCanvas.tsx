@@ -4,7 +4,9 @@ import { canvasDpr, onPictureLost } from '../../../../lib/canvasPicture';
 import { usePrefersReducedMotion } from '../../../../hooks/usePrefersReducedMotion';
 import { useComputerKeys } from '../../hooks/useComputerKeys';
 import type { StageEngine } from '../engine/StageEngine';
+import { subscribeJudgementPalette } from '../logic/judgementStyle';
 import { keyAction } from '../logic/keyboardInput';
+import { subscribeVocalLaneMode } from '../logic/vocalLaneMode';
 import {
   drumLaneAt,
   keyAt,
@@ -87,14 +89,18 @@ export function StageCanvas({
     observer.observe(canvas);
     resize();
     redraw.current = requestPicture;
-    const unsubscribe = engine.subscribePicture(requestPicture);
-    const stopWatching = onPictureLost(canvas, resize);
+    const unsubscribes = [
+      engine.subscribePicture(requestPicture),
+      // settings the renderer reads by itself; their sheet opens over a stage that rests
+      subscribeVocalLaneMode(requestPicture),
+      subscribeJudgementPalette(requestPicture),
+      onPictureLost(canvas, resize),
+    ];
     return () => {
       redraw.current = () => {};
       cancelAnimationFrame(raf);
       observer.disconnect();
-      unsubscribe();
-      stopWatching();
+      unsubscribes.forEach((unsubscribe) => unsubscribe());
     };
   }, [engine]);
 

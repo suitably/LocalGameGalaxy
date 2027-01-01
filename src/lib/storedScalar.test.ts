@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { storage, STORAGE_KEYS } from './storage';
 import { createStoredFlag } from './storedScalar';
 
@@ -17,5 +17,16 @@ describe('createStoredScalar', () => {
     flag.set(false);
     expect(flag.get()).toBe(false);
     expect(storage.get(KEY)).toBe('0');
+  });
+
+  it('tells who subscribed that a value was set', () => {
+    const flag = createStoredFlag(KEY);
+    const changed = vi.fn(() => flag.get());
+    const unsubscribe = flag.subscribe(changed);
+    flag.set(true);
+    expect(changed).toHaveReturnedWith(true);
+    unsubscribe();
+    flag.set(false);
+    expect(changed).toHaveBeenCalledTimes(1);
   });
 });
