@@ -3130,13 +3130,15 @@
         "use_computer": "Computer nutzen"
       },
       "docker": {
-        "pair": "Laufen die Container auf diesem Gerät, verbinde es hier."
+        "pair": "Laufen die Container auf diesem Gerät, verbinde es hier.",
+        "signaling_elsewhere": "Für den Verbindungsdienst gib seine Adresse unter Einstellungen → Verbindungen bei „Erweitert: Netzwerk“ ein, zum Beispiel ws://192.168.1.20:{{port}}."
       },
       "terminal": {
         "get": "Öffne ein Terminal auf dem Gerät, auf dem der Server laufen soll.",
         "start": "Füge diesen Befehl ein. Er lädt den Server herunter, richtet ihn ein und startet ihn.",
         "pair": "Läuft der Server auf diesem Gerät, wird er unten gefunden. Tippe dann auf „Verbinden“."
       },
+      "pair_elsewhere": "Sobald der Server läuft, wähle auf diesem Gerät unter Einstellungen → Verbindungen „Verbinden“ und gib die Adresse des Computers ein, auf dem er läuft, zum Beispiel 192.168.1.20:{{port}}. Das Token aus der hier gespeicherten oder kopierten Einrichtung wird dann eingetragen.",
       "other_device": "Läuft der Server auf einem anderen Gerät? Dann wähle unter Einstellungen → Verbindungen „Verbinden“ und gib Adresse und Token ein, die er beim Start anzeigt.",
       "advanced": {
         "title": "Erweitert",
@@ -3446,7 +3448,7 @@
       "address": "Adresse oder Kopplungslink",
       "address_hint": "Beides zeigt der Server beim Start an.",
       "invalid_address": "Das ist keine Adresse. Sie sieht aus wie 192.168.1.20:3000.",
-      "token_from_config": "Das ist das Token aus der config.json, die du hier gespeichert hast."
+      "token_from_config": "Das ist das Token aus der Server-Einrichtung, die du hier gespeichert oder kopiert hast."
     },
     "status": {
       "checking": "Server wird gesucht …",

@@ -3130,13 +3130,15 @@
         "use_computer": "Use a computer"
       },
       "docker": {
-        "pair": "If the containers run on this device, connect it here."
+        "pair": "If the containers run on this device, connect it here.",
+        "signaling_elsewhere": "For the connection service, enter its address in Settings → Connectivity under “Advanced: network”, for example ws://192.168.1.20:{{port}}."
       },
       "terminal": {
         "get": "Open a terminal on the device that should run the server.",
         "start": "Paste this command. It downloads the server, sets it up and starts it.",
         "pair": "If the server runs on this device, it is found below. Then tap “Connect”."
       },
+      "pair_elsewhere": "Once the server runs, choose “Connect” in Settings → Connectivity on this device and enter the address of the computer it runs on, for example 192.168.1.20:{{port}}. The token from the setup you saved or copied here is then filled in.",
       "other_device": "Does the server run on another device? Then choose “Connect” in Settings → Connectivity and enter the address and token it shows when it starts.",
       "advanced": {
         "title": "Advanced",
@@ -3446,7 +3448,7 @@
       "address": "Address or pairing link",
       "address_hint": "The server shows both when it starts.",
       "invalid_address": "This is not an address. It looks like 192.168.1.20:3000.",
-      "token_from_config": "This is the token from the config.json you saved here."
+      "token_from_config": "This is the token from the server setup you saved or copied here."
     },
     "status": {
       "checking": "Looking for the server…",

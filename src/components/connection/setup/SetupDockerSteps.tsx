@@ -9,12 +9,14 @@ import { ComposeOptionsForm } from './compose/ComposeOptionsForm';
 import { useComposeGenerator } from './compose/useComposeGenerator';
 import { CommandBox } from './CommandBox';
 import { ReplaceConnectionDialog } from './ReplaceConnectionDialog';
-import { SetupSteps } from './SetupSteps';
+import { SIGNALING_PORT } from '../../../lib/webrtc/signalingSettings';
+import { SetupSteps, type ToolStepsProps } from './SetupSteps';
 
 /** Docker setup: pick services, ports and folders, get the compose file, connect this device. */
-export const SetupDockerSteps: React.FC<{ token: string }> = ({ token }) => {
+export const SetupDockerSteps: React.FC<ToolStepsProps> = ({ token, keepToken }) => {
   const { t } = useTranslation();
-  const state = useComposeGenerator(token);
+  const state = useComposeGenerator(token, keepToken);
+  const { port, signaling, signalingPort } = state.options;
 
   const composeFile = (
     <>
@@ -49,6 +51,7 @@ export const SetupDockerSteps: React.FC<{ token: string }> = ({ token }) => {
         fullWidth
         rows={10}
         value={state.yaml}
+        onCopy={state.onManualCopy}
         slotProps={{
           input: {
             readOnly: true,
@@ -65,6 +68,44 @@ export const SetupDockerSteps: React.FC<{ token: string }> = ({ token }) => {
     </>
   );
 
+  const connectHere = {
+    text: t('server.setup.docker.pair'),
+    content: (state.companion || signaling) && (
+      <>
+        <Button
+          variant="outlined"
+          startIcon={state.applied ? <CheckIcon /> : <LinkIcon />}
+          color={state.applied ? 'success' : 'primary'}
+          onClick={state.applyToThisDevice}
+          sx={{ minHeight: 48 }}
+        >
+          {t('settings.compose_apply')}
+        </Button>
+        {state.applied && (
+          <Alert severity="success" sx={{ mt: 1.5 }}>
+            {t('settings.compose_applied')}
+          </Alert>
+        )}
+        <ReplaceConnectionDialog guard={state.replace} />
+      </>
+    ),
+  };
+
+  // The app finds a connection service on the default port next to the server by itself
+  const signalingText =
+    signaling &&
+    (!state.companion || signalingPort !== SIGNALING_PORT) &&
+    t('server.setup.docker.signaling_elsewhere', { port: signalingPort });
+  const serverText = (state.companion || !signaling) && t('server.setup.pair_elsewhere', { port });
+  const connectElsewhere = {
+    text: serverText || signalingText || '',
+    content: serverText && signalingText && (
+      <Typography variant="body2" color="text.secondary">
+        {signalingText}
+      </Typography>
+    ),
+  };
+
   return (
     <SetupSteps
       get={{ text: t('settings.compose_generator_desc'), content: composeFile }}
@@ -72,28 +113,7 @@ export const SetupDockerSteps: React.FC<{ token: string }> = ({ token }) => {
         text: t('settings.compose_run_hint'),
         content: <CommandBox text="docker compose up -d" />,
       }}
-      pair={{
-        text: t('server.setup.docker.pair'),
-        content: (state.companion || state.options.signaling) && (
-          <>
-            <Button
-              variant="outlined"
-              startIcon={state.applied ? <CheckIcon /> : <LinkIcon />}
-              color={state.applied ? 'success' : 'primary'}
-              onClick={state.applyToThisDevice}
-              sx={{ minHeight: 48 }}
-            >
-              {t('settings.compose_apply')}
-            </Button>
-            {state.applied && (
-              <Alert severity="success" sx={{ mt: 1.5 }}>
-                {t('settings.compose_applied')}
-              </Alert>
-            )}
-            <ReplaceConnectionDialog guard={state.replace} />
-          </>
-        ),
-      }}
+      pair={keepToken ? connectElsewhere : connectHere}
     />
   );
 };

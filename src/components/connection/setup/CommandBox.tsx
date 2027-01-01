@@ -6,23 +6,33 @@ import { useTranslation } from 'react-i18next';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 import { setupCodeSx } from './setupCodeSx';
 
+interface CommandBoxProps {
+  text: string;
+  /** After the text was copied, with the button or by hand. */
+  onCopied?: () => void;
+  children?: React.ReactNode;
+}
+
 /** A command, token or file name with a copy button. */
-export const CommandBox: React.FC<{ text: string; children?: React.ReactNode }> = ({
-  text,
-  children,
-}) => {
+export const CommandBox: React.FC<CommandBoxProps> = ({ text, onCopied, children }) => {
   const { t } = useTranslation();
   const { copied, copy } = useCopyToClipboard();
   const label = t(copied ? 'server.setup.copied' : 'server.setup.copy');
   return (
     <Box sx={{ ...setupCodeSx, py: 0.5, pr: 0.5, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-      <Box component="code" sx={{ flex: 1, minWidth: 0, py: 1, fontFamily: 'inherit' }}>
+      <Box
+        component="code"
+        onCopy={onCopied}
+        sx={{ flex: 1, minWidth: 0, py: 1, fontFamily: 'inherit' }}
+      >
         {text}
       </Box>
       <Tooltip title={label}>
         <IconButton
           aria-label={label}
-          onClick={() => void copy(text)}
+          onClick={async () => {
+            if (await copy(text)) onCopied?.();
+          }}
           color={copied ? 'success' : 'default'}
         >
           {copied ? <CheckIcon fontSize="small" /> : <ContentCopyIcon fontSize="small" />}

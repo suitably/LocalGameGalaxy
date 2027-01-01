@@ -10,7 +10,7 @@ interface Draft {
   token: string;
   /** The token stored at that time; once another one is stored, the draft is stale. */
   replaces: string;
-  /** Set once the token was saved in a `config.json` for a server on another computer. */
+  /** Set once the token was saved or copied in a setup for a server on another computer. */
   inConfig?: boolean;
 }
 
@@ -37,7 +37,7 @@ export function readSetupToken(): string {
 /** Remembers that the server on another computer will know this token (#2577). */
 export const keepConfigToken = (token: string): string => keepDraft(token, true);
 
-/** The token of the `config.json` saved for another computer, '' when there is none. */
+/** The token of the setup saved or copied for another computer, '' when there is none. */
 export function savedConfigToken(): string {
   const draft = currentDraft();
   return (draft?.inConfig && draft.token) || '';

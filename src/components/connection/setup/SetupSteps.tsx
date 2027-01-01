@@ -8,6 +8,16 @@ export interface SetupStep {
   content?: React.ReactNode;
 }
 
+/** Steps of a tool whose file or command carries the wizard's token. */
+export interface ToolStepsProps {
+  token: string;
+  /**
+   * Set on a device that cannot run the server: remembers the saved or copied token for the
+   * connect form, and the last step says how to connect instead of offering `localhost` (#2582).
+   */
+  keepToken?: () => void;
+}
+
 const STEPS = ['get', 'start', 'pair'] as const;
 
 /** Every way to host has the same three steps: get it, start it, pair it. */
