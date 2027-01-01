@@ -25,6 +25,13 @@ export class ProcessRefusal extends Error {
   }
 }
 
+/** Asked inside the lock: the caller's right may have ended since the request came in. */
+type StillAllowed = () => boolean;
+
+const mustStillBeAllowed = (allowed: StillAllowed): void => {
+  if (!allowed()) throw new ProcessRefusal('This device may not do that here any more.', 409);
+};
+
 export interface ProcessOptions {
   records?: ProcessRecords;
   isInstalled?: () => Promise<boolean>;
@@ -100,8 +107,13 @@ export class ProcessService {
     return viewOf(record);
   }
 
-  create(grantId: string, body: ProcessRequestBody): Promise<ProcessRequestView> {
+  create(
+    grantId: string,
+    body: ProcessRequestBody,
+    allowed: StillAllowed = () => true,
+  ): Promise<ProcessRequestView> {
     return this.locked(async () => {
+      mustStillBeAllowed(allowed);
       this.sweep();
       const recording = body.files.find((f) => f.name === body.recording);
       if (!recording) throw new ProcessRefusal('The recording is missing.', 400);
@@ -130,6 +142,8 @@ export class ProcessService {
         updatedAt: this.now(),
       };
       const songs = await songsWithRecording(getSongCache(), recording);
+      // hashing takes a while
+      mustStillBeAllowed(allowed);
       const done = songs.find((s) => stemsOf(s) && !openJobFor(s));
       if (done) return this.save({ ...record, txtPath: done.txtPath });
 
@@ -181,6 +195,7 @@ export class ProcessService {
     id: string,
     name: string,
     body: ReadableStream<Uint8Array> | null,
+    allowed: StillAllowed = () => true,
   ): Promise<ReceiveResult> {
     const record = this.own(grantId, id);
     const file = record.body.files.find((f) => f.name === name);
@@ -191,15 +206,20 @@ export class ProcessService {
     await this.locked(() => {
       const current = this.records.get(id);
       // cancelled while the file arrived: nothing of it stays
-      if (current && !current.cancelled) this.save(current);
+      if (current && !current.cancelled && allowed()) this.save(current);
       else this.discard(record);
     });
     return result;
   }
 
   /** Imports the uploaded song and queues its separation. */
-  start(grantId: string, id: string): Promise<ProcessRequestView> {
+  start(
+    grantId: string,
+    id: string,
+    allowed: StillAllowed = () => true,
+  ): Promise<ProcessRequestView> {
     return this.locked(async () => {
+      mustStillBeAllowed(allowed);
       const record = this.own(grantId, id);
       const view = viewOf(record);
       if (view.state !== 'upload' || !record.staging) return view;

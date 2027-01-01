@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { insideFolder } from './insideFolder';
 import { extractYouTubeId, headerValue } from './ultrastarTxt';
 
 /** The song's own audio files in its folder [ID: SERVER-MELODIQ-SONG-AUDIO] */
@@ -28,7 +29,7 @@ export function keptAudioFile(
   const named = namedAudio(txt);
   if (/^https?:\/\//i.test(named) || extractYouTubeId(named)) return named;
   const exists = (name: string) =>
-    name !== '' &&
+    insideFolder(songDir, name) !== null &&
     fs.statSync(path.resolve(songDir, name), { throwIfNoEntry: false })?.isFile() === true;
   const known = [
     named,

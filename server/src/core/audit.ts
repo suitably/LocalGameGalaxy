@@ -27,11 +27,15 @@ export function audit(
   details: Record<string, unknown> = {},
 ): void {
   const key = c.get('apiKey');
+  // on the TLS port for paired hosts there is no token: the fingerprint named the caller
+  const peer = (c as unknown as { get(name: 'peer'): { name: string } | undefined }).get('peer');
   const actor = key
     ? `${quote(key.name)} (${key.id})`
     : c.get('isMasterToken')
       ? 'master token'
-      : 'unknown';
+      : peer
+        ? `paired host ${quote(peer.name)}`
+        : 'unknown';
   const rest = Object.entries(details).map(([name, value]) => ` ${name}=${quote(value)}`);
   console.log(`[Audit] ${event} by ${actor} from ${clientIdOf(c)}${rest.join('')}`);
 }

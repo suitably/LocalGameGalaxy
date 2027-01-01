@@ -14,6 +14,7 @@ import { LibraryPullConnect } from './LibraryPullConnect';
 import { LibraryPullList } from './LibraryPullList';
 import { LibraryStemOffers } from './LibraryStemOffers';
 import { MyDevices } from './MyDevices';
+import { PairingNotice } from './PairingNotice';
 import { AutoSeparationSection } from './AutoSeparationSection';
 
 /**
@@ -55,10 +56,11 @@ const LibraryShareContent: React.FC<{ highlighted?: boolean }> = ({ highlighted 
             share={share}
             onOpen={(remember) => note.guard(() => void share.open(remember))}
           />
-          <MyDevices joinedAt={share.status.peer?.since} />
+          <MyDevices joinedAt={share.status.peer?.since} sharing={share.status.active} />
         </>
       )}
       {share.status && pull.status && <Divider sx={{ my: 3 }} />}
+      {pull.status && <PairingNotice connected={pull.status.connected} />}
       {pull.status &&
         (pull.status.connected ? (
           <>
@@ -71,6 +73,7 @@ const LibraryShareContent: React.FC<{ highlighted?: boolean }> = ({ highlighted 
         ) : (
           <LibraryPullConnect
             busy={pull.busy}
+            awayCount={pull.awayCount}
             onConnect={pull.connect}
             onConnectRemembered={pull.connectRemembered}
           />

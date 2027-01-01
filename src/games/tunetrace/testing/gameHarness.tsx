@@ -119,11 +119,12 @@ export async function closeGame() {
   document.body.innerHTML = '';
 }
 
-export const shows = (content: string) =>
+export const eventually = (check: () => void | Promise<void>) =>
   vi.waitFor(async () => {
     await act(async () => {});
-    expect(text()).toContain(content);
+    await check();
   });
+export const shows = (content: string) => eventually(() => expect(text()).toContain(content));
 
 const field = (label: string) =>
   [...document.querySelectorAll('label')].find((l) => l.textContent === label)!

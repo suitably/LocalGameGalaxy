@@ -6,15 +6,14 @@ import { audit, clientIdOf } from '../../core/audit';
 import { sanitizeDeviceLabel } from '../../core/pairing';
 import { serverConfig } from '../../config';
 import { readJsonObject } from '../../utils/body';
-import { streamFile } from '../../utils/fileStream';
 import { getLocalIp } from '../../utils/lanInterface';
 import { isForwarded, isLanAddress } from './lan';
-import { buildManifest, describeItem, isShareItemKind, resolveItemFile } from './manifest';
+import { registerReadRoutes } from './readRoutes';
 import { grantStore, type GrantStore } from './grants';
 import { registerGrantRoutes } from './grantRoutes';
+import { HostPairing } from './pairing';
 import type { ShareStore } from './store';
 import { ProcessService, processService } from './process/service';
-import { registerProcessRoutes } from './process/routes';
 
 const LAN_ONLY = 'Library sharing works only on the local network, without a proxy or tunnel.';
 
@@ -28,20 +27,21 @@ const bearerOf = (c: Context<HonoEnv>): string | null => {
 };
 
 /**
- * Library sharing, server to server (ADR-0015 decision 4, TWO-HOSTS slice 7).
+ * Library sharing with a one-time code (ADR-0015 decision 4), plain port, LAN only.
  *
  * Owner (master token or management key): `POST /api/share/open` `{ remember? }` → one-time code,
  * `GET /api/share/status`, `POST /api/share/close`.
  * Other device (LAN only): `POST /api/share/redeem` trades the code for a share token; with it
- * `GET /api/share/manifest`, `GET /api/share/items/:kind/:id` (files with hashes) and
- * `GET /api/share/items/:kind/:id/file?name=` (ranged). Read-only: there is no route that writes.
- * Remembered devices: `./grantRoutes`. Separation for a remembered device: `./process/routes`.
+ * the routes of `./readRoutes`. Read-only: there is no route that writes.
+ * Remembered devices: `./grantRoutes`; what a paired host may do is on the TLS port only
+ * (`./linkRoutes`).
  */
 export function registerShareRoutes(
   app: Hono<HonoEnv>,
   store: ShareStore,
   grants: GrantStore = grantStore,
   processing: ProcessService = processService,
+  pairing: HostPairing = new HostPairing(grants),
 ): void {
   const lanOnly: MiddlewareHandler<HonoEnv> = async (c, next) => {
     if (isForwarded((name) => c.req.header(name)) || !isLanAddress(clientIdOf(c))) {
@@ -53,8 +53,7 @@ export function registerShareRoutes(
   const requireShare: MiddlewareHandler<HonoEnv> = async (c, next) => {
     c.header('Cache-Control', 'no-store');
     const token = bearerOf(c);
-    const grant = store.sessionGrant(token, clientIdOf(c));
-    if (!store.allows(token, clientIdOf(c)) && !(grant && grants.has(grant, 'pull'))) {
+    if (!store.allows(token, clientIdOf(c))) {
       return c.json({ error: 'No library share for this device, or it has ended.' }, 401);
     }
     return next();
@@ -82,7 +81,12 @@ export function registerShareRoutes(
   app.post('/api/share/redeem', lanOnly, async (c) => {
     c.header('Cache-Control', 'no-store');
     // an unreadable body counts as an empty (invalid) code below
-    const body = await readJsonObject<{ code: unknown; name: unknown; deviceId: unknown }>(c);
+    const body = await readJsonObject<{
+      code: unknown;
+      name: unknown;
+      deviceId: unknown;
+      fingerprint: unknown;
+    }>(c);
     const code = typeof body.code === 'string' ? body.code.trim() : '';
     const device = sanitizeDeviceLabel(body.name) || 'Device';
     const result = store.redeem(code, clientIdOf(c), device);
@@ -93,55 +97,32 @@ export function registerShareRoutes(
         : c.json({ error: 'Invalid or expired share code.' }, 401);
     }
     audit('share.redeemed', c, { device });
-    // only a puller that can keep a grant sends its id; an older one gets none
+    // only a puller that can keep a grant sends its id, and only two hosts that can both be
+    // paired get one: nothing else could use it
     const deviceId = sanitizeDeviceLabel(body.deviceId);
-    const grant =
-      result.remember && deviceId
-        ? { ...grants.issue(device, deviceId), name: os.hostname().slice(0, 60) }
-        : undefined;
+    const before = deviceId ? grants.idOf(deviceId) : null;
+    const pairable = result.remember && deviceId && pairing.canPair(body.fingerprint);
+    // an earlier grant stays until the new pairing is confirmed
+    const issued = pairable ? grants.issue(device, deviceId) : undefined;
     // also a device remembered earlier: revoking it ends this share too
-    const held = grant?.id ?? (deviceId ? grants.idOf(deviceId) : null);
+    const held = issued?.id ?? before;
     if (held) store.notePeerGrant(held);
-    if (grant) {
-      audit('share.remembered', c, { device, grant: grant.id });
+    let grant;
+    if (issued) {
+      await pairing.dropUnconfirmed(issued.id);
+      // the code is used up: a fingerprint that cannot be stored costs only the pairing
+      const link = await pairing
+        .offer({ id: issued.id, name: device, scopes: issued.scopes }, body.fingerprint)
+        .catch(() => {
+          console.warn('[Share] The fingerprint could not be stored.');
+          return undefined;
+        });
+      grant = { ...issued, name: os.hostname().slice(0, 60), link };
+      audit('share.remembered', c, { device, grant: issued.id });
     }
     return c.json({ token: result.token, expiresAt: result.expiresAt, grant });
   });
 
-  registerGrantRoutes(app, store, grants, lanOnly, (id) => processing.endGrant(id));
-  registerProcessRoutes(app, store, grants, processing, lanOnly);
-
-  // cheap, so that a device can notice that this server is gone or no longer lets it read
-  app.get('/api/share/ping', lanOnly, requireShare, (c) => c.json({ ok: true }));
-
-  app.get('/api/share/manifest', lanOnly, requireShare, async (c) =>
-    c.json({ expiresAt: store.status().expiresAt, items: await buildManifest() }),
-  );
-
-  app.get('/api/share/items/:kind/:id', lanOnly, requireShare, async (c) => {
-    const kind = c.req.param('kind');
-    const detail = isShareItemKind(kind) ? await describeItem(kind, c.req.param('id')) : null;
-    return detail ? c.json(detail) : c.json({ error: 'Item not found' }, 404);
-  });
-
-  app.get('/api/share/items/:kind/:id/file', lanOnly, requireShare, async (c) => {
-    const kind = c.req.param('kind');
-    const name = c.req.query('name');
-    if (!isShareItemKind(kind) || !name) return c.json({ error: 'Item not found' }, 404);
-    // the name must be one the manifest lists; it is never used as a path
-    const file = await resolveItemFile(kind, c.req.param('id'), name);
-    if (!file) return c.json({ error: 'File not found' }, 404);
-    if (file.content) {
-      // the whole text, also for a range: the other server then replaces its partial file
-      return c.body(new Uint8Array(file.content), 200, {
-        'Content-Type': 'application/octet-stream',
-        'Cache-Control': 'no-store',
-      });
-    }
-    try {
-      return await streamFile(c, file.path, 'application/octet-stream', 'no-store');
-    } catch {
-      return c.json({ error: 'File not found' }, 404);
-    }
-  });
+  registerGrantRoutes(app, store, pairing, (id) => processing.endGrant(id));
+  registerReadRoutes(app, [lanOnly, requireShare], () => store.status().expiresAt);
 }

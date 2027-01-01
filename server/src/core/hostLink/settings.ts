@@ -1,5 +1,5 @@
 /** Next to the room listener's UDP 47800. */
-const DEFAULT_HOST_LINK_PORT = 47801;
+export const DEFAULT_HOST_LINK_PORT = 47801;
 
 /**
  * The port for other hosts, or null when the owner switched it off (`HOST_LINK=off`).

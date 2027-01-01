@@ -8,6 +8,8 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 
+const { pairHosts, freePort: freeLinkPort } = require('../test-support/paired-hosts.cjs');
+
 const freePort = () =>
   new Promise((resolve, reject) => {
     const srv = net.createServer();
@@ -55,6 +57,7 @@ test('the songs of another server are listed, streamed and downloaded', async (t
   const big = addSong(dirs.bSongs, 'Band - Big', 'Big', 40_000_000);
 
   const port = await freePort();
+  const linkPort = await freeLinkPort();
   const B = `http://127.0.0.1:${port}`;
   let child = null;
   const startB = async () => {
@@ -64,6 +67,7 @@ test('the songs of another server are listed, streamed and downloaded', async (t
         CONFIG_PATH: path.join(dirs.bConfig, 'config.json'),
         TOKEN: 'b-master-token',
         PORT: String(port),
+        HOST_LINK_PORT: String(linkPort),
         MUSIC_DIR: dirs.bSongs,
         NOTES_DIR: dirs.bNotes,
         DRAWPOT_DIR: path.join(dirs.bConfig, 'drawpots'),
@@ -138,9 +142,7 @@ test('the songs of another server are listed, streamed and downloaded', async (t
   const state = async () => (await a('/api/share/remote')).json();
 
   const pair = async () => {
-    const { code } = await owner('/api/share/open', 'POST', { remember: true });
-    await manager.connect(`127.0.0.1:${port}`, code);
-    manager.disconnect();
+    await pairHosts({ manager, stateDir: dirs.aState, owner, port });
     await owner('/api/share/close', 'POST');
   };
   await pair();

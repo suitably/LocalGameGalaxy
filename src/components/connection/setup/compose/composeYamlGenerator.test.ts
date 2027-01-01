@@ -54,6 +54,7 @@ describe('generateComposeYaml (#342)', () => {
       opts({ port: 3100, signalingPort: 8100, token: 'abc$; rm', aiImage: true }),
     );
     expect(yaml).toContain('"3100:3000"');
+    expect(yaml).toContain('"47801:47801"');
     expect(yaml).toContain('"8100:8000"');
     expect(yaml).toContain('SECURITY_TOKEN=abcrm');
     expect(yaml).toContain('nexumia/nexumia-server:full');

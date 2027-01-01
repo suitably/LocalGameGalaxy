@@ -68,6 +68,17 @@ def give_overview(port, token):
     return share_status(port, token), grants
 
 
+def confirm_grant(port, token, grant_id, check):
+    """The check code is the same on both devices."""
+    return _call(
+        port,
+        token,
+        f"/api/share/grants/{quote(grant_id, safe='')}/confirm",
+        {"check": check},
+        parse=share_devices.parse_grants,
+    )
+
+
 def revoke_grant(port, token, grant_id):
     return _call(
         port,
@@ -130,12 +141,24 @@ def pull_status(port, token):
     return _call(port, token, "/api/share/pull/status", parse=share.parse_pull_status)
 
 
-def connect(port, token, address, code):
+def confirm_host(port, token, host_id, check):
+    """The check code is the same on both devices: only now is the host used."""
+    return _call(
+        port,
+        token,
+        f"/api/share/pull/hosts/{quote(host_id, safe='')}/confirm",
+        {"check": check},
+        parse=share_devices.parse_hosts,
+    )
+
+
+def connect(port, token, address, code, remember=False):
+    """`remember`: this user wants the other device as a paired host."""
     return _call(
         port,
         token,
         "/api/share/pull/connect",
-        {"address": address, "code": code},
+        {"address": address, "code": code, "remember": remember},
         timeout=_RELAYED_TIMEOUT,
         parse=share.parse_pull_status,
     )

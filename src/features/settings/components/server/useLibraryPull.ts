@@ -34,7 +34,9 @@ export interface LibraryPullState {
   selection: { items: PullManifestItem[]; bytes: number };
   busy: boolean;
   error: string | null;
-  connect: (address: string, code: string) => Promise<void>;
+  /** Grows when a remembered device turned out to be away, so that its list is read again. */
+  awayCount: number;
+  connect: (address: string, code: string, remember: boolean) => Promise<void>;
   connectRemembered: (hostId: string, address?: string) => Promise<void>;
   disconnect: () => Promise<void>;
   toggle: (item: PullManifestItem) => void;
@@ -53,6 +55,7 @@ export function useLibraryPull(): LibraryPullState {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [awayCount, setAwayCount] = useState(0);
 
   // a connection or a running copy survives leaving the page: the server holds both
   useEffect(() => {
@@ -105,6 +108,11 @@ export function useLibraryPull(): LibraryPullState {
     (request: () => Promise<PullStatus>) =>
       run(async () => {
         const next = await request();
+        // the device is away: its row says so, nothing else changes
+        if (next.away) {
+          setAwayCount((count) => count + 1);
+          return next;
+        }
         setSelected(new Set());
         clearItems();
         await loadItems();
@@ -113,9 +121,13 @@ export function useLibraryPull(): LibraryPullState {
     [run, clearItems, loadItems],
   );
   const connect = useCallback(
-    (address: string, code: string) =>
-      connectWith(() => libraryShareApi.connect(address.trim(), normalizeCode(code))),
-    [connectWith],
+    (address: string, code: string, remember: boolean) =>
+      connectWith(async () => {
+        const next = await libraryShareApi.connect(address.trim(), normalizeCode(code), remember);
+        if (next.clash) setError(t('server.library_share.clash'));
+        return next;
+      }),
+    [connectWith, t],
   );
   const connectRemembered = useCallback(
     (hostId: string, address?: string) =>
@@ -181,6 +193,7 @@ export function useLibraryPull(): LibraryPullState {
     selection,
     busy,
     error,
+    awayCount,
     connect,
     connectRemembered,
     disconnect,

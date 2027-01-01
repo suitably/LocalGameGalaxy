@@ -59,6 +59,15 @@ class GiveSession(Session):
 
         self._action(share_client.close_share, closed)
 
+    def confirm(self, device_id, check):
+        """Both devices showed `check`."""
+
+        def confirmed(devices):
+            self.devices = devices
+            self.refresh()  # `busy` is over by now
+
+        self._action(share_client.confirm_grant, confirmed, device_id, check)
+
     def revoke(self, device_id):
         def revoked(devices):
             self.devices = devices

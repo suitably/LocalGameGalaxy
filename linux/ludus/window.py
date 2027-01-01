@@ -14,6 +14,7 @@ from ludus.separation_watch import SeparationWatch
 from ludus.server import client, links
 from ludus.server.supervisor import State
 from ludus.share_rows import ShareRows
+from ludus.songs_row import SongsRow
 
 _ROOMS_ON = N_("Friends on this Wi-Fi join with one scan")
 _ROOMS_OFF = N_("Not available on this system")
@@ -66,7 +67,9 @@ class Window(Adw.ApplicationWindow):
         songs = Adw.PreferencesGroup(title=_("Songs"))
         self._share = ShareRows(self, supervisor, lambda: self._navigation)
         self._auto = AutoRows(self, supervisor, lambda: self._navigation)
-        for row in (self._folder, self._downloads, *self._share.rows, *self._auto.rows):
+        self._songs = SongsRow(self, supervisor, lambda: self._navigation, self._auto.session)
+        library_rows = (self._songs.row, self._folder, self._downloads)
+        for row in (*library_rows, *self._share.rows, *self._auto.rows):
             songs.add(row)
 
         log_row = Adw.ActionRow(title=_("Server Log"), activatable=True)
