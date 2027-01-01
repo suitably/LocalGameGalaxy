@@ -138,6 +138,30 @@ export const commitTurn = (
     return next;
   });
 
-export const upsertEntry = async (entry: StoryEntry): Promise<void> => {
-  await putItem(STORE_ENTRIES, entry);
-};
+/**
+ * Writes the story and entries `change` returns for what is stored (`null` for an unknown story) in
+ * one transaction: all of it, or nothing. `change` runs inside it, synchronously; a throw writes
+ * nothing.
+ */
+export const writeStoryWithEntries = (
+  id: string,
+  change: (
+    current: StoryGameRecord | null,
+    stored: StoryEntry[],
+  ) => { game: StoryGameRecord; entries: StoryEntry[] },
+): Promise<StoryGameRecord> =>
+  withStores([STORE_GAMES, STORE_ENTRIES], 'readwrite', async (transaction) => {
+    const games = transaction.objectStore(STORE_GAMES);
+    const entryStore = transaction.objectStore(STORE_ENTRIES);
+    const current: StoryGameRecord | undefined = await requestToPromise(games.get(id));
+    const stored: StoryEntry[] = await requestToPromise(
+      entryStore.index('byGame').getAll(IDBKeyRange.only(id)),
+    );
+    const { game, entries } = change(
+      current ?? null,
+      stored.sort((a, b) => a.turnNumber - b.turnNumber),
+    );
+    if (game !== current) await requestToPromise(games.put(game));
+    for (const entry of entries) await requestToPromise(entryStore.put(entry));
+    return game;
+  });

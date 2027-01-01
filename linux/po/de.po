@@ -920,6 +920,56 @@ msgid_plural "Add to All {count} Songs ({size})"
 msgstr[0] "Zu {count} Song hinzufügen ({size})"
 msgstr[1] "Zu allen {count} Songs hinzufügen ({size})"
 
+msgid "Could not read the songs"
+msgstr "Songs konnten nicht gelesen werden"
+
+msgid "Search Title or Artist"
+msgstr "Titel oder Interpret suchen"
+
+msgid "No song matches"
+msgstr "Kein Song passt"
+
+msgid "No Songs"
+msgstr "Keine Songs"
+
+msgid "Search and download them in the game."
+msgstr "Im Spiel suchen und herunterladen"
+
+msgid "Could Not Read the Songs"
+msgstr "Songs konnten nicht gelesen werden"
+
+msgid "Not separated"
+msgstr "Gesang nicht getrennt"
+
+msgid "Waiting in the queue"
+msgstr "Wartet in der Warteschlange"
+
+msgid "Remove from Queue"
+msgstr "Aus Warteschlange entfernen"
+
+msgid "Download to This Device"
+msgstr "Auf dieses Gerät herunterladen"
+
+msgid "On “{name}”"
+msgstr "Auf „{name}“"
+
+msgid "Download failed: {error}"
+msgstr "Herunterladen fehlgeschlagen: {error}"
+
+msgid "Separating vocals on {name}"
+msgstr "Gesang wird auf {name} getrennt"
+
+msgid "Separating vocals on {name} – {percent} %"
+msgstr "Gesang wird auf {name} getrennt – {percent} %"
+
+msgid "The other device does not offer this song right now"
+msgstr "Das andere Gerät bietet diesen Song gerade nicht an"
+
+msgid "{count} song"
+msgid_plural "{count} songs"
+msgstr[0] "{count} Song"
+msgstr[1] "{count} Songs"
+
 #: ludus/share_lyrics.py
 msgid "AI-synced on {device}"
 msgstr "KI-synchronisiert auf {device}"

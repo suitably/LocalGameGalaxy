@@ -8,6 +8,7 @@ import os
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 import fake_share
 
@@ -42,11 +43,13 @@ JOBS = [
 
 
 class Handler(BaseHTTPRequestHandler):
-    def _send(self, status, body):
+    def _send(self, status, body, headers=None):
         data = json.dumps(body).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(data)
 
@@ -56,8 +59,21 @@ class Handler(BaseHTTPRequestHandler):
         self._send(401, {"error": "Unauthorized"})
         return False
 
+    def _songs(self):
+        query = parse_qs(urlsplit(self.path).query)
+        limit = int(query.get("limit", ["10000"])[0])
+        start = (int(query.get("page", ["1"])[0]) - 1) * limit
+        listed = fake_share.SONGS
+        if query.get("remote") != ["1"]:
+            listed = [song for song in listed if "origin" not in song]
+        total = {"X-Total-Count": str(len(listed))}
+        self._send(200, listed[start : start + limit], total)
+
     def do_GET(self):
-        if self.path.startswith("/api/share/"):
+        if self.path.startswith("/api/songs?"):
+            if self._authorized():
+                self._songs()
+        elif self.path.startswith("/api/share/"):
             if self._authorized():
                 self._send(*SHARE.handle(self.path, None))
         elif self.path == "/health":

@@ -2,13 +2,17 @@ import type { Context, Hono } from 'hono';
 import type { HonoEnv } from '../../../core/types';
 import { readJsonObject } from '../../../utils/body';
 import { PullError } from '../pullClient';
+// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
+import { initialScan } from '../../../plugins/melodiq/services/scanner';
+import { backlog } from '../auto/library';
 import { processHosts } from './hostCapabilities';
 import type { ProcessRunner } from './runner';
 
 /**
  * The asking side, owner only (guarded by `registerSharePullRoutes`):
  * `GET /api/share/pull/process/hosts` (which remembered server can separate, and why not),
- * `GET /api/share/pull/process` (the requests), `POST /api/share/pull/process`
+ * `GET /api/share/pull/process/songs` `{ songIds }` (the songs that can be sent: with a recording
+ * and without stems), `GET /api/share/pull/process` (the requests), `POST /api/share/pull/process`
  * `{ songId, hostId }`, `DELETE /api/share/pull/process/:songId` (cancel).
  */
 export function registerAskRoutes(
@@ -31,6 +35,11 @@ export function registerAskRoutes(
   app.get('/api/share/pull/process/hosts', (c) =>
     guarded(c, async () => ({ hosts: await processHosts(runner.hosts) })),
   );
+
+  app.get('/api/share/pull/process/songs', async (c) => {
+    await initialScan();
+    return c.json({ songIds: (await backlog([], [])).map((song) => song.id) });
+  });
 
   app.get('/api/share/pull/process', (c) => c.json({ tasks: runner.list() }));
 

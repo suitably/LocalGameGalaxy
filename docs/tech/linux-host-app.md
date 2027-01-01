@@ -10,8 +10,8 @@ generated:
   by: claude-code
 verified:
   by: claude-code
-  at: 2026-12-31T00:00:00Z
-  method: '2026-12-31: §1c (with remembered devices) written with the code; its tests and a copy between two servers on one computer run on Ubuntu 24.04. 2026-12-25: §4 and §7 against linux/ludus/{preferences,library,settings_file}.py, meson.build and the metainfo (tests not run); 2026-12-11: written with the code; app started against server/dist and screenshotted at 360x720 and 1000x700 on Ubuntu 24.04. Not run on the phone.'
+  at: 2027-01-01T00:00:00Z
+  method: '2027-01-01: §1d written with the code; Linux tests and the page against server/dist with 1200 songs on Ubuntu 24.04. 2026-12-31: §1c (with remembered devices) written with the code; its tests and a copy between two servers on one computer run on Ubuntu 24.04. 2026-12-25: §4 and §7 against linux/ludus/{preferences,library,settings_file}.py, meson.build and the metainfo (tests not run); 2026-12-11: written with the code; app started against server/dist and screenshotted at 360x720 and 1000x700 on Ubuntu 24.04. Not run on the phone.'
 sources:
   - 'linux/ludus/main.py'
   - 'linux/ludus/window.py'
@@ -22,6 +22,10 @@ sources:
   - 'linux/ludus/demo.py'
   - 'linux/ludus/downloads_monitor.py'
   - 'linux/ludus/downloads_page.py'
+  - 'linux/ludus/songs_page.py'
+  - 'linux/ludus/songs.py'
+  - 'linux/ludus/songs_watch.py'
+  - 'linux/ludus/server/library_client.py'
   - 'linux/ludus/preferences.py'
   - 'linux/ludus/share_rows.py'
   - 'linux/ludus/share_session.py'
@@ -60,7 +64,7 @@ Why it exists and why it is built this way: [ADR-0012](../adr/0012-linux-host-ap
 
 ## 1. What it does
 
-One window (`ludus/window.py`), from top to bottom: the headline (phosh-toolkit's `Headline` widget; `ludus/headline.py` holds the states: "Ready to Play", "Starting…" or "Stopped", with one line below), a "Run Server" switch, the server's address in the local network, a "Direct Party Rooms" row while the server runs (`GET /api/room-listener`), the song folder with its free space, the downloads (row with counts; §1a), library sharing (two rows; §1c), the server log (pushed page, `log_page.py`), and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
+One window (`ludus/window.py`), from top to bottom: the headline (phosh-toolkit's `Headline` widget; `ludus/headline.py` holds the states: "Ready to Play", "Starting…" or "Stopped", with one line below), a "Run Server" switch, the server's address in the local network, a "Direct Party Rooms" row while the server runs (`GET /api/room-listener`), the songs (row with the number stored here; §1d), the song folder with its free space, the downloads (row with counts; §1a), library sharing (two rows; §1c), the server log (pushed page, `log_page.py`), and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
 
 A different song folder is stored at once, but the server reads its folders only at start. While it is starting or running, the app asks "Restart the Server Now?" (`ludus/restart_dialog.py`; it also says when a download would be interrupted). With "Later" the server keeps running and the "Song Folder" row says "Used after the next start".
 
@@ -76,7 +80,7 @@ The "Downloads" row of the "Songs" group shows the counts (e.g. "1 running, 2 wa
 
 `ludus/downloads_monitor.py` asks `GET /api/usdb/jobs` every 3 s through `phosh_toolkit.tasks`, only while the server is running and the window is mapped and not suspended; the row and the open page share that one poll. After a failed request the last list stays.
 
-**Separation on another host** ([ADR-0015 decision 4](../adr/0015-two-host-devices.md), scope `process`). Ludus has no per-song list, so the action is on the finished downloads: a row whose song still lacks stems (`separable` in `GET /api/usdb/jobs`) has "Separate Vocals on <host>" for every remembered host that takes it, then the request's state with "Cancel Separation". With none, one line above the list says what is missing. Songs that are not in the downloads list cannot be sent from the app; the web app can. `separation.py` (texts, no GTK), `separation_watch.py` (asks every 3 s, the hosts every 30 s, while the page is shown; the server does the work), `separation_box.py` (the row's buttons). **Unverified:** not tried on the phone.
+**Separation on another host** ([ADR-0015 decision 4](../adr/0015-two-host-devices.md), scope `process`). On the finished downloads (every other song: §1d) a row whose song still lacks stems (`separable` in `GET /api/usdb/jobs`) has "Separate Vocals on <host>" for every remembered host that takes it, then the request's state with "Cancel Separation". With none, one line above the list says what is missing. `separation.py` (texts, no GTK), `separation_watch.py` (asks every 3 s, the hosts every 30 s, while the page is shown; the server does the work), `separation_box.py` (the row's buttons). **Unverified:** not tried on the phone.
 
 **Automatic separation** ([server-security §3b](server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7)). The "Songs" group has the switch "Separate New Songs Automatically" (turning it on first says how many songs the backlog holds) and the row "Separation Queue" ("3 waiting, 1 running on <host>", and why nothing is sent), which opens a page with pause, remove, try again and, with several hosts, the device. Both are hidden while no host remembers the phone and on an older server. `auto_separation.py` (texts, no GTK), `auto_session.py` (asks every 4 s while the window is shown; the server does the work, also with the app in the background), `auto_rows.py`, `auto_page.py`. **Unverified:** not tried on the phone.
 
@@ -97,7 +101,7 @@ Two rows in the "Songs" group (`ludus/share_rows.py`), insensitive while the ser
 - **Their lyrics** (`share_lyrics.py`, `share_lyrics_box.py`, `share_items.py`): a row of the other host's list whose song is here with the same recording and other lyrics says who AI-synced them and when each file was changed, and has "Take Lyrics"; those rows come first. Above the list, one button takes all that are AI-synced there and not here. Rules: [server-security §3b](server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7). **Unverified:** not tried on the phone.
 - **Separated versions of songs you have** (`share_stem_groups.py`, `share_stems.py`): the top section of the connected "Get Songs" page, as in the web app: "Add" per song and "Add to All" for the same recording; another recording is listed apart, and "Take Theirs" asks first. Routes and rules: [server-security §3b](server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7).
 - **My devices** (ADR-0015 decision 4, amendment): the switch "Remember This Device" applies to the next code; the group "My Devices" lists name, date added and last use, with "Revoke". On "Get Songs", "Remembered Devices" connects on a tap, without a code, over the encrypted connection, and has "Forget"; an address typed into the address row is kept and tried first. Both removals ask first, as they cannot be undone (`share_device_rows.py`, `share_devices.py`). No secret is stored: the pinned keys stay in the server's files (§3).
-- **Songs of other devices:** under each remembered device on "Get Songs", the switch "Show its songs in my library" (on by default). The phone's server then lists that device's songs in the karaoke library and passes them through while they are sung; the game in the browser marks them and can download one. The app itself shows no song list.
+- **Songs of other devices:** under each remembered device on "Get Songs", the switch "Show its songs in my library" (on by default). The phone's server then lists that device's songs in the karaoke library and passes them through while they are sung; the game in the browser marks them and can download one. The app's song list (§1d) names the device and offers the download.
 - **Note.** Before the first share or copy the app says that passing recordings on is the user's responsibility ([ADR-0015 decision 4](../adr/0015-two-host-devices.md), `share_note.py`); "Understood" is stored as `[share] note_seen`.
 - **State.** The server holds the share and the copy, so leaving a page changes nothing. The pages ask while they are shown (share every 4 s, copy every 1 s); a running copy is followed with the page closed too, so the row says "Copying…" and the restart question (§1) warns. Stopping the server ends both.
 - **Errors.** The server answers in English; `share_errors.py` turns its known messages into the app's language and shows an unknown one as it is. **A changed message in `server/src/plugins/share/` needs its entry there.**
@@ -108,6 +112,25 @@ Code split: `share.py` and `share_devices.py` (data and decisions, no GTK), `ser
 
 **Pairing check code** (ADR-0015, [server-security §3c](server-security.md#3c-host-link-the-tls-port-for-paired-hosts-adr-0015-amendment)): each entry of "My Devices" and "Remembered Devices" says whether it is paired for the encrypted connection, waits for the check code or needs pairing again. Both phones ask once by themselves to compare the code (again with "Compare"); "Does Not Match" is the default and removes the entry. The phone that enters a code remembers the other one only with "Remember This Device" on "Get Songs", and uses it only after its own confirmation. The app sets no `HOST_LINK` variable, so the server opens TCP 47801 for paired hosts; the sandbox already has network access. A firewall on the phone must allow TCP 47801 so that another host can reach it. An entry that cannot be reached shows "Away"; one from before the encrypted connection offers "Pair Again".
 
+## 1d. Song list
+
+The "Songs" row of the "Songs" group says how many songs are stored on this phone (`ludus/songs_row.py`; total of `GET /api/songs?limit=1`, every 10 s while the window is shown) and opens `ludus/songs_page.py`: title, artist and a state per song, sorted by artist, with a search over both (accents ignored). Nothing is edited, deleted or played there.
+
+| State                                          | Actions                                                                                                          |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Vocals separated                               | none                                                                                                             |
+| Not separated                                  | "Separate Vocals on <host>" per remembered host that takes it, only for a song with a recording in its folder    |
+| Request under way                              | "Cancel Separation", or "Remove from Queue" when the automatic queue sent it                                     |
+| In the automatic queue                         | "Remove from Queue"                                                                                              |
+| Failed, with the reason                        | "Try Again" (the queue's retry; a direct request while the queue is off), "Remove from Queue" for an entry of it |
+| On another host (listed here, not stored; §1c) | "Download to This Device" (`POST /api/share/remote/download`, one at a time)                                     |
+
+When no remembered host takes a request, one line above the list says what is missing and no separation button is shown.
+
+The list is read whole, in pages of 500 (`server/library_client.py`, `songs.parse_songs` drops the media links, which carry the token), with the sendable ids from `GET /api/share/pull/process/songs`; rows are built 100 at a time ("Show More"). While the page is shown, the number of songs and `GET /api/share/remote` are asked every 3 s and the list is read again when either changed, a request finished or the queue's entries changed. Requests and their states are those of §1a (`separation_watch.py`), the queue is the window's `auto_session.py`. Code: `songs.py` (states and actions, no GTK), `songs_watch.py`, `song_row.py`. Tests: `test_songs.py`, `test_songs_page.py`.
+
+**Unverified:** not tried on the phone. Against a real server only the list of 1200 local songs was shown; requests, the queue and the download were run against the stand-in server only, not between two devices.
+
 ## 2. Running the server
 
 | Job                      | File                                                  | Notes                                                                                                                                                                                                                                                                                                                                                      |
@@ -116,7 +139,7 @@ Code split: `share.py` and `share_devices.py` (data and decisions, no GTK), `ser
 | Room listener            | `ludus/server/command.py`                             | `find_listener`: `$LUDUS_LISTENER`, else `nexumia-listener` next to the server's entry file, in `PATH`, or `listener/` of the source tree. When found, the server gets `ROOM_LISTENER_BIN` and starts it (direct party rooms, [ROOM-LISTENER](../tasks/ROOM-LISTENER.md)); without it nothing changes. The Flatpak installs it next to the entry file (§6) |
 | Process and state        | `ludus/server/supervisor.py`                          | `Gio.Subprocess`; states `stopped`, `starting`, `running`, `failed`; `running` once the server of this run answers (`client.readiness`, polled every 0.5 s, 120 tries)                                                                                                                                                                                     |
 | Log lines                | `ludus/server/output.py`                              | last 500 lines; token line, `code=` / `token=` / `apiKey=` in links and the run's token are replaced by `[hidden]`                                                                                                                                                                                                                                         |
-| HTTP calls to the server | `ludus/server/client.py`                              | `127.0.0.1`, never through a proxy: health, readiness, pairing code, room listener state, download jobs (`download_jobs`, without the jobs' log lines, error texts redacted); sharing: `ludus/server/share_client.py` (§1c)                                                                                                                                |
+| HTTP calls to the server | `ludus/server/client.py`                              | `127.0.0.1`, never through a proxy: health, readiness, pairing code, room listener state, download jobs (`download_jobs`, without the jobs' log lines, error texts redacted); sharing: `ludus/server/share_client.py` (§1c), the library: `ludus/server/library_client.py` (§1d)                                                                           |
 | Downloads and space      | `ludus/downloads.py`, `ludus/library.py`              | counts per status and the running job (`summary`); bytes free for the song folder (`free_space`)                                                                                                                                                                                                                                                           |
 | Addresses                | `ludus/server/links.py`, `ludus/server/interfaces.py` | pairing link; LAN address: which interface's address the row shows (below)                                                                                                                                                                                                                                                                                 |
 
