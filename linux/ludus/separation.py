@@ -54,6 +54,7 @@ class Task:
     unreachable: bool
     progress: float
     error: str
+    host_id: str = ""
 
     @property
     def open(self):
@@ -103,6 +104,7 @@ def parse_task(item):
         item.get("unreachable") is True,
         float(min(100, max(0, progress))),
         _text(item, "error"),
+        _text(item, "hostId"),
     )
 
 
