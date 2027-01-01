@@ -93,8 +93,8 @@ class StemGroups(Gtk.Box):
         self.different = OfferList(
             _("Different Recording"),
             _(
-                "The other device has another recording of these songs. "
-                "You can take their version instead of yours"
+                "The other host has another recording of these songs. You can take their "
+                "version instead of yours"
             ),
             _("Take Theirs"),
             self._ask_take,

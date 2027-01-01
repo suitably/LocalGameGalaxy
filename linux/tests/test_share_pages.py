@@ -39,7 +39,7 @@ def test_the_rows_work_only_while_the_server_runs(running):
     run_until(supervisor, {State.STOPPED})
 
     assert not share_row.get_sensitive() and not get_row.get_sensitive()
-    assert get_row.get_subtitle() == "The server is not running"
+    assert get_row.get_subtitle() == "The host is not running"
 
 
 def test_sharing_asks_once_then_shows_the_code_and_closes(running):
@@ -66,7 +66,7 @@ def test_sharing_asks_once_then_shows_the_code_and_closes(running):
 
     supervisor.stop()
     run_until(supervisor, {State.STOPPED})
-    assert page.status.get_title() == "Server Not Running"
+    assert page.status.get_title() == "Host Not Running"
     assert not page.session.code and not page.session.polling
 
 
@@ -232,7 +232,7 @@ def test_a_list_that_could_not_be_read_is_asked_for_again(running):
     page.connect_button.emit("clicked")
 
     spin_until(lambda: page.banner.get_revealed())
-    assert page.banner.get_title().startswith("The other device did not answer")
+    assert page.banner.get_title().startswith("The other host did not answer")
     assert not page.items.empty.get_visible()  # not "shares nothing"
 
     spin_until(lambda: len(page.items.rows) == 2)
@@ -253,7 +253,7 @@ def test_a_share_opened_elsewhere_does_not_show_the_old_code(running):
 
     spin_until(lambda: not page.session.code)
     assert not page.enter.get_visible()
-    assert page.state.get_title() == "Waiting for the other device"
+    assert page.state.get_title() == "Waiting for the other host"
 
 
 def test_a_pairing_asks_for_the_check_code_and_defaults_to_no(running):

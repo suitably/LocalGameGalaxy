@@ -1,8 +1,8 @@
 # Party Games (Ludus)
 
 Host [Nexumia](https://nexumia.de) party games and karaoke from a Linux
-phone running [Phosh](https://phosh.mobi/). The app runs the Nexumia
-companion server on the phone, so songs are downloaded to and played from
+phone running [Phosh](https://phosh.mobi/). The app makes the phone a
+Nexumia host (it runs the program in `server/`), so songs are downloaded to and played from
 the phone itself; the games open in the web browser.
 
 Playing without internet: open the game once with internet, on this phone

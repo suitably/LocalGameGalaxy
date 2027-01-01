@@ -74,7 +74,7 @@ class SessionPage(Adw.NavigationPage):
         available = self.session.available
         self.buttons.set_visible(available)
         if not available:
-            self.show_status(_("Server Not Running"))
+            self.show_status(_("Host Not Running"))
         else:
             self._refresh()
 

@@ -14,7 +14,7 @@ class AutoPage(SessionPage):
     def __init__(self, session):
         super().__init__(_("Separation Queue"), session)
         self.summary = Adw.PreferencesGroup()
-        self.device = Adw.ComboRow(title=_("Device That Separates"), visible=False)
+        self.device = Adw.ComboRow(title=_("Host That Separates"), visible=False)
         self._choices = None
         self._handler_id = self.device.connect("notify::selected", lambda *_: self._chosen())
         self.summary.add(self.device)
@@ -57,7 +57,7 @@ class AutoPage(SessionPage):
         devices = self.session.devices
         choices = [(None, _("Automatic"))] + list(devices)
         if status.host_id and status.host_id not in [d[0] for d in devices]:
-            choices.append((status.host_id, _("Chosen Device")))
+            choices.append((status.host_id, _("Chosen Host")))
         selected = next(
             (i for i, choice in enumerate(choices) if choice[0] == (status.host_id or None)), 0
         )

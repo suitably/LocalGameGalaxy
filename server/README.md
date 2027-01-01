@@ -1,5 +1,7 @@
 # Nexumia Server (One-Click Docker & Companion Backend)
 
+> "Server" is the internal name of this program and folder. To users, every install of it is a **host**; this folder also gives the host without a window, for a machine that is always on ([glossary](../docs/tech/i18n-strategy.md#8-glossary-hosts)).
+
 > **Renamed from "MelodiQ Server" (#530).** The Docker image `nexumia/nexumia-server` replaces `nexumia/melodiq-server`; the old name is a deprecated alias that is still published for existing users. Use `nexumia-server` in compose files. Folder `server/`, API routes and storage keys are unchanged.
 
 High-performance Hono companion server (Nexumia server) for **MelodiQ** (karaoke streaming, USDB downloads, automated stem separation with UVR MDX-Net, AI lyrics alignment with Whisper).

@@ -73,8 +73,8 @@ class TakeSession(Session):
         self.selected = frozenset()
         if status.clash:
             self.error = _(
-                "Not remembered: another key is already stored for this device. "
-                "Forget the old entry first if you trust the new one"
+                "Not remembered: another key is already stored for this host. Forget the old "
+                "entry first if you trust the new one"
             )
         if status.connected:
             self.load_items()

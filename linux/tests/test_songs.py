@@ -145,7 +145,7 @@ def test_a_song_of_another_host_says_where_it_is_and_can_be_downloaded():
     assert songs.describe(song, _context(download=other))[1][0].enabled is False
     failed = songs.Download("r1", "error", "The other server did not answer.")
     text, actions = songs.describe(song, _context(download=failed))
-    assert "Download failed: The other device did not answer" in text
+    assert "Download failed: The other host did not answer" in text
     assert actions[0].enabled
 
 

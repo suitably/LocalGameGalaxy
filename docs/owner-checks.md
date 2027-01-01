@@ -94,7 +94,7 @@ Results model, stage leaderboard (#760), pult leaderboard and the palette are in
 The PR path is removed; sharing is the Share menu (export `.pcio` / `.json`, save to the companion). Round-trip tests cover the exporter. Third-party (`tts-workshop`) games cannot be exported (ADR-0005 D4); saving them to the companion stays allowed.
 
 - [ ] Export `.pcio` and `.json` from the Share menu on desktop and in the Android app (blob download in the WebView), then import both on a second device.
-- [ ] With a companion connected, Share → "Save to server" and see the game on another client.
+- [ ] With a companion connected, Share → "Save to host" and see the game on another client.
 - [ ] On a Steam Workshop import, both exports are disabled with the blocked text, and saving to the server still works.
 
 ## #571 — Melodiq Notes drum lanes

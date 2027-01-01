@@ -120,7 +120,7 @@ def test_the_window_shows_german_texts(german, tmp_path, monkeypatch):
     assert window._open.get_label() == "Spiel öffnen"
     assert window._headline.title == "Angehalten"
     assert window._banner.get_title() == "Der Server konnte nicht starten"
-    assert window._downloads.get_subtitle() == "Der Server läuft nicht"
+    assert window._downloads.get_subtitle() == "Der Host läuft nicht"
 
 
 def test_the_restart_question_is_german(german, monkeypatch):
@@ -134,7 +134,7 @@ def test_the_restart_question_is_german(german, monkeypatch):
 
     ask_restart(None, True, lambda: None)
 
-    assert shown[0].get_heading() == "Server jetzt neu starten?"
+    assert shown[0].get_heading() == "Host jetzt neu starten?"
     assert shown[0].get_body() == (
         "Verbundene Geräte werden kurz getrennt. Laufende Downloads werden abgebrochen."
     )

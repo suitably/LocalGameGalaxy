@@ -9,12 +9,12 @@
 
 Brand: Nexumia, the couch mark. Colours, type and components are described in [DESIGN.md](DESIGN.md).
 
-LocalGameGalaxy is an offline-first web application suite that works as a hub for local group games (like Werewolf, Imposter, and Melodiq). Players can use their smartphones as controller screens while looking at a main television screen (TV/Host mode), synchronized over WebRTC. The games run in the browser; companion services are optional.
+LocalGameGalaxy is an offline-first web application suite that works as a hub for local group games (like Werewolf, Imposter, and Melodiq). Players can use their smartphones as controller screens while looking at a main television screen (TV/Host mode), synchronized over WebRTC. The games run in the browser; a host ([glossary](docs/tech/i18n-strategy.md#8-glossary-hosts)) and other services are optional.
 
 ## Use it
 
 - **Play in the browser** (installable as an app): <https://games.nexumia.de>
-- **Downloads** (companion server archives and, when published, the Android APK): [GitHub releases](https://github.com/suitably/LocalGameGalaxy/releases)
+- **Downloads** (host apps for computers, the host without a window and, when published, the Android APK): [GitHub releases](https://github.com/suitably/LocalGameGalaxy/releases)
 - **Privacy notice**: [`public/privacy.html`](public/privacy.html), served at <https://games.nexumia.de/privacy.html>
 
 ---
@@ -26,7 +26,7 @@ LocalGameGalaxy is an offline-first web application suite that works as a hub fo
 | Web app (repository root)                              | React, TypeScript and Vite single-page application and PWA with all games                                                                                                      | [Architecture](docs/tech/architecture.md)                     |
 | Android app (`android/`)                               | The web app packaged with Capacitor, with the room listener built in                                                                                                           | [Android release runbook](docs/operations/android-release.md) |
 | Cloudflare Worker (`cloudflare/`, `wrangler.jsonc`)    | Serves the hosted app and its API routes: Steam Workshop proxy, TURN credentials, Web Push sender, draw pots (stored in a Durable Object)                                      | [Deployment](docs/tech/deployment.md)                         |
-| Companion server (`server/`, optional)                 | Node/Hono plugin server for the Melodiq song library (media streaming, USDB/yt-dlp downloads, stem separation, lyric alignment), tabletop asset folders and an HTTP room relay | [Architecture](docs/tech/architecture.md)                     |
+| Host program (`server/`, optional)                     | Node/Hono plugin server for the Melodiq song library (media streaming, USDB/yt-dlp downloads, stem separation, lyric alignment), tabletop asset folders and an HTTP room relay | [Architecture](docs/tech/architecture.md)                     |
 | Push relay (`server/cloudflare-push-relay/`, optional) | Standalone Cloudflare Worker for Web Push that you can deploy yourself                                                                                                         | [README](server/cloudflare-push-relay/README.md)              |
 | Signaling tracker (`signaling/`, optional)             | BitTorrent WebSocket tracker (port 8000) for WebRTC discovery without public trackers                                                                                          | [WebRTC signaling](docs/tech/webrtc-signaling.md)             |
 | Room listener (`listener/`)                            | Go helper that lets a guest's browser reach a room from one QR code ([ADR-0014](docs/adr/0014-serverless-room-handshake.md))                                                   | [README](listener/README.md)                                  |
@@ -82,7 +82,7 @@ Tokens, environment variables and HTTPS for phones: [Secrets & Local Configurati
 
 ## 4. Running the Applications
 
-Only the frontend (step 3) is required. The tracker and the companion server are optional and only needed for self-hosted signaling, Melodiq song libraries and tabletop asset folders:
+Only the frontend (step 3) is required. The tracker and the host (`server/`) are optional and only needed for self-hosted signaling, Melodiq song libraries and tabletop asset folders:
 
 ### 1. Start the local WebRTC signaling tracker
 
@@ -92,14 +92,14 @@ npm run tracker
 
 This starts the BitTorrent-based tracker on the port configured for peer discovery.
 
-### 2. Start the local companion host server
+### 2. Start a local host
 
 ```bash
 (cd server && npm run build)
 npm run host
 ```
 
-This runs the companion server from `server/` on port 3000 (song library, downloads, separation, tabletop assets).
+This runs the host program (internally the server) from `server/` on port 3000 (song library, downloads, separation, tabletop assets).
 
 ### 3. Start the React frontend application
 

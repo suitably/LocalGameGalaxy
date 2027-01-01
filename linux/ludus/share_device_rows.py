@@ -19,7 +19,7 @@ def _link_text(device):
     if device.link != "pending":
         return ""
     if device.url:  # this phone entered the code; both users answer
-        return _("Check code {code}: compare it and answer on both devices").format(
+        return _("Check code {code}: compare it and answer on both hosts").format(
             code=device.check
         )
     return _("Waiting for the check code")

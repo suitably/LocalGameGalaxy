@@ -35,7 +35,7 @@ class Window(Adw.ApplicationWindow):
         headline = Adw.PreferencesGroup()
         headline.add(self._headline)
 
-        self._switch = Adw.SwitchRow(title=_("Run Server"))
+        self._switch = Adw.SwitchRow(title=_("Run Host"))
         self._switch_handler = self._switch.connect("notify::active", self._on_switch)
         self._address = Adw.ActionRow(
             title=_("Address for Other Devices"), subtitle_selectable=True, visible=False
@@ -51,8 +51,9 @@ class Window(Adw.ApplicationWindow):
         self._address.add_suffix(copy)
         self._rooms = Adw.ActionRow(title=_("Direct Party Rooms"), visible=False)
         server = Adw.PreferencesGroup(
-            title=_("Server"),
-            description=_("Games in the browser use the server on this phone for songs and files."),
+            title=_("Host"),
+            description=_("Games in the browser use this phone as their host for songs and "
+                          "files."),
         )
         for row in (self._switch, self._address, self._rooms):
             server.add(row)
@@ -169,7 +170,7 @@ class Window(Adw.ApplicationWindow):
         self._folder.set_subtitle(f"{folder}{space}{pending}")
         available = self._monitor.available
         if not available:
-            text = _("The server is not running")
+            text = _("The host is not running")
         elif self._monitor.jobs is not None:
             text = downloads.summary_text(self._monitor.jobs)
         elif self._monitor.failed:

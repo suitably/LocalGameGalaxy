@@ -35,9 +35,9 @@ class ShareRows:
         for row in self.rows:
             row.set_sensitive(available)
         if not available:
-            subtitle = _("The server is not running")
+            subtitle = _("The host is not running")
         else:
-            subtitle = _("With one other device in the same network")
+            subtitle = _("With one other host in the same network")
         self.share.set_subtitle(subtitle)
         if available and self.copying:
             subtitle = _("Copying…")

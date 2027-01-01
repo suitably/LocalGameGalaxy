@@ -18,8 +18,8 @@ _STATES = {
 }
 _MISSING = {
     "not_allowed": N_(
-        "“{name}” does not allow this phone to separate vocals there. "
-        "Allow it there under “My devices”."
+        "“{name}” does not allow this phone to separate vocals there. Allow it there under “My "
+        "hosts”."
     ),
     "not_installed": N_("Vocal separation is not installed on “{name}”."),
     "no_library": N_("“{name}” has no song folder."),
@@ -31,8 +31,7 @@ _MISSING = {
     "unsupported": N_("“{name}” needs an update before it can do this."),
 }
 _NO_HOST = N_(
-    "To separate vocals on a computer, first let it remember this phone "
-    "under “Get Songs”."
+    "To separate vocals on another host, first let it remember this phone under “Get Songs”."
 )
 
 

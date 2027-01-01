@@ -185,7 +185,7 @@ class SongsPage(Adw.NavigationPage):
     def _show_status(self, listed):
         description = ""
         if not self.library.available:
-            title = _("Server Not Running")
+            title = _("Host Not Running")
         elif listed is not None:
             title = _("No Songs")
             description = _("Search and download them in the game.")

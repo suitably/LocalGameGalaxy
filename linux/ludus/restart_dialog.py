@@ -12,7 +12,7 @@ def ask_restart(parent, downloading, restart):
     """Ask over `parent`; `restart()` is called only for "Restart Now".
     `downloading` says whether a restart would interrupt a download."""
     body = f"{_(_BODY)} {_(_DOWNLOADS)}" if downloading else _(_BODY)
-    dialog = Adw.AlertDialog(heading=_("Restart the Server Now?"), body=body)
+    dialog = Adw.AlertDialog(heading=_("Restart the Host Now?"), body=body)
     dialog.add_response("later", _("Later"))
     dialog.add_response("restart", _("Restart Now"))
     dialog.set_response_appearance("restart", Adw.ResponseAppearance.SUGGESTED)

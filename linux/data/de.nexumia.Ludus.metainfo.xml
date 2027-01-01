@@ -12,9 +12,9 @@
       on the phones in the room.
     </p>
     <p>
-      The app runs the Nexumia server on the phone itself, so songs are
-      downloaded to and played from the phone and no other computer is
-      needed. The games open in the web browser.
+      The phone is a Nexumia host by itself, so songs are downloaded to
+      and played from the phone and no other computer is needed. The
+      games open in the web browser.
     </p>
   </description>
   <developer id="de.nexumia">
@@ -36,11 +36,11 @@
   </supports>
   <screenshots>
     <screenshot type="default">
-      <caption>Run the server and share its address with the room</caption>
+      <caption>Run the host and share its address with the room</caption>
       <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.2/main-phone-light.png</image>
     </screenshot>
     <screenshot>
-      <caption>Run the server and share its address with the room</caption>
+      <caption>Run the host and share its address with the room</caption>
       <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.2/main-desktop-light.png</image>
     </screenshot>
     <screenshot>

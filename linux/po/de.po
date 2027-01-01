@@ -69,8 +69,8 @@ msgid "Downloads"
 msgstr "Downloads"
 
 #: ludus/downloads_page.py:104
-msgid "Server Not Running"
-msgstr "Server läuft nicht"
+msgid "Host Not Running"
+msgstr "Host läuft nicht"
 
 #: ludus/downloads_page.py:106
 msgid "No Downloads"
@@ -117,8 +117,8 @@ msgid "Stopped"
 msgstr "Angehalten"
 
 #: ludus/headline.py:27
-msgid "Run the server to play"
-msgstr "Starte den Server, um zu spielen"
+msgid "Run the host to play"
+msgstr "Starte den Host, um zu spielen"
 
 #: ludus/headline.py:33
 msgid "The server log says why"
@@ -130,7 +130,7 @@ msgstr "Serverprotokoll"
 
 #: ludus/main.py:115
 msgid "Host Nexumia party games and karaoke from this phone."
-msgstr "Nexumia-Partyspiele und Karaoke von diesem Telefon aus anbieten."
+msgstr "Nexumia-Partyspiele und Karaoke von diesem Telefon aus hosten."
 
 #: ludus/main.py:117
 msgid "Support Development"
@@ -157,8 +157,8 @@ msgid "Not available on this system"
 msgstr "Auf diesem System nicht verfügbar"
 
 #: ludus/window.py:33
-msgid "Run Server"
-msgstr "Server ausführen"
+msgid "Run Host"
+msgstr "Host ausführen"
 
 #: ludus/window.py:36
 msgid "Address for Other Devices"
@@ -173,12 +173,12 @@ msgid "Direct Party Rooms"
 msgstr "Direkte Partyräume"
 
 #: ludus/window.py:49
-msgid "Server"
-msgstr "Server"
+msgid "Host"
+msgstr "Host"
 
 #: ludus/window.py:50
-msgid "Games in the browser use the server on this phone for songs and files."
-msgstr "Spiele im Browser holen Songs und Dateien vom Server auf diesem Telefon."
+msgid "Games in the browser use this phone as their host for songs and files."
+msgstr "Spiele im Browser nutzen dieses Telefon als Host für Songs und Dateien."
 
 #: ludus/window.py:56 ludus/window.py:229
 msgid "Song Folder"
@@ -217,8 +217,8 @@ msgid "{size} free"
 msgstr "{size} frei"
 
 #: ludus/window.py:160
-msgid "The server is not running"
-msgstr "Der Server läuft nicht"
+msgid "The host is not running"
+msgstr "Der Host läuft nicht"
 
 #: ludus/window.py:164
 msgid "Could not read the downloads"
@@ -242,7 +242,7 @@ msgstr "Party Games"
 
 #: data/de.nexumia.Ludus.desktop:5
 msgid "Party Game and Karaoke Host"
-msgstr "Gastgeber für Partyspiele und Karaoke"
+msgstr "Host für Partyspiele und Karaoke"
 
 #: data/de.nexumia.Ludus.desktop:6
 msgid "Host Nexumia party games and karaoke from this phone"
@@ -258,15 +258,15 @@ msgstr "Partyspiele und Karaoke vom Telefon aus anbieten"
 
 #: data/de.nexumia.Ludus.metainfo.xml:9
 msgid "Party Games turns a Linux phone into the host for Nexumia, a collection of party, dice, card and karaoke games played together on the phones in the room."
-msgstr "Party Games macht ein Linux-Telefon zum Gastgeber für Nexumia, eine Sammlung von Party-, Würfel-, Karten- und Karaoke-Spielen, die gemeinsam auf den Telefonen im Raum gespielt werden."
+msgstr "Party Games macht ein Linux-Telefon zum Host für Nexumia, eine Sammlung von Party-, Würfel-, Karten- und Karaoke-Spielen, die gemeinsam auf den Telefonen im Raum gespielt werden."
 
 #: data/de.nexumia.Ludus.metainfo.xml:14
-msgid "The app runs the Nexumia server on the phone itself, so songs are downloaded to and played from the phone and no other computer is needed. The games open in the web browser."
-msgstr "Die App führt den Nexumia-Server auf dem Telefon selbst aus: Songs werden auf das Telefon geladen und von dort gespielt, ein weiterer Computer ist nicht nötig. Die Spiele öffnen sich im Webbrowser."
+msgid "The phone is a Nexumia host by itself, so songs are downloaded to and played from the phone and no other computer is needed. The games open in the web browser."
+msgstr "Das Telefon ist selbst ein Nexumia-Host: Songs werden auf das Telefon geladen und von dort gespielt, ein weiterer Computer ist nicht nötig. Die Spiele öffnen sich im Webbrowser."
 
 #: data/de.nexumia.Ludus.metainfo.xml:39 data/de.nexumia.Ludus.metainfo.xml:43
-msgid "Run the server and share its address with the room"
-msgstr "Server starten und seine Adresse mit den anderen teilen"
+msgid "Run the host and share its address with the room"
+msgstr "Host starten und seine Adresse mit den anderen teilen"
 
 #: data/de.nexumia.Ludus.metainfo.xml:47 data/de.nexumia.Ludus.metainfo.xml:51
 msgid "See what the server reports"
@@ -285,8 +285,8 @@ msgid "Running downloads are interrupted."
 msgstr "Laufende Downloads werden abgebrochen."
 
 #: ludus/restart_dialog.py
-msgid "Restart the Server Now?"
-msgstr "Server jetzt neu starten?"
+msgid "Restart the Host Now?"
+msgstr "Host jetzt neu starten?"
 
 #: ludus/restart_dialog.py
 msgid "Later"
@@ -348,17 +348,17 @@ msgstr[1] "{count} offen"
 msgid "That is not an address"
 msgstr "Das ist keine Adresse"
 
-msgid "No device was found at that address"
+msgid "No host was found at that address"
 msgstr "Unter dieser Adresse wurde kein Gerät gefunden"
 
-msgid "The other device must be in the same local network"
-msgstr "Das andere Gerät muss im selben lokalen Netzwerk sein"
+msgid "The other host must be in the same local network"
+msgstr "Der andere Host muss im selben lokalen Netzwerk sein"
 
-msgid "The other device did not answer. Check the address and that both are in the same network"
-msgstr "Das andere Gerät hat nicht geantwortet. Prüfe die Adresse und ob beide im selben Netzwerk sind"
+msgid "The other host did not answer. Check the address and that both are in the same network"
+msgstr "Der andere Host hat nicht geantwortet. Prüfe die Adresse und ob beide im selben Netzwerk sind"
 
-msgid "The code is wrong, or sharing has ended on the other device"
-msgstr "Der Code ist falsch oder die Freigabe auf dem anderen Gerät ist beendet"
+msgid "The code is wrong, or sharing has ended on the other host"
+msgstr "Der Code ist falsch oder die Freigabe auf dem anderen Host ist beendet"
 
 msgid "Too many attempts. Try again in a minute"
 msgstr "Zu viele Versuche. Versuche es in einer Minute erneut"
@@ -375,8 +375,8 @@ msgstr "Die ausgewählten Einträge werden nicht mehr geteilt"
 msgid "There is no song folder yet"
 msgstr "Es gibt noch keinen Songordner"
 
-msgid "The other device sent an answer that could not be read"
-msgstr "Das andere Gerät hat eine unlesbare Antwort geschickt"
+msgid "The other host sent an answer that could not be read"
+msgstr "Der andere Host hat eine unlesbare Antwort geschickt"
 
 msgid "The copy failed. The server log may say why"
 msgstr "Das Kopieren ist fehlgeschlagen. Das Server-Protokoll sagt vielleicht, warum"
@@ -387,8 +387,8 @@ msgstr "„{name}“ kam inzwischen hier dazu und wurde nicht ersetzt"
 msgid "“{name}” arrived damaged"
 msgstr "„{name}“ kam beschädigt an"
 
-msgid "The server on this phone did not answer"
-msgstr "Der Server auf diesem Telefon hat nicht geantwortet"
+msgid "The host on this phone did not answer"
+msgstr "Der Host auf diesem Telefon hat nicht geantwortet"
 
 msgid "Only what you choose is copied. Recordings, videos and song texts are often protected by copyright. Whether you may pass them on or copy them is your responsibility."
 msgstr "Kopiert wird nur, was du auswählst. Aufnahmen, Videos und Songtexte sind oft urheberrechtlich geschützt. Ob du sie weitergeben oder kopieren darfst, liegt in deiner Verantwortung."
@@ -405,11 +405,11 @@ msgstr "Verstanden"
 msgid "Share My Library"
 msgstr "Meine Bibliothek teilen"
 
-msgid "Opens the library of this phone for one other device in the same network, read-only and for two hours"
-msgstr "Öffnet die Bibliothek dieses Telefons für ein anderes Gerät im selben Netzwerk, nur lesend und für zwei Stunden"
+msgid "Opens the library of this phone for one other host in the same network, read-only and for two hours"
+msgstr "Öffnet die Bibliothek dieses Telefons für einen anderen Host im selben Netzwerk, nur lesend und für zwei Stunden"
 
-msgid "Enter this on the other device under “Get Songs from Another Host” or, in the web app, “Copy from another device”"
-msgstr "Gib das auf dem anderen Gerät unter „Songs von anderem Gastgeber holen“ ein oder in der Web-App unter „Von einem anderen Gerät kopieren“"
+msgid "Enter this on the other host under “Get Songs from Another Host” or, in the web app, “Copy from another host”"
+msgstr "Gib das auf dem anderen Host unter „Songs von anderem Host holen“ ein oder in der Web-App unter „Von einem anderen Host kopieren“"
 
 msgid "Address"
 msgstr "Adresse"
@@ -417,8 +417,8 @@ msgstr "Adresse"
 msgid "Code"
 msgstr "Code"
 
-msgid "Share with One Device"
-msgstr "Mit einem Gerät teilen"
+msgid "Share with One Host"
+msgstr "Mit einem Host teilen"
 
 msgid "New Code"
 msgstr "Neuer Code"
@@ -445,11 +445,11 @@ msgstr[1] "Freigabe endet in {count} Minuten"
 msgid "{name} ({address}) is connected"
 msgstr "{name} ({address}) ist verbunden"
 
-msgid "Waiting for the other device"
-msgstr "Warten auf das andere Gerät"
+msgid "Waiting for the other host"
+msgstr "Warten auf den anderen Host"
 
-msgid "The code has expired. Create a new code if no device has joined"
-msgstr "Der Code ist abgelaufen. Erzeuge einen neuen, falls noch kein Gerät verbunden ist"
+msgid "The code has expired. Create a new code if no host has joined"
+msgstr "Der Code ist abgelaufen. Erzeuge einen neuen Code, falls noch kein Host verbunden ist"
 
 msgid "Folder exists"
 msgstr "Ordner vorhanden"
@@ -460,8 +460,8 @@ msgstr "Mehr anzeigen"
 msgid "Get Songs"
 msgstr "Songs holen"
 
-msgid "Open “Share My Library” on the other device and enter its address and code here"
-msgstr "Öffne auf dem anderen Gerät „Meine Bibliothek teilen“ und gib hier dessen Adresse und Code ein"
+msgid "Open “Share My Library” on the other host and enter its address and code here"
+msgstr "Öffne auf dem anderen Host „Meine Bibliothek teilen“ und gib hier dessen Adresse und Code ein"
 
 msgid "Address, for example 192.168.1.20:3000"
 msgstr "Adresse, zum Beispiel 192.168.1.20:3000"
@@ -498,17 +498,17 @@ msgstr[1] "{count} Einträge kopieren ({size})"
 msgid "Connected to {url}"
 msgstr "Verbunden mit {url}"
 
-msgid "The other device shares nothing"
-msgstr "Das andere Gerät teilt nichts"
+msgid "The other host shares nothing"
+msgstr "Der andere Host teilt nichts"
 
 msgid "Nothing found"
 msgstr "Nichts gefunden"
 
 msgid "Get Songs from Another Host"
-msgstr "Songs von anderem Gastgeber holen"
+msgstr "Songs von anderem Host holen"
 
-msgid "With one other device in the same network"
-msgstr "Mit einem anderen Gerät im selben Netzwerk"
+msgid "With one other host in the same network"
+msgstr "Mit einem anderen Host im selben Netzwerk"
 
 msgid "Copying…"
 msgstr "Kopiere …"
@@ -526,12 +526,12 @@ msgid "Not used yet"
 msgstr "Noch nicht genutzt"
 
 #: ludus/share_page.py
-msgid "Remember This Device"
-msgstr "Dieses Gerät merken"
+msgid "Remember This Host"
+msgstr "Diesen Host merken"
 
 #: ludus/share_page.py
-msgid "My Devices"
-msgstr "Meine Geräte"
+msgid "My Hosts"
+msgstr "Meine Hosts"
 
 #: ludus/share_page.py
 msgid "Revoke"
@@ -550,24 +550,24 @@ msgid "Applies from the next code"
 msgstr "Gilt ab dem nächsten Code"
 
 #: ludus/share_page.py
-msgid "For your own devices: later without a code, until you revoke it"
-msgstr "Für deine eigenen Geräte: später ohne Code, bis du es entziehst"
+msgid "For your own hosts: later without a code, until you revoke it"
+msgstr "Für deine eigenen Hosts: später ohne Code, bis du den Zugriff entziehst"
 
 #: ludus/get_page.py
 msgid "Show its songs in my library"
 msgstr "Seine Songs in meiner Bibliothek anzeigen"
 
 #: ludus/get_page.py
-msgid "Remembered Devices"
-msgstr "Gemerkte Geräte"
+msgid "Paired Hosts"
+msgstr "Gekoppelte Hosts"
 
 #: ludus/get_page.py
 msgid "Forget"
 msgstr "Vergessen"
 
 #: ludus/get_page.py
-msgid "Forget This Device?"
-msgstr "Gerät vergessen?"
+msgid "Forget This Host?"
+msgstr "Diesen Host vergessen?"
 
 #: ludus/get_page.py
 msgid "You then need a new code to connect to “{name}”"
@@ -580,20 +580,20 @@ msgstr ""
 "neue ein"
 
 #: ludus/share_errors.py
-msgid "Another device answers at this address. Enter the new address above"
-msgstr "Unter dieser Adresse antwortet ein anderes Gerät. Gib oben die neue Adresse ein"
+msgid "Another host answers at this address. Enter the new address above"
+msgstr "Unter dieser Adresse antwortet ein anderer Host. Gib oben die neue Adresse ein"
 
 #: ludus/share_errors.py
-msgid "The other device no longer remembers this one. Connect with a code"
-msgstr "Das andere Gerät kennt dieses nicht mehr. Verbinde dich mit einem Code"
+msgid "The other host no longer remembers this one. Connect with a code"
+msgstr "Der andere Host kennt diesen nicht mehr. Verbinde dich mit einem Code"
 
 #: ludus/share_errors.py
-msgid "This device is not remembered any more"
-msgstr "Dieses Gerät ist nicht mehr gemerkt"
+msgid "This host is not remembered any more"
+msgstr "Dieser Host ist nicht mehr gemerkt"
 
 #: ludus/share_errors.py
-msgid "This device was removed already"
-msgstr "Dieses Gerät wurde schon entfernt"
+msgid "This host was removed already"
+msgstr "Dieser Host wurde schon entfernt"
 
 #: ludus/separation.py
 msgid "Sending the song"
@@ -624,8 +624,8 @@ msgid "Separation cancelled"
 msgstr "Trennung abgebrochen"
 
 #: ludus/separation.py
-msgid "“{name}” does not allow this phone to separate vocals there. Allow it there under “My devices”."
-msgstr "„{name}“ erlaubt diesem Telefon dort keine Gesangstrennung. Erlaube sie dort unter „Meine Geräte“."
+msgid "“{name}” does not allow this phone to separate vocals there. Allow it there under “My hosts”."
+msgstr "„{name}“ erlaubt diesem Telefon keine Gesangstrennung. Erlaube sie dort unter „Meine Hosts“."
 
 #: ludus/separation.py
 msgid "Vocal separation is not installed on “{name}”."
@@ -648,8 +648,8 @@ msgid "“{name}” needs an update before it can do this."
 msgstr "„{name}“ braucht dafür zuerst ein Update."
 
 #: ludus/separation.py
-msgid "To separate vocals on a computer, first let it remember this phone under “Get Songs”."
-msgstr "Um den Gesang auf einem Computer zu trennen, lass dieses Telefon zuerst unter „Songs holen“ dort merken."
+msgid "To separate vocals on another host, first let it remember this phone under “Get Songs”."
+msgstr "Um den Gesang auf einem anderen Host zu trennen, lass dieses Telefon zuerst unter „Songs holen“ dort merken."
 
 #: ludus/separation.py
 msgid "Separation failed: {error}"
@@ -668,20 +668,20 @@ msgid "Separate Vocals on {name}"
 msgstr "Gesang auf {name} trennen"
 
 #: ludus/share_errors.py
-msgid "The other device does not allow this phone to separate vocals there"
-msgstr "Das andere Gerät erlaubt diesem Telefon keine Gesangstrennung"
+msgid "The other host does not allow this phone to separate vocals there"
+msgstr "Der andere Host erlaubt diesem Telefon keine Gesangstrennung"
 
 #: ludus/share_errors.py
-msgid "The other device is busy. Try again later"
-msgstr "Das andere Gerät ist beschäftigt. Versuche es später erneut"
+msgid "The other host is busy. Try again later"
+msgstr "Der andere Host ist beschäftigt. Versuche es später erneut"
 
 #: ludus/share_errors.py
-msgid "Vocal separation is not installed on the other device"
-msgstr "Auf dem anderen Gerät ist die Gesangstrennung nicht installiert"
+msgid "Vocal separation is not installed on the other host"
+msgstr "Auf dem anderen Host ist die Gesangstrennung nicht installiert"
 
 #: ludus/share_errors.py
-msgid "The other device has no song folder"
-msgstr "Das andere Gerät hat keinen Songordner"
+msgid "The other host has no song folder"
+msgstr "Der andere Host hat keinen Songordner"
 
 #: ludus/share_errors.py
 msgid "This song already has separated vocals"
@@ -696,8 +696,8 @@ msgid "The recording of this song was changed meanwhile"
 msgstr "Die Aufnahme dieses Songs wurde inzwischen geändert"
 
 #: ludus/share_errors.py
-msgid "This check code has expired. Pair the device again"
-msgstr "Dieser Prüfcode ist abgelaufen. Kopple das Gerät erneut"
+msgid "This check code has expired. Pair the host again"
+msgstr "Dieser Prüfcode ist abgelaufen. Kopple den Host erneut"
 
 #: ludus/share_device_rows.py
 msgid "Paired for the encrypted connection"
@@ -708,8 +708,8 @@ msgid "Needs pairing again for the encrypted connection"
 msgstr "Muss für die verschlüsselte Verbindung neu gekoppelt werden"
 
 #: ludus/share_device_rows.py
-msgid "Check code {code}: compare it and answer on both devices"
-msgstr "Prüfcode {code}: vergleiche ihn und antworte auf beiden Geräten"
+msgid "Check code {code}: compare it and answer on both hosts"
+msgstr "Prüfcode {code}: vergleiche ihn und antworte auf beiden Hosts"
 
 #: ludus/share_device_rows.py
 msgid "Waiting for the check code"
@@ -739,26 +739,26 @@ msgstr "Stimmt nicht überein"
 msgid "Compare this check code with the one on “{name}”"
 msgstr "Vergleiche diesen Prüfcode mit dem auf „{name}“"
 
-msgid "First let a computer remember this phone under “Get Songs”"
-msgstr "Zuerst muss ein Computer sich dieses Telefon unter „Songs holen“ merken"
+msgid "First let another host remember this phone under “Get Songs”"
+msgstr "Zuerst muss ein anderer Host sich dieses Telefon unter „Songs holen“ merken"
 
-msgid "Several devices can separate: choose one"
-msgstr "Mehrere Geräte können trennen: wähle eines"
+msgid "Several hosts can separate: choose one"
+msgstr "Mehrere Hosts können trennen: wähle einen"
 
-msgid "The other device is busy. Waiting for room"
-msgstr "Das andere Gerät ist ausgelastet. Es wird gewartet"
+msgid "The other host is busy. Waiting for room"
+msgstr "Der andere Host ist ausgelastet. Es wird gewartet"
 
-msgid "The other device is away. The songs wait"
-msgstr "Das andere Gerät ist nicht da. Die Songs warten"
+msgid "The other host is away. The songs wait"
+msgstr "Der andere Host ist nicht da. Die Songs warten"
 
-msgid "The other device does not allow this phone to separate vocals there. Allow it there under “My devices”"
-msgstr "Das andere Gerät erlaubt diesem Telefon keine Stimmentrennung. Erlaube sie dort unter „Meine Geräte“"
+msgid "The other host does not allow this phone to separate vocals there. Allow it there under “My hosts”"
+msgstr "Der andere Host erlaubt diesem Telefon keine Stimmentrennung. Erlaube sie dort unter „Meine Hosts“"
 
-msgid "The other device no longer remembers this phone"
-msgstr "Das andere Gerät kennt dieses Telefon nicht mehr"
+msgid "The other host no longer remembers this phone"
+msgstr "Der andere Host kennt dieses Telefon nicht mehr"
 
-msgid "The other device needs an update before it can do this"
-msgstr "Das andere Gerät braucht dafür ein Update"
+msgid "The other host needs an update before it can do this"
+msgstr "Der andere Host braucht dafür ein Update"
 
 msgid "Failed: {error}"
 msgstr "Fehlgeschlagen: {error}"
@@ -781,14 +781,14 @@ msgstr "Trennungs-Warteschlange"
 msgid "Turn On"
 msgstr "Einschalten"
 
-msgid "Device That Separates"
-msgstr "Gerät, das trennt"
+msgid "Host That Separates"
+msgstr "Host, der trennt"
 
 msgid "Automatic"
 msgstr "Automatisch"
 
-msgid "Chosen Device"
-msgstr "Gewähltes Gerät"
+msgid "Chosen Host"
+msgstr "Gewählter Host"
 
 msgid "Pause"
 msgstr "Anhalten"
@@ -802,10 +802,10 @@ msgstr "Erneut versuchen"
 msgid "Remove"
 msgstr "Entfernen"
 
-msgid "{count} song has no separated vocals yet. It is sent to your other device, and so is every new download"
-msgid_plural "{count} songs have no separated vocals yet. They are sent to your other device one after another, and so is every new download"
-msgstr[0] "{count} Song hat noch keine getrennten Stimmen. Er wird an dein anderes Gerät geschickt, ebenso jeder neue Download"
-msgstr[1] "{count} Songs haben noch keine getrennten Stimmen. Sie werden nacheinander an dein anderes Gerät geschickt, ebenso jeder neue Download"
+msgid "{count} song has no separated vocals yet. It is sent to your other host, and so is every new download"
+msgid_plural "{count} songs have no separated vocals yet. They are sent to your other host one after another, and so is every new download"
+msgstr[0] "{count} Song hat noch keine getrennten Stimmen. Er wird an deinen anderen Host geschickt, ebenso jeder neue Download"
+msgstr[1] "{count} Songs haben noch keine getrennten Stimmen. Sie werden nacheinander an deinen anderen Host geschickt, ebenso jeder neue Download"
 
 msgid "And {count} more"
 msgid_plural "And {count} more"
@@ -825,28 +825,28 @@ msgid "Pair again with “{name}” for the encrypted connection, or confirm the
 msgstr "Koppele neu mit „{name}“ für die verschlüsselte Verbindung oder bestätige dort den Prüfcode."
 
 #: ludus/auto_separation.py
-msgid "Pair again for the encrypted connection, or confirm the check code on the other device"
-msgstr "Koppele neu für die verschlüsselte Verbindung oder bestätige den Prüfcode auf dem anderen Gerät"
+msgid "Pair again for the encrypted connection, or confirm the check code on the other host"
+msgstr "Koppele neu für die verschlüsselte Verbindung oder bestätige den Prüfcode auf dem anderen Host"
 
 #: ludus/share_errors.py
-msgid "Pair the other device again for the encrypted connection"
-msgstr "Kopple das andere Gerät neu für die verschlüsselte Verbindung"
+msgid "Pair the other host again for the encrypted connection"
+msgstr "Kopple den anderen Host neu für die verschlüsselte Verbindung"
 
 #: ludus/share_errors.py
-msgid "Confirm the check code on the other device first"
-msgstr "Bestätige zuerst den Prüfcode auf dem anderen Gerät"
+msgid "Confirm the check code on the other host first"
+msgstr "Bestätige zuerst den Prüfcode auf dem anderen Host"
 
 #: ludus/share_errors.py
-msgid "The other device is away"
-msgstr "Das andere Gerät ist nicht da"
+msgid "The other host is away"
+msgstr "Der andere Host ist nicht da"
 
 #: ludus/get_page.py
-msgid "For your own devices: compare a check code, then connect without a code"
-msgstr "Für deine eigenen Geräte: Prüfcode vergleichen, dann ohne Code verbinden"
+msgid "For your own hosts: compare a check code, then connect without a code"
+msgstr "Für deine eigenen Hosts: Prüfcode vergleichen, dann ohne Code verbinden"
 
 #: ludus/share_take.py
-msgid "Not remembered: another key is already stored for this device. Forget the old entry first if you trust the new one"
-msgstr "Nicht gemerkt: Für dieses Gerät ist schon ein anderer Schlüssel gespeichert. Vergiss zuerst den alten Eintrag, wenn du dem neuen vertraust"
+msgid "Not remembered: another key is already stored for this host. Forget the old entry first if you trust the new one"
+msgstr "Nicht gemerkt: Für diesen Host ist schon ein anderer Schlüssel gespeichert. Vergiss zuerst den alten Eintrag, wenn du dem neuen vertraust"
 
 #: ludus/share_errors.py
 msgid "Compare the check code and confirm it on this device first"
@@ -865,8 +865,8 @@ msgid "The separated tracks are too large to copy"
 msgstr "Die getrennten Spuren sind zu groß zum Kopieren"
 
 #: ludus/share_errors.py
-msgid "The other device has no separated tracks for this song any more"
-msgstr "Das andere Gerät hat für diesen Song keine getrennten Spuren mehr"
+msgid "The other host has no separated tracks for this song any more"
+msgstr "Der andere Host hat für diesen Song keine getrennten Spuren mehr"
 
 #: ludus/share_errors.py
 msgid "This song was changed here meanwhile"
@@ -885,8 +885,8 @@ msgid "Different Recording"
 msgstr "Andere Aufnahme"
 
 #: ludus/share_stem_groups.py
-msgid "The other device has another recording of these songs. You can take their version instead of yours"
-msgstr "Das andere Gerät hat von diesen Songs eine andere Aufnahme. Du kannst seine Version statt deiner übernehmen"
+msgid "The other host has another recording of these songs. You can take their version instead of yours"
+msgstr "Der andere Host hat von diesen Songs eine andere Aufnahme. Du kannst seine Version statt deiner übernehmen"
 
 #: ludus/share_stem_groups.py
 msgid "Take Theirs"
@@ -962,8 +962,8 @@ msgstr "Gesang wird auf {name} getrennt"
 msgid "Separating vocals on {name} – {percent} %"
 msgstr "Gesang wird auf {name} getrennt – {percent} %"
 
-msgid "The other device does not offer this song right now"
-msgstr "Das andere Gerät bietet diesen Song gerade nicht an"
+msgid "The other host does not offer this song right now"
+msgstr "Der andere Host bietet diesen Song gerade nicht an"
 
 msgid "{count} song"
 msgid_plural "{count} songs"

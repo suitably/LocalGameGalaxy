@@ -83,7 +83,7 @@ def test_server_errors_become_plain_words_and_unknown_ones_stay():
     assert share_errors.plain('"a & b.mp3" arrived damaged (size or hash differs).') == (
         "“a & b.mp3” arrived damaged"
     )
-    assert share_errors.plain("") == "The server on this phone did not answer"
+    assert share_errors.plain("") == "The host on this phone did not answer"
     assert share_errors.plain("Something new") == "Something new"
 
 

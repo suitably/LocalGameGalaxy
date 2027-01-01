@@ -20,14 +20,14 @@ class SharePage(SessionPage):
 
         intro = Adw.PreferencesGroup(
             description=_(
-                "Opens the library of this phone for one other device in the same network, "
+                "Opens the library of this phone for one other host in the same network, "
                 "read-only and for two hours"
             )
         )
         self.enter = Adw.PreferencesGroup(
             description=_(
-                "Enter this on the other device under “Get Songs from Another Host” "
-                "or, in the web app, “Copy from another device”"
+                "Enter this on the other host under “Get Songs from Another Host” or, in the "
+                "web app, “Copy from another host”"
             )
         )
         self.address = _value_row(_("Address"))
@@ -39,7 +39,7 @@ class SharePage(SessionPage):
         state.add(self.state)
         self._state_group = state
         self.remember = Adw.SwitchRow(
-            title=_("Remember This Device"),
+            title=_("Remember This Host"),
             subtitle_lines=0,
             active=session.remember,
         )
@@ -57,7 +57,7 @@ class SharePage(SessionPage):
         self._network_group = Adw.PreferencesGroup(visible=False)
         self._network_group.add(self.announce)
         self.devices = DeviceGroup(
-            _("My Devices"),
+            _("My Hosts"),
             (
                 _("Revoke"),
                 _("Revoke Access?"),
@@ -71,7 +71,7 @@ class SharePage(SessionPage):
             self.content.add(group)
         self.stack.add_child(self.content)
 
-        self.open_button = pill(_("Share with One Device"), self._on_open)
+        self.open_button = pill(_("Share with One Host"), self._on_open)
         self.new_button = flat(_("New Code"), self._on_open)
         self.stop_button = pill(_("Stop Sharing"), session.close, style="")
         self.new_button.set_tooltip_text(_("Ends the current share"))
@@ -112,7 +112,7 @@ class SharePage(SessionPage):
         if active and status.remember != session.remember:
             note = _("Applies from the next code")
         else:
-            note = _("For your own devices: later without a code, until you revoke it")
+            note = _("For your own hosts: later without a code, until you revoke it")
         self.remember.set_subtitle(note)
         self.devices.show_devices(session.devices, not session.busy)
         self._refresh_announce()
@@ -146,9 +146,9 @@ class SharePage(SessionPage):
                     name=status.peer_name, address=status.peer_address
                 )
             elif status.code_pending:
-                title = _("Waiting for the other device")
+                title = _("Waiting for the other host")
             else:
-                title = _("The code has expired. Create a new code if no device has joined")
+                title = _("The code has expired. Create a new code if no host has joined")
             self.state.set_title(title)
             self.state.set_subtitle(ends)
 

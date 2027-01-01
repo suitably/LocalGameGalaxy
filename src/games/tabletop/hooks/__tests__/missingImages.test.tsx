@@ -130,7 +130,7 @@ const WAYS: [string, () => Promise<unknown>][] = [
 it.each(WAYS)('%s is stored and the missing image named', async (_what, store) => {
   await store();
   expect(notify).toHaveBeenCalledExactlyOnceWith(
-    'Saved on the server, but 1 image was not found. (gone.png)',
+    'Saved on the host, but 1 image was not found. (gone.png)',
     'warning',
     undefined,
     { untilClosed: true },
@@ -144,7 +144,7 @@ it('names the first three of many', async () => {
   const hook = await saves('gone1.png', 'gone2.png', 'gone3.png', 'gone4.png');
   await act(() => hook.current.save('server', 'Friday'));
   expect(notify.mock.calls[0][0]).toBe(
-    'Saved on the server, but 4 images were not found. (gone1.png, gone2.png, gone3.png, …)',
+    'Saved on the host, but 4 images were not found. (gone1.png, gone2.png, gone3.png, …)',
   );
 });
 

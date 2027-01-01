@@ -1,6 +1,6 @@
 # Nexumia Host (desktop app)
 
-Runs the Nexumia companion server on a Windows, macOS or Linux computer: tray icon, control page in the browser, no terminal and no token to copy. The game itself stays in the browser.
+Nexumia Host runs the host program (`server/`) on a Windows, macOS or Linux computer: tray icon, control page in the browser, no terminal and no token to copy. The game itself stays in the browser.
 
 - How it works, files, packages, signing, what is unverified: [`docs/tech/desktop-host-app.md`](../docs/tech/desktop-host-app.md)
 - Why Go and no own window: [ADR-0018](../docs/adr/0018-desktop-host-app.md)

@@ -52,7 +52,7 @@ def test_the_row_counts_the_songs_of_this_phone(running):
     run_until(supervisor, {State.STOPPED})
 
     assert not window._songs.row.get_sensitive()
-    assert window._songs.row.get_subtitle() == "The server is not running"
+    assert window._songs.row.get_subtitle() == "The host is not running"
 
 
 def test_the_list_says_the_state_of_each_song_and_searches(running):

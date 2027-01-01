@@ -24,7 +24,7 @@ _LOOKS = {
         "media-playback-stop-symbolic",
         "dim-label",
         N_("Stopped"),
-        N_("Run the server to play"),
+        N_("Run the host to play"),
     ),
     State.FAILED: (
         "dialog-warning-symbolic",

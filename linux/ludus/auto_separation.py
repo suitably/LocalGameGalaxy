@@ -6,21 +6,21 @@ from ludus.i18n import N_, _, ngettext
 from ludus.share_errors import plain
 
 _BLOCKED = {
-    "no_device": N_("First let a computer remember this phone under “Get Songs”"),
-    "choose_device": N_("Several devices can separate: choose one"),
-    "busy": N_("The other device is busy. Waiting for room"),
-    "unreachable": N_("The other device is away. The songs wait"),
+    "no_device": N_("First let another host remember this phone under “Get Songs”"),
+    "choose_device": N_("Several hosts can separate: choose one"),
+    "busy": N_("The other host is busy. Waiting for room"),
+    "unreachable": N_("The other host is away. The songs wait"),
     "not_paired": N_(
-        "Pair again for the encrypted connection, or confirm the check code on the other device"
+        "Pair again for the encrypted connection, or confirm the check code on the other host"
     ),
     "not_allowed": N_(
-        "The other device does not allow this phone to separate vocals there. "
-        "Allow it there under “My devices”"
+        "The other host does not allow this phone to separate vocals there. Allow it there "
+        "under “My hosts”"
     ),
-    "not_installed": N_("Vocal separation is not installed on the other device"),
-    "no_library": N_("The other device has no song folder"),
-    "forgotten": N_("The other device no longer remembers this phone"),
-    "unsupported": N_("The other device needs an update before it can do this"),
+    "not_installed": N_("Vocal separation is not installed on the other host"),
+    "no_library": N_("The other host has no song folder"),
+    "forgotten": N_("The other host no longer remembers this phone"),
+    "unsupported": N_("The other host needs an update before it can do this"),
 }
 
 
@@ -78,10 +78,10 @@ def parse_backlog(body):
 
 def backlog_text(count):
     return ngettext(
-        "{count} song has no separated vocals yet. It is sent to your other device, "
-        "and so is every new download",
-        "{count} songs have no separated vocals yet. They are sent to your other device "
-        "one after another, and so is every new download",
+        "{count} song has no separated vocals yet. It is sent to your other host, and so is "
+        "every new download",
+        "{count} songs have no separated vocals yet. They are sent to your other host one "
+        "after another, and so is every new download",
         count,
     ).format(count=count)
 

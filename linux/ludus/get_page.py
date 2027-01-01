@@ -30,7 +30,7 @@ class GetPage(SessionPage):
     def _build_connect(self):
         form = Adw.PreferencesGroup(
             description=_(
-                "Open “Share My Library” on the other device and enter its address and code here"
+                "Open “Share My Library” on the other host and enter its address and code here"
             )
         )
         self.address = Adw.EntryRow(title=_("Address, for example 192.168.1.20:3000"))
@@ -41,9 +41,9 @@ class GetPage(SessionPage):
             row.connect("entry-activated", lambda *_: self._on_connect())
             form.add(row)
         self.remember = Adw.SwitchRow(
-            title=_("Remember This Device"),
+            title=_("Remember This Host"),
             subtitle=_(
-                "For your own devices: compare a check code, then connect without a code"
+                "For your own hosts: compare a check code, then connect without a code"
             ),
             title_lines=0,
             subtitle_lines=0,
@@ -57,10 +57,10 @@ class GetPage(SessionPage):
         self.connect_view.add(self.found)
         self.connect_view.add(form)
         self.hosts = DeviceGroup(
-            _("Remembered Devices"),
+            _("Paired Hosts"),
             (
                 _("Forget"),
-                _("Forget This Device?"),
+                _("Forget This Host?"),
                 _("You then need a new code to connect to “{name}”"),
             ),
             self.session.forget,
@@ -250,7 +250,7 @@ class GetPage(SessionPage):
         if session.items is None:
             empty = "" if session.items_error else _("Loading…")
         elif not session.items:
-            empty = _("The other device shares nothing")
+            empty = _("The other host shares nothing")
         elif not listed:
             empty = _("Nothing found")
         else:

@@ -132,12 +132,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.gates.outputs.tag }}
         run: |
+          # "Which download do I need?" comes first; tags from before that file have none
+          cat .github/release-downloads.md > "$RUNNER_TEMP/notes.md" 2>/dev/null || : > "$RUNNER_TEMP/notes.md"
           # a release body holds 125000 characters at most
-          if node scripts/changelog.mjs notes "${TAG#v}" --max-bytes 120000 > "$RUNNER_TEMP/notes.md"; then
+          if node scripts/changelog.mjs notes "${TAG#v}" --max-bytes 120000 > "$RUNNER_TEMP/changes.md"; then
+            printf '\n' >> "$RUNNER_TEMP/notes.md"
+            cat "$RUNNER_TEMP/changes.md" >> "$RUNNER_TEMP/notes.md"
             gh release create "$TAG" --verify-tag --draft --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
           else
             echo "::warning::CHANGELOG.md has no section for ${TAG#v}; using generated release notes."
-            gh release create "$TAG" --verify-tag --draft --title "$TAG" --generate-notes
+            gh release create "$TAG" --verify-tag --draft --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes
           fi
 
   # Attaches its files whenever GitHub has a macOS arm64 runner, before or after the release is

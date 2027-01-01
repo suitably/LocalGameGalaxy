@@ -98,9 +98,9 @@ describe('without a paired server (#1379)', () => {
     expect(document.querySelector('[role="alert"]')).toBeNull();
   });
 
-  it('says on the Server tab what is needed, and asks no server', async () => {
+  it('says on the Host tab what is needed, and asks no server', async () => {
     await openPicker();
-    await tap('Server');
+    await tap('Host');
     expect(text()).toContain(NEEDED);
     expect(text()).not.toContain(LIBRARY);
     await tap('Try again');
@@ -110,7 +110,7 @@ describe('without a paired server (#1379)', () => {
 
   it('lists the library as soon as a server was set up', async () => {
     await openPicker();
-    await tap('Server');
+    await tap('Host');
     await tap('Set up');
     applyPairing('http://localhost:3000', 'key');
     fetchMock.mockImplementation(() => answer([]));
@@ -126,7 +126,7 @@ describe('with a paired server', () => {
   it('opens on its library', async () => {
     fetchMock.mockImplementation(() => answer([]));
     await openPicker();
-    expect(tab()).toBe('Server');
+    expect(tab()).toBe('Host');
     expect(text()).toContain(LIBRARY);
   });
 
@@ -136,7 +136,7 @@ describe('with a paired server', () => {
     await openPicker();
     expect(text()).toContain(LIBRARY);
     await act(async () => vi.advanceTimersByTime(5000));
-    expect(tab()).toBe('Server');
+    expect(tab()).toBe('Host');
   });
 
   it.each([
@@ -146,7 +146,7 @@ describe('with a paired server', () => {
     fetchMock.mockImplementation(reply);
     await openPicker();
     expect(tab()).toBe('This device');
-    await tap('Server');
+    await tap('Host');
     expect(text()).toContain(NEEDED);
     expect(text()).not.toContain(reason);
     expect(String(vi.mocked(console.warn).mock.calls[0])).toContain(reason);
@@ -160,7 +160,7 @@ describe('with a paired server', () => {
     vi.useFakeTimers();
     fetchMock.mockReturnValue(new Promise(() => {}));
     await openPicker();
-    expect(tab()).toBe('Server');
+    expect(tab()).toBe('Host');
     await act(async () => vi.advanceTimersByTime(5000));
     expect(tab()).toBe('This device');
   });

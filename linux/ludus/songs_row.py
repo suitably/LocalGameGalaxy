@@ -39,7 +39,7 @@ class SongsRow:
     def refresh(self):
         available = self.monitor.available
         if not available:
-            text = _("The server is not running")
+            text = _("The host is not running")
         elif self.monitor.value is not None:
             text = songs.count_text(self.monitor.value)
         elif self.monitor.failed:

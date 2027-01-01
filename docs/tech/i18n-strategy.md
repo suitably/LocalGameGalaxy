@@ -142,10 +142,25 @@ The same thing has the same name on every screen (#2379), also in the Linux host
 | Where that player plays (`common.remotePlayer`)                  | Another device                    | Anderes Gerät                       | Remote device, Remote Gerät, Fernspieler           |
 | Who runs the room, or their device                               | Host                              | Host (der)                          | Gastgeber                                          |
 
-`src/lib/i18nWording.test.ts` fails on most of the words of the last column, and when a short English text (up to 25 characters) gets a German text that differs from the one it already has. Where the difference is right (_Draw_ is "Ziehen", "Zeichnen" or "Unentschieden"), add the German text to the list in that test. _Gastgeber_ stays where it means somebody's real host at home (a role text in Werewolf), and in the store text of the Linux host app.
+`src/lib/i18nWording.test.ts` fails on most of the words of the last column, and when a short English text (up to 25 characters) gets a German text that differs from the one it already has. Where the difference is right (_Draw_ is "Ziehen", "Zeichnen" or "Unentschieden"), add the German text to the list in that test. _Gastgeber_ stays where it means somebody's real host at home (a role text in Werewolf).
 
 The line under a game's name (hub, party room) says what the players do, in words for a group choosing a game: no technology, no list of features, no chain of arrows (#2449). The same test checks the words found so far.
 
 For the Linux host app, `linux/tests/test_i18n.py` fails on _Lied_ only.
 
 A text that names a button of the Linux host app quotes it as that app shows it, in German the text of `linux/po/de.po` ("Spiel öffnen", not "Open Game"). `src/lib/i18nWording.test.ts` compares the two setup texts that do so with that file, so renaming the button there means changing them too (#2439).
+
+## 8. Glossary: hosts
+
+Maintainer decision (2026-12-31): every install of the server program is a **host**. The host apps (Party Games on a Linux phone, Nexumia Host on a computer, the Android app) and the bare package or container are all hosts. "Server" is not a separate product in user-facing text.
+
+| Term           | Meaning                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Host           | An install that others connect to. The device that runs the session being played is the host of that session (the room role).                          |
+| Capability     | Something a host can do: a song library, AI tools, being always on. Not every host has every one (the Android app hosts party rooms only).             |
+| AI tools       | Vocal separation and AI lyrics sync (German: "KI-Werkzeuge").                                                                                          |
+| Guest          | A browser in a room.                                                                                                                                   |
+| Paired host    | Another host of the same owner, remembered after both compared a check code; it connects again without a code ([server-security](server-security.md)). |
+| One-time share | A host's library opened with a code for one other host, read-only and for two hours, without remembering it.                                           |
+
+"Server" stays as the internal name: the folder `server/`, the `nexumia-server-*` archives and Docker image, routes, environment variables and code. In user-facing text it stays only where the text is about the program itself in a technical place (the server log, an error that quotes the program) or a third party's server (ntfy, push, STUN/TURN, connection servers, the Nexumia cloud service).

@@ -130,7 +130,7 @@ class DownloadsPage(Adw.NavigationPage):
         if not jobs:
             description = ""
             if not self._monitor.available:
-                title = _("Server Not Running")
+                title = _("Host Not Running")
             elif jobs is not None:
                 title = _("No Downloads")
                 description = _("Search and start them in the game.")

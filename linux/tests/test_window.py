@@ -79,7 +79,7 @@ def test_downloads_show_while_the_server_runs(tmp_path, monkeypatch):
     window = Window(None, supervisor)
     row = window._downloads
     assert not row.get_sensitive()
-    assert row.get_subtitle() == "The server is not running"
+    assert row.get_subtitle() == "The host is not running"
     try:
         window.present()
         supervisor.start()
@@ -105,8 +105,8 @@ def test_downloads_show_while_the_server_runs(tmp_path, monkeypatch):
         run_until(supervisor, {State.STOPPED})
         assert not window._monitor.polling
         assert not row.get_sensitive()
-        assert row.get_subtitle() == "The server is not running"
-        assert page.status.get_title() == "Server Not Running"
+        assert row.get_subtitle() == "The host is not running"
+        assert page.status.get_title() == "Host Not Running"
     finally:
         supervisor.stop_now()
         window.destroy()
@@ -312,7 +312,7 @@ def test_a_new_folder_restarts_the_running_server_only_after_asking(tmp_path, mo
         window._use_folder(str(tmp_path / "new"))
 
         dialog = window.get_visible_dialog()
-        assert dialog.get_heading() == "Restart the Server Now?"
+        assert dialog.get_heading() == "Restart the Host Now?"
         assert "download" not in dialog.get_body()
         assert not restarts
 
