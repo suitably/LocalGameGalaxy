@@ -1,4 +1,4 @@
-import type { Player, Role, RoleDefinition } from './types';
+import type { Role, RoleDefinition } from './types';
 import { isRecord } from '../../../lib/utils/isRecord';
 
 export interface WerewolfSetupSettings {
@@ -16,10 +16,6 @@ export function isWerewolfSetupSettings(v: unknown): v is WerewolfSetupSettings 
   if (typeof v.numWerewolves !== 'number') delete v.numWerewolves;
   return true;
 }
-
-/** Setup players need an id and a name; other fields are filled by the reducer. */
-export const isSetupPlayer = (v: unknown): v is Player =>
-  isRecord(v) && typeof v.id === 'string' && typeof v.name === 'string';
 
 export const isCustomRole = (v: unknown): v is RoleDefinition =>
   isRecord(v) &&

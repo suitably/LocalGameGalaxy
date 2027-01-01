@@ -4,7 +4,8 @@ import { INITIAL_STATE } from '../logic/types';
 import type { Role, RoleDefinition, NightAction, NightTurn, PlayerId } from '../logic/types';
 import { useGameStatePersistence, type SavedGameInfo } from '../hooks/useGameStatePersistence';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
-import { isArray, isCustomRole, isSetupPlayer } from '../logic/persistedSetup';
+import { generateUUID } from '../../../lib/uuid';
+import { isArray, isCustomRole } from '../logic/persistedSetup';
 import { WerewolfGameContext, type WerewolfContextType } from './werewolfGameContextCore';
 
 export const WerewolfGameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -16,16 +17,13 @@ export const WerewolfGameProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [savedGameInfo] = useState<SavedGameInfo | null>(getSavedGameInfo);
   const [isInitialized, setIsInitialized] = useState(() => !hasSavedGame());
 
-  // Initialize game state with persisted setup players directly in initializer function (Fix N1 as well)
+  // The custom roles are there on the first render; the players come with the start of a game
   const [gameState, dispatch] = useReducer(gameReducer, INITIAL_STATE, (initial) => {
     try {
-      const rawPlayers = storage.getValidated(STORAGE_KEYS.WEREWOLF_SETUP_PLAYERS, isArray, null);
       const rawRoles = storage.getValidated(STORAGE_KEYS.WEREWOLF_CUSTOM_ROLES, isArray, null);
-      const savedPlayers = rawPlayers && rawPlayers.filter(isSetupPlayer);
       const savedCustomRoles = rawRoles && rawRoles.filter(isCustomRole);
       return {
         ...initial,
-        ...(savedPlayers ? { players: savedPlayers } : {}),
         ...(savedCustomRoles ? { customRoles: savedCustomRoles } : {}),
       };
     } catch {
@@ -39,13 +37,6 @@ export const WerewolfGameProvider: React.FC<{ children: React.ReactNode }> = ({ 
       saveGameState(gameState);
     }
   }, [gameState, isInitialized, saveGameState]);
-
-  // Persist setup players when in SETUP phase
-  useEffect(() => {
-    if (gameState.phase === 'SETUP') {
-      storage.setJson(STORAGE_KEYS.WEREWOLF_SETUP_PLAYERS, gameState.players);
-    }
-  }, [gameState.players, gameState.phase]);
 
   const handleContinueGame = useCallback(() => {
     const savedState = loadGameState();
@@ -62,24 +53,9 @@ export const WerewolfGameProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setIsInitialized(true);
   }, [clearSavedGame]);
 
-  const addPlayer = useCallback((name: string) => {
-    dispatch({ type: 'ADD_PLAYER', name });
-  }, []);
-
-  const removePlayer = useCallback((id: PlayerId) => {
-    dispatch({ type: 'REMOVE_PLAYER', id });
-  }, []);
-
-  const renamePlayer = useCallback((id: PlayerId, name: string) => {
-    dispatch({ type: 'RENAME_PLAYER', id, name });
-  }, []);
-
-  const clearAllPlayers = useCallback(() => {
-    dispatch({ type: 'CLEAR_ALL_PLAYERS' });
-  }, []);
-
-  const startGame = useCallback((roles: Role[]) => {
-    dispatch({ type: 'START_GAME', roles });
+  const startGame = useCallback((roles: Role[], names: string[]) => {
+    const players = names.map((name) => ({ id: generateUUID(), name }));
+    dispatch({ type: 'START_GAME', roles, players });
   }, []);
 
   const nextPhase = useCallback(() => {
@@ -120,10 +96,6 @@ export const WerewolfGameProvider: React.FC<{ children: React.ReactNode }> = ({ 
       savedGameInfo,
       handleContinueGame,
       handleNewGame,
-      addPlayer,
-      removePlayer,
-      renamePlayer,
-      clearAllPlayers,
       startGame,
       nextPhase,
       killPlayer,
@@ -140,10 +112,6 @@ export const WerewolfGameProvider: React.FC<{ children: React.ReactNode }> = ({ 
       savedGameInfo,
       handleContinueGame,
       handleNewGame,
-      addPlayer,
-      removePlayer,
-      renamePlayer,
-      clearAllPlayers,
       startGame,
       nextPhase,
       killPlayer,

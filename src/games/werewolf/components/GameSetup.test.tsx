@@ -24,10 +24,9 @@ it.each([
     await show(
       <GameSetup
         players={[]}
-        onAddPlayer={nothing}
+        onAddPlayer={() => true}
         onRemovePlayer={nothing}
         onRenamePlayer={nothing}
-        onClearAllPlayers={nothing}
         onStartGame={nothing}
         customRoles={[]}
         onSaveCustomRoles={nothing}
