@@ -1,0 +1,1 @@
+- **TuneTrace, submit a correction** (#2510): the pull request for a corrected video now also updates the `Hashed Info` of the card in the public deck collection. It kept the value of the old video, so the collection's own check reported the card as changed.
