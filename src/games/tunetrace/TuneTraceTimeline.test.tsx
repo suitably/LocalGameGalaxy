@@ -14,7 +14,7 @@ import {
   type,
   youtube,
 } from './testing/gameHarness';
-import { deleteDeck, saveDecks } from './logic/library';
+import { deleteDeck, saveCorrection, saveDecks } from './logic/library';
 import type { Song } from './logic/types';
 
 const t = (key: string) => `games.tunetrace.timeline.${key}`;
@@ -41,6 +41,8 @@ beforeEach(async () => {
 afterEach(async () => {
   await closeGame();
   await deleteDeck('long');
+  // A year corrected in one test would make `current()` wrong in the next.
+  for (const song of SONGS) await saveCorrection(song, null);
 });
 
 const dialogButton = (label: string) =>
