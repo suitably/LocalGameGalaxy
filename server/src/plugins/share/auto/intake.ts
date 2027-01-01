@@ -1,6 +1,5 @@
 import type { Song } from '../../../core/types';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { onLibraryChanged } from '../../../plugins/melodiq/services/scanner';
+import { onLibraryChanged } from '../../melodiq/services/scanner';
 import { backlog } from './library';
 import { addItems, newItem, unqueued, type AutoItem, type AutoSource } from './logic';
 import type { AutoState, AutoStore } from './store';

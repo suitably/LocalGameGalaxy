@@ -1,11 +1,6 @@
 import path from 'node:path';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { getSongCache, refreshSongFolder } from '../../plugins/melodiq/services/scanner';
-import {
-  inSongFolder,
-  readSongMeta,
-  writeSongMeta,
-} from '../../plugins/melodiq/services/songFolder';
+import { getSongCache, refreshSongFolder } from '../melodiq/services/scanner';
+import { inSongFolder, readSongMeta, writeSongMeta } from '../melodiq/services/songFolder';
 
 const songsIn = (folder: string) =>
   getSongCache().filter((s) => path.resolve(s.folder) === path.resolve(folder));

@@ -4,8 +4,7 @@ import type { Song } from '../../../core/types';
 import { recordingOf } from '../pullMerge';
 import { targetFolderName } from '../pullPlan';
 import { namesOnlyOwnFiles } from './songPaths';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { getSongCache, refreshSongFolder } from '../../../plugins/melodiq/services/scanner';
+import { getSongCache, refreshSongFolder } from '../../melodiq/services/scanner';
 import type { ProcessRequestBody } from './types';
 
 /**

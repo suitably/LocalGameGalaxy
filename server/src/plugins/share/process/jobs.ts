@@ -1,11 +1,7 @@
 import path from 'node:path';
 import type { SeparatorJob, Song } from '../../../core/types';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { SEPARATOR_JOBS, isFinished } from '../../../plugins/melodiq/services/jobStore';
-import {
-  addSeparatorJobs,
-  clearSeparatorJobs,
-} from '../../../plugins/melodiq/services/queueManager';
+import { SEPARATOR_JOBS, isFinished } from '../../melodiq/services/jobStore';
+import { addSeparatorJobs, clearSeparatorJobs } from '../../melodiq/services/queueManager';
 
 /** The separation jobs of a request: the runner of `/api/separator/job`, no second one. */
 

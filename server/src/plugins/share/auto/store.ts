@@ -1,7 +1,6 @@
 import path from 'node:path';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { melodiqStateDir } from '../../../plugins/melodiq/services/stateDir';
-import { readStateFile, writeStateFile } from '../stateFile';
+import { serverStateDir } from '../../../core/stateDir';
+import { readStateFile, writeStateFile } from '../../../core/stateFile';
 import type { AutoItem } from './logic';
 
 /** The setting and the queue, in `share-auto.json`, so that they survive a restart. */
@@ -21,7 +20,7 @@ const isItem = (value: unknown): value is AutoItem => {
 };
 
 export class AutoStore {
-  constructor(private readonly dir: () => string = melodiqStateDir) {}
+  constructor(private readonly dir: () => string = serverStateDir) {}
 
   private file(): string {
     return path.join(this.dir(), 'share-auto.json');

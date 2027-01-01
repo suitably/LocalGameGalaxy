@@ -1,6 +1,5 @@
-import { SEPARATOR_JOBS } from '../../../plugins/melodiq/services/jobStore';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { getSongCache } from '../../../plugins/melodiq/services/scanner';
+import { SEPARATOR_JOBS } from '../../melodiq/services/jobStore';
+import { getSongCache } from '../../melodiq/services/scanner';
 import type { ProcessRecord } from './records';
 import { stemsOf } from './recording';
 import { missingFiles } from './upload';

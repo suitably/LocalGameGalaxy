@@ -1,8 +1,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { melodiqStateDir } from '../../plugins/melodiq/services/stateDir';
-import { readStateFile, writeStateFile } from './stateFile';
+import { serverStateDir } from '../../core/stateDir';
+import { readStateFile, writeStateFile } from '../../core/stateFile';
 
 /**
  * What a remembered device may do: `pull` (read the library) and `process` (ask this server to
@@ -59,7 +58,7 @@ const info = ({ id, name, scopes, createdAt, lastUsedAt }: Grant): GrantInfo => 
  */
 export class GrantStore {
   constructor(
-    private readonly dir: () => string = melodiqStateDir,
+    private readonly dir: () => string = serverStateDir,
     private readonly now: () => number = Date.now,
   ) {}
 

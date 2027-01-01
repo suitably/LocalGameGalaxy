@@ -7,11 +7,11 @@ const path = require('node:path');
 test('A change to the song library that cannot be saved is an error and is undone (#2263)', async (t) => {
   const { serverConfig } = require('../dist/config.js');
   const { createGalaxyServer } = require('../dist/core/app.js');
-  const { melodiqStateDir } = require('../dist/plugins/melodiq/services/stateDir.js');
+  const { serverStateDir } = require('../dist/core/stateDir.js');
   const { migrateLibrarySongIds } = require('../dist/plugins/melodiq/services/songLibrary.js');
   const alice = serverConfig.createApiKey('Alice', false, false);
   const app = await createGalaxyServer({ port: 3000, activePlugins: ['melodiq'] });
-  const dir = melodiqStateDir();
+  const dir = serverStateDir();
   const file = path.join(dir, 'melodiq-library.json');
   const errors = [];
   const realError = console.error;
@@ -113,8 +113,8 @@ test('A change to the song library that cannot be saved is an error and is undon
 });
 
 test('Old playlists are shown although the library file cannot be written (#2263)', (t) => {
-  const { melodiqStateDir } = require('../dist/plugins/melodiq/services/stateDir.js');
-  const dir = melodiqStateDir();
+  const { serverStateDir } = require('../dist/core/stateDir.js');
+  const dir = serverStateDir();
   fs.rmSync(path.join(dir, 'melodiq-library.json'), { force: true });
   fs.writeFileSync(
     path.join(dir, 'playlists.json'),

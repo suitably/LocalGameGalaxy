@@ -11,11 +11,10 @@ import { fetchItem, PullError, sizeOf, type RemoteShare } from './pullClient';
 import { recordingOf } from './pullMerge';
 import { theirTxtFile } from './stemMatch';
 import { MAX_TXT_BYTES, readRemoteBytes } from './stemPull';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { aiSyncedOn } from '../../plugins/melodiq/services/aiSync';
-import { insideFolder } from '../../plugins/melodiq/services/insideFolder';
-import { getSongCache } from '../../plugins/melodiq/services/scanner';
-import { updateSongTxt } from '../../plugins/melodiq/services/songTxtFile';
+import { aiSyncedOn } from '../melodiq/services/aiSync';
+import { insideFolder } from '../melodiq/services/insideFolder';
+import { getSongCache } from '../melodiq/services/scanner';
+import { updateSongTxt } from '../melodiq/services/songTxtFile';
 
 /**
  * Taking the other host's lyrics for a song both have with the same recording: offered when they

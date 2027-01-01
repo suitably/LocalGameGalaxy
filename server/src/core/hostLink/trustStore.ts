@@ -1,7 +1,6 @@
 import path from 'node:path';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { melodiqStateDir } from '../../plugins/melodiq/services/stateDir';
-import { readStateFile } from '../../plugins/share/stateFile';
+import { serverStateDir } from '../stateDir';
+import { readStateFile } from '../stateFile';
 import { writeFileAtomic } from '../../utils/atomicWrite';
 import { withKeyLock } from '../../utils/keyedLock';
 import { entryState, type PendingPairing } from './entryState';
@@ -52,7 +51,7 @@ const isTrustedHost = (value: unknown): value is TrustedHost => {
 /** The trusted hosts in `host-link-trust.json`. Every read is from disk: revoking acts at once. */
 export class TrustStore {
   constructor(
-    private readonly dir: () => string = melodiqStateDir,
+    private readonly dir: () => string = serverStateDir,
     private readonly now: () => number = Date.now,
   ) {}
 

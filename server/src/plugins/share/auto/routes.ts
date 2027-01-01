@@ -1,8 +1,7 @@
 import type { Context, Hono } from 'hono';
 import type { HonoEnv } from '../../../core/types';
 import { readJsonObject } from '../../../utils/body';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { initialScan } from '../../../plugins/melodiq/services/scanner';
+import { initialScan } from '../../melodiq/services/scanner';
 import type { AutoSeparation } from './service';
 
 /** Most songs of a play queue that are looked at. */
