@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { requestToPromise } from '../../../modules/async-game';
-import { getAll, STORE_ENTRIES, STORE_GAMES } from './db';
+import { getAll, putItem, STORE_ENTRIES, STORE_GAMES } from './db';
 import { DEFAULT_MODIFIER_SETTINGS } from './modifiers';
 import {
   createStoryGame,
@@ -12,7 +12,6 @@ import {
   listStoryGames,
   replaceStoryGame,
   updateStoryGame,
-  upsertEntry,
 } from './repository';
 import type { StoryEntry, StoryGameRecord } from '../types';
 
@@ -136,15 +135,15 @@ describe('lists', () => {
   });
 
   it('gives the entries of one story in turn order', async () => {
-    for (const turn of [10, 2, 1]) await upsertEntry(entry('g1', turn));
-    await upsertEntry(entry('g2', 3));
+    for (const turn of [10, 2, 1]) await putItem(STORE_ENTRIES, entry('g1', turn));
+    await putItem(STORE_ENTRIES, entry('g2', 3));
     expect((await fetchEntriesForGame('g1')).map((e) => e.turnNumber)).toEqual([1, 2, 10]);
     expect(await fetchEntriesForGame('none')).toEqual([]);
   });
 
   it('refuses a second entry for the same turn', async () => {
-    await upsertEntry(entry('g1', 1));
-    await expect(upsertEntry({ ...entry('g1', 1), id: 'other' })).rejects.toThrow();
+    await putItem(STORE_ENTRIES, entry('g1', 1));
+    await expect(putItem(STORE_ENTRIES, { ...entry('g1', 1), id: 'other' })).rejects.toThrow();
     expect(await fetchEntriesForGame('g1')).toHaveLength(1);
   });
 });
@@ -156,8 +155,8 @@ describe('deleteStoryGame', () => {
       await createStoryGame({ players: ['Ben'] }),
     ];
     for (const { id } of [gone, kept]) {
-      await upsertEntry(entry(id, 1));
-      await upsertEntry(entry(id, 2));
+      await putItem(STORE_ENTRIES, entry(id, 1));
+      await putItem(STORE_ENTRIES, entry(id, 2));
     }
     await deleteStoryGame(gone.id);
     expect(await getStoryGame(gone.id)).toBeNull();
