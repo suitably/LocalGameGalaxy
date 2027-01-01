@@ -5,7 +5,7 @@
 import { getYouTubeVideoId } from '../../../modules/youtube';
 import { cardNumber, deckId } from './cards';
 import { csvRecords } from './csv';
-import type { Deck, DeckOffer, Song } from './types';
+import type { Deck, DeckOffer, LoadedDeck, Song, TextFile } from './types';
 
 type Row = Record<string, unknown>;
 
@@ -34,10 +34,13 @@ function toSong(fields: Record<'title' | 'artist' | 'year' | 'type' | 'video', u
   return song;
 }
 
-/** `hitster-<region>.csv` or `hitster-<region>-<deck>.csv`; null for any other file. */
-function parseDeckFileName(file: string): Pick<DeckOffer, 'id' | 'region' | 'file'> | null {
-  const match = /^hitster-([a-z]+)(?:-([a-z0-9]+))?\.csv$/.exec(file);
-  return match && { id: deckId(match[2] ?? match[1]), region: match[1], file };
+/**
+ * `hitster-<region>.csv` or `hitster-<region>-<deck>.csv`; null for any other file. A browser
+ * writes " (1)" behind the name of a file that is there already; `file` is without it.
+ */
+function parseDeckFileName(name: string): Pick<DeckOffer, 'id' | 'region' | 'file'> | null {
+  const match = /^(hitster-([a-z]+)(?:-([a-z0-9]+))?)(?: ?\(\d+\))?\.csv$/.exec(name);
+  return match && { id: deckId(match[3] ?? match[2]), region: match[2], file: `${match[1]}.csv` };
 }
 
 type DeckCards = Pick<Deck, 'cards' | 'incomplete'>;
@@ -81,7 +84,7 @@ export const parseDeckCsv = (csv: string): Deck['cards'] => parseDeckCards(csv).
 /** TuneTrace's `songs.json` and `playlists.json`, which only make decks together. */
 function parseJson(texts: readonly string[]): Deck[] {
   const rows = texts.flatMap((file) => {
-    const data: unknown = JSON.parse(file);
+    const data: unknown = JSON.parse(file.replace(/^\uFEFF/, ''));
     return Array.isArray(data) ? data.filter(isRow) : [];
   });
   const songs = new Map(
@@ -108,14 +111,9 @@ function parseJson(texts: readonly string[]): Deck[] {
   });
 }
 
-interface DeckFile {
-  name: string;
-  text: string;
-}
-
 /** Decks in files the user chose, in any order. Throws on a broken file. */
-export function parseDeckFiles(files: readonly DeckFile[]): Deck[] {
-  const isCsv = ({ name }: DeckFile) => name.toLowerCase().endsWith('.csv');
+export function parseDeckFiles(files: readonly TextFile[]): LoadedDeck[] {
+  const isCsv = ({ name }: TextFile) => name.toLowerCase().endsWith('.csv');
   const csv = files.filter(isCsv);
   const names = new Map(
     csv.flatMap((file) => parseCatalogue(file.text)).map(({ id, name }) => [id, name]),
@@ -123,8 +121,12 @@ export function parseDeckFiles(files: readonly DeckFile[]): Deck[] {
   const decks = csv.flatMap(({ name, text: content }) => {
     const deck = parseDeckFileName(name);
     if (!deck) return [];
-    return [{ id: deck.id, name: names.get(deck.id), ...parseDeckCards(content) }];
+    const file = { name: deck.file, text: content };
+    return [{ id: deck.id, name: names.get(deck.id), ...parseDeckCards(content), file }];
   });
   const json = parseJson(files.filter((file) => !isCsv(file)).map((file) => file.text));
-  return [...json, ...decks].filter((deck) => Object.keys(deck.cards).length > 0);
+  // An exported deck may have only cards without a video.
+  return [...json, ...decks].filter(
+    ({ cards, incomplete }) => Object.keys({ ...cards, ...incomplete }).length > 0,
+  );
 }

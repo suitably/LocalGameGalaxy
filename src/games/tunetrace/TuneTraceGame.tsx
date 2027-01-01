@@ -18,6 +18,7 @@ import { AddCardDialog } from './components/AddCardDialog';
 import { CardScanner } from './components/CardScanner';
 import { DeckEditorView } from './components/DeckEditorView';
 import { LoadDecksDialog } from './components/LoadDecksDialog';
+import { NewDeckDialog } from './components/NewDeckDialog';
 import { RoundView } from './components/RoundView';
 import { SetupView } from './components/SetupView';
 import { useDeckImport } from './hooks/useDeckImport';
@@ -33,7 +34,8 @@ export const TuneTraceGame: React.FC = () => {
   const [scanning, setScanning] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   /** The deck in the editor, as it was when it was opened. */
-  const [opened, setOpened] = useState<Deck | null>(null);
+  const [opened, setOpened] = useState<{ deck: Deck; firstCard?: SongCard } | null>(null);
+  const [creating, setCreating] = useState(false);
   /** A scanned card whose deck is not on this device yet. */
   const [missing, setMissing] = useState<{ code: string; card: SongCard } | null>(null);
   /** A scanned card that neither this device nor, as far as it was asked, the collection has. */
@@ -66,14 +68,15 @@ export const TuneTraceGame: React.FC = () => {
   };
 
   // A deck of own cards is gone with its last one; the editor stays open for the next.
-  const editing = opened && (decks.find(({ id }) => id === opened.id) ?? { ...opened, cards: {} });
+  const editing =
+    opened && (decks.find(({ id }) => id === opened.deck.id) ?? { ...opened.deck, cards: {} });
 
   return (
     <>
       <GameHelp i18nKey="games.tunetrace.info" />
       {editing && (
         <GameLayout maxWidth="md">
-          <DeckEditorView deck={editing} decks={decks} />
+          <DeckEditorView deck={editing} decks={decks} firstCard={opened?.firstCard} />
         </GameLayout>
       )}
       {!editing && round && (
@@ -94,8 +97,9 @@ export const TuneTraceGame: React.FC = () => {
             decks={decks}
             isReady={isReady}
             onPlay={(deck) => start({ type: 'playlist', deck })}
-            onEdit={setOpened}
+            onEdit={(deck) => setOpened({ deck })}
             onLoadMore={() => setLoadingMore(true)}
+            onCreate={() => setCreating(true)}
             onScan={() => start({ type: 'scan' })}
           />
         </SetupLayout>
@@ -115,6 +119,16 @@ export const TuneTraceGame: React.FC = () => {
         />
       )}
       {loadingMore && <LoadDecksDialog decks={decks} onClose={() => setLoadingMore(false)} />}
+      {creating && (
+        <NewDeckDialog
+          decks={decks}
+          onCreated={(deck, firstCard) => {
+            setCreating(false);
+            setOpened({ deck, firstCard });
+          }}
+          onClose={() => setCreating(false)}
+        />
+      )}
       <Dialog
         open={busy}
         slotProps={{ paper: { 'aria-label': t('games.tunetrace.scan.loading') } }}

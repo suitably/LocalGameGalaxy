@@ -13,8 +13,9 @@ import { useNotify } from '../../../hooks/notifyContextCore';
 import { useDeckChanges } from '../hooks/useDeckChanges';
 import { useDeckEditor } from '../hooks/useDeckEditor';
 import type { DeckRow } from '../logic/deckRows';
-import type { Deck } from '../logic/types';
+import type { Deck, SongCard } from '../logic/types';
 import { CardDialog } from './CardDialog';
+import { DeckExport } from './DeckExport';
 import { DeckFilters } from './DeckFilters';
 import { DeckRowItem } from './DeckRowItem';
 import { DeckSubmission } from './DeckSubmission';
@@ -24,12 +25,14 @@ interface DeckEditorViewProps {
   deck: Deck;
   /** Every deck of this device: a corrected song is corrected in all of them. */
   decks: readonly Deck[];
+  /** The card that was scanned to create the deck; its form is open at the start. */
+  firstCard?: SongCard;
 }
 
-export const DeckEditorView: React.FC<DeckEditorViewProps> = ({ deck, decks }) => {
+export const DeckEditorView: React.FC<DeckEditorViewProps> = ({ deck, decks, firstCard }) => {
   const { t } = useTranslation();
   const notify = useNotify();
-  const editor = useDeckEditor(deck);
+  const editor = useDeckEditor(deck, firstCard);
   const { changes, sent } = useDeckChanges(deck);
   const { rows, visible, target, scanning, close } = editor;
   /** An added card about to be deleted: nothing brings it back. */
@@ -69,6 +72,7 @@ export const DeckEditorView: React.FC<DeckEditorViewProps> = ({ deck, decks }) =
         <Button variant="outlined" startIcon={<AddIcon />} onClick={editor.addCard}>
           {t('games.tunetrace.edit.add')}
         </Button>
+        <DeckExport deck={deck} changes={changes} />
       </Stack>
       <DeckSubmission changes={changes} decks={decks} />
       <DeckFilters {...editor} />

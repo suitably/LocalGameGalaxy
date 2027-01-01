@@ -45,7 +45,8 @@ const AddCardForm: React.FC<AddCardDialogProps> = ({ card, deck, onSave, onClose
   const save = async () => {
     setSaving(true);
     try {
-      await onSave({ ...card, deckName, song: form.edited });
+      const region = deck?.region ?? card.region;
+      await onSave({ ...card, region, deckName, song: form.edited });
     } catch {
       notify(t('games.tunetrace.add.failed'), 'error');
       setSaving(false);
