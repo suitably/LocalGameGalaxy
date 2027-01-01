@@ -4,13 +4,17 @@
 import Dexie, { type Table } from 'dexie';
 import {
   applyCorrections,
+  correct,
   changedFields,
   correctionId,
   correctionOf,
   fieldsOf,
+  isOtherSong,
   listedSong,
 } from './corrections';
 import { additionsFor, mergeAdded, songOfCard } from './additions';
+import { parseDeckCards } from './deckFiles';
+import type { FoundChanges } from './fileChanges';
 import { applyRemovals } from './removals';
 import type {
   AddedCard,
@@ -19,12 +23,12 @@ import type {
   Deck,
   DeckAdditions,
   DeckChanges,
+  DeckFile,
   LoadedDeck,
   OwnChanges,
   Removal,
   Song,
   SongCard,
-  TextFile,
 } from './types';
 
 const db = new Dexie('TuneTraceDB') as Dexie & {
@@ -35,7 +39,7 @@ const db = new Dexie('TuneTraceDB') as Dexie & {
   /** Videos YouTube refused to play on this device. */
   unplayable: Table<{ id: string }, string>;
   /** The CSV files the decks were read from, apart from them: only an export needs the text. */
-  files: Table<TextFile & { id: string }, string>;
+  files: Table<DeckFile & { id: string }, string>;
   created: Table<CreatedDeck, string>;
 };
 // Version 1 (songs and playlists apart) was never released.
@@ -73,7 +77,7 @@ export const createDeck = async (deck: CreatedDeck): Promise<Deck> => {
 };
 
 /** The CSV file a deck was read from; null without one, as for decks loaded before version 6. */
-export const loadDeckFile = async (id: string): Promise<TextFile | null> =>
+export const loadDeckFile = async (id: string): Promise<DeckFile | null> =>
   (await db.files.get(id)) ?? null;
 
 /** Every deck, by name, with what the user changed. */
@@ -111,8 +115,6 @@ export const deleteDeck = (id: string): Promise<void> =>
     await db.removed.where('deck').equals(id).delete();
   });
 
-type Fields = Correction['song'];
-
 /** Keeps `song` as the corrected `before`; null goes back to what the list says. */
 export const saveCorrection = async (before: Song, song: Song | null): Promise<void> => {
   const listed = listedSong(before);
@@ -120,9 +122,6 @@ export const saveCorrection = async (before: Song, song: Song | null): Promise<v
     return db.corrections.delete(correctionId(listed));
   await db.corrections.put(correctionOf(listed, song));
 };
-
-/** Not one song with a mended title or another video. */
-const isOtherSong = (a: Fields, b: Fields) => a.title !== b.title && a.youtubeId !== b.youtubeId;
 
 /**
  * Keeps a card the user entered and returns its song. One that is already there is replaced; one
@@ -146,6 +145,56 @@ export const saveCard = (card: Omit<AddedCard, 'sent'>): Promise<Song> =>
     await saveCorrection(listed, { ...listed, ...song });
     return changedFields(song, listed).length ? { ...listed, ...song, original: listed } : listed;
   });
+
+/** Corrects `listed` to `song`, except for what the user has corrected on this device already. */
+async function takeOverCorrection(listed: Song, song: Song): Promise<void> {
+  const now = await db.corrections.get(correctionId(listed));
+  const mine = now && correct(listed, now);
+  const kept = mine ? changedFields(mine, listed).map((field) => [field, mine[field]]) : [];
+  const wanted: Song = { ...song, ...Object.fromEntries(kept) };
+  // The same as before, which may have been submitted.
+  if (mine && !changedFields(mine, wanted).length) return;
+  await db.corrections.put(correctionOf(listed, wanted));
+}
+
+/**
+ * Replaces a deck that came from a file by the list of the collection, with the changes that were
+ * found in the file as changes of the user. Without a list it becomes a deck the user created.
+ * What was submitted before and is still the same stays submitted.
+ */
+export const takeOverChanges = (
+  { id, name, region, file }: CreatedDeck & { file: string },
+  { text, corrections, added, removed }: FoundChanges,
+): Promise<void> =>
+  db.transaction(
+    'rw',
+    [db.decks, db.files, db.created, db.corrections, db.added, db.removed],
+    async () => {
+      if (text) {
+        await db.decks.put({ id, name, ...parseDeckCards(text) });
+        await db.files.put({ id, name: file, text, isList: true });
+      } else {
+        await db.decks.delete(id);
+        await db.files.delete(id);
+        await db.created.put({ id, name, region });
+      }
+      for (const { listed, song } of corrections) await takeOverCorrection(listed, song);
+      for (const { number, song } of added) {
+        const now = await db.added.get([id, number]);
+        const isSame = now && !changedFields(now.song, song).length;
+        const card = { deck: id, number, region, deckName: name, song: fieldsOf(song) };
+        await db.added.put({ ...card, ...(isSame && now.sent && { sent: now.sent }) });
+      }
+      const before = await db.removed.where('deck').equals(id).toArray();
+      // One that had ended could begin again with the other list.
+      await db.removed.where('deck').equals(id).delete();
+      for (const { number, song } of removed) {
+        const removal = { deck: id, number, id: correctionId(song) };
+        const now = before.find((r) => r.number === number && r.id === removal.id);
+        await db.removed.put(now ?? removal);
+      }
+    },
+  );
 
 /** Takes a card out of a deck; loading the deck again does not bring it back. */
 export const removeCard = ({ deck, number }: SongCard, song: Song): Promise<void> =>
