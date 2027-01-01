@@ -23,9 +23,10 @@ export type ComposeToggle = 'melodiq' | 'tabletop' | 'notes' | 'aiImage' | 'sign
 
 /**
  * Compose generator choices (kept on this device), the YAML they produce and its actions.
- * `token` is the setup wizard's token, so binary, terminal and Docker setups share one.
+ * `token` is the setup wizard's token, so binary, terminal and Docker setups share one;
+ * `keepToken` is called once a file that carries it was saved or copied.
  */
-export function useComposeGenerator(token: string) {
+export function useComposeGenerator(token: string, keepToken?: () => void) {
   const [options, setOptions] = useState<ComposeGeneratorOptions>(() =>
     normalizeComposeOptions(
       storage.getJson<Partial<ComposeGeneratorOptions> | null>(
@@ -61,10 +62,18 @@ export function useComposeGenerator(token: string) {
 
   const yaml = useMemo(() => generateComposeYaml({ ...options, token }), [options, token]);
 
+  const companion = hasCompanion(options);
+  // without a server in it, the file carries no token
+  const handedOut = companion ? keepToken : undefined;
+
   // Clipboard blocked: the YAML stays selectable in the text field.
   const copy = useCallback(async () => {
-    await copyToClipboard(yaml);
-  }, [copyToClipboard, yaml]);
+    if (await copyToClipboard(yaml)) handedOut?.();
+  }, [copyToClipboard, yaml, handedOut]);
+
+  const download = useCallback(async () => {
+    if (await saveText('docker-compose.yml', yaml, 'text/yaml')) handedOut?.();
+  }, [saveText, yaml, handedOut]);
 
   /** Points this device at the containers the YAML starts on this machine. */
   const replace = useConnectionReplaceGuard();
@@ -92,12 +101,14 @@ export function useComposeGenerator(token: string) {
     yaml,
     copied,
     applied: appliedFor === options,
-    companion: hasCompanion(options),
+    companion,
     update,
     toggle,
     setPath,
     copy,
-    download: () => saveText('docker-compose.yml', yaml, 'text/yaml'),
+    /** The YAML was copied by hand from the text field. */
+    onManualCopy: handedOut,
+    download,
     applyToThisDevice,
     replace,
   };

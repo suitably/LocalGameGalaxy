@@ -9,18 +9,19 @@ import { SetupAdvanced } from './setup/SetupAdvanced';
 import { SetupDockerSteps } from './setup/SetupDockerSteps';
 import { SetupGuideSteps } from './setup/SetupGuideSteps';
 import { SetupScanBanner } from './setup/SetupScanBanner';
+import type { ToolStepsProps } from './setup/SetupSteps';
 import { SetupTerminalSteps } from './setup/SetupTerminalSteps';
 import { useHostChoice } from './setup/useHostChoice';
 import { useServerAutoDetect } from './setup/useServerAutoDetect';
 
-const Steps: React.FC<{ variant: HostVariant; token: string }> = ({ variant, token }) => {
+const Steps: React.FC<ToolStepsProps & { variant: HostVariant }> = ({ variant, ...tool }) => {
   switch (variant.kind) {
     case 'guide':
       return <SetupGuideSteps variant={variant} />;
     case 'docker':
-      return <SetupDockerSteps token={token} />;
+      return <SetupDockerSteps {...tool} />;
     case 'terminal':
-      return <SetupTerminalSteps token={token} />;
+      return <SetupTerminalSteps {...tool} />;
   }
 };
 
@@ -35,6 +36,8 @@ export const ServerSetupWizard: React.FC = () => {
   const server = useServerAutoDetect(choice.canHostHere);
   const { option, variant } = choice;
   const roomsOnly = variant.kind === 'guide' && variant.roomsOnly;
+  /** The last step of Docker and terminal already says how to connect from this device. */
+  const pairsElsewhere = variant.kind !== 'guide' && !choice.canHostHere;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -72,8 +75,8 @@ export const ServerSetupWizard: React.FC = () => {
           </Button>
         </Alert>
       )}
-      <Steps variant={variant} token={server.token} />
-      {!roomsOnly && (
+      <Steps variant={variant} token={server.token} keepToken={server.keepToken} />
+      {!roomsOnly && !pairsElsewhere && (
         <Typography variant="body2" color="text.secondary">
           {t('server.setup.other_device')}
         </Typography>

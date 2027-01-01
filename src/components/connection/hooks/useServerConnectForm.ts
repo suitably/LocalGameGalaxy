@@ -45,7 +45,7 @@ export function useServerConnectForm(prefillAddress: boolean, onConnected: () =>
   const [addressDraft, setAddress] = useState<string | null>(null);
   const [tokenDraft, setToken] = useState<string | null>(null);
   const address = addressDraft ?? (prefillAddress ? stored.url : '');
-  // Read on every render: the setup dialog on the same page may save another config.json.
+  // Read on every render: the setup dialog on the same page may save another setup.
   const configToken = namesNewServer(addressDraft, stored.url) ? savedConfigToken() : '';
   const tokenFromConfig = tokenDraft === null && configToken !== '';
   const token = tokenDraft ?? (configToken || stored.token);
@@ -125,7 +125,7 @@ export function useServerConnectForm(prefillAddress: boolean, onConnected: () =>
     setAddress,
     token,
     setToken,
-    /** The token field was filled from the saved `config.json`; the form says so. */
+    /** The token field was filled from a saved or copied server setup; the form says so. */
     tokenFromConfig,
     enabled: stored.enabled,
     toggleEnabled,
