@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { NoticeShell } from './requests/NoticeShell';
+import { NoticeShell } from '../../../components/common/NoticeShell';
 
 export const BackupTooLargeNotice: React.FC = () => {
   const { t } = useTranslation();
