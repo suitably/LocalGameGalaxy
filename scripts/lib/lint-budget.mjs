@@ -1,6 +1,7 @@
 /**
- * Per-file ESLint warning ratchet: a file may never have more warnings than its baseline,
- * and a baseline that is higher than the current count is stale and must be lowered.
+ * Per-file ESLint ratchets: a file may never have more warnings than its baseline, and a file over
+ * the `max-lines` limit never more lines. A baseline that is higher than the current count is stale
+ * and must be lowered.
  */
 
 /**
@@ -10,14 +11,40 @@
  */
 export function countWarnings(results, rootDir) {
   const counts = {};
-  const prefix = rootDir.endsWith('/') ? rootDir : `${rootDir}/`;
   for (const { filePath, warningCount } of results) {
-    if (!warningCount) continue;
-    const normalized = filePath.replace(/\\/g, '/');
-    const rel = normalized.startsWith(prefix) ? normalized.slice(prefix.length) : normalized;
-    counts[rel] = warningCount;
+    if (warningCount) counts[relativePath(filePath, rootDir)] = warningCount;
   }
   return counts;
+}
+
+/**
+ * `max-lines` gives one warning per file, however long the file is, so the warning count does not
+ * see such a file grow (#2603). The number of lines is only in the text of the message.
+ *
+ * @param {Array<{ filePath: string, messages: Array<{ ruleId: string | null, message: string }> }>} results
+ *   ESLint results
+ * @param {string} rootDir absolute repository root
+ * @returns {Record<string, number>} relative POSIX path -> lines as `max-lines` counts them (only
+ *   files over its limit)
+ */
+export function countLongFiles(results, rootDir) {
+  const counts = {};
+  for (const { filePath, messages } of results) {
+    const warning = messages.find(({ ruleId }) => ruleId === 'max-lines');
+    if (!warning) continue;
+    const lines = /\((\d+)\)/.exec(warning.message)?.[1];
+    // Without this, a new wording in ESLint would switch the ratchet off.
+    if (!lines) throw new Error(`No line count in the max-lines message: ${warning.message}`);
+    counts[relativePath(filePath, rootDir)] = Number(lines);
+  }
+  return counts;
+}
+
+/** @returns {string} `filePath` relative to the repository, with forward slashes */
+function relativePath(filePath, rootDir) {
+  const prefix = rootDir.endsWith('/') ? rootDir : `${rootDir}/`;
+  const normalized = filePath.replace(/\\/g, '/');
+  return normalized.startsWith(prefix) ? normalized.slice(prefix.length) : normalized;
 }
 
 /**

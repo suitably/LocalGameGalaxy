@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countWarnings, compareToBaseline, lowerBaseline, sortCounts } from './lint-budget.mjs';
+import {
+  countLongFiles,
+  countWarnings,
+  compareToBaseline,
+  lowerBaseline,
+  sortCounts,
+} from './lint-budget.mjs';
 
 test('countWarnings keeps files with warnings as relative POSIX paths', () => {
   const counts = countWarnings(
@@ -48,4 +54,36 @@ test('lowerBaseline only lowers or removes entries, never raises or adds', () =>
 
 test('sortCounts orders keys for a stable JSON file', () => {
   assert.deepEqual(Object.keys(sortCounts({ b: 1, a: 2 })), ['a', 'b']);
+});
+
+/** ESLint's result for a file with `lines` lines under `max-lines: 300`. */
+const longFile = (lines) => [
+  { filePath: '/repo/src/clean.ts', warningCount: 0, messages: [] },
+  {
+    filePath: '/repo/src/long.ts',
+    warningCount: 2,
+    messages: [
+      { ruleId: null, message: 'Unused eslint-disable directive.' },
+      {
+        ruleId: 'max-lines',
+        message: `File has too many lines (${lines}). Maximum allowed is 300.`,
+      },
+    ],
+  },
+];
+
+test('countLongFiles sees a file over the limit grow, which countWarnings does not', () => {
+  const [before, after] = [longFile(829), longFile(1429)];
+  assert.deepEqual(countWarnings(before, '/repo'), countWarnings(after, '/repo'));
+  assert.deepEqual(countLongFiles(before, '/repo'), { 'src/long.ts': 829 });
+  const { increased } = compareToBaseline(
+    countLongFiles(after, '/repo'),
+    countLongFiles(before, '/repo'),
+  );
+  assert.deepEqual(increased, [{ file: 'src/long.ts', baseline: 829, current: 1429 }]);
+});
+
+test('countLongFiles fails on a message without a number instead of passing', () => {
+  const messages = [{ ruleId: 'max-lines', message: 'Too long.' }];
+  assert.throws(() => countLongFiles([{ filePath: '/repo/a.ts', messages }], '/repo'), /Too long/);
 });

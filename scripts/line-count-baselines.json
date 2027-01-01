@@ -1,0 +1,14 @@
+{
+  "server/src/config.ts": 436,
+  "server/src/plugins/melodiq/services/scanner.ts": 390,
+  "server/src/plugins/melodiq/services/separator.ts": 404,
+  "src/games/guessart/logic/engine.ts": 386,
+  "src/games/guessart/logic/guessartNotification.test.ts": 303,
+  "src/games/guessart/logic/lexicon.ts": 353,
+  "src/games/melodiq-notes/demoSongs.ts": 364,
+  "src/games/qwixx/logic/sheetDefinitions.ts": 760,
+  "src/games/tabletop/logic/__tests__/tabletopReducer.test.ts": 616,
+  "src/games/tabletop/logic/__tests__/vttFrontiersNormalizer.test.ts": 512,
+  "src/games/tabletop/logic/tabletopReducer.ts": 507,
+  "src/modules/party/logic/universalPartyManager.ts": 794
+}
