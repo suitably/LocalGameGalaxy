@@ -22,7 +22,8 @@ import {
   type TxtPatch,
 } from './pullMerge';
 import { hostStore, type HostStore } from './hosts';
-import { openPairedShare } from './pairedShare';
+import { forgottenThere, openPairedShare } from './pairedShare';
+import { fileNamesOnlyOwnFiles } from './process/songPaths';
 import type { HostPairing } from './pairing';
 import { keepSongId } from './keepSongId';
 import { targetFolderName, targetPath } from './pullPlan';
@@ -175,7 +176,13 @@ export class PullManager {
       // the code is used up: the connection stays, only nothing is remembered
       return { ...this.adopt(share), clash: true };
     }
-    if (remember && grant) {
+    // a pairing that works is not touched by a code: whoever shares could name any paired host
+    const keep =
+      remember &&
+      !!grant &&
+      !!pairing?.confirmedHost(grant.serverId, grant.link.fingerprint) &&
+      !(await forgottenThere(this.hosts, grant.serverId));
+    if (remember && grant && !keep) {
       const { serverId: id, link, scopes } = grant;
       const { hostname, host } = new URL(url);
       const name = grant.name || host;
@@ -299,7 +306,7 @@ export class PullManager {
     if (!folder) throw new PullError('This server has no library folder for songs yet.');
     const detail = await fetchItem(share, item.kind, item.id, signal);
     const isSong = item.kind === 'song';
-    const plan = await planMerge(folder, detail.files, isSong);
+    const plan = await planMerge(folder, detail.files, isSong, signal);
     state.bytesTotal = detail.files.reduce((sum, f) => sum + f.size, 0);
     state.differs = plan.differs.map((f) => f.name);
     let before = state.bytesTotal - plan.missing.reduce((sum, f) => sum + f.size, 0);
@@ -317,7 +324,9 @@ export class PullManager {
     for (const file of plan.missing) {
       const part = await stage(file);
       before += file.size;
-      if (isSong && !(await fitsSongFolder(folder, file.name, part, plan.differs))) {
+      // a `.txt` of another device must not reach for other files here, whatever kind of item
+      const foreign = /\.txt$/i.test(file.name) && !(await fileNamesOnlyOwnFiles(part));
+      if (foreign || (isSong && !(await fitsSongFolder(folder, file.name, part, plan.differs)))) {
         await fs.promises.rm(part, { force: true });
         state.differs.push(file.name);
       } else staged.push({ part, target: targetPath(folder, file.name) });

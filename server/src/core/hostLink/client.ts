@@ -27,9 +27,16 @@ export interface LinkRequest {
   headers?: Record<string, string>;
   body?: string | ReadableStream<Uint8Array>;
   signal?: AbortSignal;
+  /** How long the answer may take after the last byte sent. */
+  answerWithinMs?: number;
+  /** How long an answer that is being read may stay silent. */
+  idleMs?: number;
 }
 
 const HANDSHAKE_TIMEOUT_MS = 10_000;
+/** Generous: the other side hashes a whole item before it answers. */
+const ANSWER_WITHIN_MS = 10 * 60_000;
+const IDLE_MS = 5 * 60_000;
 
 /** One connection per request: a full handshake, so the other key is checked every time. */
 /** The fingerprint of the certificate the other side sent; null when it cannot be read. */
@@ -91,24 +98,37 @@ class PinnedAgent extends https.Agent {
  * The body, failing like `fetch` does (a `TypeError`) when the connection is lost. Not
  * `Readable.toWeb`: that throws outside any handler when a body is cancelled with data in flight.
  */
-function bodyOf(res: http.IncomingMessage): ReadableStream<Uint8Array> {
+function bodyOf(res: http.IncomingMessage, idleMs: number): ReadableStream<Uint8Array> {
   let over = false;
+  let timer: NodeJS.Timeout | undefined;
+  const rest = () => clearTimeout(timer);
+  // only while the reader waits for data: a player that pauses is not the other host's silence
+  const wait = () => {
+    rest();
+    timer = setTimeout(() => res.destroy(), idleMs);
+  };
   return new ReadableStream<Uint8Array>(
     {
       start: (controller) => {
         res.on('data', (chunk: Buffer) => {
           if (over) return;
           controller.enqueue(new Uint8Array(chunk));
-          if ((controller.desiredSize ?? 0) <= 0) res.pause();
+          if ((controller.desiredSize ?? 0) > 0) wait();
+          else {
+            rest();
+            res.pause();
+          }
         });
         const fail = (cause?: unknown) => {
           if (over) return;
           over = true;
+          rest();
           controller.error(new TypeError('terminated', { cause }));
         };
         res.once('end', () => {
           if (over) return;
           over = true;
+          rest();
           controller.close();
         });
         res.once('error', fail);
@@ -119,10 +139,12 @@ function bodyOf(res: http.IncomingMessage): ReadableStream<Uint8Array> {
         res.pause();
       },
       pull: () => {
+        if (!over) wait();
         res.resume();
       },
       cancel: () => {
         over = true;
+        rest();
         res.destroy();
       },
     },
@@ -134,7 +156,7 @@ function bodyOf(res: http.IncomingMessage): ReadableStream<Uint8Array> {
 const NO_BODY = [204, 205, 304];
 
 /** Throws for a status outside 200–599 and for headers `Headers` refuses. */
-function answerOf(res: http.IncomingMessage, method: string): Response {
+function answerOf(res: http.IncomingMessage, method: string, idleMs: number): Response {
   const status = res.statusCode ?? 502;
   const empty = method === 'HEAD' || NO_BODY.includes(status);
   const headers = new Headers();
@@ -142,13 +164,20 @@ function answerOf(res: http.IncomingMessage, method: string): Response {
     if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value);
   }
   if (empty) res.resume();
-  return new Response(empty ? null : bodyOf(res), { status, headers });
+  return new Response(empty ? null : bodyOf(res, idleMs), { status, headers });
 }
 
 export function linkFetch(
   target: LinkTarget,
   path: string,
-  { method = 'GET', headers, body, signal }: LinkRequest = {},
+  {
+    method = 'GET',
+    headers,
+    body,
+    signal,
+    answerWithinMs = ANSWER_WITHIN_MS,
+    idleMs = IDLE_MS,
+  }: LinkRequest = {},
 ): Promise<Response> {
   const url = new URL(path, `https://${target.address}`);
   return new Promise((resolve, reject) => {
@@ -163,10 +192,29 @@ export function linkFetch(
       body === undefined || typeof body === 'string'
         ? undefined
         : Readable.fromWeb(body as Parameters<typeof Readable.fromWeb>[0]);
+    let timer: NodeJS.Timeout | undefined;
+    const wait = () => {
+      clearTimeout(timer);
+      timer = setTimeout(
+        () => req.destroy(new TypeError('The other host did not answer in time.')),
+        answerWithinMs,
+      );
+    };
+    wait();
+    // "101 Switching Protocols" is no answer, and nothing else would end the request
+    req.once('upgrade', (_res, socket) => {
+      socket.destroy();
+      reject(new TypeError('The other host sent an unusable answer.'));
+    });
+    req.once('close', () => {
+      clearTimeout(timer);
+      reject(new TypeError('The other host closed the connection without an answer.'));
+    });
     req.once('response', (res) => {
+      clearTimeout(timer);
       // what the other host sends may be anything; a throw here would end the process
       try {
-        resolve(answerOf(res, method));
+        resolve(answerOf(res, method, idleMs));
       } catch (e: unknown) {
         req.destroy();
         reject(new TypeError('The other host sent an unusable answer.', { cause: e }));
@@ -182,5 +230,6 @@ export function linkFetch(
     }
     source.on('error', (error) => req.destroy(error));
     source.pipe(req);
+    source.on('data', wait);
   });
 }

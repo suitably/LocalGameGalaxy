@@ -7,7 +7,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 
-const { freePort, pairHosts } = require('../test-support/paired-hosts.cjs');
+const { freePort, pairHosts, pairingOf } = require('../test-support/paired-hosts.cjs');
 const { linkFetch } = require('../dist/core/hostLink/client.js');
 const { linkAddress } = require('../dist/core/hostLink/address.js');
 const { createHostLinkApp } = require('../dist/core/hostLink/app.js');
@@ -149,6 +149,21 @@ test('copying from a paired host over its TLS port', async (t) => {
   assert.strictEqual(url, `127.0.0.1:${linkPort}`);
   const stored = fs.readFileSync(path.join(dirs.aState, 'share-hosts.json'), 'utf-8');
   assert.strictEqual(/secret/i.test(stored), false);
+
+  await t.test('a code that names the paired host again leaves its pin alone', async () => {
+    const before = hosts.get(hosts.list()[0].id);
+    const { code } = await owner('/api/share/open', 'POST', { remember: true });
+    await manager.connect(`localhost:${port}`, code, pairingOf(dirs.aState), true);
+    manager.disconnect();
+    assert.deepStrictEqual(hosts.get(before.id), before);
+    assert.strictEqual(pairingOf(dirs.aState).status('host', before.id).state, 'confirmed');
+    // nothing to compare here, so the other side's request is turned down
+    const { grants } = await owner('/api/share/grants');
+    for (const g of grants.filter((g) => g.link?.state === 'pending')) {
+      await owner(`/api/share/grants/${g.id}`, 'DELETE');
+    }
+    await owner('/api/share/close', 'POST');
+  });
 
   await t.test('another key is refused before anything is sent', async () => {
     const identity = loadHostIdentity(dirs.aState);

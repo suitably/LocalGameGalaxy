@@ -71,6 +71,22 @@ const pinOf = (trust: TrustStore, id: string) =>
   trust.list().find((h) => h.role === 'host' && h.ref === id);
 
 /**
+ * Whether the paired host itself, asked at its known addresses, no longer trusts this one. False
+ * when it cannot be asked: only its own answer under the pinned key counts.
+ */
+export async function forgottenThere(hosts: HostStore, id: string): Promise<boolean> {
+  const host = hosts.get(id);
+  const pin = pinOf(new TrustStore(() => hosts.stateDir()), id);
+  if (!host || !pin) return true;
+  const identity = loadHostIdentity(hosts.stateDir());
+  for (const address of host.addresses) {
+    const answer = await ask({ address, fingerprint: pin.fingerprint, identity });
+    if (answer !== null) return answer !== 'ok';
+  }
+  return false;
+}
+
+/**
  * Connects to a paired host over its TLS port (ADR-0015 decision 4): the last working address
  * first, then the others. Which of them answers does not matter, only the pinned fingerprint.
  * A pairing is usable only once the user of this host confirmed the check code; until then the

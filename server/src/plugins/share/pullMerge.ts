@@ -6,6 +6,7 @@ import type { ShareFileWithHash } from './manifest';
 import { PullError, sizeOf } from './pullClient';
 import { targetPath } from './pullPlan';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
+import { insideFolder } from '../../plugins/melodiq/services/insideFolder';
 import { getSongCache } from '../../plugins/melodiq/services/scanner';
 import { isLibraryRoot } from '../../plugins/melodiq/services/songArchive';
 import { isStemFile, namedAudio } from '../../plugins/melodiq/services/songAudio';
@@ -42,7 +43,11 @@ export const recordingOf = (txt: string): string =>
  * to another cut and would play out of sync. A link instead of a file cannot be compared. In a
  * library folder itself, only the songs that both sides have count: the others are not this one.
  */
-async function sameRecordings(folder: string, remote: ShareFileWithHash[]): Promise<boolean> {
+async function sameRecordings(
+  folder: string,
+  remote: ShareFileWithHash[],
+  signal?: AbortSignal,
+): Promise<boolean> {
   const hashes = new Set(remote.map((f) => f.sha256));
   const names = await fs.promises.readdir(folder).catch(() => [] as string[]);
   const loose = isLibraryRoot(folder);
@@ -50,9 +55,11 @@ async function sameRecordings(folder: string, remote: ShareFileWithHash[]): Prom
   for (const name of names.filter((n) => isSongTxt(n) && !n.startsWith('.') && own(n))) {
     const recording = recordingOf(await readText(path.join(folder, name)));
     if (!recording) continue;
-    const file = path.resolve(folder, recording);
-    if ((await sizeOf(file)) === null) continue;
-    if (!hashes.has(await hashFile(file))) return false;
+    const file = insideFolder(folder, recording);
+    const size = file === null ? -1 : await sizeOf(file);
+    if (size === null) continue;
+    // outside the folder, a link or a device: it cannot be compared
+    if (file === null || size < 0 || !hashes.has(await hashFile(file, signal))) return false;
   }
   return true;
 }
@@ -61,13 +68,15 @@ export async function planMerge(
   folder: string,
   files: ShareFileWithHash[],
   isSong: boolean,
+  signal?: AbortSignal,
 ): Promise<MergePlan> {
   const plan: MergePlan = { missing: [], same: [], differs: [], stemsFit: false };
   for (const file of files) {
     const target = targetPath(folder, file.name);
     const size = await sizeOf(target);
     if (size === null) plan.missing.push(file);
-    else if (size === file.size && (await hashFile(target)) === file.sha256) plan.same.push(file);
+    else if (size === file.size && (await hashFile(target, signal)) === file.sha256)
+      plan.same.push(file);
     else plan.differs.push(file);
   }
   if (!isSong) {
@@ -77,7 +86,7 @@ export async function planMerge(
   }
   const isStem = (file: ShareFileWithHash) => isStemFile(path.posix.basename(file.name));
   if (plan.missing.some(isStem) || plan.differs.some((f) => isSongTxt(f.name))) {
-    plan.stemsFit = await sameRecordings(folder, files);
+    plan.stemsFit = await sameRecordings(folder, files, signal);
     if (!plan.stemsFit) {
       plan.differs.push(...plan.missing.filter(isStem));
       plan.missing = plan.missing.filter((f) => !isStem(f));

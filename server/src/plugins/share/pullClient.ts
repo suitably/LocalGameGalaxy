@@ -231,13 +231,34 @@ export const sizeOf = async (file: string): Promise<number | null> => {
   }
 };
 
-const matches = async (file: string, expected: ShareFileWithHash): Promise<boolean> =>
-  (await sizeOf(file)) === expected.size && (await hashFile(file)) === expected.sha256;
+const matches = async (
+  file: string,
+  expected: ShareFileWithHash,
+  signal?: AbortSignal,
+): Promise<boolean> =>
+  (await sizeOf(file)) === expected.size && (await hashFile(file, signal)) === expected.sha256;
+
+/** The largest file that is copied: a long video in high quality stays well below it. */
+const MAX_FILE_BYTES = 8 * 1024 * 1024 * 1024;
+/** What stays free on the disk after a copy. */
+const SPARE_BYTES = 200 * 1024 * 1024;
+
+/** Free bytes of the disk of `dir`; unknown counts as enough. */
+const freeSpace = async (dir: string): Promise<number> => {
+  try {
+    const { bavail, bsize } = await fs.promises.statfs(dir);
+    return bavail * bsize;
+  } catch {
+    return Number.POSITIVE_INFINITY;
+  }
+};
 
 export interface DownloadOptions {
   signal?: AbortSignal;
   /** Called with the number of bytes now on disk for this file (also for resumed bytes). */
   onProgress?: (bytes: number) => void;
+  /** Free bytes where the file goes; for tests. */
+  freeBytes?: (dir: string) => Promise<number>;
 }
 
 /**
@@ -251,8 +272,9 @@ export async function stageFile(
   item: Pick<ShareItemDetail, 'kind' | 'id'>,
   file: ShareFileWithHash,
   target: string,
-  { signal, onProgress }: DownloadOptions = {},
+  { signal, onProgress, freeBytes = freeSpace }: DownloadOptions = {},
 ): Promise<string> {
+  if (file.size > MAX_FILE_BYTES) throw new PullError(`"${file.name}" is too large to copy.`);
   await fs.promises.mkdir(path.dirname(target), { recursive: true });
   const part = partPath(target);
   const route = `${itemPath(item.kind, item.id)}/file?name=${encodeURIComponent(file.name)}`;
@@ -262,6 +284,9 @@ export async function stageFile(
     if (offset < 0 || offset > file.size) offset = 0;
     if (offset === 0) await fs.promises.rm(part, { force: true });
     if (offset < file.size || file.size === 0) {
+      if (file.size - offset + SPARE_BYTES > (await freeBytes(path.dirname(target)))) {
+        throw new PullError(`Not enough free space on this device for "${file.name}".`);
+      }
       const headers: Record<string, string> = offset > 0 ? { Range: `bytes=${offset}-` } : {};
       const res = await share.fetch(route, { headers, signal }).catch((e: unknown) => {
         if (signal?.aborted) throw e;
@@ -293,7 +318,7 @@ export async function stageFile(
         },
       );
     }
-    if (await matches(part, file)) {
+    if (await matches(part, file, signal)) {
       onProgress?.(file.size);
       return part;
     }

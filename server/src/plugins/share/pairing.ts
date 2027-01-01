@@ -167,6 +167,15 @@ export class HostPairing {
       .some((h) => h.role === 'host' && (h.ref === hostId) !== (h.fingerprint === fingerprint));
   }
 
+  /** Receiving side: whether this very host and key are already paired. */
+  confirmedHost(hostId: string, fingerprint: string): boolean {
+    return this.trust
+      .list()
+      .some(
+        (h) => h.role === 'host' && h.ref === hostId && h.fingerprint === fingerprint && !h.pending,
+      );
+  }
+
   /** Receiving side: the user saw the same code. False when that code no longer waits. */
   confirmHost(hostId: string, check: string): Promise<boolean> {
     return this.trust.confirm('host', hostId, check);

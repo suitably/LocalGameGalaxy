@@ -851,3 +851,15 @@ msgstr "Nicht gemerkt: Für dieses Gerät ist schon ein anderer Schlüssel gespe
 #: ludus/share_errors.py
 msgid "Compare the check code and confirm it on this device first"
 msgstr "Vergleiche zuerst den Prüfcode und bestätige ihn auf diesem Gerät"
+
+#: ludus/share_errors.py
+msgid "“{name}” is too large to copy"
+msgstr "„{name}“ ist zu groß zum Kopieren"
+
+#: ludus/share_errors.py
+msgid "Not enough free space on this phone for “{name}”"
+msgstr "Auf diesem Telefon ist nicht genug Platz für „{name}“"
+
+#: ludus/share_errors.py
+msgid "The separated tracks are too large to copy"
+msgstr "Die getrennten Spuren sind zu groß zum Kopieren"

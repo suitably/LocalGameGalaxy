@@ -6,6 +6,7 @@ import re
 from ludus.i18n import N_, _
 
 _KNOWN = {
+    "The stems are too large to copy.": N_("The separated tracks are too large to copy"),
     "That is not a server address.": N_("That is not an address"),
     "The server address could not be found.": N_("No device was found at that address"),
     "Library sharing works only with a server on the local network.": N_(
@@ -73,6 +74,14 @@ _FILE = (
     (
         re.compile(r'"(.*)" was added here meanwhile\.'),
         N_("“{name}” was added here meanwhile and was not replaced"),
+    ),
+    (
+        re.compile(r'"(.*)" is too large to copy\.'),
+        N_("“{name}” is too large to copy"),
+    ),
+    (
+        re.compile(r'Not enough free space on this device for "(.*)"\.'),
+        N_("Not enough free space on this phone for “{name}”"),
     ),
     (
         re.compile(r'"(.*)" arrived damaged \(size or hash differs\)\.'),
