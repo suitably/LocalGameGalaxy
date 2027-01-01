@@ -1,5 +1,6 @@
 /**
- * The game with timelines: every player puts songs between the years they already have
+ * The game with timelines: songs are put between the years that are already there, by every player
+ * on a timeline of their own or by all together on one
  * [ID: GAME-TUNETRACE-TIMELINE-LOGIC]
  */
 import { nextPlayerId } from '../../../modules/pass-and-play';
@@ -12,11 +13,15 @@ import type {
   Song,
   TimelineGame,
   TimelinePlayer,
+  TimelineRules,
+  TimelineTable,
 } from './types';
 
 export const TARGETS = [5, 7, 10, 15] as const;
 export const DEFAULT_TARGET = 10;
 export const MAX_TIMELINE_PLAYERS = 8;
+/** Wrong gaps that end a game together; a starting value (#2564). */
+export const LIVES = 3;
 
 /** `void`: the song does not count, because nobody chose a gap or it has no year any more. */
 export type Verdict = 'right' | 'wrong' | 'void';
@@ -32,8 +37,12 @@ const datedDeck = (deck: Deck): Deck => ({
 export const countFresh = (deck: Deck, played: readonly string[] = []): number =>
   songsOf(datedDeck(deck)).filter(({ youtubeId }) => !played.includes(youtubeId)).length;
 
-/** Without a wrong guess, so many songs are drawn until everybody has reached the target. */
-export const songsNeeded = (players: number, target: number): number => players * target;
+/**
+ * So many songs a game needs: without a wrong guess, everybody reaches the target; together, the
+ * first song and one turn for everybody.
+ */
+export const songsNeeded = (players: number, rules: TimelineRules): number =>
+  rules.mode === 'versus' ? players * rules.target : players + 1;
 
 /** A song nobody had yet; unlike a playlist round, the game never starts the playlist over. */
 function draw(deck: Deck, played: readonly string[], pick: Pick) {
@@ -42,24 +51,32 @@ function draw(deck: Deck, played: readonly string[], pick: Pick) {
   return round && { song: round.song, played: round.played };
 }
 
-/** Everybody gets a first song, then the first player's turn begins; null with too few songs. */
+/** First songs for `count` timelines, and the songs drawn for them. */
+function deal(deck: Deck, count: number, pick: Pick) {
+  let played: readonly string[] = [];
+  const firsts = Array.from({ length: count }, (): DatedSong[] => {
+    const first = draw(deck, played, pick);
+    played = first?.played ?? played;
+    return first && isDated(first.song) ? [first.song] : [];
+  });
+  return { firsts, played };
+}
+
+/** Every timeline gets a first song, then the first player's turn begins; null with too few songs. */
 export function startTimelineGame(
   deck: Deck,
   players: readonly Omit<TimelinePlayer, 'songs'>[],
-  target: number,
+  rules: TimelineRules,
   pick: Pick,
 ): PlacingTurn | null {
-  if (!players.length || countFresh(deck) < songsNeeded(players.length, target)) return null;
-  let played: readonly string[] = [];
-  const dealt = players.map((player): TimelinePlayer => {
-    const first = draw(deck, played, pick);
-    played = first?.played ?? played;
-    return { ...player, songs: first && isDated(first.song) ? [first.song] : [] };
-  });
+  if (!players.length || countFresh(deck) < songsNeeded(players.length, rules)) return null;
+  const { firsts, played } = deal(deck, rules.mode === 'versus' ? players.length : 1, pick);
   const turn = draw(deck, played, pick);
-  return (
-    turn && { phase: 'placing', target, players: dealt, round: 1, playerId: dealt[0].id, ...turn }
-  );
+  if (!turn) return null;
+  const begin = { phase: 'placing', round: 1, playerId: players[0].id, ...turn } as const;
+  return rules.mode === 'versus'
+    ? { ...begin, ...rules, players: players.map((p, i) => ({ ...p, songs: firsts[i] })) }
+    : { ...begin, ...rules, players: [...players], songs: firsts[0], lives: LIVES };
 }
 
 /** `gap` is the number of songs left of it. The year of a neighbour is right on both its sides. */
@@ -79,10 +96,15 @@ const isSameDecade = (timeline: readonly DatedSong[], gap: number, year: string)
     (neighbour) => neighbour && decadeOf(neighbour.year) === decadeOf(year),
   );
 
-export const playerOfTurn = ({ players, playerId }: PlacingTurn | RevealedTurn) =>
-  players.find(({ id }) => id === playerId);
+/** The timeline on which the song of this turn belongs. */
+export const timelineOf = (table: TimelineTable, playerId: string): readonly DatedSong[] =>
+  table.mode === 'together'
+    ? table.songs
+    : (table.players.find(({ id }) => id === playerId)?.songs ?? []);
 
-export const songsOfTurn = (turn: PlacingTurn | RevealedTurn) => playerOfTurn(turn)?.songs ?? [];
+/** Whether the player on turn has the handicap, also on the shared timeline. */
+export const isDecadeEnough = ({ players, playerId }: PlacingTurn | RevealedTurn): boolean =>
+  !!players.find(({ id }) => id === playerId)?.decadeIsEnough;
 
 /** Shows the solution; `gap` is null when the player sees it without having chosen. */
 export const placeSong = (turn: PlacingTurn, gap: number | null): RevealedTurn => ({
@@ -95,10 +117,10 @@ export const placeSong = (turn: PlacingTurn, gap: number | null): RevealedTurn =
 export function verdictOf(turn: RevealedTurn): Verdict {
   const { song, gap } = turn;
   if (gap === null || !isDated(song)) return 'void';
-  const songs = songsOfTurn(turn);
+  const songs = timelineOf(turn, turn.playerId);
   const isRight =
     isRightGap(songs, gap, song.year) ||
-    (playerOfTurn(turn)?.decadeIsEnough && isSameDecade(songs, gap, song.year));
+    (isDecadeEnough(turn) && isSameDecade(songs, gap, song.year));
   return isRight ? 'right' : 'wrong';
 }
 
@@ -109,24 +131,29 @@ export function verdictOf(turn: RevealedTurn): Verdict {
 export function positionOf(turn: RevealedTurn): number | null {
   const { song, gap } = turn;
   if (gap === null || !isDated(song) || verdictOf(turn) !== 'right') return null;
-  const songs = songsOfTurn(turn);
+  const songs = timelineOf(turn, turn.playerId);
   if (isRightGap(songs, gap, song.year)) return gap;
   return songs.filter(({ year }) => Number(year) <= Number(song.year)).length;
 }
 
-/** The players with the song of this turn on the timeline, if it was placed right. */
-export function playersAfter(turn: RevealedTurn): TimelinePlayer[] {
-  const { song, players, playerId } = turn;
+/** The table after this turn: a right song is on the timeline, a wrong one costs a shared life. */
+export function tableAfter(turn: RevealedTurn): TimelineTable {
+  const { song, round, played } = turn;
   const position = positionOf(turn);
-  if (position === null || !isDated(song)) return players;
-  const withSong = (songs: readonly DatedSong[]) => [
-    ...songs.slice(0, position),
-    song,
-    ...songs.slice(position),
-  ];
-  return players.map((player) =>
+  const withSong = (songs: readonly DatedSong[]) =>
+    position !== null && isDated(song)
+      ? [...songs.slice(0, position), song, ...songs.slice(position)]
+      : songs;
+  if (turn.mode === 'together') {
+    const { mode, players, songs, lives } = turn;
+    const left = verdictOf(turn) === 'wrong' ? lives - 1 : lives;
+    return { mode, players, songs: withSong(songs), lives: left, round, played };
+  }
+  const { mode, target, playerId } = turn;
+  const players = turn.players.map((player) =>
     player.id === playerId ? { ...player, songs: withSong(player.songs) } : player,
   );
+  return { mode, target, players, round, played };
 }
 
 export const isTargetReached = ({
@@ -138,34 +165,29 @@ export const isTargetReached = ({
 }): boolean => players.some(({ songs }) => songs.length >= target);
 
 /**
- * Who gets the next song; null when the game is over. Everybody finishes the round in which the
- * target was reached, and no round begins for which the playlist is too short.
+ * Who gets the next song; null when the game is over. Each for themselves, everybody finishes the
+ * round in which the target was reached, and no round begins for which the playlist is too short.
+ * Together, the last life or the last song ends the game at once.
  */
 export function upNext(turn: RevealedTurn, deck: Deck): string | null {
-  const { playerId, played, target } = turn;
+  const { playerId, played } = turn;
   const fresh = countFresh(deck, played);
   if (verdictOf(turn) === 'void') return fresh ? playerId : null;
-  const players = playersAfter(turn);
-  const next = nextPlayerId(players, playerId);
-  if (next !== players[0].id) return fresh ? next : null;
-  return isTargetReached({ players, target }) || fresh < players.length ? null : next;
+  const table = tableAfter(turn);
+  const next = nextPlayerId(table.players, playerId);
+  if (table.mode === 'together') return table.lives > 0 && fresh ? next : null;
+  if (next !== table.players[0].id) return fresh ? next : null;
+  return isTargetReached(table) || fresh < table.players.length ? null : next;
 }
 
 export function nextTurn(turn: RevealedTurn, deck: Deck, pick: Pick): TimelineGame {
-  const players = playersAfter(turn);
-  const { target, round, played } = turn;
+  const table = tableAfter(turn);
   const playerId = upNext(turn, deck);
-  const drawn = playerId === null ? null : draw(deck, played, pick);
-  if (playerId === null || !drawn) return { phase: 'finished', target, players, round, played };
-  const isNewRound = verdictOf(turn) !== 'void' && playerId === players[0].id;
-  return {
-    phase: 'placing',
-    target,
-    players,
-    round: isNewRound ? round + 1 : round,
-    playerId,
-    ...drawn,
-  };
+  const drawn = playerId === null ? null : draw(deck, table.played, pick);
+  if (playerId === null || !drawn) return { ...table, phase: 'finished' };
+  const isNewRound = verdictOf(turn) !== 'void' && playerId === table.players[0].id;
+  const round = isNewRound ? table.round + 1 : table.round;
+  return { ...table, phase: 'placing', round, playerId, ...drawn };
 }
 
 /** Another song for the same player, for a video that does not play. */

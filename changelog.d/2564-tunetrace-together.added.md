@@ -1,0 +1,4 @@
+en: **TuneTrace:** play with a timeline together: one timeline for all, and three lives for wrong places.
+de: **TuneTrace:** Spielt den Zeitstrahl gemeinsam: ein Zeitstrahl für alle und drei Leben für falsche Stellen.
+
+- **TuneTrace, timeline together** (#2564): the setup of the game with timelines offers "Against each other" and "Together". Together, all players place the songs on one timeline in turns; a wrong place costs one of three lives, and the last one, or the last song of the playlist, ends the game. A song that does not play can be exchanged without losing a life, and a year corrected after the solution counts for the lives too. The result is the number of songs on the timeline, the first one included; the best result of each playlist is kept on the device and shown in the setup and at the end.

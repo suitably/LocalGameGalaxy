@@ -60,15 +60,16 @@ const menu = (label: string) =>
     items.find((item) => item.label === label)!.action();
   });
 
-/** Opens the setup for the two default players and five songs to win. */
 async function openSetup() {
   const entry = document.querySelector<HTMLElement>(`[aria-label="${t('play_deck')} Long deck"]`)!;
   await act(async () => entry.click());
   await press('games.tunetrace.youtube.allow');
-  await press('5');
 }
+
+/** Starts with the two default players and five songs to win. */
 async function startGame() {
   await openSetup();
+  await press('5');
   await act(async () => startButton().click());
 }
 /** The switch for a player in the card "decade is enough". */
@@ -187,6 +188,7 @@ it('forgets the chosen gap when the game starts over in the first turn', async (
 
 it('lets a marked player place a song by its decade, and sorts it in by year', async () => {
   await openSetup();
+  await press('5');
   expect(mark('Player 1').getAttribute('aria-pressed')).toBe('false');
   await act(async () => mark('Player 1').click());
   expect(mark('Player 1').getAttribute('aria-pressed')).toBe('true');
@@ -227,4 +229,53 @@ it('keeps the mark when the player gets another name', async () => {
   await shows('Mia');
   expect(mark('Mia').getAttribute('aria-pressed')).toBe('true');
   expect(mark('Player 1').getAttribute('aria-pressed')).toBe('false');
+});
+
+it('shares one timeline and three lives together, and keeps the best result', async () => {
+  const c = (key: string) => `games.tunetrace.together.${key}`;
+  const lives = () => document.querySelector(`[role="img"][aria-label^="${c('lives')}"]`);
+  const playTogether = async (rights: readonly boolean[]) => {
+    for (const [turn, right] of rights.entries()) {
+      expect(text()).toContain(`${t('turn')} Player ${(turn % 2) + 1}`);
+      const before = entries().length;
+      await place(right);
+      expect(entries()).toHaveLength(before + (right ? 1 : 0));
+      await next();
+    }
+  };
+  await openSetup();
+  await press(t('mode_together'));
+  expect(text()).not.toContain(t('target'));
+  expect(text()).not.toContain(c('best'));
+  await act(async () => startButton().click());
+
+  expect(entries()).toHaveLength(1);
+  expect(lives()!.getAttribute('aria-label')).toBe(`${c('lives')} 3 3`);
+  await place(false);
+  expect(text()).toContain(`${c('wrong')} 2`);
+  expect(lives()!.getAttribute('aria-label')).toBe(`${c('lives')} 2 3`);
+  await next();
+  await place(true);
+  expect(entries()).toHaveLength(2);
+  await next();
+  await place(false);
+  await next();
+  await place(false);
+  expect(text()).toContain(c('wrong_last'));
+  await press(t('show_result'));
+  expect(text()).toContain(`${c('done')} 2`);
+  expect(text()).toContain(`${c('best')} 2`);
+  expect(text()).toContain(c('no_lives'));
+
+  // Better the second time, then worse.
+  await press(t('again'));
+  await playTogether([true, true, false, false, false]);
+  expect(text()).toContain(`${c('done')} 3`);
+  expect(text()).toContain(`${c('new_best')} 2`);
+  await press(t('again'));
+  await playTogether([false, false, false]);
+  expect(text()).toContain(`${c('done')} 1`);
+  expect(text()).toContain(`${c('best')} 3`);
+  await press(t('change'));
+  expect(text()).toContain(`${c('best')} 3`);
 });
