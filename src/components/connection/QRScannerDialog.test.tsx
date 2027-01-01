@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QRScannerDialog } from './QRScannerDialog';
 
 // The real html5-qrcode on a fake camera: its state between "start" and "playing" is the point.
@@ -39,6 +39,10 @@ describe('QRScannerDialog camera', () => {
   let root: Root;
   const onClose = vi.fn();
 
+  // Loaded on demand, which takes real time; the tests below run on fake time.
+  beforeAll(async () => {
+    await import('./qrCamera');
+  });
   beforeEach(() => {
     vi.useFakeTimers();
     grants = [];

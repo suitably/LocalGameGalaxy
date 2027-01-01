@@ -18,8 +18,8 @@
  * (`colorScheme.mjs`), prints the score sheet of Five Dice (`printSheet.mjs`), reads the fonts of
  * what one taps in the games (`gameFonts.mjs`), measures the start screens of the games and the
  * settings (`setupScreens.mjs`), looks for the shadow of the Start bar on setup screens that do and
- * do not go on behind it (`startBarShadow.mjs`) and presses the test of a new GitHub token once
- * (`githubToken.mjs`).
+ * do not go on behind it (`startBarShadow.mjs`), presses the test of a new GitHub token once
+ * (`githubToken.mjs`) and looks when the QR scanner is loaded (`scannerOnDemand.mjs`).
  */
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
@@ -38,6 +38,7 @@ import { checkImportedRules } from './importedRules.mjs';
 import { checkKeyboardFocus } from './keyboardFocus.mjs';
 import { checkLibraryRows } from './libraryRows.mjs';
 import { checkPrintSheet } from './printSheet.mjs';
+import { checkScannerOnDemand } from './scannerOnDemand.mjs';
 import { checkSetupScreens } from './setupScreens.mjs';
 import { checkSliderTouch } from './sliderTouch.mjs';
 import { checkStartBarShadow } from './startBarShadow.mjs';
@@ -154,6 +155,7 @@ async function main() {
     await checkSetupScreens(browser, URL_BASE, record);
     await checkStartBarShadow(browser, URL_BASE, record);
     await checkGitHubToken(browser, URL_BASE, record);
+    await checkScannerOnDemand(browser, URL_BASE, record);
   } catch (error) {
     record('harness', false, error.message);
   } finally {
