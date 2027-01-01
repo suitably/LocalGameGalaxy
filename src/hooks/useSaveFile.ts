@@ -39,14 +39,18 @@ export function useFileLink(href: string, name: string) {
 
   const save = async () => {
     const signal = mounted();
+    let isLoaded = false;
     setIsLoading(true);
     try {
       const file = await fetchBlobAt(href, signal);
       if (signal?.aborted) return;
+      isLoaded = true;
       setIsLoading(false);
       await saveFile(name, file);
     } catch (e) {
-      if (!signal?.aborted) notify(companionErrorText(t, e, t('common.fileNotSaved')), 'error');
+      // Leaving stops the loading, not the writing: an incomplete file always gets its message
+      if (isLoaded || !signal?.aborted)
+        notify(companionErrorText(t, e, t('common.fileNotSaved')), 'error');
     } finally {
       setIsLoading(false);
     }

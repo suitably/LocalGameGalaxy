@@ -99,6 +99,17 @@ it('says why a file could not be loaded or saved', async () => {
   expect(anchor().textContent).toBe('ready');
 });
 
+it('says that writing failed on a page that was left meanwhile', async () => {
+  let fail = (_: Error) => {};
+  app.saveFile.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+  await mount(<Link />);
+  await tap();
+  await vi.waitFor(() => expect(app.saveFile).toHaveBeenCalledOnce());
+  await mount(<p />);
+  await act(async () => fail(new Error('The file could not be written')));
+  expect(notify).toHaveBeenCalledExactlyOnceWith('common.fileNotSaved', 'error');
+});
+
 it('tells when a text could not be saved', async () => {
   await mount(<TextButton />);
   const press = () => act(async () => document.querySelector('button')!.click());
