@@ -13,6 +13,7 @@ import {
 } from '../logic/deckRows';
 import {
   changeAddedCard,
+  loadDecks,
   loadUnplayable,
   removeCard,
   restoreCard,
@@ -78,12 +79,21 @@ export function useDeckEditor(deck: Deck) {
     await saveCard({ deck: deck.id, number, region, deckName: deck.name ?? deck.id, song });
   };
 
+  /** `next` as it is after a save, which corrects the song on all its cards, not only on one. */
+  const reread = async (next: CardTarget | undefined): Promise<CardTarget | undefined> => {
+    if (next?.type !== 'edit') return next;
+    // `deck` is still the one from before the save.
+    const saved = (await loadDecks()).find(({ id }) => id === deck.id);
+    const row = saved && deckRows(saved, unplayable).find((r) => r.number === next.row.number);
+    return row && { type: 'edit', row };
+  };
+
   /** Keeps the card; `goOn` opens the next one, or the camera after a scanned one. */
   const save = async (number: string, song: Song, goOn: boolean) => {
     if (!target) return;
     const next = goOn && target.type !== 'scanned' ? following(target, number) : undefined;
     await store(target, number, song);
-    setTarget(next ?? null);
+    setTarget((await reread(next)) ?? null);
     setTurn((n) => n + 1);
     if (goOn && target.type === 'scanned') setScanning({ saved: number });
   };
