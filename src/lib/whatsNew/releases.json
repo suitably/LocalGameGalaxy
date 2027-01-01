@@ -165,6 +165,11 @@
       },
       {
         "type": "added",
+        "en": "**TuneTrace:** play the timeline game in two to four teams; each team shares one timeline.",
+        "de": "**TuneTrace:** Spielt mit Zeitstrahl in zwei bis vier Teams; jedes Team teilt sich einen Zeitstrahl."
+      },
+      {
+        "type": "added",
         "en": "**TuneTrace:** play with a timeline together: one timeline for all, and three lives for wrong places.",
         "de": "**TuneTrace:** Spielt den Zeitstrahl gemeinsam: ein Zeitstrahl für alle und drei Leben für falsche Stellen."
       },
