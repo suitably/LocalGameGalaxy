@@ -5317,6 +5317,7 @@
     "starting": "Starting camera…",
     "denied": "Camera access was denied. Allow it and try again.",
     "failed": "The camera could not be started. Another app may be using it.",
-    "missing": "No camera was found on this device."
+    "missing": "No camera was found on this device.",
+    "notLoaded": "The scanner could not be loaded. Check your internet connection and try again."
   }
 }
