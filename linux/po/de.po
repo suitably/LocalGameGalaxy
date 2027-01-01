@@ -767,3 +767,59 @@ msgid "And {count} more"
 msgid_plural "And {count} more"
 msgstr[0] "Und {count} weiterer"
 msgstr[1] "Und {count} weitere"
+
+#: ludus/share_errors.py
+msgid "The other device has no separated tracks for this song any more"
+msgstr "Das andere Gerät hat für diesen Song keine getrennten Spuren mehr"
+
+#: ludus/share_errors.py
+msgid "This song was changed here meanwhile"
+msgstr "Dieser Song wurde hier inzwischen geändert"
+
+#: ludus/share_stem_groups.py
+msgid "Made from your recording. Only the separated vocals and instrumental are added"
+msgstr "Aus deiner Aufnahme erzeugt. Es kommen nur die getrennten Spuren (Gesang und Instrumental) dazu"
+
+#: ludus/share_stem_groups.py
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: ludus/share_stem_groups.py
+msgid "Different Recording"
+msgstr "Andere Aufnahme"
+
+#: ludus/share_stem_groups.py
+msgid "The other device has another recording of these songs. You can take their version instead of yours"
+msgstr "Das andere Gerät hat von diesen Songs eine andere Aufnahme. Du kannst seine Version statt deiner übernehmen"
+
+#: ludus/share_stem_groups.py
+msgid "Take Theirs"
+msgstr "Seine nehmen"
+
+#: ludus/share_stem_groups.py
+msgid "Separated Versions of Songs You Have ({count})"
+msgstr "Getrennte Versionen deiner Songs ({count})"
+
+#: ludus/share_stem_groups.py
+msgid "Comparing your songs: {checked} of {total}…"
+msgstr "Deine Songs werden verglichen: {checked} von {total} …"
+
+#: ludus/share_stem_groups.py
+msgid "Take Their Version?"
+msgstr "Die andere Version übernehmen?"
+
+#: ludus/share_stem_groups.py
+msgid "“{name}”: your recording and its lyrics timing are replaced by theirs, and the separated tracks are added. Your recording is deleted from this phone. Scores, favourites and playlists stay"
+msgstr "„{name}“: Deine Aufnahme und die dazu passenden Songtext-Zeiten werden durch die des anderen Geräts ersetzt, und die getrennten Spuren kommen dazu. Deine Aufnahme wird auf diesem Telefon gelöscht. Punktestände, Favoriten und Playlists bleiben"
+
+#: ludus/share_stem_groups.py
+msgid "{count} song could not be compared"
+msgid_plural "{count} songs could not be compared"
+msgstr[0] "{count} Song konnte nicht verglichen werden"
+msgstr[1] "{count} Songs konnten nicht verglichen werden"
+
+#: ludus/share_stem_groups.py
+msgid "Add to {count} Song ({size})"
+msgid_plural "Add to All {count} Songs ({size})"
+msgstr[0] "Zu {count} Song hinzufügen ({size})"
+msgstr[1] "Zu allen {count} Songs hinzufügen ({size})"

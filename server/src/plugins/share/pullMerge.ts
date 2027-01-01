@@ -150,10 +150,10 @@ export function stemHeaders(
   return Object.keys(headers).length > 0 ? headers : null;
 }
 
-export interface TxtPatch {
-  path: string;
-  headers: Record<string, string | null>;
-}
+/** New headers for a `.txt`, or its whole new text. */
+export type TxtPatch = { path: string } & (
+  { headers: Record<string, string | null> } | { content: string }
+);
 
 export interface StagedFile {
   part: string;
@@ -187,7 +187,7 @@ export async function applyMerge(
       await updateSongTxt(patch.path, (current) => {
         if (current === null) throw new PullError('The song file is gone.');
         before = current;
-        return setHeaders(current, patch.headers);
+        return 'content' in patch ? patch.content : setHeaders(current, patch.headers);
       });
       patched.push({ path: patch.path, before });
     }
