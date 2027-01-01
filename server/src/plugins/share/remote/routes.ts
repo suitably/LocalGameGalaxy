@@ -4,9 +4,8 @@ import type { HonoEnv } from '../../../core/types';
 import { requireAuth, requireMasterToken } from '../../../core/auth';
 import { readJsonObject } from '../../../utils/body';
 import { scriptGuard } from '../../../utils/fileStream';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { requireMediaAuth } from '../../../plugins/melodiq/middleware/mediaAuth';
-import { MIME_MAP } from '../../../plugins/melodiq/routes/media';
+import { requireMediaAuth } from '../../melodiq/middleware/mediaAuth';
+import { MIME_MAP } from '../../melodiq/routes/media';
 import { PullError } from '../pullClient';
 import { remoteSongSource } from './clientSongs';
 import type { SongDownload } from './download';

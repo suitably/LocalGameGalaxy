@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { serverConfig } from '../../../config';
-import { melodiqStateDir } from './stateDir';
+import { serverStateDir } from '../../../core/stateDir';
 import { formerSongIds, toCurrentSongIds } from './songIds';
 import type { Song } from '../../../core/types';
 
@@ -113,7 +113,7 @@ function readLibraryFile(file: string): Partial<LibraryFile> | null {
 
 function load(): LibraryFile {
   if (library) return library;
-  const dir = melodiqStateDir();
+  const dir = serverStateDir();
   libraryFile = libraryFile ?? path.join(dir, LIBRARY_FILE);
   const raw = readLibraryFile(libraryFile);
   if (raw) {

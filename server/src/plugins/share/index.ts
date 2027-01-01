@@ -7,7 +7,7 @@ import { sanitizeDeviceLabel } from '../../core/pairing';
 import { serverConfig } from '../../config';
 import { readJsonObject } from '../../utils/body';
 import { getLocalIp } from '../../utils/lanInterface';
-import { isForwarded, isLanAddress } from './lan';
+import { isForwarded, isLanAddress } from '../../core/lan';
 import { registerReadRoutes } from './readRoutes';
 import { grantStore, type GrantStore } from './grants';
 import { registerGrantRoutes } from './grantRoutes';

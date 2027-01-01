@@ -1,8 +1,8 @@
 import fs from 'node:fs';
-import { writeConfigFile } from '../../core/configFile';
+import { writeConfigFile } from './configFile';
 
 /**
- * A small JSON file of library sharing in the server's state folder (not config.json). It may hold
+ * A small JSON file in the server's state folder (`./stateDir.ts`; not config.json). It may hold
  * secrets: it is written in one step and readable by its owner only.
  */
 export function readStateFile(file: string): Record<string, unknown> {

@@ -2,8 +2,7 @@ import type { Context, Hono } from 'hono';
 import type { HonoEnv } from '../../../core/types';
 import { readJsonObject } from '../../../utils/body';
 import { PullError } from '../pullClient';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { initialScan } from '../../../plugins/melodiq/services/scanner';
+import { initialScan } from '../../melodiq/services/scanner';
 import { backlog } from '../auto/library';
 import { processHosts } from './hostCapabilities';
 import type { ProcessRunner } from './runner';

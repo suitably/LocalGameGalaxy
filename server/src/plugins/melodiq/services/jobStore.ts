@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { melodiqStateDir } from './stateDir';
+import { serverStateDir } from '../../../core/stateDir';
 import type { DownloadJob, SeparatorJob } from '../../../core/types';
 
 /**
@@ -34,7 +34,7 @@ interface JobsFile {
 
 let autosave: NodeJS.Timeout | null = null;
 
-const jobsFile = (): string => path.join(melodiqStateDir(), JOBS_FILE);
+const jobsFile = (): string => path.join(serverStateDir(), JOBS_FILE);
 export const isFinished = (job: Job): boolean => job.status === 'done' || job.status === 'error';
 const isExpired = (job: Job, now: number): boolean =>
   isFinished(job) && now - (job.finishedAt ?? now) > FINISHED_TTL_MS;

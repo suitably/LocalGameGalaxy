@@ -1,9 +1,8 @@
 import type { Song } from '../../../core/types';
 import { openJobFor } from '../process/jobs';
 import { localRecording, stemsOf } from '../process/recording';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { getSongCache } from '../../../plugins/melodiq/services/scanner';
-import { findSongById } from '../../../plugins/melodiq/services/songIds';
+import { getSongCache } from '../../melodiq/services/scanner';
+import { findSongById } from '../../melodiq/services/songIds';
 import { needsSeparation, unqueued, type AutoItem } from './logic';
 
 /** What the queue reads of this server's library. */

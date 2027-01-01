@@ -6,8 +6,8 @@ const path = require('node:path');
 const MODULE = '../dist/plugins/melodiq/services/songLibrary.js';
 
 test('A library file that cannot be used is not replaced by an empty one (#1744)', async (t) => {
-  const { melodiqStateDir } = require('../dist/plugins/melodiq/services/stateDir.js');
-  const dir = melodiqStateDir();
+  const { serverStateDir } = require('../dist/core/stateDir.js');
+  const dir = serverStateDir();
   const file = path.join(dir, 'melodiq-library.json');
   const stored = JSON.stringify({ version: 1, favorites: { me: ['s1', 's2'] }, playlists: [] });
   const brokenCopies = () => fs.readdirSync(dir).filter((f) => f.includes('.broken-'));

@@ -27,10 +27,9 @@ import {
   type StemCandidate,
   type TheirVersion,
 } from './stemMatch';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { insideFolder } from '../../plugins/melodiq/services/insideFolder';
-import { audioOfOtherTxts, fileKey } from '../../plugins/melodiq/services/folderAudio';
-import { headerValue } from '../../plugins/melodiq/services/ultrastarTxt';
+import { insideFolder } from '../melodiq/services/insideFolder';
+import { audioOfOtherTxts, fileKey } from '../melodiq/services/folderAudio';
+import { headerValue } from '../melodiq/services/ultrastarTxt';
 
 /**
  * Fetching the stems of a song that is here already: only the stems, when they were made from the

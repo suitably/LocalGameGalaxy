@@ -6,7 +6,7 @@ import { pipeline } from 'node:stream/promises';
 import type { ShareItem, ShareItemKind } from './kinds';
 import type { ShareFileWithHash, ShareItemDetail } from './manifest';
 import { hashFile } from './hash';
-import { isLanAddress } from './lan';
+import { isLanAddress } from '../../core/lan';
 import { parseItemDetail, parseManifest, partPath } from './pullPlan';
 import type { LinkOffer } from './pairing';
 import { FINGERPRINT } from '../../core/hostLink/trustStore';

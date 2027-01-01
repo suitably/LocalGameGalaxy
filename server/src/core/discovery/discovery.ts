@@ -2,7 +2,7 @@
  * Hosts on the same network find each other with multicast DNS service discovery. While it runs
  * it listens for records, and announces this host unless the owner turned that off.
  */
-import { normalizeAddress, isLanAddress } from '../../plugins/share/lan';
+import { normalizeAddress, isLanAddress } from '../lan';
 import { localNetworkAddresses } from '../../utils/lanInterface';
 import { trustStore } from '../hostLink/trustStore';
 import { decodeMessage, encodeMessage } from './dnsMessage';

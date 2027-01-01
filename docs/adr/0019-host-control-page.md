@@ -17,7 +17,7 @@ sources:
   - 'server/src/core/app.ts'
   - 'server/src/core/auth.ts'
   - 'server/src/core/pairing.ts'
-  - 'server/src/plugins/share/lan.ts'
+  - 'server/src/core/lan.ts'
   - 'server/src/index.ts'
   - 'desktop/internal/panel/panel.go'
 ---
