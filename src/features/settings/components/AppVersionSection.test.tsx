@@ -16,6 +16,8 @@ vi.mock('react-i18next', () => ({
 const app = vi.hoisted(() => ({
   native: false,
   language: 'en',
+  version: '1.6.0',
+  buildDate: '',
   ready: null as AppUpdate | null,
   find: vi.fn<(onDownload: () => void) => Promise<AppUpdate | null>>(),
 }));
@@ -24,6 +26,10 @@ vi.mock('../../../lib/appUpdate', () => ({
   findAppUpdate: app.find,
   readyAppUpdate: () => app.ready,
   onAppUpdate: () => () => {},
+}));
+vi.mock('../../../lib/appVersion', () => ({
+  appVersion: () => app.version,
+  appBuildDate: () => app.buildDate,
 }));
 
 const notify = vi.fn();
@@ -49,7 +55,8 @@ afterEach(() => {
   app.native = false;
   app.ready = null;
   app.language = 'en';
-  vi.unstubAllGlobals();
+  app.version = '1.6.0';
+  app.buildDate = '';
   vi.clearAllMocks();
 });
 
@@ -58,8 +65,8 @@ it.each([
   ['de', '31. Dezember 2026'],
 ])('names the build and its date in the language of the app: %s (#2502)', (language, date) => {
   app.language = language;
-  vi.stubGlobal('__APP_VERSION__', '1.6.0+57 (ab12cd34)');
-  vi.stubGlobal('__APP_BUILD_DATE__', '2026-12-31T12:00:00+01:00');
+  app.version = '1.6.0+57 (ab12cd34)';
+  app.buildDate = '2026-12-31T12:00:00+01:00';
   mount();
   expect(document.body.textContent).toContain(
     `app_version.installed_dated 1.6.0+57 (ab12cd34) ${date}`,
@@ -67,8 +74,6 @@ it.each([
 });
 
 it('names the version alone when the build has no date', () => {
-  vi.stubGlobal('__APP_VERSION__', '1.6.0');
-  vi.stubGlobal('__APP_BUILD_DATE__', '');
   mount();
   expect(document.body.textContent).toContain('app_version.installed 1.6.0');
 });

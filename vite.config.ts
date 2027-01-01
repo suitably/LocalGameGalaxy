@@ -83,15 +83,39 @@ const unreleasedChanges = () => {
   };
 };
 
+/**
+ * Names the build in `index.html`, where `src/lib/appVersion.ts` reads it. Never in the code: every
+ * deploy would rename the entry chunk and all that import it (#2593, `npm run check:stable-build`).
+ */
+const buildInfo = () => ({
+  name: 'build-info',
+  transformIndexHtml() {
+    // main deploys between releases, so a build in GitHub Actions also names its commit
+    const info = {
+      'app-version': buildVersion(import.meta.dirname, version, process.env.GITHUB_SHA),
+      'app-build-date': buildDate(import.meta.dirname),
+    };
+    return Object.entries(info).map(([name, content]) => ({
+      tag: 'meta',
+      attrs: { name, content },
+      injectTo: 'head' as const,
+    }));
+  },
+});
+
+/**
+ * Chunks that change without a change of the app: the texts of What's New, by every changelog fragment
+ * and release. Their names have no hash, or the entry chunk, which names them, would change as well
+ * (#2593). Not in `assets/`: the service worker takes files there for hashed and would keep the old one.
+ */
+const chunkFileNames = ({ facadeModuleId }: { facadeModuleId?: string | null }) => {
+  if (facadeModuleId?.endsWith('virtual:unreleased-changes')) return 'whats-new/unreleased.js';
+  if (facadeModuleId?.endsWith('/src/lib/whatsNew/releases.json')) return 'whats-new/releases.js';
+  return 'assets/[name]-[hash].js';
+};
+
 // https://vite.dev/config/
 export default defineConfig({
-  define: {
-    // main deploys between releases, so a build in GitHub Actions also names its commit
-    __APP_VERSION__: JSON.stringify(
-      buildVersion(import.meta.dirname, version, process.env.GITHUB_SHA),
-    ),
-    __APP_BUILD_DATE__: JSON.stringify(buildDate(import.meta.dirname)),
-  },
   server: {
     proxy: {
       '/api/steam': {
@@ -105,6 +129,7 @@ export default defineConfig({
     excalidrawFonts(),
     tesseractLanguages(),
     securityTxt(),
+    buildInfo(),
     unreleasedChanges(),
     react(),
     nodePolyfills({
@@ -222,6 +247,7 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       output: {
+        chunkFileNames,
         // Vite 8 bundles with Rolldown: chunk groups replace the object form of `manualChunks` (#616)
         codeSplitting: {
           groups: [

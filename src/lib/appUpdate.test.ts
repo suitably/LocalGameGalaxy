@@ -172,20 +172,31 @@ describe('looking for a new build on request (#2500)', () => {
     },
   );
 
-  it('a page without a worker knows its own build by the entry script', async () => {
+  it('a page without a worker knows its own build by the entry script and the version', async () => {
     const page = await openPage({ registered: false });
     const script = document.head.appendChild(document.createElement('script'));
     script.type = 'module';
     script.setAttribute('src', '/assets/index-one.js');
-    const html = (name: string) => new Response(`<script src="/assets/${name}.js"></script>`);
+    const meta = document.head.appendChild(document.createElement('meta'));
+    meta.name = 'app-version';
+    meta.content = '1.6.0+57 (ab12cd34)';
+    const html = (name: string, version = meta.content) =>
+      new Response(
+        `<meta name="app-version" content="${version}">` +
+          `<script type="module" crossorigin src="/assets/${name}.js"></script>`,
+      );
     const fetch = vi.fn(async () => html('index-one'));
     vi.stubGlobal('fetch', fetch);
     try {
       expect(await page.findAppUpdate()).toBeNull();
       fetch.mockResolvedValueOnce(html('index-two'));
       expect(await page.findAppUpdate()).not.toBeNull();
+      // A deploy that changed nothing in the entry script (#2593)
+      fetch.mockResolvedValueOnce(html('index-one', '1.6.0+58 (cd34ab12)'));
+      expect(await page.findAppUpdate()).not.toBeNull();
     } finally {
       script.remove();
+      meta.remove();
     }
   });
 });

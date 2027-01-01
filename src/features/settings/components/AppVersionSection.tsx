@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { SettingsSection } from '../../../components/settings';
 import { useNotify } from '../../../hooks/notifyContextCore';
 import { findAppUpdate, onAppUpdate, readyAppUpdate, type AppUpdate } from '../../../lib/appUpdate';
+import { appBuildDate, appVersion } from '../../../lib/appVersion';
 import { formatDate } from '../../../lib/utils/formatDate';
 
 /**
@@ -42,10 +43,10 @@ export const AppVersionSection: React.FC = () => {
     setStep('idle');
   };
 
-  const date = formatDate(__APP_BUILD_DATE__, i18n.language, { dateStyle: 'long' });
+  const date = formatDate(appBuildDate(), i18n.language, { dateStyle: 'long' });
   const installed = date
-    ? t('app_version.installed_dated', { version: __APP_VERSION__, date })
-    : t('app_version.installed', { version: __APP_VERSION__ });
+    ? t('app_version.installed_dated', { version: appVersion(), date })
+    : t('app_version.installed', { version: appVersion() });
   const isNative = Capacitor.isNativePlatform();
   const hint = available ? t('common.updateReady') : !isNative && t('app_version.desc');
   const busy = !available && step !== 'idle';
