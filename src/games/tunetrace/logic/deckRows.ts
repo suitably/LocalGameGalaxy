@@ -2,6 +2,7 @@
  * The cards of a deck as rows of the deck editor: what needs work, search and filters
  * [ID: GAME-TUNETRACE-DECK-ROWS]
  */
+import { foldLetters } from '../../../lib/utils/searchText';
 import { cardNumber, parseCard } from './cards';
 import type { Deck, Song, SongCard } from './types';
 
@@ -50,8 +51,8 @@ export function filterRows(rows: readonly DeckRow[], filter: RowFilter): readonl
   return rows.filter(({ problems }) => problems.includes(filter));
 }
 
-/** Without accents, so that "beyonce" finds "Beyoncé". */
-const plain = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+/** Without accents and letters like ø, so that "royksopp" finds "Røyksopp"; signs stay. */
+const plain = (text: string) => foldLetters(text).replace(/\p{M}/gu, '');
 
 /** Rows that have every word of `query` in title or artist, or as the start of their number. */
 export function searchRows(rows: readonly DeckRow[], query: string): readonly DeckRow[] {
