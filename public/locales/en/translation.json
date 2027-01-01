@@ -663,6 +663,8 @@
         "question": "Which song is this?",
         "play": "Play",
         "pause": "Pause",
+        "back": "Back {{seconds}} seconds",
+        "forward": "Forward {{seconds}} seconds",
         "reveal": "Show solution",
         "next": "Next song",
         "next_card": "Next card",

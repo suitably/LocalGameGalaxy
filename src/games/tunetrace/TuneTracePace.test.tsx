@@ -91,6 +91,48 @@ it('stops a song after the chosen seconds until the solution is shown', async ()
   expect(text()).not.toContain(t('pace.clip_note'));
 });
 
+const jump = (label: string) =>
+  act(async () =>
+    document.querySelector<HTMLElement>(`[aria-label="${t(`play.${label}`)} 10"]`)!.click(),
+  );
+
+it('jumps back and forward, and quick taps add up', async () => {
+  await startGame();
+  await event('onReady');
+  await event('onStateChange', PLAYING);
+  youtube.player.getCurrentTime.mockReturnValue(30);
+  await jump('forward');
+  await jump('forward');
+  expect(youtube.player.seekTo.mock.calls).toEqual([
+    [40, true],
+    [50, true],
+  ]);
+  await pass(5);
+  youtube.player.getCurrentTime.mockReturnValue(55);
+  await jump('back');
+  expect(youtube.player.seekTo).toHaveBeenLastCalledWith(45, true);
+});
+
+it('jumps only within the seconds that may play, until the solution is shown', async () => {
+  await startGame('0:15');
+  await event('onReady');
+  await event('onStateChange', PLAYING);
+  youtube.player.getCurrentTime.mockReturnValue(8);
+  await jump('forward');
+  expect(youtube.player.seekTo).toHaveBeenLastCalledWith(13, true);
+  // The clip ends and goes back to the start, where the next jump begins.
+  youtube.player.getCurrentTime.mockReturnValue(15);
+  await pass(0.2);
+  await jump('forward');
+  expect(youtube.player.seekTo).toHaveBeenLastCalledWith(10, true);
+
+  await act(async () => firstGap().click());
+  await press(t('timeline.place'));
+  await pass(2);
+  await jump('forward');
+  expect(youtube.player.seekTo).toHaveBeenLastCalledWith(25, true);
+});
+
 it('discards the song when the time of the turn is up', async () => {
   await startGame('1:00');
   await pass(90);

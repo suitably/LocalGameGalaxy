@@ -39,6 +39,7 @@ const youtube = vi.hoisted(() => ({
     pauseVideo: vi.fn(),
     seekTo: vi.fn(),
     getCurrentTime: vi.fn(() => 0),
+    getDuration: vi.fn(() => 200),
     destroy: vi.fn(),
   },
 }));

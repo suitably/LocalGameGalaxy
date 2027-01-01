@@ -1,14 +1,17 @@
 /**
- * The song's video, covered until the solution is shown, and its play button [ID: GAME-TUNETRACE-PLAYER]
+ * The song's video, covered until the solution is shown, and the buttons to play it and to jump [ID: GAME-TUNETRACE-PLAYER]
  */
 import React, { useEffect } from 'react';
-import { Alert, Box, Button, Link, Paper, Typography } from '@mui/material';
+import { Alert, Box, Button, IconButton, Link, Paper, Stack, Typography } from '@mui/material';
+import Forward10Icon from '@mui/icons-material/Forward10Rounded';
 import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 import PauseIcon from '@mui/icons-material/PauseRounded';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
+import Replay10Icon from '@mui/icons-material/Replay10Rounded';
 import { useTranslation } from 'react-i18next';
 import { useSongVideo } from '../hooks/useSongVideo';
 import type { PlayerStatus } from '../hooks/useSongPlayer';
+import { JUMP_SECONDS } from '../logic/jump';
 import type { Deck, Song } from '../logic/types';
 
 interface SongPlayerProps {
@@ -35,7 +38,7 @@ export const SongPlayer: React.FC<SongPlayerProps> = ({
 }) => {
   const { t } = useTranslation();
   const clip = revealed ? 0 : clipSeconds;
-  const { containerRef, status, toggle } = useSongVideo(song, decks, clip);
+  const { containerRef, status, toggle, jump } = useSongVideo(song, decks, clip);
   useEffect(() => onStatus?.(status), [status, onStatus]);
   const playing = status === 'playing';
   const isSilent = status === 'offline' || status === 'unavailable';
@@ -82,16 +85,35 @@ export const SongPlayer: React.FC<SongPlayerProps> = ({
         </Alert>
       )}
       {!isSilent && (
-        <Button
-          variant="contained"
-          size="large"
-          startIcon={playing ? <PauseIcon /> : <PlayArrowIcon />}
-          loading={status === 'loading'}
-          loadingPosition="start"
-          onClick={toggle}
-        >
-          {t(playing ? 'games.tunetrace.play.pause' : 'games.tunetrace.play.play')}
-        </Button>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <IconButton
+            color="primary"
+            aria-label={t('games.tunetrace.play.back', { seconds: JUMP_SECONDS })}
+            disabled={status === 'loading'}
+            onClick={() => jump(-JUMP_SECONDS)}
+          >
+            <Replay10Icon fontSize="large" />
+          </IconButton>
+          <Button
+            variant="contained"
+            size="large"
+            startIcon={playing ? <PauseIcon /> : <PlayArrowIcon />}
+            loading={status === 'loading'}
+            loadingPosition="start"
+            onClick={toggle}
+            sx={{ flex: 1 }}
+          >
+            {t(playing ? 'games.tunetrace.play.pause' : 'games.tunetrace.play.play')}
+          </Button>
+          <IconButton
+            color="primary"
+            aria-label={t('games.tunetrace.play.forward', { seconds: JUMP_SECONDS })}
+            disabled={status === 'loading'}
+            onClick={() => jump(JUMP_SECONDS)}
+          >
+            <Forward10Icon fontSize="large" />
+          </IconButton>
+        </Stack>
       )}
       {!isSilent && clip > 0 && (
         <Typography variant="body2" color="text.secondary" align="center">
