@@ -51,7 +51,7 @@ export const RememberedHosts: React.FC<RememberedHostsProps> = (props) => {
               <Button variant="contained" onClick={onPairAgain}>
                 {t('server.library_share.pair_again')}
               </Button>
-            ) : (
+            ) : link?.state === 'pending' ? null : (
               <Button
                 variant="outlined"
                 disabled={busy}

@@ -19,6 +19,7 @@ vi.mock('../../../../../lib/companion/libraryShareApi', () => ({
     allowProcessing: vi.fn(),
     hosts: vi.fn(),
     forgetHost: vi.fn(),
+    confirmHost: vi.fn(),
   },
 }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -150,4 +151,14 @@ it('shows the check code on the device that entered the one-time code', async ()
   vi.mocked(libraryShareApi.hosts).mockResolvedValue([{ ...waiting, url: 'x', lastUsedAt: 2 }]);
   await act(async () => root.render(<PairingNotice connected />));
   expect(container.textContent).toContain('AAAA-BBBB-CCCC');
+});
+
+it('uses a host only after its check code is confirmed here too', async () => {
+  vi.mocked(libraryShareApi.hosts).mockResolvedValue([{ ...waiting, url: 'x', lastUsedAt: 2 }]);
+  vi.mocked(libraryShareApi.confirmHost).mockResolvedValue([]);
+  await act(async () => root.render(hosts({})));
+  expect(container.textContent).not.toContain('server.library_share.connect');
+  await act(async () => root.render(<PairingNotice connected />));
+  await click('server.library_share.check_match');
+  expect(libraryShareApi.confirmHost).toHaveBeenCalledWith('g1', 'AAAA-BBBB-CCCC');
 });

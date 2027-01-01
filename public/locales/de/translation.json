@@ -3242,7 +3242,7 @@
       "check_text": "„{{name}}“ zeigt jetzt einen Prüfcode. Wähle „Stimmt überein“ nur, wenn dort alle zwölf Zeichen gleich sind.",
       "check_match": "Stimmt überein",
       "check_mismatch": "Stimmt nicht überein",
-      "check_waiting": "Vergleiche diesen Prüfcode mit dem auf „{{name}}“ und antworte dort. Weichen sie ab, wähle „Stimmt nicht überein“.",
+      "check_waiting": "Vergleiche diesen Prüfcode mit dem auf „{{name}}“. Antworte hier und dort: Wähle „Stimmt überein“ nur, wenn alle zwölf Zeichen gleich sind. Bis dahin wird das Gerät nicht verwendet.",
       "title": "Bibliothek zwischen zwei Servern teilen",
       "desc": "Zwei Nexumia-Server im selben Netzwerk können Songs und eigene Tabletop-Spiele voneinander kopieren. Nichts wird geteilt, bis du eine Freigabe öffnest, und das andere Gerät kann nur lesen.",
       "note_title": "Deine Verantwortung",
@@ -3340,7 +3340,9 @@
         }
       },
       "away": "Nicht da",
-      "pair_again": "Neu koppeln"
+      "pair_again": "Neu koppeln",
+      "remember_other_desc": "Für deine eigenen Geräte: Nach dem Vergleich eines Prüfcodes verbindet sich dieser Server später ohne Code wieder.",
+      "clash": "Nicht gemerkt: Für dieses Gerät ist schon ein anderer Schlüssel gespeichert. Vergiss zuerst den alten Eintrag unter „Gemerkte Geräte“, wenn du dem neuen vertraust."
     },
     "setup_new": "Einrichten",
     "connect": {

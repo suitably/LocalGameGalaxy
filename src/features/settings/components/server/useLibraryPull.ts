@@ -25,7 +25,7 @@ export interface LibraryPullState {
   error: string | null;
   /** Grows when a remembered device turned out to be away, so that its list is read again. */
   awayCount: number;
-  connect: (address: string, code: string) => Promise<void>;
+  connect: (address: string, code: string, remember: boolean) => Promise<void>;
   connectRemembered: (hostId: string, address?: string) => Promise<void>;
   disconnect: () => Promise<void>;
   toggle: (item: PullManifestItem) => void;
@@ -116,9 +116,13 @@ export function useLibraryPull(): LibraryPullState {
     [run, loadItems],
   );
   const connect = useCallback(
-    (address: string, code: string) =>
-      connectWith(() => libraryShareApi.connect(address.trim(), normalizeCode(code))),
-    [connectWith],
+    (address: string, code: string, remember: boolean) =>
+      connectWith(async () => {
+        const next = await libraryShareApi.connect(address.trim(), normalizeCode(code), remember);
+        if (next.clash) setError(t('server.library_share.clash'));
+        return next;
+      }),
+    [connectWith, t],
   );
   const connectRemembered = useCallback(
     (hostId: string, address?: string) =>

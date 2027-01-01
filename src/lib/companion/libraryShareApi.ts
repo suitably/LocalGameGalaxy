@@ -61,6 +61,8 @@ export interface PullStatus {
   items: PullItemState[];
   /** The answer to a connect: the remembered device did not answer at any address. */
   away?: boolean;
+  /** The answer to a connect: not remembered, another key is already pinned for that device. */
+  clash?: boolean;
 }
 
 /**
@@ -131,6 +133,12 @@ export const libraryShareApi = {
       `/api/share/pull/hosts/${encodeURIComponent(id)}`,
       { method: 'DELETE' },
     ).then((body) => body.hosts),
+  /** The user saw the same check code on both devices: only now is the host used. */
+  confirmHost: (id: string, check: string) =>
+    companionRequest<{ hosts: RememberedHost[] }>(
+      `/api/share/pull/hosts/${encodeURIComponent(id)}/confirm`,
+      post({ check }),
+    ).then((body) => body.hosts),
   showSongs: (id: string, showSongs: boolean) =>
     companionRequest<{ hosts: RememberedHost[] }>(
       `/api/share/pull/hosts/${encodeURIComponent(id)}`,
@@ -144,9 +152,10 @@ export const libraryShareApi = {
     }),
 
   pullStatus: () => companionRequest<PullStatus>('/api/share/pull/status'),
-  connect: (address: string, code: string) =>
+  /** `remember`: this user wants the other device as a paired host. */
+  connect: (address: string, code: string, remember = false) =>
     companionRequest<PullStatus>('/api/share/pull/connect', {
-      ...post({ address, code }),
+      ...post({ address, code, remember }),
       timeoutMs: RELAYED_LIMIT_MS,
     }),
   manifest: () =>

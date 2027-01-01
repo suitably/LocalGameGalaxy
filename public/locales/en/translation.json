@@ -3242,7 +3242,7 @@
       "check_text": "“{{name}}” now shows a check code. Choose “Matches” only if all twelve characters are the same there.",
       "check_match": "Matches",
       "check_mismatch": "Does not match",
-      "check_waiting": "Compare this check code with the one on “{{name}}” and answer there. If they differ, choose “Does not match”.",
+      "check_waiting": "Compare this check code with the one on “{{name}}”. Answer here and there: choose “Matches” only if all twelve characters are the same. Until then this device is not used.",
       "title": "Share library between two servers",
       "desc": "Two Nexumia servers on the same network can copy songs and own tabletop games from each other. Nothing is shared until you open a share, and the other device can only read.",
       "note_title": "Your responsibility",
@@ -3340,7 +3340,9 @@
         }
       },
       "away": "Away",
-      "pair_again": "Pair again"
+      "pair_again": "Pair again",
+      "remember_other_desc": "For your own devices: after comparing a check code, this server connects to the other one again without a code.",
+      "clash": "Not remembered: another key is already stored for this device. Forget the old entry under “Remembered devices” first, if you trust the new one."
     },
     "setup_new": "Set up",
     "connect": {
