@@ -173,14 +173,17 @@ export function materializeHostState(update: HostStateUpdate): HostGameState {
   return { ...rest, players: rest.players ?? getPlayers?.() ?? [] } as HostGameState;
 }
 
-/** Applies received segments to the TV's copy: merged into it for a delta, replacing it otherwise. */
+/**
+ * The TV's segments after a report: merged for a delta, replaced otherwise. A new object when they
+ * changed and the same one when not: a paused pitch lane draws by that.
+ */
 export function applySungSegments(
   current: Segments | null | undefined,
   incoming: Segments,
   isDelta: boolean | undefined,
 ): Segments {
   if (!isDelta || !current) return incoming;
-  return Object.assign(current, incoming);
+  return Object.keys(incoming).length ? { ...current, ...incoming } : current;
 }
 
 type RenderKeys = Pick<

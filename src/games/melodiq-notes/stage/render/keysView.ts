@@ -95,7 +95,7 @@ export function drawKeys(v: ViewContext): HitPoint {
     roundRect(g, k.x + (k.black ? 0 : 1), y, k.w - (k.black ? 0 : 2), kh, k.black ? 3 : 5);
     g.fill();
     if (targets.has(m) && !p.pressed.has(m)) {
-      const a = 0.5 + 0.5 * Math.sin(performance.now() / 160);
+      const a = v.playing ? 0.5 + 0.5 * Math.sin(performance.now() / 160) : 1;
       g.strokeStyle = withAlpha(color, 0.5 + a * 0.5);
       g.lineWidth = 3;
       roundRect(g, k.x + 2.5, y + 2, k.w - 5, kh - 4, 4);

@@ -11,7 +11,7 @@
  */
 import { drumLaneOf } from '../../../modules/music-score';
 import { advanceMisses, advanceSinging } from '../stage/engine/advance';
-import { playLane, playPitch, type PlayAt } from '../stage/engine/input';
+import { playLane, playPitch, showVoice, type PlayAt } from '../stage/engine/input';
 import { StageEngine } from '../stage/engine/StageEngine';
 import type { StageSound } from '../stage/engine/types';
 import { lowerBound } from '../stage/logic/charts';
@@ -123,6 +123,7 @@ export class PultEngine extends StageEngine {
     const stageNow = this.stageNow();
     if (!this.song || !clock || stageNow === null || clock.songKey !== this.songKey) return;
     const target = stageBeatAt(clock, stageNow);
+    const shown = this.beat;
     if (clock.pass !== this.stagePass) {
       // the stage started a pass over or jumped: go there without judging what lies between. Notes
       // count from the stage's new beat, which this pult reaches later (latency) or is already past
@@ -133,8 +134,10 @@ export class PultEngine extends StageEngine {
       this.marks = [];
       this.rewindTo(target, from);
       for (const p of this.players) p.missIdx = lowerBound(p.notes, from);
+      this.pictureChanged();
     } else if (target < this.beat - REWIND_BEATS) this.rewindTo(target, target);
     if (this.state !== 'playing') {
+      if (target !== shown) this.pictureChanged();
       this.beat = target;
       return;
     }
@@ -178,7 +181,7 @@ export class PultEngine extends StageEngine {
 
   setVoice(pitch: number, singing: boolean) {
     if (singing && this.focus && !this.focus.voice.singing) this.onTap?.(this.now());
-    if (this.focus) this.focus.voice = { pitch, singing };
+    if (this.focus) showVoice(this, this.focus, pitch, singing);
     const now = this.now();
     if (singing === this.lastVoice.singing && now - this.lastVoice.at < VOICE_EVERY_MS) return;
     this.lastVoice = { at: now, singing };
