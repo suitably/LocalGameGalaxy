@@ -91,6 +91,7 @@ async function runDownloadJob(job: DownloadJob, signal: AbortSignal): Promise<vo
 
     const { songDir, safeName } = downloadTarget(job);
     const txtPath = path.join(songDir, `${safeName}.txt`);
+    const isNewSong = !fs.existsSync(txtPath);
     const txtContent = await untilCancelled(resolveLyricsTxt(job, txtPath), signal);
     job.progress = 15;
     // only now: a job that gets no lyrics leaves no folder behind (#2261)
@@ -111,6 +112,11 @@ async function runDownloadJob(job: DownloadJob, signal: AbortSignal): Promise<vo
     } catch (e) {
       console.warn('[Download] Failed to instantly index song:', e);
     }
+    // at once, before the song can be queued. Opting out counts for a new song only: one that was
+    // there keeps its place, e.g. when its stems were deleted with the replaced recording
+    if (indexedSong && !signal.aborted && (job.autoSeparate || isNewSong)) {
+      announceDownloadedSong(indexedSong.id, job.autoSeparate);
+    }
     if (indexedSong) {
       job.songId = indexedSong.id;
       await rememberSource(job, indexedSong, url);
@@ -121,8 +127,6 @@ async function runDownloadJob(job: DownloadJob, signal: AbortSignal): Promise<vo
     job.log.push(`🎉 Saved to: ${songDir}`);
 
     if (!signal.aborted) enqueueAutoSeparation(job, songDir, safeName, newMedia.audio, indexedSong);
-    // a download that opted out of separation (Melodiq Notes, #941) is not announced
-    if (!signal.aborted && indexedSong && job.autoSeparate) announceDownloadedSong(indexedSong.id);
     setTimeout(scanSongs, 1000);
   } catch (err: unknown) {
     job.status = 'error';

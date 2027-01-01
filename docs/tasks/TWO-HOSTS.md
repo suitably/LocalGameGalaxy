@@ -49,6 +49,14 @@ Decisions: [ADR-0015](../adr/0015-two-host-devices.md). No GitHub issues exist f
     - Not tried between two devices.
 12. **Separated versions of songs both hosts have** (maintainer decisions 2026-12-31): after connecting to any share, offer the stems of songs that are here without them; `add` for the same recording, "Take their version" after a question for another one; nothing is fetched unasked. **Built** in the server, the web app (`LibraryStemOffers`) and Ludus: [server-security §3b](../tech/server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7). Not tried between two devices. Open: songs filed under another folder or file name are not matched.
 
+## D. Mutual TLS between paired hosts
+
+Decided by the maintainer on 2026-12-31 ([ADR-0015](../adr/0015-two-host-devices.md) decision 4, second amendment). One PR per slice. Wording in docs and texts: every install of the server program is a "host"; "AI tools" is a capability some hosts have; no separate "server" product in user-facing text.
+
+12. **Identity, port, fingerprint check, trust store.** **Built:** `server/src/core/hostLink/`, tests `server/test/host_link.test.js`, [server-security §3c](../tech/server-security.md#3c-host-link-the-tls-port-for-paired-hosts-adr-0015-amendment). The trust store is empty: nothing adds to it yet. Not tried between two devices or through a proxy.
+13. **Pairing exchanges fingerprints.** Started by the one-time code; then both devices show the same short check code and the user confirms once (reuse the idea of the device code of player devices, `src/modules/party/logic/deviceCode.ts`, not a second concept). "My devices" switches from the bearer secret to fingerprints: scopes hang on the fingerprint (`TrustStore.add` / `list` / `revoke`), revoke removes it.
+14. **Clients move to the new port.** Pull, streaming and separation use the host link and pin the other host's fingerprint (check it on `secureConnect`, before anything is sent); several remembered addresses per device, the last working one first; texts in the web app and Ludus; a documented pass-through proxy setup. Publish TCP `47801` in `server/docker-compose.yml` and in the compose generator of the app, and say in the host apps (`linux/`, `desktop/`) where a firewall may need it. Neither app has to pass a setting: the default port applies and the identity lies next to `CONFIG_PATH`.
+
 ## Later
 
 - _(done, #1147: [HOST-STATE-MIRROR](HOST-STATE-MIRROR.md))_ Mirroring a running game's host state to the standby host.
