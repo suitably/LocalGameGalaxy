@@ -34,7 +34,13 @@ vi.mock('../../../components/connection/QRScannerDialog', () => ({
 const youtube = vi.hoisted(() => ({
   videos: [] as string[],
   events: {} as YTPlayerOptions['events'],
-  player: { playVideo: vi.fn(), pauseVideo: vi.fn(), destroy: vi.fn() },
+  player: {
+    playVideo: vi.fn(),
+    pauseVideo: vi.fn(),
+    seekTo: vi.fn(),
+    getCurrentTime: vi.fn(() => 0),
+    destroy: vi.fn(),
+  },
 }));
 vi.mock('../../../modules/youtube', async (original) => ({
   ...(await original<typeof import('../../../modules/youtube')>()),

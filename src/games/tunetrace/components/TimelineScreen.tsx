@@ -19,6 +19,7 @@ import { useLobbyPlayers } from '../../../modules/player-management';
 import { useDecadePlayers } from '../hooks/useDecadePlayers';
 import { useTimelineGame } from '../hooks/useTimelineGame';
 import { useTimelineTeams } from '../hooks/useTimelineTeams';
+import { UNHURRIED, type Pace } from '../logic/pace';
 import { hasEmptyTeam } from '../logic/teams';
 import { countFresh, DEFAULT_TARGET, MAX_TIMELINE_PLAYERS, songsNeeded } from '../logic/timeline';
 import type { Deck, TimelineRules, TimelineSide } from '../logic/types';
@@ -48,6 +49,7 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
   /** Null for a game without chips. */
   const [startChips, setStartChips] = useState<number | null>(null);
   const [mode, setMode] = useState<TimelineRules['mode']>('versus');
+  const [pace, setPace] = useState<Pace>(UNHURRIED);
   const rules: TimelineRules = mode === 'versus' ? { mode, target, startChips } : { mode };
   const { game, gameNumber, start, rename, leave, ...play } = useTimelineGame(deck);
   const [dialog, setDialog] = useState<'help' | 'players' | 'restart' | 'leave' | null>(null);
@@ -100,6 +102,8 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
             onMode={setMode}
             onTarget={setTarget}
             onStartChips={setStartChips}
+            pace={pace}
+            onPace={setPace}
             onStart={startAgain}
           />
         </SetupLayout>
@@ -120,7 +124,9 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
               turn={game}
               deck={deck}
               decks={decks}
+              pace={pace}
               onPlace={play.place}
+              onTimeUp={play.timeUp}
               onShow={play.show}
               onSkip={play.skip}
               onNext={play.next}

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isRightGap, timelineOf, verdictOf } from './gaps';
+import { isRightGap, positionOf, timelineOf, verdictOf } from './gaps';
 import { replaceSong } from './round';
 import {
   countFresh,
   LIVES,
   nextTurn,
+  placeLate,
   placeSong as choose,
   skipSong,
   startTimelineGame,
@@ -20,6 +21,7 @@ import type {
   Song,
   TimelineGame,
   TimelineRules,
+  TimelineSide,
   TimelineTable,
 } from './types';
 
@@ -42,7 +44,11 @@ const BEN = { id: 'b', name: 'Ben' };
 const TO_THREE: TimelineRules = { mode: 'versus', target: 3, startChips: null };
 const TOGETHER: TimelineRules = { mode: 'together' };
 
-const start = (deck: Deck, players = [ANNA, BEN], rules: TimelineRules = TO_THREE): PlacingTurn => {
+const start = (
+  deck: Deck,
+  players: TimelineSide[] = [ANNA, BEN],
+  rules: TimelineRules = TO_THREE,
+): PlacingTurn => {
   const game = startTimelineGame(deck, players, rules, first);
   if (!game) throw new Error('not started');
   return game;
@@ -196,6 +202,20 @@ describe('the end', () => {
     expect(upNext(last, deck)).toBeNull();
     expect(skipSong(placing(game), deck, first).phase).toBe('finished');
   });
+});
+
+it('discards the song when the time ran out, whatever its year', () => {
+  const deck = years(20);
+  const late = placeLate(start(deck));
+  expect(verdictOf(late)).toBe('wrong');
+  expect(verdictOf({ ...late, song: { ...late.song, year: undefined } })).toBe('wrong');
+  expect(songCounts(tableAfter(late))).toEqual([1, 1]);
+  expect(nextTurn(late, deck, first)).toMatchObject({ phase: 'placing', playerId: 'b' });
+  const handicap = placeLate(start(deck, [{ ...ANNA, decadeIsEnough: true }, BEN]));
+  expect(verdictOf(handicap)).toBe('wrong');
+  expect(positionOf(handicap)).toBeNull();
+  const together = placeLate(start(deck, [ANNA, BEN], TOGETHER));
+  expect(tableAfter(together)).toMatchObject({ songs: [song(2000)], lives: LIVES - 1 });
 });
 
 describe('together', () => {

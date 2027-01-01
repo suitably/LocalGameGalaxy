@@ -225,12 +225,15 @@ export type VetoingTurn = VersusTable &
     /** In the order they were called. */
     vetoes: readonly Veto[];
   };
+/** Number of songs left of the chosen gap; `late` when the time ran out before a choice. */
+type GapChoice = number | 'late';
+
 export type RevealedTurn = TimelineTable & {
   phase: 'revealed';
   playerId: string;
   song: Song;
-  /** Number of songs left of the chosen gap; null when the solution came before a choice. */
-  gap: number | null;
+  /** Null when the solution was asked for before a choice. */
+  gap: GapChoice | null;
   vetoes: readonly Veto[];
   /** YouTube ids of the discarded songs the player on turn took since the solution. */
   taken: readonly string[];

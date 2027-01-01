@@ -12,6 +12,7 @@ import { timelineOf, verdictOf } from './gaps';
 import { replaceSong } from './round';
 import {
   nextTurn,
+  placeLate,
   placeSong,
   playersAfter,
   showSolution as showAny,
@@ -250,4 +251,14 @@ describe('the discard pile', () => {
     expect(yearsOf(fixed)[0]).toEqual([1965, 1970, 1980, 1990]);
     expect(discardPile(fixed)).toEqual([]);
   });
+});
+
+it('puts a song on the discard pile without a veto when the time ran out', () => {
+  const late = versus(placeLate(turnWith(1985)));
+  expect(resolveVetoes(late)).toBeNull();
+  expect(discardPile(late)).toEqual([song(1985, 'now')]);
+  expect(playersAfter(late)).toEqual(late.players);
+  const next = versus(nextTurn(late, deck, first));
+  expect(next).toMatchObject({ phase: 'placing', playerId: 'b' });
+  expect(next.chips).toEqual({ held: { a: 2, b: 2, c: 2 }, discarded: [song(1985, 'now')] });
 });

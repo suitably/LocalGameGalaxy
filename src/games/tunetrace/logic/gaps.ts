@@ -49,6 +49,8 @@ export function isRightFor(turn: RevealedTurn, playerId: string, gap: number): b
 /** Read from the song every time, so a year corrected after the solution counts. */
 export function verdictOf(turn: RevealedTurn): Verdict {
   const { song, gap, playerId } = turn;
+  // Out of time is a wrong place, whatever the year turns out to be.
+  if (gap === 'late') return 'wrong';
   if (gap === null || !isDated(song)) return 'void';
   return isRightFor(turn, playerId, gap) ? 'right' : 'wrong';
 }
@@ -63,7 +65,7 @@ const gapOfYear = (songs: readonly DatedSong[], year: string): number =>
  */
 export function positionOf(turn: RevealedTurn): number | null {
   const { song, gap } = turn;
-  if (gap === null || !isDated(song) || verdictOf(turn) !== 'right') return null;
+  if (typeof gap !== 'number' || !isDated(song) || verdictOf(turn) !== 'right') return null;
   const songs = timelineOf(turn, turn.playerId);
   return isRightGap(songs, gap, song.year) ? gap : gapOfYear(songs, song.year);
 }
