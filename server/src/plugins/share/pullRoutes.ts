@@ -2,7 +2,7 @@ import type { Context, Hono } from 'hono';
 import type { HonoEnv } from '../../core/types';
 import { requireAuth, requireMasterToken } from '../../core/auth';
 import { readJsonObject } from '../../utils/body';
-import { isShareItemKind } from './manifest';
+import { isShareItemKind } from './kinds';
 import { cutPairedShares, openPairedShare } from './pairedShare';
 import { PullError, UnreachableError } from './pullClient';
 import type { HostPairing } from './pairing';
@@ -11,7 +11,7 @@ import type { PullManager, PullSelection } from './pullManager';
 const parseSelection = (raw: unknown): PullSelection[] =>
   Array.isArray(raw)
     ? (raw as Record<string, unknown>[])
-        .filter((s) => s && typeof s.id === 'string' && isShareItemKind(String(s.kind)))
+        .filter((s) => s && typeof s.id === 'string' && isShareItemKind(s.kind))
         .map((s) => ({
           kind: s.kind as PullSelection['kind'],
           id: s.id as string,

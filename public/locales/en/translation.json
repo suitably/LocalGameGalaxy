@@ -3482,7 +3482,7 @@
       "connect": "Connect",
       "connecting": "Connecting…",
       "disconnect": "Disconnect",
-      "empty": "The other server shares no items.",
+      "empty": "The other server shares nothing that this server can take.",
       "search": "Search",
       "differs_files": "Kept yours, they differ: {{files}}",
       "folder_exists": "Folder exists",

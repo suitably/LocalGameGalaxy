@@ -1,5 +1,5 @@
 import { copyLyrics, lyricsCandidates } from './lyricsPull';
-import type { ShareItem } from './manifest';
+import type { ShareItem } from './kinds';
 import type { RemoteShare } from './pullClient';
 import type { PullItemState, PullItemStatus } from './pullManager';
 import { indexItem } from './pullTargets';

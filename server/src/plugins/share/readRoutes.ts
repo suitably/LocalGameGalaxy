@@ -1,6 +1,7 @@
 import type { Context, Env, Hono, MiddlewareHandler } from 'hono';
 import { streamFile } from '../../utils/fileStream';
-import { buildManifest, describeItem, isShareItemKind, resolveItemFile } from './manifest';
+import { isShareItemKind } from './kinds';
+import { buildManifest, describeItem, resolveItemFile } from './manifest';
 
 /**
  * Reading the shared library: `GET /api/share/manifest`, `GET /api/share/items/:kind/:id` (files

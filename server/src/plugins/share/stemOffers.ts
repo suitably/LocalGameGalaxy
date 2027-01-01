@@ -1,5 +1,5 @@
 import type { RemoteShare } from './pullClient';
-import type { ShareItem } from './manifest';
+import type { ShareItem } from './kinds';
 import { OfferCheck, type OffersState } from './offerCheck';
 import { compareStems, stemBytes } from './stemPull';
 import { stemCandidates, type StemCandidate } from './stemMatch';

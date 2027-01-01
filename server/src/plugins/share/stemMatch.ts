@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type { Song } from '../../core/types';
-import type { ShareFileWithHash, ShareItem } from './manifest';
+import type { ShareItem } from './kinds';
+import type { ShareFileWithHash } from './manifest';
 import { recordingOf } from './pullMerge';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
 import { isStemFile, namedAudio } from '../../plugins/melodiq/services/songAudio';

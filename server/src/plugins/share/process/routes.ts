@@ -7,6 +7,7 @@ import { readJsonObject } from '../../../utils/body';
 import { initialScan } from '../../../plugins/melodiq/services/scanner';
 import { parseProcessRequest } from './requestBody';
 import { ProcessRefusal, type ProcessService } from './service';
+import type { ProcessCapability } from './types';
 
 const NOT_ALLOWED =
   'This device may not ask for vocal separation here. Its owner can allow it under "My devices".';
@@ -81,4 +82,21 @@ export function registerProcessRoutes(app: Hono<HostLinkEnv>, service: ProcessSe
   app.delete('/api/share/process/requests/:id', (c) =>
     answer(c, true, (grant) => service.cancel(grant, c.req.param('id'))),
   );
+}
+
+/**
+ * Without the song library: only the answer that nothing can be separated here. An asking host
+ * would take a missing route for an older server that needs an update.
+ */
+export function registerNoProcessRoute(app: Hono<HostLinkEnv>): void {
+  const none: ProcessCapability = {
+    available: false,
+    reason: 'no_library',
+    types: [],
+    maxBytes: 0,
+  };
+  app.get('/api/share/process', (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.json(none);
+  });
 }
