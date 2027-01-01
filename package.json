@@ -33,6 +33,7 @@
     "check:changelog": "node scripts/changelog.mjs check",
     "changelog": "node scripts/changelog.mjs",
     "tokens": "node scripts/token-usage.mjs",
+    "check:stable-build": "node scripts/check-stable-build.mjs",
     "check:security": "node scripts/check-audit.mjs",
     "check:licences": "node scripts/check-licences.mjs",
     "cleanup:previews": "node scripts/cleanup-cloudflare-previews.mjs",

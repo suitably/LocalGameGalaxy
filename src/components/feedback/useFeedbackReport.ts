@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { copyText } from '../../hooks/useCopyToClipboard';
+import { appVersion } from '../../lib/appVersion';
 import {
   reportBody,
   reportDevice,
@@ -29,7 +30,7 @@ export function useFeedbackReport(pathname: string) {
   const [status, setStatus] = useState<ReportStatus>({ type: 'writing' });
 
   const context: ReportContext = {
-    version: __APP_VERSION__,
+    version: appVersion(),
     screen: reportScreen(pathname),
     device: reportDevice(
       window.matchMedia('(pointer: coarse)').matches,

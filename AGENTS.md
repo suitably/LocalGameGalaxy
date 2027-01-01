@@ -83,6 +83,7 @@ npm run check:changelog         # validates changelog.d/ and docs/log.d/ fragmen
 npm run lint                    # ESLint, 0 errors
 npm run check:lint-budget       # per-file warning ratchet (lower baselines with -- --update)
 npm run check:deadcode          # knip dead-code ratchet (CI only; lower baselines with -- --update)
+npm run check:stable-build      # two builds differ only in index.html, sw.js and the What's New texts (CI job build)
 npm run test:coverage && npm run check:coverage  # logic/ line-coverage ratchet (CI job, not a hook)
 npm test                        # Vitest
 npm run build                   # tsc -b && vite build

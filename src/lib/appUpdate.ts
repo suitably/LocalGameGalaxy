@@ -3,6 +3,7 @@
  * background; it is loaded only when `load` is called, which the user decides (#2500).
  */
 import type { RegisterSWOptions } from 'vite-plugin-pwa/types';
+import { appVersion } from './appVersion';
 import { createLogger } from './logger';
 
 const log = createLogger('PWA');
@@ -101,10 +102,17 @@ function lookWhileOpen(worker: UpdateHost['worker']): void {
   setInterval(look, OPEN_CHECK_MS);
 }
 
-/** Whether the start page of the server loads the same (hashed) entry script as this page. */
+const entryScript = (page: Document) =>
+  page.querySelector('script[type="module"][src]')?.getAttribute('src');
+
+/**
+ * Whether the start page of the server is the one of this build. The (hashed) entry script stays the
+ * same when a deploy changed nothing in it (#2593); the version, when it was built without a commit.
+ */
 function isThisBuild(html: string): boolean {
-  const entry = document.querySelector('script[type="module"][src]')?.getAttribute('src');
-  return !!entry && html.includes(`"${entry}"`);
+  const served = new DOMParser().parseFromString(html, 'text/html');
+  const entry = entryScript(document);
+  return !!entry && entry === entryScript(served) && appVersion() === appVersion(served);
 }
 
 /** Resolves once the worker has downloaded its build, or could not. */
