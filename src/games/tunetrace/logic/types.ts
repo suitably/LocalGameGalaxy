@@ -132,3 +132,37 @@ export type Round =
       revealed: boolean;
     }
   | { source: 'card'; song: Song; revealed: boolean };
+
+/** A song that can stand on a timeline. */
+export type DatedSong = Song & { year: string };
+
+export interface TimelinePlayer {
+  id: string;
+  name: string;
+  /** In year order. */
+  songs: readonly DatedSong[];
+}
+
+interface TimelineTable {
+  /** Songs on the timeline that end the game, the first one included. */
+  target: number;
+  /** In turn order. */
+  players: TimelinePlayer[];
+  /** Counts from 1; everybody has one turn per round. */
+  round: number;
+  /** YouTube ids of the songs drawn so far, for all players together. */
+  played: readonly string[];
+}
+
+export type PlacingTurn = TimelineTable & { phase: 'placing'; playerId: string; song: Song };
+export type RevealedTurn = TimelineTable & {
+  phase: 'revealed';
+  playerId: string;
+  song: Song;
+  /** Number of songs left of the chosen gap; null when the solution came before a choice. */
+  gap: number | null;
+};
+export type FinishedTimeline = TimelineTable & { phase: 'finished' };
+
+/** The game with timelines on one device. */
+export type TimelineGame = PlacingTurn | RevealedTurn | FinishedTimeline;

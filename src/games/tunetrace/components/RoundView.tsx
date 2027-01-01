@@ -2,10 +2,11 @@
  * One song to guess and its solution [ID: GAME-TUNETRACE-ROUND]
  */
 import React, { useState } from 'react';
-import { Button, Card, Stack, Typography } from '@mui/material';
+import { Button, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { Deck, Round, Song } from '../logic/types';
 import { CorrectionDialog } from './CorrectionDialog';
+import { SolutionCard } from './SolutionCard';
 import { SongPlayer } from './SongPlayer';
 
 interface RoundViewProps {
@@ -52,22 +53,7 @@ export const RoundView: React.FC<RoundViewProps> = ({
         />
       )}
       {revealed ? (
-        <Card variant="outlined" sx={{ p: 2, textAlign: 'center' }} role="status">
-          {song.year && (
-            <Typography variant="h3" component="p" color="primary">
-              {song.year}
-            </Typography>
-          )}
-          <Typography variant="h6" component="p" sx={{ overflowWrap: 'anywhere' }}>
-            {song.title}
-          </Typography>
-          <Typography sx={{ overflowWrap: 'anywhere' }}>{song.artist}</Typography>
-          {song.artistType && (
-            <Typography variant="body2" color="text.secondary">
-              {song.artistType}
-            </Typography>
-          )}
-        </Card>
+        <SolutionCard song={song} />
       ) : (
         <Button variant="outlined" size="large" onClick={onReveal}>
           {t('games.tunetrace.play.reveal')}

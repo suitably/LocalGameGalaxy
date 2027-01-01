@@ -212,6 +212,9 @@ export const STORAGE_KEYS = {
   STORYTELLER_LOBBY_PLAYERS: 'storyteller_lobby_players',
   STORYTELLER_LOBBY_MODIFIERS: 'storyteller_lobby_modifiers',
 
+  /** Names TuneTrace in the shared player list (`LOCAL_ROSTER`); nothing is stored under it. */
+  TUNETRACE_PLAYERS: 'tunetrace_players',
+
   // Universal Party
   PARTY_MY_PLAYER_ID: 'party_my_player_id',
   /** Player name shared by the party lobby and party games (historical key name). */

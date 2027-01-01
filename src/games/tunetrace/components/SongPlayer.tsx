@@ -16,12 +16,21 @@ interface SongPlayerProps {
   decks: readonly Deck[];
   revealed: boolean;
   onCorrect: () => void;
+  /** Below the notice that the song cannot be played here. */
+  fallback?: React.ReactNode;
 }
 
-export const SongPlayer: React.FC<SongPlayerProps> = ({ song, decks, revealed, onCorrect }) => {
+export const SongPlayer: React.FC<SongPlayerProps> = ({
+  song,
+  decks,
+  revealed,
+  onCorrect,
+  fallback,
+}) => {
   const { t } = useTranslation();
   const { containerRef, status, toggle } = useSongVideo(song, decks);
   const playing = status === 'playing';
+  const isSilent = status === 'offline' || status === 'unavailable';
 
   return (
     <>
@@ -64,7 +73,8 @@ export const SongPlayer: React.FC<SongPlayerProps> = ({ song, decks, revealed, o
           </Link>
         </Alert>
       )}
-      {status !== 'offline' && status !== 'unavailable' && (
+      {isSilent && fallback}
+      {!isSilent && (
         <Button
           variant="contained"
           size="large"

@@ -78,6 +78,8 @@ const SEVERAL_GERMAN_TEXTS: Record<string, string[]> = {
   'Table settings': ['Spieltisch-Einstellungen', 'Tisch-Einstellungen'],
   Take: ['Aufnehmen', 'Nehmen'],
   'Time is up': ['Die Zeit ist um', 'Zeit ist um'],
+  // The bar of a song editor, and the years of TuneTrace
+  Timeline: ['Zeitleiste', 'Zeitstrahl'],
   Timing: ['Timing', 'Zeitpunkt'],
   Y: ['Ge', 'Y'],
 };
