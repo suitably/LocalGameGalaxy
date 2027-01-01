@@ -12,11 +12,18 @@ export function createStoredScalar<T extends string | number | boolean>(
   serialize: (value: T) => string = String,
 ) {
   let cached: T | null = null;
+  const listeners = new Set<() => void>();
   return {
     get: (): T => (cached ??= parse(storage.get(key))),
     set: (value: T) => {
       cached = value;
       storage.set(key, serialize(value));
+      listeners.forEach((fn) => fn());
+    },
+    /** Calls `fn` after every `set` on this page; returns the unsubscribe. */
+    subscribe: (fn: () => void) => {
+      listeners.add(fn);
+      return () => void listeners.delete(fn);
     },
     /** Forgets the cache (tests). */
     reset: () => {

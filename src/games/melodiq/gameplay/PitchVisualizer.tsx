@@ -1,27 +1,12 @@
-import React, { useEffect, useRef, useMemo } from 'react';
+import React, { useRef, useMemo } from 'react';
 import { Box, useTheme } from '@mui/material';
 import type { SongWithNotes } from '../logic/songVocals';
 import type { PitchResult } from '../audio/MicrophoneManager';
 import { VisualizerBoundary } from './pitch/VisualizerBoundary';
-import {
-  computePitchLayout,
-  interpolateAudioTime,
-  nextOctaveShift,
-  octaveTargetPitch,
-  resolveDisplayedPitch,
-  type AudioClock,
-} from './logic/pitchLayout';
+import { computePitchLayout } from './logic/pitchLayout';
 import { resolvePitchColors } from './pitch/pitchColors';
 import { useContainerSize } from './pitch/useContainerSize';
-import {
-  drawCursor,
-  drawGrid,
-  drawNotes,
-  drawOverlays,
-  drawParticles,
-  type Particle,
-  type StageMetrics,
-} from './pitch/drawPitchStage';
+import { usePitchCanvas } from './pitch/usePitchCanvas';
 
 export type { SongWithNotes } from '../logic/songVocals';
 
@@ -65,6 +50,8 @@ interface PitchVisualizerProps {
   trackIndex?: number;
   /** Horizontal zoom multiplier scale. */
   scale?: number;
+  /** Mounted but not visible (session behind the library): nothing is drawn. */
+  hidden?: boolean;
 }
 
 const PitchVisualizerContent = React.memo<PitchVisualizerProps>(
@@ -80,22 +67,11 @@ const PitchVisualizerContent = React.memo<PitchVisualizerProps>(
     showNoteLabels = true,
     trackIndex = 0,
     scale = 1.0,
+    hidden = false,
   }) => {
     const theme = useTheme();
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const particlesRef = useRef<Particle[]>([]);
-    const clockRef = useRef<AudioClock>({ lastAudioTime: 0, lastRealTime: 0 });
-    const octaveShiftRef = useRef(0);
-    const lastValidPitchRef = useRef(-1);
-    const lastValidTimeRef = useRef(0);
-
-    // The parent may pass a new ref object literal every render; the loop reads the latest.
-    const latestRef = useRef({ currentPitchRef, sungSegmentsRef });
-    useEffect(() => {
-      latestRef.current = { currentPitchRef, sungSegmentsRef };
-    }, [currentPitchRef, sungSegmentsRef]);
-
     const dimensions = useContainerSize(containerRef, height);
     const colors = useMemo(() => resolvePitchColors(theme, hue), [theme, hue]);
     const notes = useMemo(
@@ -108,105 +84,13 @@ const PitchVisualizerContent = React.memo<PitchVisualizerProps>(
       [notes, dimensions.height, scale],
     );
 
-    // High-DPI backing store, then the requestAnimationFrame render loop.
-    useEffect(() => {
-      const canvas = canvasRef.current;
-      const ctx = canvas?.getContext('2d', { alpha: true });
-      if (!canvas || !ctx) return;
-
-      const dpr = window.devicePixelRatio || 1;
-      if (canvas.width !== dimensions.width * dpr || canvas.height !== dimensions.height * dpr) {
-        canvas.width = dimensions.width * dpr;
-        canvas.height = dimensions.height * dpr;
-      }
-
-      const bpm = song.bpm || 120;
-      const gap = song.gap || 0;
-      const beatDuration = 60000 / (bpm * 4);
-      let frameId = 0;
-
-      const frame = () => {
-        try {
-          const now = performance.now();
-          const audio = audioRef.current;
-          let currentTime = 0;
-          if (audio) {
-            const step = interpolateAudioTime(
-              clockRef.current,
-              audio.currentTime,
-              audio.paused || audio.ended,
-              now,
-            );
-            clockRef.current = step.clock;
-            currentTime = step.time;
-          }
-          // Master song beat; mic latency is compensated in the scoring engine, not here.
-          const currentBeat = (currentTime * 1000 - gap) / beatDuration;
-          const metrics: StageMetrics = {
-            width: dimensions.width,
-            height: dimensions.height,
-            currentBeat,
-            pixelsPerBeat: 40 * scale,
-            playheadX: 150 * scale,
-            centerPitch,
-            noteHeight,
-            scale,
-          };
-
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          ctx.clearRect(0, 0, dimensions.width, dimensions.height);
-          drawGrid(ctx, metrics, colors);
-          drawNotes(ctx, metrics, colors, {
-            notes,
-            segments: latestRef.current.sungSegmentsRef.current || {},
-            trackIndex,
-            particles: particlesRef.current,
-          });
-          particlesRef.current = drawParticles(ctx, particlesRef.current);
-
-          const isPaused = audio?.paused || false;
-          const livePitch = latestRef.current.currentPitchRef.current?.note ?? -1;
-          if (!isPaused && livePitch > 0) {
-            lastValidPitchRef.current = livePitch;
-            lastValidTimeRef.current = now;
-          }
-          const shown = resolveDisplayedPitch(
-            livePitch,
-            lastValidPitchRef.current,
-            now - lastValidTimeRef.current,
-            isPaused,
-          );
-          if (shown.pitch !== null && shown.alpha > 0.01) {
-            const target = octaveTargetPitch(notes, currentBeat, centerPitch);
-            octaveShiftRef.current = nextOctaveShift(shown.pitch, target, octaveShiftRef.current);
-            drawCursor(
-              ctx,
-              metrics,
-              colors,
-              shown.pitch + octaveShiftRef.current,
-              shown.alpha,
-              showNoteLabels,
-            );
-          }
-
-          drawOverlays(
-            ctx,
-            colors,
-            { enabled: showDebugOverlay, beat: currentBeat, centerPitch, tv: scale > 1 },
-            label,
-          );
-        } catch (e) {
-          console.error('Error in PitchVisualizer animate loop:', e);
-        }
-        frameId = requestAnimationFrame(frame);
-      };
-
-      frameId = requestAnimationFrame(frame);
-      return () => cancelAnimationFrame(frameId);
-    }, [
-      song.bpm,
-      song.gap,
+    usePitchCanvas({
+      canvasRef,
       audioRef,
+      currentPitchRef,
+      sungSegmentsRef,
+      bpm: song.bpm || 120,
+      gap: song.gap || 0,
       notes,
       dimensions,
       centerPitch,
@@ -217,7 +101,8 @@ const PitchVisualizerContent = React.memo<PitchVisualizerProps>(
       showNoteLabels,
       showDebugOverlay,
       label,
-    ]);
+      hidden,
+    });
 
     return (
       <Box

@@ -37,6 +37,8 @@ export interface SessionLyricsVisualizerProps {
   showDebugOverlay?: boolean;
   showNoteLabels?: boolean;
   uiScale?: number;
+  /** The session is mounted but not visible: lanes and lyrics stop drawing. */
+  hidden?: boolean;
   onSwitchTrack: (playerIndex: number, trackIndex: number) => void;
 }
 
@@ -48,6 +50,7 @@ interface LyricsBarProps {
   lyricsLines?: number;
   lyricsRows: LyricsRows;
   lyricsMinFit: number;
+  hidden: boolean;
 }
 
 /** Translucent lyrics strip docked to the bottom of the stage. */
@@ -76,6 +79,7 @@ const LyricsBar: React.FC<LyricsBarProps> = (props) => (
         lyricsLines={props.lyricsLines}
         lyricsRows={props.lyricsRows}
         lyricsMinFit={props.lyricsMinFit}
+        hidden={props.hidden}
       />
     </Box>
   </Box>
@@ -94,6 +98,7 @@ export const SessionLyricsVisualizer: React.FC<SessionLyricsVisualizerProps> = (
   showDebugOverlay,
   showNoteLabels,
   uiScale = 1.0,
+  hidden = false,
   onSwitchTrack,
 }) => {
   const { settings } = useMelodiqSettings();
@@ -111,6 +116,7 @@ export const SessionLyricsVisualizer: React.FC<SessionLyricsVisualizerProps> = (
     lyricsLines: activeLyricsLines,
     lyricsRows,
     lyricsMinFit,
+    hidden,
   };
 
   if (visiblePlayers.length === 0) {
@@ -142,6 +148,7 @@ export const SessionLyricsVisualizer: React.FC<SessionLyricsVisualizerProps> = (
               )}
               lyricsRows={lyricsRows}
               lyricsMinFit={lyricsMinFit}
+              hidden={hidden}
             />
           </Box>
         </Box>
@@ -208,6 +215,7 @@ export const SessionLyricsVisualizer: React.FC<SessionLyricsVisualizerProps> = (
                 latency={player.config.latency}
                 trackIndex={player.trackIndex}
                 scale={uiScale}
+                hidden={hidden}
               />
               {!player.config.isRemote && trackNames.length > 1 && (
                 <HostPartToggle

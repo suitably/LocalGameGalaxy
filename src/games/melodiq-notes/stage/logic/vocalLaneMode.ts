@@ -10,3 +10,4 @@ const stored = createStoredScalar(STORAGE_KEYS.MELODIQ_NOTES_VOCAL_LANE, parseVo
 
 export const getVocalLaneMode = stored.get;
 export const setVocalLaneMode = stored.set;
+export const subscribeVocalLaneMode = stored.subscribe;

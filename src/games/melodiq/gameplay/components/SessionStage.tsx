@@ -36,6 +36,7 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
     passiveState,
     suppressResults = false,
     uiScale = 1.0,
+    isMinimised,
     onRequestTogglePlay,
     onRequestNext,
   } = session;
@@ -157,6 +158,7 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
             showDebugOverlay={settings.showDebugOverlay}
             showNoteLabels={settings.showNoteLabels}
             uiScale={uiScale}
+            hidden={isMinimised}
             onSwitchTrack={switchTrack}
           />
         </Box>

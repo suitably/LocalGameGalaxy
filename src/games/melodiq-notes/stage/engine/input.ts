@@ -30,9 +30,20 @@ export interface PlayAt {
 }
 
 /** Lights the played key, string or pad for a moment. */
-export function flashLane(p: StagePlayer, lane: number) {
+export function flashLane(e: StageEngine, p: StagePlayer, lane: number) {
   p.pressed.add(lane);
-  setTimeout(() => p.pressed.delete(lane), PRESS_FLASH_MS);
+  e.pictureChanged();
+  setTimeout(() => {
+    p.pressed.delete(lane);
+    e.pictureChanged();
+  }, PRESS_FLASH_MS);
+}
+
+/** The pitch a player sings now; a microphone that hears nothing new does not redraw the stage. */
+export function showVoice(e: StageEngine, p: StagePlayer, pitch: number, singing: boolean) {
+  if (p.voice.pitch === pitch && p.voice.singing === singing) return;
+  p.voice = { pitch, singing };
+  e.pictureChanged();
 }
 
 /** The focused player now, at the beat the sound was that they followed (input latency removed). */
@@ -55,7 +66,7 @@ export function playLane(
 ) {
   const p = at.player;
   if (!p) return;
-  flashLane(p, lane);
+  flashLane(e, p, lane);
   const view = p.instrument.view;
   if (!at.silent && view === 'drums') e.sound.playDrum(lane, 1);
   else if (!at.silent && view === 'keys') e.sound.playNote(p.instrument.kind, lane, 0.5, 1);
@@ -117,7 +128,7 @@ export function playPitch(e: StageEngine, pitch: number, at: PlayAt = focused(e)
   if (!p) return;
   const view = p.instrument.view;
   if (view === 'pitch') {
-    p.voice = { pitch, singing: true };
+    showVoice(e, p, pitch, true);
     return;
   }
   const midi = Math.round(pitch);

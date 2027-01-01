@@ -15,7 +15,13 @@ import {
   STAGE,
 } from './common';
 import { drawDrums } from './drumsView';
-import { collectEffects, drawEffects, newEffects, type PlayerEffects } from './effects';
+import {
+  collectEffects,
+  drawEffects,
+  effectsRunning,
+  newEffects,
+  type PlayerEffects,
+} from './effects';
 import { fitHeaderSegments, HEADER_LEFT_X } from './headerFit';
 import { drawKeys } from './keysView';
 import { drawNotation } from './notationView';
@@ -36,6 +42,7 @@ export class StageRenderer {
   /** Computer keys play here, so the instruments name them (see `useComputerKeys`). */
   keyLetters = true;
 
+  /** Draws one picture; true when the next frame looks different without a change of the engine. */
   draw(
     g: Ctx,
     engine: StageEngine,
@@ -44,7 +51,8 @@ export class StageRenderer {
     display: StageDisplay,
     texts: StageTexts,
     dt: number,
-  ) {
+  ): boolean {
+    let moving = engine.state === 'playing';
     g.fillStyle = STAGE.bgBottom;
     g.fillRect(0, 0, width, height);
     const song = engine.song;
@@ -54,7 +62,7 @@ export class StageRenderer {
       g.textAlign = 'center';
       g.fillText(texts.noPlayers, width / 2, height / 2);
       g.textAlign = 'left';
-      return;
+      return moving;
     }
     const strip = vocalStripHeight(engine, height);
     const rects = panelRects(engine.players.length, width, height - strip);
@@ -82,6 +90,7 @@ export class StageRenderer {
         beat,
         isFocus: p === engine.focus,
         idle: engine.state === 'idle',
+        playing: engine.state === 'playing',
         keyLetters: this.keyLetters,
         texts,
       };
@@ -90,6 +99,7 @@ export class StageRenderer {
       if (!fx) this.effects.set(p, (fx = newEffects()));
       collectEffects(p, fx, at, texts);
       drawEffects(g, fx, dt, engine.players.length > 1);
+      moving ||= effectsRunning(fx);
       g.restore();
       const several = engine.players.length > 1;
       drawHeader(g, p, r.w, several, p === engine.focus, this.keyLetters, texts);
@@ -103,6 +113,7 @@ export class StageRenderer {
       g.restore();
     }
     if (engine.state === 'playing' && engine.beat < 0) drawCountIn(g, engine, width, height);
+    return moving;
   }
 
   private drawView(v: ViewContext, display: StageDisplay): HitPoint {

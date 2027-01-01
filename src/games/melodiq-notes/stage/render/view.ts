@@ -13,6 +13,8 @@ export interface ViewContext {
   beat: number;
   isFocus: boolean;
   idle: boolean;
+  /** The song plays: only then may the picture change by itself (#2596). */
+  playing: boolean;
   /** Name the computer keys on the instrument; false on a touch device without a keyboard. */
   keyLetters: boolean;
   texts: StageTexts;

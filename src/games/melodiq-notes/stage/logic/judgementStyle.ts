@@ -60,6 +60,7 @@ const stored = createStoredScalar(
 
 export const getJudgementPalette = stored.get;
 export const setJudgementPalette = stored.set;
+export const subscribeJudgementPalette = stored.subscribe;
 
 /** Colours of this device's chosen palette. */
 export const judgementColors = (): JudgementColors => JUDGEMENT_PALETTES[getJudgementPalette()];

@@ -1,9 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Box } from '@mui/material';
+import { canvasDpr, onPictureLost } from '../../../../lib/canvasPicture';
 import { usePrefersReducedMotion } from '../../../../hooks/usePrefersReducedMotion';
 import { useComputerKeys } from '../../hooks/useComputerKeys';
 import type { StageEngine } from '../engine/StageEngine';
+import { subscribeJudgementPalette } from '../logic/judgementStyle';
 import { keyAction } from '../logic/keyboardInput';
+import { subscribeVocalLaneMode } from '../logic/vocalLaneMode';
 import {
   drumLaneAt,
   keyAt,
@@ -24,8 +27,6 @@ interface StageCanvasProps {
   children?: ReactNode;
 }
 
-const MAX_DPR = 2;
-
 /** The drawn stage plus pointer and computer-keyboard input for the highlighted player. */
 export function StageCanvas({
   engine,
@@ -40,8 +41,10 @@ export function StageCanvas({
   const reducedMotion = usePrefersReducedMotion();
   const keyLetters = useComputerKeys();
   const live = useRef({ display, texts, reducedMotion, keyLetters });
+  const redraw = useRef(() => {});
   useEffect(() => {
     live.current = { display, texts, reducedMotion, keyLetters };
+    redraw.current();
   }, [display, texts, reducedMotion, keyLetters]);
 
   useEffect(() => {
@@ -51,23 +54,26 @@ export function StageCanvas({
     const renderer = new StageRenderer();
     const resize = () => {
       const r = canvas.getBoundingClientRect();
-      const dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
+      const dpr = canvasDpr();
       size.current = { w: r.width, h: r.height };
       canvas.width = Math.max(1, Math.round(r.width * dpr));
       canvas.height = Math.max(1, Math.round(r.height * dpr));
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      requestPicture();
     };
-    const observer = new ResizeObserver(resize);
-    observer.observe(canvas);
-    resize();
-    let last = performance.now();
+    // While nothing on the stage moves, no frame is asked for: a phone that hosts stays cool (#2596)
     let raf = 0;
+    /** Time of the frame before this one; null after a rest. */
+    let last: number | null = null;
+    const requestPicture = () => {
+      raf ||= requestAnimationFrame(frame);
+    };
     const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
+      raf = 0;
+      const dt = last === null ? 0 : Math.min(0.05, (now - last) / 1000);
       renderer.reducedMotion = live.current.reducedMotion;
       renderer.keyLetters = live.current.keyLetters;
-      renderer.draw(
+      const moving = renderer.draw(
         g,
         engine,
         size.current.w,
@@ -76,12 +82,25 @@ export function StageCanvas({
         live.current.texts,
         dt,
       );
-      raf = requestAnimationFrame(frame);
+      last = moving ? now : null;
+      if (moving) requestPicture();
     };
-    raf = requestAnimationFrame(frame);
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
+    resize();
+    redraw.current = requestPicture;
+    const unsubscribes = [
+      engine.subscribePicture(requestPicture),
+      // settings the renderer reads by itself; their sheet opens over a stage that rests
+      subscribeVocalLaneMode(requestPicture),
+      subscribeJudgementPalette(requestPicture),
+      onPictureLost(canvas, resize),
+    ];
     return () => {
+      redraw.current = () => {};
       cancelAnimationFrame(raf);
       observer.disconnect();
+      unsubscribes.forEach((unsubscribe) => unsubscribe());
     };
   }, [engine]);
 

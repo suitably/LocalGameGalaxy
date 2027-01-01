@@ -80,6 +80,8 @@ interface NotesInput {
   segments: Record<number, SungSegment[]>;
   trackIndex: number;
   particles: Particle[];
+  /** Sparks fly from a note that is sung right; not in a pause, where they would never end. */
+  newSparks: boolean;
 }
 
 /** Draws target notes (outline), the sung fill, and spawns sparks on the playhead. Only visible notes are drawn. */
@@ -87,7 +89,7 @@ export const drawNotes = (
   ctx: CanvasRenderingContext2D,
   m: StageMetrics,
   colors: PitchColors,
-  { notes, segments, trackIndex, particles }: NotesInput,
+  { notes, segments, trackIndex, particles, newSparks }: NotesInput,
 ) => {
   const startBeat = m.currentBeat - m.playheadX / m.pixelsPerBeat;
   const endBeat = startBeat + m.width / m.pixelsPerBeat;
@@ -119,7 +121,7 @@ export const drawNotes = (
       ctx.fill();
     }
 
-    if (isActive && particles.length < MAX_PARTICLES) {
+    if (newSparks && isActive && particles.length < MAX_PARTICLES) {
       const singingCorrectly = noteSegments.some(
         (s) => m.currentBeat >= s.startBeat && m.currentBeat <= s.endBeat + 0.1,
       );
