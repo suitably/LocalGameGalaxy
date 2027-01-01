@@ -3,7 +3,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { button, event, header, press, shows, text, type } from './testing/gameHarness';
 import {
-  closeTimelineGame,
+  closeLongDeck,
   current,
   dialogButton,
   entries,
@@ -11,15 +11,15 @@ import {
   menu,
   next,
   openSetup,
-  openTimelineGame,
+  openWithLongDeck,
   place,
   startButton,
   startGame,
   t,
 } from './testing/timelineHarness';
 
-beforeEach(openTimelineGame);
-afterEach(closeTimelineGame);
+beforeEach(openWithLongDeck);
+afterEach(closeLongDeck);
 
 it('starts only with enough songs for players and target', async () => {
   await startGame();

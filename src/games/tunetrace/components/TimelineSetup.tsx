@@ -7,19 +7,27 @@ import { useTranslation } from 'react-i18next';
 import { StartGameBar } from '../../../components/games/StartGameBar';
 import { SettingToggleGroup } from '../../../components/settings/SettingControls';
 import {
+  addPlayerToLobby,
   PlayerManagerCard,
+  removePlayerFromLobby,
+  renamePlayerInLobby,
   SETUP_CARD_PADDING,
+  type LobbyPlayerItem,
   type UseLobbyPlayersResult,
 } from '../../../modules/player-management';
 import type { DecadePlayers } from '../hooks/useDecadePlayers';
+import type { TimelineTeams } from '../hooks/useTimelineTeams';
+import { hasEmptyTeam } from '../logic/teams';
 import { countFresh, LIVES, MAX_TIMELINE_PLAYERS, songsNeeded, TARGETS } from '../logic/timeline';
 import { bestTogether } from '../logic/togetherBest';
 import type { Deck, TimelineRules } from '../logic/types';
 import { DecadeCard } from './DecadeCard';
+import { TeamCard } from './TeamCard';
 
 interface TimelineSetupProps {
   deck: Deck;
   lobby: UseLobbyPlayersResult;
+  teams: TimelineTeams;
   decade: DecadePlayers;
   rules: TimelineRules;
   onMode: (mode: TimelineRules['mode']) => void;
@@ -32,6 +40,7 @@ const MODES = ['versus', 'together'] as const;
 export const TimelineSetup: React.FC<TimelineSetupProps> = ({
   deck,
   lobby,
+  teams,
   decade,
   rules,
   onMode,
@@ -40,12 +49,26 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
 }) => {
   const { t } = useTranslation();
   const { players } = lobby;
+  const names = players.map((player) => player.name);
+  /** As many players as before are the same ones; a new name can take the seat of "Player 1". */
+  const changePlayers = (next: LobbyPlayerItem[]) => {
+    const nextNames = next.map((player) => player.name);
+    const isSame = next.length === players.length;
+    const sides = isSame ? teams.rename(nextNames) : teams.replace(nextNames);
+    decade.follow(sides, nextNames, isSame ? names : nextNames);
+    lobby.setPlayers(next);
+  };
   const songs = countFresh(deck);
-  const needed = songsNeeded(players.length, rules);
+  const needed = songsNeeded(teams.sides.length, rules);
+  const emptyTeam = hasEmptyTeam(teams.sides);
   const best = bestTogether(deck.id);
   const tooFew = () =>
     rules.mode === 'versus'
-      ? t('games.tunetrace.timeline.too_few', { count: songs, needed, target: rules.target })
+      ? t(`games.tunetrace.timeline.${teams.teamCount ? 'too_few_teams' : 'too_few'}`, {
+          count: songs,
+          needed,
+          target: rules.target,
+        })
       : t('games.tunetrace.together.too_few', { count: songs, needed });
   const name = deck.name ?? t('games.tunetrace.playlists.unnamed', { id: deck.id });
 
@@ -89,18 +112,29 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
       </Card>
       <PlayerManagerCard
         players={players}
-        onAddPlayer={lobby.addPlayer}
-        onRemovePlayer={(player, index) => lobby.removePlayer(index ?? player)}
-        onRenamePlayer={decade.renamePlayer}
+        onAddPlayer={(added) => {
+          const result = addPlayerToLobby(players, added, { maxPlayers: MAX_TIMELINE_PLAYERS });
+          changePlayers(result.players);
+          return result.success;
+        }}
+        onRemovePlayer={(player, index) =>
+          changePlayers(removePlayerFromLobby(players, index ?? player))
+        }
+        onRenamePlayer={(index, renamed) =>
+          changePlayers(renamePlayerInLobby(players, index, renamed).players)
+        }
         minPlayers={1}
         maxPlayers={MAX_TIMELINE_PLAYERS}
         description={t('games.tunetrace.timeline.players_hint', { max: MAX_TIMELINE_PLAYERS })}
       />
-      {players.length > 0 && <DecadeCard names={players.map((p) => p.name)} decade={decade} />}
+      {rules.mode === 'versus' && <TeamCard names={names} teams={teams} />}
+      {players.length > 0 && (
+        <DecadeCard names={names} decade={decade} inTeams={teams.sides.some((s) => s.members)} />
+      )}
       <StartGameBar
         label={t('common.start')}
-        disabled={!players.length || songs < needed}
-        hint={songs < needed && tooFew()}
+        disabled={!players.length || emptyTeam || songs < needed}
+        hint={emptyTeam ? t('games.tunetrace.timeline.empty_team') : songs < needed && tooFew()}
         onClick={onStart}
       />
     </>

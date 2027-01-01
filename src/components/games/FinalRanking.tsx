@@ -15,7 +15,7 @@ import { RankedPlayerList } from './RankedPlayerList';
 interface FinalRankingProps {
   title: string;
   /** In any order. A single player sees the total only, no ranking. */
-  players: { id: string; name: string; score: number }[];
+  players: { id: string; name: string; score: number; detail?: React.ReactNode }[];
   /** Under the ranking: the button for the next game. */
   children?: React.ReactNode;
 }

@@ -11,9 +11,11 @@ import type { DecadePlayers } from '../hooks/useDecadePlayers';
 interface DecadeCardProps {
   names: readonly string[];
   decade: DecadePlayers;
+  /** Whether the players share timelines in teams. */
+  inTeams: boolean;
 }
 
-export const DecadeCard: React.FC<DecadeCardProps> = ({ names, decade }) => {
+export const DecadeCard: React.FC<DecadeCardProps> = ({ names, decade, inTeams }) => {
   const { t } = useTranslation();
   const titleId = useId();
   return (
@@ -23,6 +25,7 @@ export const DecadeCard: React.FC<DecadeCardProps> = ({ names, decade }) => {
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         {t('games.tunetrace.timeline.decade_hint')}
+        {inTeams && ` ${t('games.tunetrace.timeline.decade_hint_teams')}`}
       </Typography>
       <Box
         role="group"

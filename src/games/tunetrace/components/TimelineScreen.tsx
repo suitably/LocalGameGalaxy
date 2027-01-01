@@ -18,8 +18,10 @@ import { LocalPlayersDialog } from '../../../modules/pass-and-play';
 import { useLobbyPlayers } from '../../../modules/player-management';
 import { useDecadePlayers } from '../hooks/useDecadePlayers';
 import { useTimelineGame } from '../hooks/useTimelineGame';
+import { useTimelineTeams } from '../hooks/useTimelineTeams';
+import { hasEmptyTeam } from '../logic/teams';
 import { countFresh, DEFAULT_TARGET, MAX_TIMELINE_PLAYERS, songsNeeded } from '../logic/timeline';
-import type { Deck, TimelineRules } from '../logic/types';
+import type { Deck, TimelineRules, TimelineSide } from '../logic/types';
 import { TimelineEnd } from './TimelineEnd';
 import { TimelineRoundView } from './TimelineRoundView';
 import { TimelineSetup } from './TimelineSetup';
@@ -41,7 +43,7 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
     maxPlayers: MAX_TIMELINE_PLAYERS,
   });
   const { players: seats, setPlayers } = lobby;
-  const decade = useDecadePlayers(lobby);
+  const decade = useDecadePlayers();
   const [target, setTarget] = useState<number>(DEFAULT_TARGET);
   const [mode, setMode] = useState<TimelineRules['mode']>('versus');
   const rules: TimelineRules = mode === 'versus' ? { mode, target } : { mode };
@@ -54,16 +56,16 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
   const drawn = `${gameNumber}-${game?.played.length ?? 0}`;
   useScreenFocus(`${phase}-${drawn}`);
 
-  const startWith = (names: readonly string[]) => {
-    // A longer list of players can need more songs than the playlist has; the setup says so.
-    if (countFresh(deck) < songsNeeded(names.length, rules)) leave();
-    else
-      start(
-        names.map((name) => ({ name, decadeIsEnough: decade.has(name) })),
-        rules,
-      );
-  };
   const seatNames = seats.map(({ name }) => name);
+  const teams = useTimelineTeams(seatNames, mode === 'versus');
+  const startWith = (sides: readonly TimelineSide[]) => {
+    // Other players can need more songs than the playlist has or leave a team empty; the setup
+    // says so.
+    if (hasEmptyTeam(sides) || countFresh(deck) < songsNeeded(sides.length, rules)) leave();
+    else start(sides, rules);
+  };
+  /** Pinned, so that a player who leaves later moves nobody else to another team. */
+  const startAgain = () => startWith(decade.follow(teams.replace(seatNames), seatNames));
 
   const { setHomeAction, setMenuItems } = useHeaderLayout();
   useEffect(() => {
@@ -90,23 +92,19 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
           <TimelineSetup
             deck={deck}
             lobby={lobby}
+            teams={teams}
             decade={decade}
             rules={rules}
             onMode={setMode}
             onTarget={setTarget}
-            onStart={() => startWith(seatNames)}
+            onStart={startAgain}
           />
         </SetupLayout>
       )}
       {game && (
         <GameLayout maxWidth="sm">
           {game.phase === 'finished' ? (
-            <TimelineEnd
-              game={game}
-              deckId={deck.id}
-              onAgain={() => startWith(seatNames)}
-              onSetup={leave}
-            />
+            <TimelineEnd game={game} deckId={deck.id} onAgain={startAgain} onSetup={leave} />
           ) : (
             <TimelineRoundView
               key={drawn}
@@ -133,13 +131,12 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
         maxPlayers={MAX_TIMELINE_PLAYERS}
         onRename={(names) => {
           setPlayers((now) => now.map((seat, i) => ({ ...seat, name: names[i] ?? seat.name })));
-          decade.rename(names);
-          rename(names);
+          rename(decade.follow(teams.rename(names), names, seatNames));
           closeDialog();
         }}
-        onApply={(names) => {
+        onApply={(names, before) => {
           setPlayers((now) => names.map((name) => now.find((p) => p.name === name) ?? { name }));
-          startWith(names);
+          startWith(decade.follow(teams.replace(names, before), names, before));
           closeDialog();
         }}
         onClose={closeDialog}
@@ -153,7 +150,7 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
         onCancel={closeDialog}
         onConfirm={() => {
           if (dialog === 'leave') leave();
-          else startWith(seatNames);
+          else startAgain();
           closeDialog();
         }}
       />

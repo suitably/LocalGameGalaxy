@@ -145,11 +145,16 @@ export type Round =
 /** A song that can stand on a timeline. */
 export type DatedSong = Song & { year: string };
 
-export interface TimelinePlayer {
+/** Who shares one timeline: a player, or a team with its `members`. */
+export interface TimelineSide {
   id: string;
   name: string;
+  members?: readonly string[];
   /** Handicap: a gap next to a song of the same decade is right too. */
   decadeIsEnough?: boolean;
+}
+
+export interface TimelinePlayer extends TimelineSide {
   /** In year order. */
   songs: readonly DatedSong[];
 }
@@ -173,7 +178,7 @@ interface VersusTable {
 interface TogetherTable {
   mode: 'together';
   /** In turn order. */
-  players: Omit<TimelinePlayer, 'songs'>[];
+  players: TimelineSide[];
   /** The timeline of all, in year order. */
   songs: readonly DatedSong[];
   /** Wrong gaps left; the game ends with the last one. */

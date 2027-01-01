@@ -3,21 +3,24 @@ import { act } from 'react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { press, shows, text } from './testing/gameHarness';
 import {
-  closeTimelineGame,
+  addPlayer,
+  closeLongDeck,
   current,
   dialogButton,
   entries,
   menu,
   next,
   openSetup,
-  openTimelineGame,
+  openWithLongDeck,
   place,
+  removePlayer,
+  renameInDialog,
   startButton,
   t,
 } from './testing/timelineHarness';
 
-beforeEach(openTimelineGame);
-afterEach(closeTimelineGame);
+beforeEach(openWithLongDeck);
+afterEach(closeLongDeck);
 
 /** The switch for a player in the card "decade is enough". */
 const mark = (name: string) =>
@@ -27,7 +30,6 @@ const mark = (name: string) =>
 
 it('lets a marked player place a song by its decade, and sorts it in by year', async () => {
   await openSetup();
-  await press('5');
   expect(mark('Player 1').getAttribute('aria-pressed')).toBe('false');
   await act(async () => mark('Player 1').click());
   expect(mark('Player 1').getAttribute('aria-pressed')).toBe('true');
@@ -68,4 +70,42 @@ it('keeps the mark when the player gets another name', async () => {
   await shows('Mia');
   expect(mark('Mia').getAttribute('aria-pressed')).toBe('true');
   expect(mark('Player 1').getAttribute('aria-pressed')).toBe('false');
+});
+
+it('keeps the mark when the player is renamed while somebody else leaves the game', async () => {
+  await openSetup();
+  for (const name of ['Anna', 'Ben', 'Clara']) await addPlayer(name);
+  await act(async () => mark('Anna').click());
+  await act(async () => mark('Ben').click());
+  await removePlayer('Clara');
+  await act(async () => startButton().click());
+  expect(text()).toContain(t('decade_turn'));
+  await menu('common.passAndPlay.players');
+  await renameInDialog('Ben', 'Nina');
+  await removePlayer('Anna');
+  await addPlayer('David');
+  await act(async () => dialogButton('common.passAndPlay.playersApply').click());
+  expect(text()).toContain(`${t('turn')} Nina`);
+  expect(text()).toContain(t('decade_turn'));
+  await place(true);
+  await next();
+  expect(text()).toContain(`${t('turn')} David`);
+  expect(text()).not.toContain(t('decade_turn'));
+});
+
+it('is enough for a team in which everybody is marked', async () => {
+  await openSetup();
+  for (const name of ['Anna', 'Ben', 'Clara']) await addPlayer(name);
+  expect(text()).not.toContain(t('decade_hint_teams'));
+  await press('2');
+  expect(text()).toContain(t('decade_hint_teams'));
+  // Anna and Clara are team 1, Ben is team 2.
+  await act(async () => mark('Anna').click());
+  await act(async () => mark('Ben').click());
+  await act(async () => startButton().click());
+  expect(text()).toContain('Anna, Clara');
+  expect(text()).not.toContain(t('decade_turn'));
+  await place(true);
+  await next();
+  expect(text()).toContain(t('decade_turn_team'));
 });
