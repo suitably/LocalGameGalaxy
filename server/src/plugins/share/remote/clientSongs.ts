@@ -1,4 +1,5 @@
 import type { ClientSong, RemoteSongSource } from '../../../core/types';
+import { readCapped } from '../../../utils/cappedBody';
 import { queryMatcher } from '../../../utils/searchText';
 import type { RemoteLibrary } from './library';
 import type { VisibleSong } from './view';
@@ -64,11 +65,11 @@ export const remoteSongSource = (library: RemoteLibrary): RemoteSongSource => ({
     const res = await library
       .openFile(hostId, songId, song.meta.txt, undefined, new AbortController().signal)
       .catch(() => null);
-    if (!res?.ok || Number(res.headers.get('content-length')) > MAX_TXT_BYTES) {
+    if (!res?.ok) {
       await res?.body?.cancel();
       return null;
     }
-    const text = await res.text().catch(() => null);
+    const text = await readCapped(res, MAX_TXT_BYTES);
     if (text === null) return null;
     return { ...clientSong(found, token), txtContent: text.replace(/^\uFEFF/, '') };
   },

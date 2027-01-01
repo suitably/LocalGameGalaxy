@@ -3281,6 +3281,15 @@
       "desc": "Dieser Link verbindet die App mit dem Companion-Server unter {{url}}. Ein bereits eingerichteter Server wird ersetzt. Fahre nur fort, wenn du der Person vertraust, von der du den Link hast."
     },
     "library_share": {
+      "link_confirmed": "Für die verschlüsselte Verbindung gekoppelt",
+      "link_pending": "Wartet auf den Prüfcode",
+      "link_none": "Für die verschlüsselte Verbindung neu koppeln (neuer Code mit „Dieses Gerät merken“)",
+      "check_compare": "Prüfcode vergleichen",
+      "check_title": "Prüfcode vergleichen",
+      "check_text": "„{{name}}“ zeigt jetzt einen Prüfcode. Wähle „Stimmt überein“ nur, wenn dort alle zwölf Zeichen gleich sind.",
+      "check_match": "Stimmt überein",
+      "check_mismatch": "Stimmt nicht überein",
+      "check_waiting": "Vergleiche diesen Prüfcode mit dem auf „{{name}}“. Antworte hier und dort: Wähle „Stimmt überein“ nur, wenn alle zwölf Zeichen gleich sind. Bis dahin wird das Gerät nicht verwendet.",
       "title": "Bibliothek zwischen zwei Servern teilen",
       "desc": "Zwei Nexumia-Server im selben Netzwerk können Songs und eigene Tabletop-Spiele voneinander kopieren. Nichts wird geteilt, bis du eine Freigabe öffnest, und das andere Gerät kann nur lesen.",
       "note_title": "Deine Verantwortung",
@@ -3342,6 +3351,7 @@
       "forget_title": "Gerät vergessen?",
       "forget_text": "Zum Verbinden mit „{{name}}“ brauchst du dann einen neuen Code. Um den Zugriff auch dort zu beenden, entziehe ihn auf diesem Gerät.",
       "allow_processing": "Dieses Gerät darf um Gesangstrennung bitten",
+      "show_songs": "Seine Songs in meiner Bibliothek anzeigen",
       "auto": {
         "title": "Neue Songs automatisch trennen",
         "device": "Gerät, das trennt",
@@ -3367,15 +3377,19 @@
           "no_device": "Zuerst muss ein Gerät sich dieses merken („Von anderem Gerät kopieren“).",
           "choose_device": "Mehrere Geräte können trennen: wähle eines.",
           "busy": "Das andere Gerät ist ausgelastet. Es wird gewartet.",
-          "unreachable": "Das andere Gerät ist nicht erreichbar. Die Songs warten.",
+          "unreachable": "Das andere Gerät ist nicht da. Die Songs warten.",
           "not_allowed": "Das andere Gerät erlaubt diesem keine Stimmentrennung: dort unter „Meine Geräte“ einschalten.",
           "not_installed": "Auf dem anderen Gerät ist die Stimmentrennung nicht installiert.",
           "no_library": "Das andere Gerät hat keinen Bibliotheksordner für Songs.",
           "forgotten": "Das andere Gerät kennt dieses nicht mehr.",
-          "unsupported": "Das andere Gerät braucht ein Update, bevor es für andere trennen kann."
+          "unsupported": "Das andere Gerät braucht ein Update, bevor es für andere trennen kann.",
+          "not_paired": "Nicht für die verschlüsselte Verbindung gekoppelt: Bestätige den Prüfcode auf dem anderen Gerät oder koppele neu."
         }
       },
-      "show_songs": "Seine Songs in meiner Bibliothek anzeigen",
+      "away": "Nicht da",
+      "pair_again": "Neu koppeln",
+      "remember_other_desc": "Für deine eigenen Geräte: Nach dem Vergleich eines Prüfcodes verbindet sich dieser Server später ohne Code wieder.",
+      "clash": "Nicht gemerkt: Für dieses Gerät ist schon ein anderer Schlüssel gespeichert. Vergiss zuerst den alten Eintrag unter „Gemerkte Geräte“, wenn du dem neuen vertraust.",
       "stems": {
         "title_one": "Getrennte Versionen deiner Songs ({{count}})",
         "title_other": "Getrennte Versionen deiner Songs ({{count}})",
@@ -5024,7 +5038,7 @@
     "remote_separation": {
       "title": "Gesang auf {{name}} trennen",
       "desc": "Schickt den Song dorthin und holt die Tonspuren hierher zurück.",
-      "unreachable": "Keine Verbindung zum anderen Gerät; es wird später erneut gefragt.",
+      "unreachable": "Das andere Gerät ist nicht da; es wird später erneut gefragt.",
       "failed": "Fehlgeschlagen: {{reason}}",
       "state": {
         "sending": "Song wird gesendet",
@@ -5041,9 +5055,10 @@
         "not_allowed": "„{{name}}“ erlaubt diesem Gerät keine Gesangstrennung: dort unter „Meine Geräte“ einschalten.",
         "not_installed": "Auf „{{name}}“ ist die Gesangstrennung nicht installiert.",
         "no_library": "„{{name}}“ hat keinen Bibliotheksordner für Songs.",
-        "unreachable": "„{{name}}“ ist im Netzwerk nicht erreichbar.",
+        "unreachable": "„{{name}}“ ist nicht da.",
         "forgotten": "„{{name}}“ kennt dieses Gerät nicht mehr.",
-        "unsupported": "„{{name}}“ braucht ein Update, um für andere den Gesang zu trennen."
+        "unsupported": "„{{name}}“ braucht ein Update, um für andere den Gesang zu trennen.",
+        "not_paired": "Koppele neu mit „{{name}}“ für die verschlüsselte Verbindung oder bestätige dort den Prüfcode."
       }
     },
     "remote_library": {

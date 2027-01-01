@@ -1,15 +1,15 @@
 import type { Song } from '../../../core/types';
 import { hostStore, type HostStore } from '../hosts';
 import {
-  auth,
   failure,
   fetchManifest,
   ForgottenError,
-  openRememberedShare,
-  resolveShareUrl,
+  itemPath,
+  NotPairedError,
   UnreachableError,
   type RemoteShare,
 } from '../pullClient';
+import { openPairedShare } from '../pairedShare';
 import { MEDIA_KEYS } from './songMeta';
 import {
   dueCheck,
@@ -34,8 +34,8 @@ const DEFAULTS: Intervals & { idleMs: number; answerMs: number } = {
 };
 
 interface Peer extends PeerSongs, PeerTimes {
-  /** The secret the connection was made with: a new pairing starts again. */
-  secret: string;
+  /** When the host was paired: a new pairing starts again. */
+  pairedAt: number;
   share: RemoteShare | null;
   songs: Map<string, RemoteSong>;
   busy: Promise<void> | null;
@@ -75,12 +75,12 @@ export class RemoteLibrary {
       if (!host || !info.showSongs || !info.scopes.includes('pull')) continue;
       wanted.add(info.id);
       const peer = this.peers.get(info.id);
-      if (peer?.secret === host.secret) continue;
+      if (peer?.pairedAt === host.createdAt) continue;
       if (peer?.songs.size) this.changes++;
       this.peers.set(info.id, {
         hostId: info.id,
         name: info.name,
-        secret: host.secret,
+        pairedAt: host.createdAt,
         state: 'unknown',
         reason: null,
         checkedAt: 0,
@@ -126,10 +126,7 @@ export class RemoteLibrary {
   }
 
   private async connect(peer: Peer): Promise<RemoteShare> {
-    const host = this.hosts.get(peer.hostId);
-    if (!host) throw new ForgottenError('This device is not remembered.');
-    const url = await resolveShareUrl(host.url);
-    peer.share = await openRememberedShare(url, host);
+    peer.share = await openPairedShare(this.hosts, peer.hostId);
     return peer.share;
   }
 
@@ -167,19 +164,22 @@ export class RemoteLibrary {
   }
 
   private async ping(share: RemoteShare): Promise<boolean> {
-    const res = await fetch(`${share.url}/api/share/ping`, {
-      headers: auth(share),
-      redirect: 'error',
-      signal: AbortSignal.timeout(this.times.answerMs),
-    }).catch(() => {
-      throw new UnreachableError('The other server did not answer.');
-    });
+    const res = await share
+      .fetch('/api/share/ping', { signal: AbortSignal.timeout(this.times.answerMs) })
+      .catch(() => {
+        throw new UnreachableError('The other server did not answer.');
+      });
     await res.body?.cancel();
     return res.ok;
   }
 
   private away(peer: Peer, error: unknown): void {
-    const reason: AwayReason = error instanceof ForgottenError ? 'revoked' : 'unreachable';
+    const reason: AwayReason =
+      error instanceof NotPairedError
+        ? 'not_paired'
+        : error instanceof ForgottenError
+          ? 'revoked'
+          : 'unreachable';
     if (peer.state !== 'away' || peer.reason !== reason) this.changes++;
     peer.state = 'away';
     peer.reason = reason;
@@ -235,10 +235,9 @@ export class RemoteLibrary {
     const get = async (share: RemoteShare) => {
       const timer = setTimeout(cancel, this.times.answerMs);
       try {
-        const url = `${share.url}/api/share/items/song/${encodeURIComponent(songId)}/file`;
-        return await fetch(`${url}?name=${encodeURIComponent(name)}`, {
-          headers: { ...auth(share), ...(range ? { Range: range } : {}) },
-          redirect: 'error',
+        const route = `${itemPath('song', songId)}/file?name=${encodeURIComponent(name)}`;
+        return await share.fetch(route, {
+          headers: range ? { Range: range } : {},
           signal: abort.signal,
         });
       } catch (e: unknown) {
@@ -250,8 +249,11 @@ export class RemoteLibrary {
     };
     try {
       let res = await get(peer.share ?? (await this.connect(peer)));
-      if (res.status === 401) res = await get(await this.connect(peer));
-      if (res.status === 401) throw new ForgottenError('The share has ended.');
+      // revoked: connecting again says so
+      if (res.status === 401 || res.status === 403) res = await get(await this.connect(peer));
+      if (res.status === 401 || res.status === 403) {
+        throw new ForgottenError('The other device no longer lets this one read.');
+      }
       if (!res.ok && res.status !== 416 && res.status !== 404) throw await failure(res);
       return new Response(res.body && this.watched(peer, res.body, signal, cancel), {
         status: res.status,

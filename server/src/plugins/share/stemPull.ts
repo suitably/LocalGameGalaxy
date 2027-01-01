@@ -5,9 +5,17 @@ import path from 'node:path';
 import type { Song } from '../../core/types';
 import { hashFile } from './hash';
 import type { ShareFileWithHash, ShareItemDetail } from './manifest';
-import { fetchItem, PullError, sizeOf, stageFile, type RemoteShare } from './pullClient';
+import {
+  fetchItem,
+  MAX_STEMS_BYTES,
+  PullError,
+  sizeOf,
+  stageFile,
+  type RemoteShare,
+} from './pullClient';
 import { applyMerge, readPatchable, recordingOf, type StagedFile } from './pullMerge';
 import { targetPath } from './pullPlan';
+import { namesOnlyOwnFiles } from './process/songPaths';
 import {
   addStemHeaders,
   freeName,
@@ -20,6 +28,7 @@ import {
   type TheirVersion,
 } from './stemMatch';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
+import { insideFolder } from '../../plugins/melodiq/services/insideFolder';
 import { audioOfOtherTxts, fileKey } from '../../plugins/melodiq/services/folderAudio';
 import { headerValue } from '../../plugins/melodiq/services/ultrastarTxt';
 
@@ -33,12 +42,17 @@ export type StemChoice = 'add' | 'replace';
 export interface StemComparison {
   detail: ShareItemDetail;
   version: TheirVersion;
+  /** Their `.txt`: its name and its text. */
+  txtName: string;
   theirTxt: string;
   ownTxt: string;
   /** Our recording, as our `.txt` names it. */
   ownRecording: string;
   same: boolean;
 }
+
+/** A larger karaoke `.txt` is none. */
+const MAX_TXT_BYTES = 2 * 1024 * 1024;
 
 /** A small text file of theirs, read without leaving anything in the library. */
 async function readRemoteText(
@@ -68,17 +82,18 @@ export async function compareStems(
 ): Promise<StemComparison | null> {
   const ownTxt = await fs.promises.readFile(song.txtPath, 'utf-8');
   const ownRecording = recordingOf(ownTxt);
-  const ownFile = path.resolve(song.folder, ownRecording);
-  if (!ownRecording || (await sizeOf(ownFile)) === null) return null;
+  const ownFile = insideFolder(song.folder, ownRecording);
+  if (!ownRecording || !ownFile || (await sizeOf(ownFile)) === null) return null;
 
   const detail = await fetchItem(share, 'song', item.id, signal);
   const txtFile = theirTxtFile(detail.files, path.basename(song.txtPath));
-  if (!txtFile) return null;
+  // compared without being asked: nothing large is read for it
+  if (!txtFile || txtFile.size > MAX_TXT_BYTES) return null;
   const theirTxt = await readRemoteText(share, detail, txtFile, signal);
   const version = theirVersion(detail.files, theirTxt);
-  if (!version) return null;
-  const same = (await hashFile(ownFile)) === version.recording.sha256;
-  return { detail, version, theirTxt, ownTxt, ownRecording, same };
+  if (!version || version.vocals.size + version.instrumental.size > MAX_STEMS_BYTES) return null;
+  const same = (await hashFile(ownFile, signal)) === version.recording.sha256;
+  return { detail, version, txtName: txtFile.name, theirTxt, ownTxt, ownRecording, same };
 }
 
 /** Bytes a fetch of this comparison downloads at most. */
@@ -108,7 +123,7 @@ async function place(
   let name = file.name;
   while ((await sizeOf(targetPath(song.folder, name))) !== null) {
     const here = targetPath(song.folder, name);
-    if ((await sizeOf(here)) === file.size && (await hashFile(here)) === file.sha256) {
+    if ((await sizeOf(here)) === file.size && (await hashFile(here, signal)) === file.sha256) {
       return { name, staged: null };
     }
     present.add(name);
@@ -155,6 +170,10 @@ export async function copyStems(
   const { detail, version, theirTxt, ownTxt, ownRecording, same } = found;
   if (!same && choice !== 'replace') {
     return { status: 'differs', differs: [version.recording.name] };
+  }
+  // their `.txt` becomes ours: it must not reach for other files here
+  if (!same && !namesOnlyOwnFiles(theirTxt)) {
+    return { status: 'differs', differs: [found.txtName] };
   }
 
   const total = stemBytes(found);

@@ -31,7 +31,7 @@ function parseRange(
  * SVG and other XML types can carry scripts that would run on this origin when opened directly:
  * sandbox them. As an image (`<img>`, CSS) they keep working.
  */
-function scriptGuard(mimeType: string): Record<string, string> {
+export function scriptGuard(mimeType: string): Record<string, string> {
   if (!/[/+]xml\b/i.test(mimeType)) return {};
   return {
     'Content-Security-Policy':

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
   closeGame,
   openGame,
@@ -8,6 +8,7 @@ import {
   button,
   camera,
   event,
+  eventually,
   header,
   press,
   shows,
@@ -16,19 +17,20 @@ import {
   youtube,
 } from './testing/gameHarness';
 // After the harness, which brings the IndexedDB it opens.
-import { deleteDeck, loadAdditions, loadDecks, rememberPlayable, saveCard } from './logic/library';
+import {
+  deleteDeck,
+  loadAdditions,
+  loadDecks,
+  rememberPlayable,
+  saveCard,
+  saveDecks,
+} from './logic/library';
 
 const edit = (key: string) => `games.tunetrace.edit.${key}`;
 const field = (name: string) => `games.tunetrace.correct.${name}`;
 
 const tap = (label: string) =>
   act(async () => document.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click());
-const settle = () => act(async () => {});
-const eventually = (check: () => void | Promise<void>) =>
-  vi.waitFor(async () => {
-    await settle();
-    await check();
-  });
 const closed = () => eventually(() => expect(document.querySelector('[role=dialog]')).toBeNull());
 const row = (title: string) =>
   [...document.querySelectorAll('li')].find((li) => li.textContent?.includes(title));
@@ -96,6 +98,28 @@ it('goes from card to card, saves what was changed and undoes it', async () => {
   await tap(`${edit('undo')} 1`);
   await eventually(async () => expect(await cards()).toMatchObject({ '00001': SONGS[0] }));
   await eventually(() => expect(text()).not.toContain(edit('mark.corrected')));
+});
+
+it('goes on to a second card of the same song with the correction just made', async () => {
+  const twice = { '00001': SONGS[0], '00002': SONGS[1], '00003': SONGS[0] };
+  await act(() => saveDecks([{ id: 'cccc0001', name: 'Twice', cards: twice }]));
+  await shows('Twice');
+  await openEditor('Twice');
+  await type(edit('search'), 'card song');
+  await eventually(() => expect(row('Other tune')).toBeUndefined());
+  await openRow('Card song');
+  // The corrected song no longer matches the search, and still the next match opens.
+  await type(field('song_title'), 'Mended');
+  await press(edit('save_next'));
+  await shows(`${edit('card')} 3`);
+  expect(document.querySelector('input[value="Mended"]')).not.toBeNull();
+  await type(field('year'), '1985');
+  await press(edit('save'));
+  await closed();
+  const mended = { title: 'Mended', year: '1985', original: SONGS[0] };
+  await eventually(async () =>
+    expect(await cards('cccc0001')).toMatchObject({ '00001': mended, '00003': mended }),
+  );
 });
 
 it('takes a card out of the deck and brings it back', async () => {
