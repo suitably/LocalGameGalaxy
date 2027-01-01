@@ -3,6 +3,10 @@
  */
 import type { TimelineSide } from './types';
 
+/** What the round picture of a player or team shows: the initial of a name, the number of a team. */
+export const badgeOf = ({ name, members }: TimelineSide, index: number): string =>
+  members ? String(index + 1) : name;
+
 /** 0: everybody plays for themselves. */
 export const TEAM_COUNTS = [0, 2, 3, 4] as const;
 

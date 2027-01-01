@@ -2,10 +2,10 @@
  * Who plays with timelines, against each other or together, and how fast [ID: GAME-TUNETRACE-TIMELINE-SETUP]
  */
 import React from 'react';
-import { Card, Typography } from '@mui/material';
+import { Box, Card, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { StartGameBar } from '../../../components/games/StartGameBar';
-import { SettingToggleGroup } from '../../../components/settings/SettingControls';
+import { SettingSwitch, SettingToggleGroup } from '../../../components/settings/SettingControls';
 import {
   addPlayerToLobby,
   PlayerManagerCard,
@@ -17,10 +17,11 @@ import {
 } from '../../../modules/player-management';
 import type { DecadePlayers } from '../hooks/useDecadePlayers';
 import type { TimelineTeams } from '../hooks/useTimelineTeams';
+import { DEFAULT_CHIPS, START_CHIPS } from '../logic/chips';
+import type { Pace } from '../logic/pace';
 import { hasEmptyTeam } from '../logic/teams';
 import { countFresh, LIVES, MAX_TIMELINE_PLAYERS, songsNeeded, TARGETS } from '../logic/timeline';
 import { bestTogether } from '../logic/togetherBest';
-import type { Pace } from '../logic/pace';
 import type { Deck, TimelineRules } from '../logic/types';
 import { DecadeCard } from './DecadeCard';
 import { PaceSettings } from './PaceSettings';
@@ -34,6 +35,8 @@ interface TimelineSetupProps {
   rules: TimelineRules;
   onMode: (mode: TimelineRules['mode']) => void;
   onTarget: (target: number) => void;
+  /** Null for a game without chips. */
+  onStartChips: (chips: number | null) => void;
   pace: Pace;
   onPace: (pace: Pace) => void;
   onStart: () => void;
@@ -49,6 +52,7 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
   rules,
   onMode,
   onTarget,
+  onStartChips,
   pace,
   onPace,
   onStart,
@@ -102,13 +106,31 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
           }
         />
         {rules.mode === 'versus' && (
-          <SettingToggleGroup
-            title={t('games.tunetrace.timeline.target')}
-            value={rules.target}
-            options={TARGETS.map((value) => ({ value, label: String(value) }))}
-            onChange={onTarget}
-            description={t('games.tunetrace.timeline.target_hint')}
-          />
+          <>
+            <SettingToggleGroup
+              title={t('games.tunetrace.timeline.target')}
+              value={rules.target}
+              options={TARGETS.map((value) => ({ value, label: String(value) }))}
+              onChange={onTarget}
+              description={t('games.tunetrace.timeline.target_hint')}
+            />
+            <Box sx={{ mt: 2 }}>
+              <SettingSwitch
+                checked={rules.startChips !== null}
+                onChange={(isOn) => onStartChips(isOn ? DEFAULT_CHIPS : null)}
+                label={t('games.tunetrace.chips.title')}
+                description={t('games.tunetrace.chips.setting_hint')}
+              />
+            </Box>
+            {rules.startChips !== null && (
+              <SettingToggleGroup
+                title={t('games.tunetrace.chips.at_start')}
+                value={rules.startChips}
+                options={START_CHIPS.map((value) => ({ value, label: String(value) }))}
+                onChange={onStartChips}
+              />
+            )}
+          </>
         )}
         <PaceSettings pace={pace} onPace={onPace} />
         {rules.mode === 'together' && best > 0 && (

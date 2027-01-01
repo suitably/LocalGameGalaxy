@@ -34,12 +34,16 @@ afterEach(async () => {
   await deleteDeck('pace');
 });
 
-/** Starts a game with two players; `choices` are tapped in the setup. Time stands still then. */
+/** Starts a game with two players; `choices` are tapped in the setup, the switch is for chips. Time stands still then. */
+const CHIPS = 'chips';
 async function startGame(...choices: string[]) {
   const label = `${t('timeline.play_deck')} Pace deck`;
   await act(async () => document.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click());
   await press(t('youtube.allow'));
-  for (const choice of ['5', ...choices]) await press(choice);
+  for (const choice of ['5', ...choices]) {
+    if (choice !== CHIPS) await press(choice);
+    else await act(async () => document.querySelector<HTMLElement>('[role="switch"]')!.click());
+  }
   vi.useFakeTimers({
     toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'],
   });
@@ -130,4 +134,33 @@ it('starts the clock anew for a song that does not play, and takes a life togeth
   await event('onStateChange', PLAYING);
   await pass(60);
   expect(text()).toContain(`${t('together.late')} 2`);
+});
+
+it('with chips limits only the choice, and a song out of time is discarded without a veto', async () => {
+  await startGame(CHIPS, '1:00');
+  await event('onReady');
+  await event('onStateChange', PLAYING);
+  await pass(20);
+  expect(clock()).toBe('0:40');
+  await act(async () => firstGap().click());
+  await press(t('timeline.place'));
+  // The others have all the time they need to object.
+  expect(clock()).toBeUndefined();
+  await pass(60);
+  expect(text()).toContain(t('chips.veto_hint'));
+  await press(t('chips.veto'));
+  await act(async () =>
+    document.querySelector<HTMLElement>('[role="dialog"] li [role="button"]')!.click(),
+  );
+  expect(text()).toContain(t('chips.gap_hint'));
+  expect(clock()).toBeUndefined();
+  await press('common.cancel');
+  await press(t('play.reveal'));
+  await act(async () => nextButton().click());
+
+  await event('onReady');
+  await event('onStateChange', PLAYING);
+  await pass(60);
+  expect(text()).toContain(t('chips.late'));
+  expect(text()).not.toContain(t('chips.veto_hint'));
 });

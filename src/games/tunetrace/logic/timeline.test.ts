@@ -1,18 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { isRightGap, positionOf, timelineOf, verdictOf } from './gaps';
 import { replaceSong } from './round';
 import {
   countFresh,
-  isRightGap,
   LIVES,
   nextTurn,
-  placeSong,
-  positionOf,
+  placeLate,
+  placeSong as choose,
   skipSong,
   startTimelineGame,
   tableAfter,
-  timelineOf,
   upNext,
-  verdictOf,
   winners,
 } from './timeline';
 import type {
@@ -43,7 +41,7 @@ const first = () => 0;
 const ANNA = { id: 'a', name: 'Anna' };
 const BEN = { id: 'b', name: 'Ben' };
 
-const TO_THREE: TimelineRules = { mode: 'versus', target: 3 };
+const TO_THREE: TimelineRules = { mode: 'versus', target: 3, startChips: null };
 const TOGETHER: TimelineRules = { mode: 'together' };
 
 const start = (
@@ -58,6 +56,12 @@ const start = (
 const placing = (game: TimelineGame): PlacingTurn => {
   if (game.phase !== 'placing') throw new Error(game.phase);
   return game;
+};
+/** Without chips the solution follows at once. */
+const placeSong = (turn: PlacingTurn, gap: number): RevealedTurn => {
+  const placed = choose(turn, gap);
+  if (placed.phase !== 'revealed') throw new Error(placed.phase);
+  return placed;
 };
 const songCounts = (table: TimelineTable) =>
   table.players.map(({ id }) => timelineOf(table, id).length);
@@ -202,15 +206,15 @@ describe('the end', () => {
 
 it('discards the song when the time ran out, whatever its year', () => {
   const deck = years(20);
-  const late = placeSong(start(deck), 'late');
+  const late = placeLate(start(deck));
   expect(verdictOf(late)).toBe('wrong');
   expect(verdictOf({ ...late, song: { ...late.song, year: undefined } })).toBe('wrong');
   expect(songCounts(tableAfter(late))).toEqual([1, 1]);
   expect(nextTurn(late, deck, first)).toMatchObject({ phase: 'placing', playerId: 'b' });
-  const handicap = placeSong(start(deck, [{ ...ANNA, decadeIsEnough: true }, BEN]), 'late');
+  const handicap = placeLate(start(deck, [{ ...ANNA, decadeIsEnough: true }, BEN]));
   expect(verdictOf(handicap)).toBe('wrong');
   expect(positionOf(handicap)).toBeNull();
-  const together = placeSong(start(deck, [ANNA, BEN], TOGETHER), 'late');
+  const together = placeLate(start(deck, [ANNA, BEN], TOGETHER));
   expect(tableAfter(together)).toMatchObject({ songs: [song(2000)], lives: LIVES - 1 });
 });
 

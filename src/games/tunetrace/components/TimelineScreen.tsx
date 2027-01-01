@@ -46,14 +46,16 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
   const { players: seats, setPlayers } = lobby;
   const decade = useDecadePlayers();
   const [target, setTarget] = useState<number>(DEFAULT_TARGET);
+  /** Null for a game without chips. */
+  const [startChips, setStartChips] = useState<number | null>(null);
   const [mode, setMode] = useState<TimelineRules['mode']>('versus');
   const [pace, setPace] = useState<Pace>(UNHURRIED);
-  const rules: TimelineRules = mode === 'versus' ? { mode, target } : { mode };
+  const rules: TimelineRules = mode === 'versus' ? { mode, target, startChips } : { mode };
   const { game, gameNumber, start, rename, leave, ...play } = useTimelineGame(deck);
   const [dialog, setDialog] = useState<'help' | 'players' | 'restart' | 'leave' | null>(null);
   const closeDialog = () => setDialog(null);
   const phase = game?.phase ?? 'setup';
-  const isRunning = phase === 'placing' || phase === 'revealed';
+  const isRunning = phase !== 'setup' && phase !== 'finished';
   useWakeLock(isRunning);
   const drawn = `${gameNumber}-${game?.played.length ?? 0}`;
   useScreenFocus(`${phase}-${drawn}`);
@@ -99,6 +101,7 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
             rules={rules}
             onMode={setMode}
             onTarget={setTarget}
+            onStartChips={setStartChips}
             pace={pace}
             onPace={setPace}
             onStart={startAgain}
@@ -108,7 +111,13 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
       {game && (
         <GameLayout maxWidth="sm">
           {game.phase === 'finished' ? (
-            <TimelineEnd game={game} deckId={deck.id} onAgain={startAgain} onSetup={leave} />
+            <TimelineEnd
+              game={game}
+              deckId={deck.id}
+              onChips={play.chips.add}
+              onAgain={startAgain}
+              onSetup={leave}
+            />
           ) : (
             <TimelineRoundView
               key={drawn}
@@ -117,10 +126,12 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
               decks={decks}
               pace={pace}
               onPlace={play.place}
-              onGiveAway={play.giveAway}
+              onTimeUp={play.timeUp}
+              onShow={play.show}
               onSkip={play.skip}
               onNext={play.next}
               onCorrect={play.correct}
+              chipPlay={play.chips}
             />
           )}
         </GameLayout>

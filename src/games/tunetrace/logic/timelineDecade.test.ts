@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  nextTurn,
-  placeSong,
-  positionOf,
-  startTimelineGame,
-  tableAfter,
-  timelineOf,
-  verdictOf,
-} from './timeline';
+import { positionOf, timelineOf, verdictOf } from './gaps';
+import { nextTurn, placeSong, startTimelineGame, tableAfter } from './timeline';
 import type { DatedSong, RevealedTurn } from './types';
 
 const song = (year: number): DatedSong => ({
@@ -37,6 +30,9 @@ describe('with the decade enough', () => {
     playerId: 'a',
     song: song(year),
     gap,
+    chips: null,
+    vetoes: [],
+    taken: [],
   });
   const rightGaps = (year: number, playerId = 'a', own?: number[]) => {
     const inFirst = turn(year, 0, own);
@@ -87,8 +83,13 @@ describe('with the decade enough', () => {
       cards: Object.fromEntries([1, 2, 3, 4].map((n) => [n, song(2000 + n)])),
     };
     const players = [{ ...ANNA, decadeIsEnough: true }, BEN];
-    const game = startTimelineGame(deck, players, { mode: 'versus', target: 2 }, () => 0)!;
-    const after = nextTurn(placeSong(game, 1), deck, () => 0);
+    const game = startTimelineGame(
+      deck,
+      players,
+      { mode: 'versus', target: 2, startChips: null },
+      () => 0,
+    )!;
+    const after = nextTurn(placeSong(game, 1) as RevealedTurn, deck, () => 0);
     expect(after.players.map(({ decadeIsEnough }) => !!decadeIsEnough)).toEqual([true, false]);
   });
 
