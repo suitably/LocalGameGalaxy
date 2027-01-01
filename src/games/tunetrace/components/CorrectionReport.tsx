@@ -5,7 +5,8 @@ import React from 'react';
 import { Alert } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { sendCorrection } from '../logic/correctionPr';
-import { reportUrl } from '../logic/corrections';
+import { correctionOf, listedSong, reportUrl } from '../logic/corrections';
+import { markSent } from '../logic/library';
 import type { Deck, Song } from '../logic/types';
 import { CollectionReport } from './CollectionReport';
 
@@ -14,6 +15,13 @@ interface CorrectionReportProps {
   decks: readonly Deck[];
   onClose: () => void;
 }
+
+const send = async (song: Song, decks: readonly Deck[], token: string) => {
+  const url = await sendCorrection(song, decks, token);
+  // It is submitted, also when the device cannot remember it.
+  await markSent({ corrections: [correctionOf(listedSong(song), song)] }, url).catch(() => {});
+  return url;
+};
 
 export const CorrectionReport: React.FC<CorrectionReportProps> = ({ song, decks, onClose }) => {
   const { t } = useTranslation();
@@ -25,7 +33,7 @@ export const CorrectionReport: React.FC<CorrectionReportProps> = ({ song, decks,
         sent: t('games.tunetrace.report.sent'),
         nothing: t('games.tunetrace.report.nothing'),
       }}
-      onSend={(token) => sendCorrection(song, decks, token)}
+      onSend={(token) => send(song, decks, token)}
       issueUrls={[reportUrl(song, decks)]}
       onClose={onClose}
     >

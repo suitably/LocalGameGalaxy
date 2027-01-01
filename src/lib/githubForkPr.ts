@@ -25,6 +25,8 @@ export interface ForkPullRequest {
    * added to it; otherwise it starts again from the repository's own branch.
    */
   branch: string;
+  /** Names `branch` had before: an open pull request of one of them is continued. */
+  formerBranches?: readonly string[];
   title: string;
   /** Title once the pull request holds more than one change. */
   titleOfSeveral: string;
@@ -32,8 +34,15 @@ export interface ForkPullRequest {
   files: readonly ForkFile[];
 }
 
-/** Nothing to send: the repository already has other text there. */
-export class NothingToChangeError extends Error {}
+/** Nothing to send: the repository, or the open pull request, already has other text there. */
+export class NothingToChangeError extends Error {
+  /** Address of the open pull request. */
+  readonly pull?: string;
+  constructor(message?: string, pull?: string) {
+    super(message);
+    this.pull = pull;
+  }
+}
 
 class GitHubApiError extends Error {
   readonly status: number;
@@ -79,7 +88,8 @@ function encode(text: string): string {
 
 /** Opens the pull request, or adds to the one that is open, and returns its address. */
 export async function openForkPullRequest(request: ForkPullRequest): Promise<string> {
-  const { token, repository, branch, files } = request;
+  const { token, repository, files } = request;
+  let { branch } = request;
   const call = async <T>(path: string, method = 'GET', body?: unknown): Promise<T> => {
     const response = await githubApiFetch(path, token, {
       method,
@@ -94,11 +104,16 @@ export async function openForkPullRequest(request: ForkPullRequest): Promise<str
 
   const { login } = await call<{ login: string }>('/user');
   const { default_branch: base } = await call<{ default_branch: string }>(`/repos/${repository}`);
-  const head = `${login}:${branch}`;
-  const pulls = await call<OpenPull[]>(
-    `/repos/${repository}/pulls?state=open&head=${encodeURIComponent(head)}`,
-  );
-  const open = pulls.find((pull) => pull.head.repo);
+  let open: OpenPull | undefined;
+  for (const name of [request.branch, ...(request.formerBranches ?? [])]) {
+    const pulls = await call<OpenPull[]>(
+      `/repos/${repository}/pulls?state=open&head=${encodeURIComponent(`${login}:${name}`)}`,
+    );
+    open = pulls.find((pull) => pull.head.repo);
+    if (!open) continue;
+    branch = name;
+    break;
+  }
 
   const read = async (repo: string, path: string, ref: string) => {
     try {
@@ -133,7 +148,7 @@ export async function openForkPullRequest(request: ForkPullRequest): Promise<str
     return changes;
   };
   let changes = await changesOn(branch);
-  if (!changes.length) throw new NothingToChangeError('Nothing to change');
+  if (!changes.length) throw new NothingToChangeError('Nothing to change', open?.html_url);
 
   // Only now: a fork is public, so there is none without something to send.
   const isOwn = repository.split('/')[0].toLowerCase() === login.toLowerCase();
@@ -212,7 +227,7 @@ export async function openForkPullRequest(request: ForkPullRequest): Promise<str
   }
   const { html_url: address } = await call<OpenPull>(`/repos/${repository}/pulls`, 'POST', {
     title: request.title,
-    head,
+    head: `${login}:${branch}`,
     base,
     body: request.body,
   });
