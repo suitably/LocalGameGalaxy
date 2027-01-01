@@ -21,6 +21,8 @@ ludus/share_items.py
 ludus/share_note.py
 ludus/share_page.py
 ludus/share_rows.py
+ludus/share_stem_groups.py
+ludus/share_stems.py
 ludus/window.py
 data/de.nexumia.Ludus.desktop
 data/de.nexumia.Ludus.metainfo.xml

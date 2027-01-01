@@ -10,18 +10,27 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { useNotify } from '../../../hooks/notifyContextCore';
+import { useDeckChanges } from '../hooks/useDeckChanges';
 import { useDeckEditor } from '../hooks/useDeckEditor';
 import type { DeckRow } from '../logic/deckRows';
 import type { Deck } from '../logic/types';
 import { CardDialog } from './CardDialog';
 import { DeckFilters } from './DeckFilters';
 import { DeckRowItem } from './DeckRowItem';
+import { DeckSubmission } from './DeckSubmission';
 import { EntryScanner } from './EntryScanner';
 
-export const DeckEditorView: React.FC<{ deck: Deck }> = ({ deck }) => {
+interface DeckEditorViewProps {
+  deck: Deck;
+  /** Every deck of this device: a corrected song is corrected in all of them. */
+  decks: readonly Deck[];
+}
+
+export const DeckEditorView: React.FC<DeckEditorViewProps> = ({ deck, decks }) => {
   const { t } = useTranslation();
   const notify = useNotify();
   const editor = useDeckEditor(deck);
+  const { changes, sent } = useDeckChanges(deck);
   const { rows, visible, target, scanning, close } = editor;
   /** An added card about to be deleted: nothing brings it back. */
   const [deleting, setDeleting] = useState<DeckRow | null>(null);
@@ -61,11 +70,18 @@ export const DeckEditorView: React.FC<{ deck: Deck }> = ({ deck }) => {
           {t('games.tunetrace.edit.add')}
         </Button>
       </Stack>
+      <DeckSubmission changes={changes} decks={decks} />
       <DeckFilters {...editor} />
       {visible.length ? (
         <List disablePadding>
           {visible.map((row) => (
-            <DeckRowItem key={row.number} row={row} onOpen={editor.openRow} onUndo={undoRow} />
+            <DeckRowItem
+              key={row.number}
+              row={row}
+              isSent={sent.has(row.number)}
+              onOpen={editor.openRow}
+              onUndo={undoRow}
+            />
           ))}
         </List>
       ) : (

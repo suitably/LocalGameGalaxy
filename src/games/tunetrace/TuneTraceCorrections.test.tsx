@@ -17,7 +17,7 @@ import {
   youtube,
 } from './testing/gameHarness';
 // After the harness, which brings the IndexedDB it opens.
-import { saveCorrection } from './logic/library';
+import { loadOwnChanges, saveCorrection } from './logic/library';
 import { OutdatedPullRequestError } from '../../lib/githubForkPr';
 
 const send = vi.hoisted(() => vi.fn());
@@ -112,6 +112,9 @@ it('takes a key on the spot and submits the correction as a pull request', async
     'key',
   );
   expect(link('games.tunetrace.report.view').href).toBe('https://github.com/o/r/pull/7');
+  // The deck editor does not offer it again.
+  const { corrections } = await loadOwnChanges('deck1');
+  expect(corrections).toMatchObject([{ sent: 'https://github.com/o/r/pull/7' }]);
 });
 
 it('plays the corrected song when its card loads another deck with it', async () => {

@@ -17,7 +17,7 @@ async function hashedInfo(title: string, channel: string): Promise<string> {
 }
 
 /** Empty when YouTube does not tell. */
-export async function fetchVideoInfo(youtubeId: string): Promise<VideoInfo> {
+async function fetchVideoInfo(youtubeId: string): Promise<VideoInfo> {
   const query = new URLSearchParams({ format: 'json', url: youtubeUrl(youtubeId) });
   try {
     const response = await fetch(`https://www.youtube.com/oembed?${query}`, {

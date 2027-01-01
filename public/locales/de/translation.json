@@ -774,12 +774,28 @@
         "nothing": "Es gibt nichts einzureichen: Die Sammlung hat diese Karten schon oder das Kartenset gehört nicht dazu. Lade das Set neu.",
         "nothing_again": "Es gibt nichts noch einmal einzureichen: Dein Pull Request ist noch offen und enthält diese Karten schon, oder die Sammlung hat sie bereits angenommen. Lade in diesem Fall das Set neu."
       },
+      "submit": {
+        "unsent_one": "{{count}} Änderung gibt es nur auf diesem Gerät. Reiche sie ein, damit alle sie bekommen.",
+        "unsent_other": "{{count}} Änderungen gibt es nur auf diesem Gerät. Reiche sie zusammen ein, damit alle sie bekommen.",
+        "all_sent": "Alle Änderungen sind eingereicht. Sobald die Sammlung sie angenommen hat, bekommen alle sie mit dem Set. Wurde dein Pull Request geschlossen, ohne angenommen zu werden, reiche sie noch einmal ein.",
+        "view": "Pull Request {{number}} ansehen",
+        "corrected_one": "{{count}} korrigierter Song",
+        "corrected_other": "{{count}} korrigierte Songs",
+        "removed_one": "{{count}} entfernte Karte",
+        "removed_other": "{{count}} entfernte Karten",
+        "other_video": "anderes Video",
+        "other_decks": "Die Korrekturen ändern auch diese Sets: {{decks}}",
+        "hint": "Es öffnet sich eine fertig ausgefüllte Meldung mit diesen Änderungen bei GitHub, die du nur noch absenden musst. Du brauchst dafür ein GitHub-Konto; die Meldung ist öffentlich.",
+        "hint_key": "Die App legt in deinem GitHub-Konto eine Kopie der Sammlung an und öffnet einen Pull Request mit diesen Änderungen. Beides ist öffentlich.",
+        "sent": "Eingereicht. Sobald der Pull Request angenommen ist, bekommen alle deine Änderungen.",
+        "nothing": "Es gibt nichts einzureichen: Die Sammlung hat diese Karten selbst geändert oder das Kartenset gehört nicht dazu. Lade das Set neu."
+      },
       "edit": {
         "open": "Karten von {{name}} bearbeiten",
         "spoiler_title": "Alle Lösungen anzeigen?",
         "spoiler": "Beim Bearbeiten siehst du Titel, Interpret und Jahr aller Karten in diesem Set. Öffne es nicht, wenn du diese Songs noch erraten möchtest.",
         "spoiler_open": "Trotzdem bearbeiten",
-        "hint": "Deine Änderungen bleiben auf diesem Gerät, auch wenn du das Set neu lädst. Hinzugefügte Karten kannst du auf dem Startbildschirm für alle einreichen.",
+        "hint": "Deine Änderungen bleiben auf diesem Gerät, auch wenn du das Set neu lädst. Von hier aus kannst du sie für alle einreichen.",
         "scan": "Karten nacheinander scannen",
         "scan_next": "Karte {{number}} ist gespeichert. Scanne die nächste Karte.",
         "scan_known": "Karte {{number}} ist schon in diesem Set. Scanne eine andere.",
@@ -808,6 +824,7 @@
           "corrected": "Korrigiert",
           "added": "Hinzugefügt",
           "removed": "Entfernt",
+          "sent": "Eingereicht",
           "no_video": "Ohne Video",
           "unplayable": "Spielt nicht",
           "no_year": "Ohne Jahr"
@@ -3276,7 +3293,7 @@
       },
       "status": {
         "pending": "Wartet",
-        "running": "Kopiert",
+        "running": "Wird kopiert",
         "done": "Kopiert",
         "differs": "Abweichend",
         "present": "Schon vorhanden",
@@ -3331,7 +3348,25 @@
           "unsupported": "Das andere Gerät braucht ein Update, bevor es für andere trennen kann."
         }
       },
-      "show_songs": "Seine Songs in meiner Bibliothek anzeigen"
+      "show_songs": "Seine Songs in meiner Bibliothek anzeigen",
+      "stems": {
+        "title_one": "Getrennte Versionen deiner Songs ({{count}})",
+        "title_other": "Getrennte Versionen deiner Songs ({{count}})",
+        "checking": "Deine Songs werden verglichen: {{checked}} von {{total}} …",
+        "failed_one": "{{count}} Song konnte nicht verglichen werden.",
+        "failed_other": "{{count}} Songs konnten nicht verglichen werden.",
+        "same": "Aus deiner Aufnahme erzeugt. Es kommen nur die getrennten Spuren (Gesang und Instrumental) dazu.",
+        "different": "Andere Aufnahme",
+        "different_desc": "Das andere Gerät hat von diesen Songs eine andere Aufnahme. Du kannst seine Version statt deiner übernehmen.",
+        "add": "Hinzufügen",
+        "add_label": "Getrennte Spuren von {{name}} hinzufügen",
+        "add_all_one": "Zu {{count}} Song hinzufügen ({{size}})",
+        "add_all_other": "Zu allen {{count}} Songs hinzufügen ({{size}})",
+        "take": "Seine Version übernehmen",
+        "take_label": "Seine Version von {{name}} übernehmen",
+        "take_title": "Die andere Version übernehmen?",
+        "take_text": "„{{name}}“: Deine Aufnahme und die dazu passenden Songtext-Zeiten werden durch die des anderen Geräts ersetzt, und die getrennten Spuren kommen dazu. Deine Aufnahme wird auf diesem Server gelöscht. Punktestände, Favoriten und Playlists bleiben."
+      }
     },
     "setup_new": "Einrichten",
     "connect": {
