@@ -1,6 +1,5 @@
 import { INITIAL_STATE, getNextPhase } from './types';
 import type { GameState, Role, Action, PlayerPowerState } from './types';
-import { generateUUID } from '../../../lib/uuid';
 import { shuffle } from '../../../lib/utils/shuffle';
 import { getDeathCascade, getWinningFaction } from './utils';
 import { applyNightAction } from './nightActions';
@@ -24,8 +23,7 @@ import { DEFAULT_ROLES } from './defaultRoles';
  * ## Key Action Groups
  *
  * ### Setup Actions
- * - `ADD_PLAYER` / `REMOVE_PLAYER` / `RENAME_PLAYER` / `CLEAR_ALL_PLAYERS`: Manage the player list before the game starts.
- * - `START_GAME`: Shuffles and assigns roles; initializes per-role `powerState` fields.
+ * - `START_GAME`: Seats the given players, shuffles and assigns roles; initializes per-role `powerState` fields.
  * - `SAVE_CUSTOM_ROLES`: Persists the user-defined custom role library into the state.
  *
  * ### Phase Transitions
@@ -56,47 +54,13 @@ import { DEFAULT_ROLES } from './defaultRoles';
  */
 export const gameReducer = (state: GameState, action: Action): GameState => {
   switch (action.type) {
-    case 'ADD_PLAYER':
-      return {
-        ...state,
-        players: [
-          ...state.players,
-          {
-            id: generateUUID(),
-            name: action.name,
-            role: null,
-            isAlive: true,
-            needsToAct: false,
-            powerState: {},
-          },
-        ],
-      };
-
-    case 'REMOVE_PLAYER':
-      return {
-        ...state,
-        players: state.players.filter((p) => p.id !== action.id),
-      };
-
-    case 'RENAME_PLAYER':
-      return {
-        ...state,
-        players: state.players.map((p) => (p.id === action.id ? { ...p, name: action.name } : p)),
-      };
-
-    case 'CLEAR_ALL_PLAYERS':
-      return {
-        ...state,
-        players: [],
-      };
-
     case 'START_GAME': {
-      if (state.players.length === 0) return state;
-      const { roles } = action;
+      const { roles, players } = action;
+      if (players.length === 0) return state;
       const shuffledRoles = shuffle(roles);
 
       // Assign roles to ALL players and initialize power states
-      const newPlayers = state.players.map((p, idx) => {
+      const newPlayers = players.map(({ id, name }, idx) => {
         const role = (shuffledRoles[idx] || 'VILLAGER') as Role;
         const powerState: PlayerPowerState = {};
 
@@ -123,7 +87,8 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
         }
 
         return {
-          ...p,
+          id,
+          name,
           role,
           isAlive: true,
           powerState,
@@ -204,18 +169,7 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
       return hunterShot(state, action);
 
     case 'RESET_GAME':
-      return {
-        ...INITIAL_STATE,
-        players: state.players.map((p) => ({
-          id: p.id,
-          name: p.name,
-          role: null,
-          isAlive: true,
-          needsToAct: false,
-          powerState: {},
-        })),
-        customRoles: state.customRoles,
-      };
+      return { ...INITIAL_STATE, customRoles: state.customRoles };
 
     case 'RESTORE_STATE':
       return {

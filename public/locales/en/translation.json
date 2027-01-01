@@ -670,7 +670,8 @@
         "next_card": "Next card",
         "offline": "The YouTube player cannot be loaded. Check the internet connection or an ad blocker.",
         "unavailable": "YouTube does not play this song here, mostly because it is blocked in your country. Take the next one or",
-        "correct": "correct it (gives the solution away)."
+        "correct": "correct it (gives the solution away).",
+        "stopped": "YouTube stopped this song. Play starts it again from the beginning. If this happens with many songs, try another browser."
       },
       "timeline": {
         "play": "Play with timeline",

@@ -670,7 +670,8 @@
         "next_card": "Nächste Karte",
         "offline": "Der YouTube-Player lässt sich nicht laden. Prüfe die Internetverbindung oder einen Werbeblocker.",
         "unavailable": "YouTube spielt diesen Song hier nicht ab, meist weil er in deinem Land gesperrt ist. Nimm den nächsten oder",
-        "correct": "korrigiere ihn (verrät die Lösung)."
+        "correct": "korrigiere ihn (verrät die Lösung).",
+        "stopped": "YouTube hat diesen Song abgebrochen. „Abspielen“ startet ihn wieder von vorn. Passiert das bei vielen Songs, versuche einen anderen Browser."
       },
       "timeline": {
         "play": "Mit Zeitstrahl spielen",

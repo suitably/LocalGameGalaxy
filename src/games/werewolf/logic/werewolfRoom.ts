@@ -239,18 +239,11 @@ function startGame(state: WerewolfRoomState, roles: Role[], narrator: boolean) {
   if (state.game.phase !== 'SETUP' || seats.length < MIN_ROOM_PLAYERS) return state;
   if (roles.length !== seats.length || !roles.every((r) => ROOM_ROLES.includes(r))) return state;
   if (!roles.some((r) => r === 'WEREWOLF')) return state;
-  const players = seats.map((p) => ({
-    id: p.id,
-    name: p.name,
-    role: null,
-    isAlive: true,
-    needsToAct: false,
-    powerState: {},
-  }));
-  const game = gameReducer(
-    { ...INITIAL_WEREWOLF_ROOM.game, players },
-    { type: 'START_GAME', roles },
-  );
+  const game = gameReducer(INITIAL_WEREWOLF_ROOM.game, {
+    type: 'START_GAME',
+    roles,
+    players: seats,
+  });
   return {
     ...state,
     narrator,

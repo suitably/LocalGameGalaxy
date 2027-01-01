@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Box } from '@mui/material';
+import { MAX_PLAYERS, MIN_PLAYERS } from './logic/setupRules';
 import type { Player } from './logic/types';
 import { GameSetup } from './components/GameSetup';
 import { RoleReveal } from './components/RoleReveal';
@@ -20,9 +21,12 @@ import { SetupLayout } from '../../components/Layout/SetupLayout';
 import { WerewolfGameProvider } from './context/WerewolfGameContext';
 import { useWerewolfGame } from './context/werewolfGameContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
+import { defaultPlayerNames } from '../../lib/defaultPlayerName';
 import { safeBottomPlus } from '../../lib/safeArea';
+import { STORAGE_KEYS } from '../../lib/storage';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { useInvitePlayers } from '../../modules/party';
+import { useLobbyPlayers } from '../../modules/player-management';
 
 const WerewolfGameContent: React.FC = () => {
   const { t } = useTranslation();
@@ -45,10 +49,6 @@ const WerewolfGameContent: React.FC = () => {
     savedGameInfo,
     handleContinueGame,
     handleNewGame,
-    addPlayer,
-    removePlayer,
-    renamePlayer,
-    clearAllPlayers,
     startGame,
     nextPhase,
     killPlayer,
@@ -58,6 +58,14 @@ const WerewolfGameContent: React.FC = () => {
     setNightTurn,
     executeHunterShot,
   } = useWerewolfGame();
+
+  const lobby = useLobbyPlayers({
+    shared: true,
+    storageKey: STORAGE_KEYS.WEREWOLF_SETUP_PLAYERS,
+    defaultPlayers: defaultPlayerNames(MIN_PLAYERS),
+    minPlayers: MIN_PLAYERS,
+    maxPlayers: MAX_PLAYERS,
+  });
 
   useWakeLock(gameState.phase !== 'SETUP');
   useScreenFocus(gameState.phase);
@@ -80,13 +88,17 @@ const WerewolfGameContent: React.FC = () => {
       {gameState.phase === 'SETUP' ? (
         <SetupLayout>
           <GameSetup
-            players={gameState.players}
+            players={lobby.players}
             customRoles={gameState.customRoles}
-            onAddPlayer={addPlayer}
-            onRemovePlayer={removePlayer}
-            onRenamePlayer={renamePlayer}
-            onClearAllPlayers={clearAllPlayers}
-            onStartGame={startGame}
+            onAddPlayer={lobby.addPlayer}
+            onRemovePlayer={lobby.removePlayer}
+            onRenamePlayer={lobby.renamePlayer}
+            onStartGame={(roles) =>
+              startGame(
+                roles,
+                lobby.players.map((p) => p.name),
+              )
+            }
             onSaveCustomRoles={saveCustomRoles}
           />
         </SetupLayout>

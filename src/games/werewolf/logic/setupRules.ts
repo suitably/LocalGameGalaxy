@@ -4,6 +4,8 @@
 
 /** One device and party room. */
 export const MIN_PLAYERS = 4;
+/** One device. */
+export const MAX_PLAYERS = 30;
 
 /** The pack wins as soon as it matches the others, so it has to start smaller than half the table. */
 export const maxWerewolves = (playerCount: number): number =>

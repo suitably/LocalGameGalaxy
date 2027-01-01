@@ -38,7 +38,7 @@ export const SongPlayer: React.FC<SongPlayerProps> = ({
 }) => {
   const { t } = useTranslation();
   const clip = revealed ? 0 : clipSeconds;
-  const { containerRef, status, toggle, jump } = useSongVideo(song, decks, clip);
+  const { containerRef, status, isStopped, toggle, jump } = useSongVideo(song, decks, clip);
   useEffect(() => onStatus?.(status), [status, onStatus]);
   const playing = status === 'playing';
   const isSilent = status === 'offline' || status === 'unavailable';
@@ -84,6 +84,7 @@ export const SongPlayer: React.FC<SongPlayerProps> = ({
           </Link>
         </Alert>
       )}
+      {isStopped && <Alert severity="info">{t('games.tunetrace.play.stopped')}</Alert>}
       {!isSilent && (
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <IconButton

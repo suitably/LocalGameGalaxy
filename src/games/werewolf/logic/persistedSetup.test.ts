@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCustomRole, isSetupPlayer, isWerewolfSetupSettings } from './persistedSetup';
+import { isCustomRole, isWerewolfSetupSettings } from './persistedSetup';
 
 const bad = [null, [], 'x', 1, true];
 
@@ -16,11 +16,6 @@ describe('persistedSetup guards', () => {
     const b = { enabledRoles: 'x', numWerewolves: 2 };
     expect(isWerewolfSetupSettings(b)).toBe(true);
     expect(b).toEqual({ numWerewolves: 2 });
-  });
-  it('accepts a setup player and rejects wrong shapes', () => {
-    expect(isSetupPlayer({ id: 'p1', name: 'Ann', role: null, isAlive: true })).toBe(true);
-    for (const v of [...bad, { id: 1, name: 'x' }, { id: 'a' }])
-      expect(isSetupPlayer(v)).toBe(false);
   });
   it('accepts a custom role and rejects wrong shapes', () => {
     expect(isCustomRole({ id: 'r', name: 'R', abilities: [] })).toBe(true);
