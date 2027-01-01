@@ -8,6 +8,7 @@ This directory contains production operations runbooks, troubleshooting guides, 
 - [Android App (Capacitor) Packaging & Release Runbook](android-release.md) - Building, syncing, signing, and releasing the Android app via Capacitor.
 - [Standalone WebRTC Tracker Deployment Runbook](webrtc-tracker.md) - Deployment, process management, and security constraints for the standalone BitTorrent WebRTC tracker.
 - [Verifying release artefacts](verify-release-artifacts.md) - `gh attestation verify` for APK, server archives, SBOMs and Docker images (Docker Hub, GHCR).
+- [Test script: host features on real devices](host-features-test-script.md) - Library sharing, pairing, streaming, separation on another host and the party offer on a phone and a computer; ten-minute core path.
 
 ## Reliability & Incident Response
 
