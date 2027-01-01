@@ -1,5 +1,5 @@
 /**
- * Who plays with timelines and whether against each other or together [ID: GAME-TUNETRACE-TIMELINE-SETUP]
+ * Who plays with timelines, against each other or together, and how fast [ID: GAME-TUNETRACE-TIMELINE-SETUP]
  */
 import React from 'react';
 import { Box, Card, Typography } from '@mui/material';
@@ -18,11 +18,13 @@ import {
 import type { DecadePlayers } from '../hooks/useDecadePlayers';
 import type { TimelineTeams } from '../hooks/useTimelineTeams';
 import { DEFAULT_CHIPS, START_CHIPS } from '../logic/chips';
+import type { Pace } from '../logic/pace';
 import { hasEmptyTeam } from '../logic/teams';
 import { countFresh, LIVES, MAX_TIMELINE_PLAYERS, songsNeeded, TARGETS } from '../logic/timeline';
 import { bestTogether } from '../logic/togetherBest';
 import type { Deck, TimelineRules } from '../logic/types';
 import { DecadeCard } from './DecadeCard';
+import { PaceSettings } from './PaceSettings';
 import { TeamCard } from './TeamCard';
 
 interface TimelineSetupProps {
@@ -35,6 +37,8 @@ interface TimelineSetupProps {
   onTarget: (target: number) => void;
   /** Null for a game without chips. */
   onStartChips: (chips: number | null) => void;
+  pace: Pace;
+  onPace: (pace: Pace) => void;
   onStart: () => void;
 }
 
@@ -49,6 +53,8 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
   onMode,
   onTarget,
   onStartChips,
+  pace,
+  onPace,
   onStart,
 }) => {
   const { t } = useTranslation();
@@ -126,6 +132,7 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
             )}
           </>
         )}
+        <PaceSettings pace={pace} onPace={onPace} />
         {rules.mode === 'together' && best > 0 && (
           <Typography variant="body2" sx={{ mt: 1 }}>
             {t('games.tunetrace.together.best', { count: best })}

@@ -20,6 +20,10 @@ interface TurnBarProps {
   gap: number | null;
   /** Somebody is choosing a gap for a chip. */
   isVeto: boolean;
+  /** The time left to choose a gap. */
+  clock?: React.ReactNode;
+  /** "Next song" waits a moment. */
+  isResting: boolean;
   onConfirm: () => void;
   onShow: () => void;
   onNext: () => void;
@@ -31,6 +35,8 @@ export const TurnBar: React.FC<TurnBarProps> = ({
   deck,
   gap,
   isVeto,
+  clock,
+  isResting,
   onConfirm,
   onShow,
   onNext,
@@ -51,6 +57,7 @@ export const TurnBar: React.FC<TurnBarProps> = ({
         key="next"
         label={name ? label : t('games.tunetrace.timeline.show_result')}
         icon={name ? <SkipNextIcon /> : <CheckIcon />}
+        disabled={isResting}
         onClick={onNext}
       />
     );
@@ -74,7 +81,12 @@ export const TurnBar: React.FC<TurnBarProps> = ({
       label={t(isVeto ? 'games.tunetrace.chips.place' : 'games.tunetrace.timeline.place')}
       icon={<CheckIcon />}
       disabled={gap === null}
-      hint={gap === null ? hint : gapLabel(gap)}
+      hint={
+        <>
+          {clock}
+          {gap === null ? hint : gapLabel(gap)}
+        </>
+      }
       onClick={onConfirm}
     />
   );
