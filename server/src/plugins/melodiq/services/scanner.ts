@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import { insideFolder } from './insideFolder';
 import path from 'node:path';
 import fg from 'fast-glob';
-import * as mm from 'music-metadata';
 import { serverConfig } from '../../../config';
 import type { Song, SongScore } from '../../../core/types';
 import { createLibraryScan } from '../../../utils/libraryScan';
@@ -16,6 +15,7 @@ import {
   readScoreOnlySong,
   readSongMetaForList,
 } from './songFolder';
+import { audioDurations } from './audioDurations';
 import { readFolderAudio, withoutAudioOfOthers, type FolderAudio } from './folderAudio';
 import { clearMetaId, dedupeSongIds, replaceLegacyMetaId, storedSongId } from './songMetaId';
 import { keepIdDistinct, songIdsOf } from './songIds';
@@ -219,21 +219,8 @@ export async function parseSongFile(
   const separationFailure = hasSeparation ? undefined : await readSeparationFailure(dir, dirFiles);
 
   // DURATION CALCULATION
-  let duration = 0;
   const durationAudioTarget = originalAudioPath || audioPath || instrumentalPath;
-  if (durationAudioTarget) {
-    try {
-      const metadata = await mm.parseFile(durationAudioTarget, {
-        duration: true,
-        skipCovers: true,
-      });
-      if (metadata.format.duration) {
-        duration = metadata.format.duration;
-      }
-    } catch {
-      // Ignore duration read error
-    }
-  }
+  let duration = durationAudioTarget ? await audioDurations.read(durationAudioTarget) : 0;
 
   // Fallback duration
   if (!duration && headers['END']) duration = parseFloat(headers['END']) / 1000;
@@ -389,8 +376,11 @@ async function readLibrary(): Promise<Song[]> {
   const startTime = Date.now();
   const songs: Song[] = [];
   const seenFolders = new Set<string>();
+  const emptyLibraries: string[] = [];
+  audioDurations.startScan();
 
   for (const libraryPath of directories) {
+    let isEmpty = true;
     try {
       const files = await fg(SONG_FOLDER_GLOBS, {
         cwd: libraryPath,
@@ -399,6 +389,7 @@ async function readLibrary(): Promise<Song[]> {
         onlyFiles: true,
         caseSensitiveMatch: false,
       });
+      isEmpty = files.length === 0;
       // a library directory inside another one: each song is listed once
       const folders = [...new Set(files.map((f) => path.resolve(path.dirname(f))))]
         .filter((folder) => !seenFolders.has(folder))
@@ -414,6 +405,7 @@ async function readLibrary(): Promise<Song[]> {
     } catch (e: unknown) {
       console.warn(`[Scanner] Failed to scan ${libraryPath}:`, errorText(e));
     }
+    if (isEmpty) emptyLibraries.push(libraryPath);
   }
 
   if (songs.length === 0) {
@@ -427,6 +419,7 @@ async function readLibrary(): Promise<Song[]> {
 
   await mapParallel(songs, PARALLEL_FOLDERS, replaceLegacyMetaId);
   await dedupeSongIds(songs);
+  await audioDurations.endScan(emptyLibraries);
   console.log(`[Scanner] Read ${songs.length} songs in ${(Date.now() - startTime) / 1000}s.`);
   return songs;
 }
