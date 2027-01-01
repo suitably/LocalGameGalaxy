@@ -831,6 +831,30 @@
         },
         "no_match": "Keine Karte passt dazu.",
         "empty": "Dieses Set hat noch keine Karten. Scanne die erste oder füge sie mit ihrer Nummer hinzu."
+      },
+      "create": {
+        "title": "Neue Playlist erstellen",
+        "hint": "Für eine Ausgabe, die in der Online-Sammlung noch fehlt, oder für selbst gemachte Karten.",
+        "scan": "Erste Karte scannen",
+        "name_hint": "So wie er auf der Schachtel steht.",
+        "region": "Region",
+        "region_hint": "Zwei Buchstaben für das Land wie im QR-Code, zum Beispiel de, oder nordics.",
+        "code": "Code des Kartensets",
+        "code_hint": "Aus dem QR-Code, zum Beispiel aaaa0007; beim Scannen einer Karte wird er eingetragen. Lass ihn leer, wenn der QR-Code keinen hat.",
+        "code_wrong": "Nur Buchstaben von a bis z und Ziffern.",
+        "exists": "Dieses Set ist schon auf diesem Gerät: {{name}}",
+        "button": "Erstellen",
+        "failed": "Die Playlist konnte nicht erstellt werden."
+      },
+      "export": {
+        "open": "Exportieren",
+        "title": "Set exportieren",
+        "hint": "Speichert alle Karten mit deinen Änderungen als CSV-Datei, zum Beispiel als Sicherung oder für Freunde. Laden kannst du sie wieder unter „Playlists laden“ mit „Stattdessen Dateien auswählen“.",
+        "no_file": "Die ursprüngliche Liste dieses Sets ist nicht auf diesem Gerät gespeichert. Die Datei enthält deshalb nur Nummer, Titel, Interpret, Jahr und Link. Lade das Set vorher neu aus der Sammlung, um die übrigen Spalten zu behalten.",
+        "cards": "Karten speichern",
+        "name_hint": "Der Name des Sets steht in einer zweiten Datei. Wähle beide Dateien zusammen aus, wenn du das Set auf einem anderen Gerät lädst.",
+        "name": "Namen des Sets speichern",
+        "failed": "Die Datei konnte nicht gespeichert werden."
       }
     },
     "qwixx": {
