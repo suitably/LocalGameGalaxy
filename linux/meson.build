@@ -49,6 +49,8 @@ python.install_sources(
   'ludus/share_session.py',
   'ludus/share_stem_groups.py',
   'ludus/share_stems.py',
+  'ludus/share_lyrics.py',
+  'ludus/share_lyrics_box.py',
   'ludus/share_take.py',
   'ludus/get_page.py',
   'ludus/window.py',
