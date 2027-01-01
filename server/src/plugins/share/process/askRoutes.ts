@@ -16,6 +16,8 @@ export function registerAskRoutes(
   runner: ProcessRunner,
   /** The owner cancelled this song's request. */
   onCancel: (songId: string) => void,
+  /** The owner asked for this song to be separated. */
+  onAsk: (songId: string) => void,
 ): void {
   const guarded = async (c: Context<HonoEnv>, work: () => Promise<object> | object) => {
     try {
@@ -37,7 +39,11 @@ export function registerAskRoutes(
     if (typeof songId !== 'string' || typeof hostId !== 'string') {
       return c.json({ error: 'songId and hostId are required' }, 400);
     }
-    return guarded(c, () => runner.start(songId, hostId));
+    return guarded(c, async () => {
+      const task = await runner.start(songId, hostId);
+      onAsk(songId);
+      return task;
+    });
   });
 
   app.delete('/api/share/pull/process/:songId', (c) =>

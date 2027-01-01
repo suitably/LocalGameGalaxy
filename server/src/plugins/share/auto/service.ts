@@ -1,18 +1,10 @@
 import { lanAddresses } from '../../../core/lanAddresses';
 import type { ProcessRunner } from '../process/runner';
 import { isEnded, type ProcessTask } from '../process/tasks';
-import type { Song } from '../../../core/types';
 import { targetDevice, type AutoBlock } from './device';
-import { backlog, hasStems, lacksStems, separatingHere, songById } from './library';
-import {
-  addItems,
-  afterFailure,
-  askedAgain,
-  newItem,
-  nextItem,
-  type AutoItem,
-  type AutoSource,
-} from './logic';
+import { AutoIntake } from './intake';
+import { backlog, hasStems, separatingHere, songById } from './library';
+import { afterFailure, askedAgain, nextItem, type AutoItem } from './logic';
 import { AutoStore, type AutoState } from './store';
 import { autoView, type AutoView } from './view';
 
@@ -40,6 +32,7 @@ export class AutoSeparation {
   private readonly now: () => number;
   private timer: NodeJS.Timeout | null = null;
   private working: Promise<void> | null = null;
+  private readonly intake: AutoIntake;
   private again = false;
   private stopped = true;
   private blocked: AutoBlock | null = null;
@@ -56,16 +49,23 @@ export class AutoSeparation {
     this.runner = options.runner;
     this.store = options.store ?? new AutoStore();
     this.now = options.now ?? Date.now;
+    this.intake = new AutoIntake(this.store, this.now, (added) => {
+      if (added) this.askAfter = 0;
+      // also without a new song: one may have got its stems
+      this.kick();
+    });
   }
 
-  /** Once the library is read. */
+  /** Once the library is read. Songs that arrived meanwhile are queued, and every later one. */
   start(): void {
     this.stopped = false;
+    this.intake.start();
     this.kick();
   }
 
   stop(): void {
     this.stopped = true;
+    this.intake.stop();
     this.clearTimer();
   }
 
@@ -75,7 +75,10 @@ export class AutoSeparation {
 
   /** How many songs turning the setting on would queue. */
   async backlogCount(): Promise<number> {
-    return (await backlog()).length;
+    const { enabled, items, excluded } = this.store.read();
+    // off, the queue holds only what was given up; on, what it holds counts too
+    const held = enabled ? items.filter((i) => i.failed) : items;
+    return (await backlog(held, excluded)).length;
   }
 
   async configure(change: {
@@ -84,7 +87,8 @@ export class AutoSeparation {
     hostId?: string | null;
   }): Promise<AutoView> {
     const before = this.store.read();
-    const songs = change.enabled && !before.enabled ? await backlog() : [];
+    const songs =
+      change.enabled && !before.enabled ? await backlog(before.items, before.excluded) : [];
     this.store.update((state) => {
       const next = { ...state, ...change };
       if (!next.enabled) {
@@ -93,10 +97,7 @@ export class AutoSeparation {
       }
       return {
         ...next,
-        items: addItems(
-          state.items,
-          songs.map((s) => this.item(s, 'backlog')),
-        ),
+        items: this.intake.withSongs(state, songs, 'backlog'),
       };
     });
     if (change.enabled === false) this.stopSending(before);
@@ -104,15 +105,15 @@ export class AutoSeparation {
     return this.view();
   }
 
-  /** A download ended with a new song. */
-  async downloaded(songId: string): Promise<void> {
-    const song = songById(songId);
-    if (!this.store.read().enabled || !song || !(await lacksStems(song))) return;
-    this.store.update((state) =>
-      state.enabled ? { items: addItems(state.items, [this.item(song, 'download')]) } : {},
-    );
-    this.askAfter = 0;
-    this.kick();
+  /** A download ended: one that wants no stems leaves its new song out, another asks for them. */
+  downloaded(songId: string, wantsStems: boolean): void {
+    if (!wantsStems) return this.cancelled(songId);
+    this.asked(songId);
+  }
+
+  /** Somebody asked for this song's stems: it may be queued again. */
+  asked(songId: string): void {
+    this.intake.include(songId);
   }
 
   /** The songs of the play queue, next first: they are sent before the others. */
@@ -124,7 +125,7 @@ export class AutoSeparation {
   /** Takes a song out of the queue; a request under way is cancelled. */
   remove(songId: string): AutoView {
     const item = this.store.read().items.find((i) => i.songId === songId);
-    this.drop(songId);
+    this.leaveOut(songId);
     if (item?.sent) this.cancelRequest(songId);
     this.kick();
     return this.view();
@@ -139,12 +140,13 @@ export class AutoSeparation {
 
   /** The owner cancelled the request elsewhere: the song is not sent again. */
   cancelled(songId: string): void {
-    this.drop(songId);
+    this.leaveOut(songId);
     this.kick();
   }
 
-  private item(song: Song, source: AutoSource): AutoItem {
-    return newItem({ songId: song.id, title: song.title, artist: song.artist }, source, this.now());
+  private leaveOut(songId: string): void {
+    this.drop(songId);
+    this.store.update((state) => ({ excluded: [...new Set([...state.excluded, songId])] }));
   }
 
   private change(songId: string, change: (item: AutoItem) => AutoItem): void {
