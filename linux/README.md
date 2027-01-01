@@ -7,7 +7,7 @@ the phone itself; the games open in the web browser.
 
 Playing without internet: open the game once with internet, on this phone
 and on every guest's phone, and keep it open for a moment while it is
-stored (about 13 MB). After that the browser starts it offline, unless
+stored (about 8 MB). After that the browser starts it offline, unless
 it has deleted the stored data since. Downloading songs always needs internet.
 
 Built with [phosh-toolkit](https://github.com/nexumia-de/phosh-toolkit)

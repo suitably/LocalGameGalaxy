@@ -6,7 +6,8 @@
  *   npm run e2e:offline-host
  *
  * 1. Once the app was opened, its host needs no internet: with the web host gone, the pairing link
- *    of the host app opens from the service worker's cache, pairs, and games load.
+ *    of the host app opens from the service worker's cache, pairs, games load, and one can draw
+ *    (`offlineDrawing.mjs`).
  * 2. A page on http://<LAN-IP> has no service worker, microphone or WebCrypto.
  *
  * The "hosted" origin is `vite preview` on localhost, so this says nothing about how a browser
@@ -20,6 +21,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { networkInterfaces, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cacheCanvasFont, checkOfflineDrawing } from './offlineDrawing.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -127,6 +129,7 @@ async function offlineScenario(browser, web) {
   await page.goto(WEB);
   // `ready` resolves with an active worker, so the precache is complete.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await cacheCanvasFont(page);
   await page.goto('about:blank');
 
   web.kill();
@@ -171,6 +174,7 @@ async function offlineScenario(browser, web) {
     const broken = /something went wrong|failed to fetch/i.test(body);
     record(`web host gone: ${route} loads`, shown && !broken && body.length > 40);
   }
+  await checkOfflineDrawing(context, WEB, record);
   await context.close();
 }
 
