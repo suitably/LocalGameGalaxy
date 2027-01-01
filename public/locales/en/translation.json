@@ -3297,7 +3297,8 @@
       "forget": "Forget",
       "forget_title": "Forget this device?",
       "forget_text": "You then need a new code to connect to “{{name}}”. To end the access there too, revoke it on that device.",
-      "allow_processing": "This device may ask for vocal separation"
+      "allow_processing": "This device may ask for vocal separation",
+      "show_songs": "Show its songs in my library"
     },
     "setup_new": "Set up",
     "connect": {
@@ -4949,6 +4950,16 @@
         "forgotten": "“{{name}}” no longer remembers this device.",
         "unsupported": "“{{name}}” needs an update before it can separate vocals for others."
       }
+    },
+    "remote_library": {
+      "on_device": "On {{name}}",
+      "away": "Songs from {{name}} are not available right now.",
+      "song_ended": "{{name}} cannot be reached any more, so the song ended.",
+      "download_title": "Download to this device",
+      "download_desc": "Keeps the song here, also while {{name}} is off",
+      "downloading": "Downloading… {{percent}}%",
+      "downloaded": "The song is on this device now",
+      "download_failed": "Download failed: {{reason}}"
     }
   },
   "localNetwork": {

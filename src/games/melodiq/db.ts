@@ -13,6 +13,10 @@ interface Playlist {
 
 /** Where a song is: companion server, a folder opened in the browser, or the Android app itself. */
 export type SongSource = 'server' | 'local' | 'device';
+export interface SongOrigin {
+  hostId: string;
+  name: string;
+}
 
 export interface Song {
   id: string; // hash or unique identifier
@@ -46,9 +50,13 @@ export interface Song {
   isOneDownload?: boolean;
   /** Sheet music in the song folder (companion server); sung when there is no `txtContent` (#604). */
   scores?: SongScore[];
+  /** Set for a song of another of the owner's devices, played through this device's server. */
+  origin?: SongOrigin;
 }
 
 export interface SongMeta {
+  /** See `Song.origin`. */
+  origin?: SongOrigin;
   id: string;
   libraryId?: string;
   source?: SongSource;
