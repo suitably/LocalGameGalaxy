@@ -52,12 +52,19 @@ it('reads the cards of a deck and keeps those without a video apart', () => {
 describe('files', () => {
   it('takes CSV files, with their names when the catalogue is there too', () => {
     const deck = { name: 'hitster-de-aaaa0007.csv', text: DECK };
-    expect(parseDeckFiles([deck])).toEqual([
-      { id: 'aaaa0007', cards: CARDS, incomplete: INCOMPLETE },
-    ]);
+    const loaded = { id: 'aaaa0007', cards: CARDS, incomplete: INCOMPLETE, file: deck };
+    expect(parseDeckFiles([deck])).toEqual([loaded]);
+    // The second download of the same file.
+    expect(parseDeckFiles([{ ...deck, name: 'hitster-de-aaaa0007 (1).csv' }])).toEqual([loaded]);
     expect(parseDeckFiles([deck, { name: 'playlists.csv', text: CATALOGUE }])).toEqual([
-      { id: 'aaaa0007', name: 'Schlager', cards: CARDS, incomplete: INCOMPLETE },
+      { ...loaded, name: 'Schlager' },
     ]);
+  });
+
+  it('takes a deck that has only cards without a video', () => {
+    const deck = { name: 'hitster-de-aaaa0007.csv', text: 'Card#,Title,URL\n3,No link,\n' };
+    expect(parseDeckFiles([deck])).toMatchObject([{ cards: {}, incomplete: { '00003': {} } }]);
+    expect(parseDeckFiles([{ ...deck, text: 'Card#,Title,URL\n' }])).toEqual([]);
   });
 
   it('takes the two JSON files of TuneTrace together', () => {
@@ -72,7 +79,8 @@ describe('files', () => {
     ];
     const files = [lists, songs].map((data, i) => ({
       name: `${i}.json`,
-      text: JSON.stringify(data),
+      // As some editors write it.
+      text: `\uFEFF${JSON.stringify(data)}`,
     }));
     const song = {
       title: 'One',
@@ -103,12 +111,13 @@ describe('online collection', () => {
   it('loads the chosen decks and names those that failed', async () => {
     serve({
       'playlists.csv': CATALOGUE,
-      'hitster-de-aaaa0007.csv': DECK,
+      'hitster-de-aaaa0007.csv': `\uFEFF${DECK}`,
       'hitster-nl.csv': 'Card#\n',
     });
     const { decks, failed } = await fetchDecks(await fetchCatalogue());
+    const file = { name: 'hitster-de-aaaa0007.csv', text: `\uFEFF${DECK}` };
     expect(decks).toEqual([
-      { id: 'aaaa0007', name: 'Schlager', cards: CARDS, incomplete: INCOMPLETE },
+      { id: 'aaaa0007', name: 'Schlager', cards: CARDS, incomplete: INCOMPLETE, file },
     ]);
     expect(failed.map((offer) => offer.id)).toEqual(['nl', 'de']);
   });

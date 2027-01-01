@@ -15,13 +15,16 @@ import { applyRemovals } from './removals';
 import type {
   AddedCard,
   Correction,
+  CreatedDeck,
   Deck,
   DeckAdditions,
   DeckChanges,
+  LoadedDeck,
   OwnChanges,
   Removal,
   Song,
   SongCard,
+  TextFile,
 } from './types';
 
 const db = new Dexie('TuneTraceDB') as Dexie & {
@@ -31,30 +34,60 @@ const db = new Dexie('TuneTraceDB') as Dexie & {
   removed: Table<Removal, [deck: string, number: string]>;
   /** Videos YouTube refused to play on this device. */
   unplayable: Table<{ id: string }, string>;
+  /** The CSV files the decks were read from, apart from them: only an export needs the text. */
+  files: Table<TextFile & { id: string }, string>;
+  created: Table<CreatedDeck, string>;
 };
 // Version 1 (songs and playlists apart) was never released.
 db.version(2).stores({ decks: 'id' });
 db.version(3).stores({ decks: 'id', corrections: 'id' });
 db.version(4).stores({ decks: 'id', corrections: 'id', added: '[deck+number], deck' });
 db.version(5).stores({ removed: '[deck+number], deck', unplayable: 'id' });
+db.version(6).stores({ files: 'id', created: 'id' });
 
-/** Adds decks; one that is already there is replaced. */
-export const saveDecks = async (decks: readonly Deck[]): Promise<void> => {
-  await db.decks.bulkPut([...decks]);
+/** What this device calls the deck; the CSV file of a deck does not have its name. */
+async function knownName(id: string): Promise<string | undefined> {
+  const listed = await db.decks.get(id);
+  if (listed) return listed.name;
+  const created = await db.created.get(id);
+  return created?.name ?? (await db.added.where('deck').equals(id).first())?.deckName;
+}
+
+/** Adds decks; one that is already there is replaced and keeps its name if the new has none. */
+export const saveDecks = (decks: readonly LoadedDeck[]): Promise<void> =>
+  db.transaction('rw', db.decks, db.files, db.created, db.added, async () => {
+    for (const { file, ...deck } of decks) {
+      const { id } = deck;
+      const name = deck.name ?? (await knownName(id));
+      await db.decks.put({ ...deck, ...(name && { name }) });
+      if (file) await db.files.put({ id, ...file });
+      else await db.files.delete(id);
+      await db.created.delete(id);
+    }
+  });
+
+/** Starts a deck without cards; fails if the user created it before. */
+export const createDeck = async (deck: CreatedDeck): Promise<Deck> => {
+  await db.created.add(deck);
+  return { ...deck, cards: {}, isOwn: true };
 };
+
+/** The CSV file a deck was read from; null without one, as for decks loaded before version 6. */
+export const loadDeckFile = async (id: string): Promise<TextFile | null> =>
+  (await db.files.get(id)) ?? null;
 
 /** Every deck, by name, with what the user changed. */
 export const loadDecks = async (): Promise<Deck[]> => {
   const label = ({ name, id }: Deck) => name ?? id;
-  const [decks, corrections, added, removed] = await Promise.all([
+  const [decks, corrections, added, removed, created] = await Promise.all([
     db.decks.toArray(),
     db.corrections.toArray(),
     db.added.toArray(),
     db.removed.toArray(),
+    db.created.toArray(),
   ]);
-  return mergeAdded(applyCorrections(applyRemovals(decks, removed), corrections), added).sort(
-    (a, b) => label(a).localeCompare(label(b)),
-  );
+  const listed = applyCorrections(applyRemovals(decks, removed), corrections);
+  return mergeAdded(listed, added, created).sort((a, b) => label(a).localeCompare(label(b)));
 };
 
 /** Decks as they were loaded, with what the user changed on this device. */
@@ -70,8 +103,10 @@ export const withOwnChanges = async (decks: readonly Deck[]): Promise<Deck[]> =>
 
 /** Deletes a deck with the cards the user added to it or took out of it. */
 export const deleteDeck = (id: string): Promise<void> =>
-  db.transaction('rw', db.decks, db.added, db.removed, async () => {
+  db.transaction('rw', [db.decks, db.files, db.created, db.added, db.removed], async () => {
     await db.decks.delete(id);
+    await db.files.delete(id);
+    await db.created.delete(id);
     await db.added.where('deck').equals(id).delete();
     await db.removed.where('deck').equals(id).delete();
   });

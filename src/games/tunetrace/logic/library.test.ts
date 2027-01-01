@@ -139,6 +139,65 @@ it('opens the changes of version 5, which knew no submitted corrections and remo
   expect(now.removals).toEqual(own.removals);
 });
 
+it('opens the decks of version 5, which kept no files, and keeps created decks next to them', async () => {
+  const old = new Dexie('TuneTraceDB');
+  old.version(4).stores({ decks: 'id', corrections: 'id', added: '[deck+number], deck' });
+  old.version(5).stores({ removed: '[deck+number], deck', unplayable: 'id' });
+  await old.table('decks').put(deck);
+  await old.table('added').put(card);
+  await old.table('added').put({ ...card, deck: 'c', deckName: 'Scanned' });
+  await old.table('unplayable').put({ id: 'bcdefghijkl' });
+  old.close();
+
+  const { createDeck, deleteDeck, loadDeckFile, loadDecks, loadUnplayable, saveCard } =
+    await import('./library');
+  const before = [
+    { ...deck, cards: { '00001': song, '00002': addedSong } },
+    {
+      id: 'c',
+      name: 'Scanned',
+      isOwn: true,
+      cards: { '00002': { ...addedSong, added: { ...addedSong.added, deck: 'c' } } },
+    },
+  ];
+  expect(await loadDecks()).toEqual(before);
+  expect(await loadUnplayable()).toEqual(new Set(['bcdefghijkl']));
+  expect(await loadDeckFile('a')).toBeNull();
+
+  const created = { id: 'b', name: 'New', region: 'de' };
+  const empty = { ...created, cards: {}, isOwn: true };
+  expect(await createDeck(created)).toEqual(empty);
+  await expect(createDeck(created)).rejects.toThrow();
+  expect(await loadDecks()).toEqual([before[0], empty, before[1]]);
+  await saveCard({ ...card, deck: 'b', deckName: 'New' });
+  expect((await loadDecks())[1]).toMatchObject({ ...created, cards: { '00002': card.song } });
+  await deleteDeck('b');
+  expect(await loadDecks()).toEqual(before);
+});
+
+it('keeps the file of a deck while it is there, and the name when a new file has none', async () => {
+  const { createDeck, deleteDeck, loadDeckFile, loadDecks, saveDecks } = await import('./library');
+  const file = { name: 'hitster-de-a.csv', text: 'Card#\n' };
+  const nameless = { id: 'a', cards: deck.cards };
+  await saveDecks([{ ...deck, file }]);
+  expect(await loadDecks()).toEqual([deck]);
+  expect(await loadDeckFile('a')).toMatchObject(file);
+  // From the JSON files: the CSV file is about an older list.
+  await saveDecks([nameless]);
+  expect(await loadDecks()).toEqual([deck]);
+  expect(await loadDeckFile('a')).toBeNull();
+
+  await saveDecks([{ ...deck, file }]);
+  await deleteDeck('a');
+  expect(await loadDeckFile('a')).toBeNull();
+  await saveDecks([nameless]);
+  expect(await loadDecks()).toEqual([nameless]);
+
+  await createDeck({ id: 'b', name: 'New', region: 'de' });
+  await saveDecks([{ ...nameless, id: 'b' }]);
+  expect((await loadDecks())[1]).toEqual({ ...deck, id: 'b', name: 'New' });
+});
+
 it('deletes a deck together with the cards added to it', async () => {
   const { deleteDeck, loadDecks, saveCard, saveDecks } = await import('./library');
   await saveDecks([deck]);

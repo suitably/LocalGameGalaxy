@@ -1,9 +1,9 @@
 import { companionErrorText } from '../../../../lib/companion/companionErrorText';
+import { downloadTextFile } from '../../../../lib/saveTextFile';
 import { useState } from 'react';
 import { Button, MenuItem, Stack, TextField } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { buildUltraStarFile, DUET_CHOICE, ultraStarChoices } from '../logic/ultraStarExport';
-import { downloadText } from '../loadScore';
 import type { StageSongState } from '../useStageSong';
 import { ErrorAlert } from '../../components/ErrorAlert';
 
@@ -23,7 +23,7 @@ export function UltraStarExport({ state }: { state: StageSongState }) {
     try {
       const mp3 = recording && !recording.songMix ? recording.name : undefined;
       const file = buildUltraStarFile(song, marks, offset, choice, mp3);
-      downloadText(file.name, file.text, 'text/plain;charset=utf-8');
+      downloadTextFile(file.name, file.text, 'text/plain;charset=utf-8');
       setError(null);
     } catch (e) {
       setError(companionErrorText(t, e));
