@@ -8,6 +8,7 @@
 import { act } from 'react';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { expect, vi } from 'vitest';
+import { STORAGE_PREFIXES } from '../../../lib/storageKeys';
 import type { MqttMailboxService } from '../MqttMailboxService';
 import { fakeBroker, fakeMqttModule } from './fakeMqttBroker';
 
@@ -67,6 +68,7 @@ export class TestPhones {
         Object.defineProperty(scope, name, { value, configurable: true, writable: true });
       }
     }
+    memory.local.setItem(`${STORAGE_PREFIXES.ROOM_KEY}${MARKER}`, 'A'.repeat(43)); // else not sent
     vi.resetModules();
     vi.doMock('mqtt', () => fakeMqttModule);
     return load();

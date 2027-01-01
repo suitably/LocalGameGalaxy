@@ -16,6 +16,7 @@ const loadApp = async () => ({
   ...(await import('../logic/guessArtMailbox')),
   ...(await import('../../../modules/player-management')),
   ...(await import('../../../lib/push/pushSettings')),
+  ...(await import('../../../modules/sync/roomKeys')),
 });
 type App = Awaited<ReturnType<typeof loadApp>>;
 
@@ -74,9 +75,10 @@ beforeEach(async () => {
     return new Response('{}');
   });
   phones = new TestPhones();
-  const { LocalGameEngine, inviteSeat } = await phones.open('ben', loadApp);
+  const { ensureRoomKey, LocalGameEngine, inviteSeat } = await phones.open('ben', loadApp);
   const { id, players } = await LocalGameEngine.createGame({ players: ['Ben', 'Anna'] });
   gameId = id;
+  ensureRoomKey(gameId, 'local');
   await LocalGameEngine.updateGameDetails(gameId, {
     players: (stored) =>
       inviteSeat(stored, players[1].id).map((p, i) => (i ? { ...p, ntfyTopic: 'anna' } : p)),

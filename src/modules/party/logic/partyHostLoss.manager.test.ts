@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ensureRoomKey } from '../../sync/roomKeys';
 import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import { releaseRoomPeers, retainRoomPeer } from '../../room-game';
 import { formatDirectJoin, type DirectJoin } from '../../../lib/webrtc/logic/directJoin';
@@ -54,6 +55,7 @@ describe('unplanned host loss on a standby host (ADR-0015)', () => {
     });
     vi.stubGlobal('WebSocket', QuietSocket);
     fakeBroker.reset();
+    ensureRoomKey(roomId, 'session');
     const anna = await PartyTestDevice.open(fakeBroker, roomId, 'anna');
     const cleo = await PartyTestDevice.open(fakeBroker, roomId, 'cleo');
 

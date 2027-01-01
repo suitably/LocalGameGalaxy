@@ -2,7 +2,9 @@ import React from 'react';
 import { Box } from '@mui/material';
 import { GuessArtRoundBody } from './GuessArtRoundBody';
 import { RoundSuccessModal } from './RoundSuccessModal';
+import { ShareAgainNotice } from '../../../modules/sharing';
 import { useGuessArtHeader } from '../hooks/useGuessArtHeader';
+import { playerAssignment } from '../logic/playerAssignment';
 import type { useCompletedRound } from '../hooks/useCompletedRound';
 import type { useGuessArtGame } from '../hooks/useGuessArtGame';
 import type { useGuessArtTurnSeat } from '../hooks/useGuessArtTurnSeat';
@@ -80,6 +82,12 @@ export const GuessArtSessionView: React.FC<GuessArtSessionViewProps> = ({
           p: { xs: 0.5, sm: 1.5 },
         }}
       >
+        <ShareAgainNotice
+          game={game}
+          isPlayerLocal={(playerId) => playerAssignment.isLocal(game, playerId)}
+          isHost={seat.isHost}
+          onOpenShare={onOpenShareLinks}
+        />
         <GuessArtRoundBody
           game={game}
           round={round}
