@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StoryEntry, StoryGameRecord } from '../types';
 import { DEFAULT_MODIFIER_SETTINGS } from './modifiers';
+import type * as Repository from './repository';
 
 const store = vi.hoisted(() => ({
   games: new Map<string, StoryGameRecord>(),
@@ -19,13 +20,12 @@ vi.mock('./repository', () => ({
     store.games.set(id, next);
     return next;
   }),
-  replaceStoryGame: vi.fn(async (id: string, change: (c: StoryGameRecord) => StoryGameRecord) => {
-    const next = change(store.games.get(id)!);
-    store.games.set(id, next);
-    return next;
+  writeStoryWithEntries: vi.fn<typeof Repository.writeStoryWithEntries>(async (id, change) => {
+    const stored = [...store.entries.values()].filter((e) => e.gameId === id);
+    const { game, entries } = change(store.games.get(id) ?? null, stored);
+    for (const entry of entries) store.entries.set(entry.id, entry);
+    return store.games.set(id, game).get(id)!;
   }),
-  upsertGame: vi.fn(async (g: StoryGameRecord) => void store.games.set(g.id, g)),
-  upsertEntry: vi.fn(async (e: StoryEntry) => void store.entries.set(e.id, e)),
   commitTurn: vi.fn(),
   createStoryGame: vi.fn(),
   listStoryGames: vi.fn(),
