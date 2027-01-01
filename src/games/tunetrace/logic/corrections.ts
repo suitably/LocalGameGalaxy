@@ -3,6 +3,7 @@
  * [ID: GAME-TUNETRACE-CORRECTIONS]
  */
 import { publicAppLink } from '../../../lib/publicAppUrl';
+import type { VideoInfo } from './additions';
 import { cardNumber } from './cards';
 import { csvRecords, editCsv } from './csv';
 import { parseDeckCsv } from './deckFiles';
@@ -101,27 +102,34 @@ export const reportUrl = (song: Song, decks: readonly Deck[]): string =>
 /**
  * The deck file with the song corrected on each of its cards, and nothing else changed. `base` is
  * the collection's own file when `csv` already holds corrections: it tells which cards have the
- * song, so that a second correction replaces the first.
+ * song, so that a second correction replaces the first. `video` is about the song's video; without
+ * it the cells about the old one are emptied.
  */
-export function correctDeckCsv(csv: string, base: string, song: Song, videoTitle: string): string {
+export function correctDeckCsv(
+  csv: string,
+  base: string,
+  song: Song,
+  video: VideoInfo | null,
+): string {
   const before = listedSong(song);
   const listedCards = parseDeckCsv(base);
   const nowCards = parseDeckCsv(csv);
-  const videoTitles = new Map(csvRecords(base).map((row) => [row['Card#'], row['Youtube-Title']]));
+  const baseRows = new Map(csvRecords(base).map((row) => [row['Card#'], row]));
   return editCsv(csv, (row) => {
     const number = cardNumber(row['Card#'] ?? '');
     const listed = listedCards[number];
     if (!listed || correctionId(listed) !== correctionId(before)) return null;
     const wanted = correct(listed, { song, listed: before });
     const now: Partial<Song> = nowCards[number] ?? {};
-    const isListedVideo = wanted.youtubeId === listed.youtubeId;
+    const listedRow = wanted.youtubeId === listed.youtubeId && baseRows.get(row['Card#']);
     return {
       ...(wanted.title !== now.title && { Title: wanted.title }),
       ...(wanted.artist !== now.artist && { Artist: wanted.artist }),
       ...(wanted.year !== now.year && { Year: wanted.year ?? '' }),
       ...(wanted.youtubeId !== now.youtubeId && {
         URL: youtubeUrl(wanted.youtubeId),
-        'Youtube-Title': isListedVideo ? (videoTitles.get(row['Card#']) ?? '') : videoTitle,
+        'Hashed Info': (listedRow ? listedRow['Hashed Info'] : video?.hash) ?? '',
+        'Youtube-Title': (listedRow ? listedRow['Youtube-Title'] : video?.title) ?? '',
       }),
     };
   });

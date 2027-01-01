@@ -9,6 +9,7 @@ import { isOnThisDevice } from '../logic/localSongMeta';
 import type { SeparationFailure } from '../logic/separationFailure';
 import { SeparationFailedIcon } from './SeparationFailedIcon';
 import { StartingRing } from './StartingRing';
+import { RemoteOriginTag } from './RemoteOriginTag';
 import { useSongCover } from '../hooks/useSongCover';
 import { onHover } from '../../../lib/hover';
 import { transitionOf } from '../../../lib/motion';
@@ -27,6 +28,8 @@ export interface SongCardSong {
   cover?: unknown;
   coverThumbnail?: unknown;
   separationFailure?: SeparationFailure;
+  /** Set for a song of another device. */
+  origin?: { name: string };
 }
 
 interface SongCardProps {
@@ -180,6 +183,7 @@ export const SongCard: React.FC<SongCardProps> = ({
                 {t('melodiq.local_song_badge')}
               </Typography>
             )}
+            {song.origin && <RemoteOriginTag name={song.origin.name} />}
             {song.year && (
               <Typography variant="caption" sx={{ ...tagSx, bgcolor: 'action.selected' }}>
                 {song.year}

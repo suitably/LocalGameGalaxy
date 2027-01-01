@@ -25,6 +25,8 @@ import {
 } from '../../../lib/companion/companionSettingsEvents';
 import { isSongMetaEntry, readList, storeListIfChanged } from '../logic/persistedState';
 import { migrateStoredSongIds } from '../logic/songIdMigration';
+import { withoutRemoteSongs } from '../logic/remoteLibrary';
+import { useRemoteLibrary } from './useRemoteLibrary';
 
 const isPhoneClient = () => new URLSearchParams(window.location.search).get('role') === 'client';
 /** A phone lists its host's songs: kept apart, so it never passes them off as its own (#1241). */
@@ -86,7 +88,7 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setServerSongs(unique);
         storeListIfChanged(
           cacheKey,
-          unique.map((s) => ({ ...s, txtContent: undefined })),
+          withoutRemoteSongs(unique).map((s) => ({ ...s, txtContent: undefined })),
         );
         setLoadingProgress({ loaded: unique.length, total: unique.length });
         setIsServerLoading(false);
@@ -173,6 +175,10 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       unsubscribeRtc();
     };
   }, [fetchServerLibrary, loadServerSongs]);
+
+  // a forced read skips the stored list, which has no songs of other devices
+  const reloadQuietly = useCallback(() => void fetchServerLibrary(true), [fetchServerLibrary]);
+  useRemoteLibrary(usesServerLibrary() && !isPhoneClient(), reloadQuietly);
 
   // Merge local and server songs into unified library
   const songs = useMemo<SongMeta[]>(() => {

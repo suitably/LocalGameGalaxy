@@ -78,6 +78,8 @@ export interface RememberedHost {
   url: string;
   createdAt: number;
   lastUsedAt: number;
+  /** Its songs appear in this device's library; an older server knows no such switch. */
+  showSongs?: boolean;
 }
 
 const post = (value: unknown = {}) => jsonBody('POST', value);
@@ -108,6 +110,11 @@ export const libraryShareApi = {
     companionRequest<{ hosts: RememberedHost[] }>(
       `/api/share/pull/hosts/${encodeURIComponent(id)}`,
       { method: 'DELETE' },
+    ).then((body) => body.hosts),
+  showSongs: (id: string, showSongs: boolean) =>
+    companionRequest<{ hosts: RememberedHost[] }>(
+      `/api/share/pull/hosts/${encodeURIComponent(id)}`,
+      jsonBody('PUT', { showSongs }),
     ).then((body) => body.hosts),
   /** `address` only when the other server has a new one. */
   connectRemembered: (hostId: string, address?: string) =>

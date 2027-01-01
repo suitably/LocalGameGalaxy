@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button } from '@mui/material';
+import { Button, FormControlLabel, Switch } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { libraryShareApi } from '../../../../lib/companion/libraryShareApi';
 import { formatDate } from '../../../../lib/utils/formatDate';
@@ -16,7 +16,7 @@ interface RememberedHostsProps {
 /** Devices that remember this one: connect without a code, or forget them here. */
 export const RememberedHosts: React.FC<RememberedHostsProps> = ({ busy, address, onConnect }) => {
   const { t, i18n } = useTranslation();
-  const { devices, error, remove } = useDeviceList(
+  const { devices, error, remove, change } = useDeviceList(
     libraryShareApi.hosts,
     libraryShareApi.forgetHost,
   );
@@ -33,11 +33,28 @@ export const RememberedHosts: React.FC<RememberedHostsProps> = ({ busy, address,
         })}`,
       }))}
       error={error}
-      action={(id) => (
-        <Button variant="outlined" disabled={busy} onClick={() => void onConnect(id, address)}>
-          {t('server.library_share.connect')}
-        </Button>
-      )}
+      action={(id) => {
+        const show = devices.find((host) => host.id === id)?.showSongs;
+        return (
+          <>
+            <Button variant="outlined" disabled={busy} onClick={() => void onConnect(id, address)}>
+              {t('server.library_share.connect')}
+            </Button>
+            {show !== undefined && (
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={show}
+                    onChange={(_, on) => void change(() => libraryShareApi.showSongs(id, on))}
+                  />
+                }
+                label={t('server.library_share.show_songs')}
+                sx={{ flexBasis: '100%', order: 1, m: 0 }}
+              />
+            )}
+          </>
+        );
+      }}
       removeLabel={t('server.library_share.forget')}
       confirmTitle={t('server.library_share.forget_title')}
       confirmText={(name) => t('server.library_share.forget_text', { name })}

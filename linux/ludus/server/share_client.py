@@ -7,7 +7,7 @@ import urllib.error
 from urllib.parse import quote
 import urllib.request
 
-from ludus import separation, share, share_devices
+from ludus import auto_separation, separation, share, share_devices
 from ludus.server import output
 from ludus.server.client import _opener, _url
 
@@ -90,6 +90,18 @@ def forget_host(port, token, host_id):
         token,
         f"/api/share/pull/hosts/{quote(host_id, safe='')}",
         method="DELETE",
+        parse=share_devices.parse_hosts,
+    )
+
+
+def show_songs(port, token, host_id, shown):
+    """Whether that host's songs appear in this phone's library."""
+    return _call(
+        port,
+        token,
+        f"/api/share/pull/hosts/{quote(host_id, safe='')}",
+        {"showSongs": shown},
+        method="PUT",
         parse=share_devices.parse_hosts,
     )
 
@@ -196,3 +208,48 @@ def cancel_separation(port, token, song_id):
         method="DELETE",
         parse=separation.parse_task,
     )
+
+
+_AUTO = "/api/share/pull/auto"
+
+
+def _auto(port, token, path="", body=None, method=None):
+    return _call(
+        port,
+        token,
+        f"{_AUTO}{path}",
+        body,
+        timeout=_RELAYED_TIMEOUT,
+        parse=auto_separation.parse_status,
+        method=method,
+    )
+
+
+def auto_overview(port, token):
+    """The queue and the hosts that remember this phone."""
+    hosts = _call(port, token, "/api/share/pull/hosts", parse=share_devices.parse_hosts)
+    return _auto(port, token), hosts
+
+
+def auto_backlog(port, token):
+    """How many songs turning the setting on would queue."""
+    return _call(
+        port,
+        token,
+        f"{_AUTO}/backlog",
+        timeout=_RELAYED_TIMEOUT,
+        parse=auto_separation.parse_backlog,
+    )
+
+
+def auto_configure(port, token, change):
+    """`change`: any of enabled, paused and hostId."""
+    return _auto(port, token, body=change, method="PUT")
+
+
+def auto_remove(port, token, song_id):
+    return _auto(port, token, f"/items/{quote(song_id, safe='')}", method="DELETE")
+
+
+def auto_retry(port, token, song_id):
+    return _auto(port, token, f"/items/{quote(song_id, safe='')}/retry", body={})

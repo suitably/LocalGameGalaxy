@@ -11,6 +11,7 @@ import { formatDuration } from '../utils';
 import { useTranslation } from 'react-i18next';
 import { SeparationFailedIcon } from './SeparationFailedIcon';
 import { StartingRing } from './StartingRing';
+import { RemoteOriginTag } from './RemoteOriginTag';
 import { useSongCover } from '../hooks/useSongCover';
 import { isOnThisDevice } from '../logic/localSongMeta';
 import { aiJobKind, jobLabelKey, showsDownloadButton } from '../logic/songStatus';
@@ -106,6 +107,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
           <Typography variant="body2" color="text.secondary" noWrap sx={{ minWidth: 0 }}>
             {song.artist}
           </Typography>
+          {song.origin && <RemoteOriginTag name={song.origin.name} />}
           {(song.duration || song.year) && (
             <Typography
               variant="caption"

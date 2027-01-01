@@ -11,6 +11,10 @@ ITEMS = [
     {"kind": "song", "id": "s2", "title": "Halo", "creator": "Beyoncé", "bytes": 6_000_000,
      "folderExists": True, "files": 3, "folder": "Beyonce - Halo"},
 ]
+AUTO_ITEMS = [
+    {"songId": "a1", "title": "Waterloo", "artist": "ABBA", "state": "waiting", "error": None},
+    {"songId": "a2", "title": "Halo", "artist": "Beyoncé", "state": "failed", "error": "no"},
+]
 DAMAGED = '"song.mp3" arrived damaged (size or hash differs).'
 
 
@@ -24,9 +28,29 @@ class Share:
         self.grants = [{"id": "g1", "name": "Laptop", "createdAt": 1_800_000_000_000,
                         "lastUsedAt": None}]
         self.hosts = [{"id": "h1", "name": "Desktop", "url": "http://192.168.1.30:3000",
-                       "createdAt": 1_800_000_000_000, "lastUsedAt": 1_800_000_000_000}]
+                       "createdAt": 1_800_000_000_000, "lastUsedAt": 1_800_000_000_000, "showSongs": True}]
         self.list_failures = 0
         self.requests = []
+        self.auto = {"enabled": False, "paused": False, "hostId": None, "blocked": None,
+                     "runningOn": None, "items": []}
+
+    def _auto_queue(self, path, body):
+        if path.endswith("/backlog"):
+            return 200, {"count": 2}
+        items = self.auto["items"]
+        if path == "/api/share/pull/auto":
+            if body:
+                self.auto.update(body)
+                if body.get("enabled") and not items:
+                    items.extend(AUTO_ITEMS)
+        elif path.endswith("/retry"):
+            for item in items:
+                if path.endswith(f"/{item['songId']}/retry"):
+                    item.update(state="waiting", error=None)
+        else:
+            self.auto["items"] = [i for i in items if not path.endswith("/" + i["songId"])]
+        waiting = sum(i["state"] == "waiting" for i in self.auto["items"])
+        return 200, {**self.auto, "waiting": waiting}
 
     def _process(self, path, body):
         if path == "/api/share/pull/process/hosts":
@@ -79,6 +103,8 @@ class Share:
     def handle(self, path, body):
         """(status, answer) of a request; `body` is None for a GET."""
         now = int(time.time() * 1000)
+        if path.startswith("/api/share/pull/auto"):
+            return self._auto_queue(path, body)
         if path.startswith("/api/share/pull/process"):
             return self._process(path, body)
         if path == "/api/share/grants":
@@ -87,6 +113,12 @@ class Share:
             self.grants = [g for g in self.grants if not path.endswith("/" + g["id"])]
             return 200, {"grants": self.grants}
         if path == "/api/share/pull/hosts":
+            return 200, {"hosts": self.hosts}
+        if path.startswith("/api/share/pull/hosts/") and body and "showSongs" in body:
+            self.hosts = [
+                h | {"showSongs": body["showSongs"]} if path.endswith("/" + h["id"]) else h
+                for h in self.hosts
+            ]
             return 200, {"hosts": self.hosts}
         if path.startswith("/api/share/pull/hosts/"):
             self.hosts = [h for h in self.hosts if not path.endswith("/" + h["id"])]

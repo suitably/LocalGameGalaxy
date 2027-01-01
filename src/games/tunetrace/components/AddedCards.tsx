@@ -2,7 +2,16 @@
  * The cards the user added, to be submitted for everyone [ID: GAME-TUNETRACE-ADDED-CARDS]
  */
 import React, { useState } from 'react';
-import { Button, Card, Dialog, List, ListItem, ListItemText, Typography } from '@mui/material';
+import {
+  Button,
+  Card,
+  Dialog,
+  List,
+  ListItem,
+  ListItemText,
+  Stack,
+  Typography,
+} from '@mui/material';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
 import { DialogTitleBar } from '../../../components/common/DialogTitleBar';
@@ -31,6 +40,9 @@ export const AddedCards: React.FC = () => {
   /** The cards when the dialog was opened: submitting them changes `all`. */
   const [submitting, setSubmitting] = useState<DeckAdditions[] | null>(null);
   const unsent = filterCards(all, ({ sent }) => !sent);
+  /** Offered for good: the app does not ask GitHub whether the pull request was turned down. */
+  const isAgain = submitting?.every(({ cards }) => cards.every(({ sent }) => sent));
+  const submitLabel = isAgain ? 'games.tunetrace.added.again' : 'games.tunetrace.added.submit';
   const lastSent = all.flatMap(({ cards }) => cards).at(-1)?.sent;
   const close = () => setSubmitting(null);
 
@@ -52,21 +64,26 @@ export const AddedCards: React.FC = () => {
             </Button>
           )}
           {!unsent.length && lastSent && (
-            <Button href={lastSent} target="_blank" rel="noopener noreferrer">
-              {t('games.tunetrace.report.view')}
-            </Button>
+            <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1 }}>
+              <Button href={lastSent} target="_blank" rel="noopener noreferrer">
+                {t('games.tunetrace.report.view')}
+              </Button>
+              <Button onClick={() => setSubmitting(all)}>{t('games.tunetrace.added.again')}</Button>
+            </Stack>
           )}
         </Card>
       )}
       {submitting && (
         <Dialog open onClose={close} maxWidth="sm" fullWidth>
-          <DialogTitleBar title={t('games.tunetrace.added.submit')} onClose={close} />
+          <DialogTitleBar title={t(submitLabel)} onClose={close} />
           <CollectionReport
             texts={{
               hint: t('games.tunetrace.added.hint'),
               hintKey: t('games.tunetrace.added.hint_key'),
               sent: t('games.tunetrace.added.sent'),
-              nothing: t('games.tunetrace.added.nothing'),
+              nothing: isAgain
+                ? t('games.tunetrace.added.nothing_again')
+                : t('games.tunetrace.added.nothing'),
             }}
             onSend={(token) => send(submitting, token)}
             issueUrls={additionIssueUrls(submitting)}

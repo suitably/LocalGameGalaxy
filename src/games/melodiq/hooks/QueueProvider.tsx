@@ -9,11 +9,14 @@ import {
 import { useHostQueueValue } from './useHostQueueValue';
 import { useIsPhoneClient } from './useIsPhoneClient';
 import { usePhoneQueueRoom } from './usePhoneQueueRoom';
+import { useSeparationPriority } from './useSeparationPriority';
 
 /** The host's queue (source of truth: storage, tab sync, `commitQueue`). */
-const HostQueueProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <QueueContext.Provider value={useHostQueueValue()}>{children}</QueueContext.Provider>
-);
+const HostQueueProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const value = useHostQueueValue();
+  useSeparationPriority(value.queue);
+  return <QueueContext.Provider value={value}>{children}</QueueContext.Provider>;
+};
 
 /**
  * The TV page: read-only, the queue the host sent (`useTVReceiver`), empty until it arrives.

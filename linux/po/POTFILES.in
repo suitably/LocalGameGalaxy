@@ -8,6 +8,9 @@ ludus/main.py
 ludus/preferences.py
 ludus/restart_dialog.py
 ludus/server/supervisor.py
+ludus/auto_page.py
+ludus/auto_rows.py
+ludus/auto_separation.py
 ludus/separation.py
 ludus/separation_box.py
 ludus/share.py
