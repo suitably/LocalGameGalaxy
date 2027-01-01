@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { insideFolder } from './insideFolder';
 import { readFolderAudio, withoutAudioOfOthers } from './folderAudio';
 
 /** The vocals the AI sync aligns a song's lyrics to [ID: SERVER-MELODIQ-VOCALS-FILE] */
@@ -31,7 +32,7 @@ export async function findVocalsFile(
     if (!line.trim().toUpperCase().startsWith('#VOCALS:')) continue;
     const named = line.slice(line.indexOf(':') + 1).trim();
     if (!named) return null; // the song has no stems (`replacedStems.ts`)
-    if (fs.existsSync(path.join(songDir, named))) return named;
+    if (insideFolder(songDir, named) && fs.existsSync(path.join(songDir, named))) return named;
   }
 
   return ownOf(dirFiles).find((file) => VOCALS_FILE.test(file)) ?? null;

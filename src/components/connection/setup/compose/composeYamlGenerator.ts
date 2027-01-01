@@ -129,6 +129,7 @@ function companionService(options: ComposeGeneratorOptions): string[] {
     '    restart: unless-stopped',
     '    ports:',
     `      - ${quote(`${options.port}:3000`)}`,
+    '      - "47801:47801" # TLS port for your other paired hosts',
     ...companionVolumes(options),
     '    environment:',
     '      - PORT=3000',

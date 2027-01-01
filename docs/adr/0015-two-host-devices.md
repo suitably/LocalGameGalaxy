@@ -75,30 +75,31 @@ While both are in the room, hosts keep one small shared list of what was used: s
 The one-time code stays the default, and is the only way for other people's hosts. In addition, the owner can mark the redeeming host as one of their own devices ("Remember this device", off by default). This serves the product direction without a central server: every host has its own library, and one person's phone and computer pull from each other without a new code each time.
 
 - **Lasting grant.** When the share was opened with "remember", redeeming its code gives the other server a grant for that host. No expiry. The owner lists the devices (name, created, last use) and revokes each one; revoking ends its open access at once.
-- **Secret.** The granting server stores only a SHA-256 hash of the grant secret; the receiving server stores the secret in a file of its own in its state folder. Never in `config.json`, never in a log, never sent to a browser.
-- **Same limits as a share:** LAN only, the share routes only; read-only except for scope `process`. A grant is not an API key.
+- **Secret** _(removed by the second amendment below)_. No lasting secret exists; the grant is tied to the other host's key.
+- **Limits:** the share routes only, on the TLS port; read-only except for scope `process`. A grant is not an API key.
 - **Scopes.** A grant carries a list of scopes: `pull` (read the library) and `process` (ask this host to separate the vocals of a song, below).
-- **Streaming is reading** (maintainer decision 2026-12-31): scope `pull` also lets a host show the other host's songs in its own library and play them without copying them. Its own server passes the files through (the web app, an HTTPS page, may not ask `http://` on the LAN itself); nothing is stored. The owner of the listing host can switch this off per device. A copy stays an explicit action.
+- **Streaming is reading** (maintainer decision 2026-12-31): scope `pull` also lets a host show the other host's songs in its own library and play them without copying them. Its own server passes the files through (the web app, an HTTPS page, may not ask `http://` on the LAN itself); nothing is stored. The owner of the listing host can switch this off per device. A copy stays an explicit action. Guests of the listing host can play these songs: the host distributes.
 - **Scope `process`** (maintainer decision 2026-12-31). No central server and no separate, stateless worker: the processing host is a normal host and keeps the song in its library.
-  - Off by default; the owner of the processing host allows it per device. Removing it, or revoking the grant, ends that device's open requests and stops their jobs. LAN only.
+  - Off by default; the owner of the processing host allows it per device. Removing it, or revoking the grant, ends that device's open requests and stops their jobs.
   - The host tells a grant holder whether it can separate, and why not.
   - The asking host names the song with the content hash of its recording. The same recording there means no upload, and existing stems are returned without a run. Otherwise it uploads recording, `.txt`, `song.json` and pictures, and the song is imported as a normal song. The stems are always made from the asking host's exact recording, never from a download of the processing host.
   - The ordinary separation queue runs the job; size and open requests are limited. A lost connection does not end it: the asking host asks again later.
   - The stems come back through the pull path, merged file by file; nothing is replaced.
   - A request has a `type`; only `separate` exists, AI lyrics sync can become the second one.
   - The asking host can do this by itself (off by default): it keeps a queue and pushes one song at a time when the processing host is reachable and has room. The processing host never pulls, and its limits stay as they are.
-- **The puller can forget** a remembered host. That deletes its secret; the entry on the granting host stays until revoked there.
-- **Accepted limit:** the servers speak plain HTTP ([server-security](../tech/server-security.md)), so someone who can read the home network's traffic can copy the secret and read the library until the device is revoked. Before sending it, the puller asks the server for its id, which catches an address that now belongs to another device, not an attacker.
+- **The puller can forget** a remembered host. That removes its pinned fingerprint; the entry on the granting host stays until revoked there.
+- **Earlier accepted limit** (ended by slice 3): the lasting secret travelled unencrypted on the plain port.
 
 #### Amendment 2026-12-31 (by maintainer instruction): paired hosts talk over mutual TLS
 
-The accepted limit above ends once the slices are built: the lasting secret travels unencrypted, and the address check refuses the owner's own hosts over Tailscale-style VPN addresses or a forwarded port.
+The limit above ended with the slices: the lasting secret travelled unencrypted, and the address check refused the owner's own hosts over Tailscale-style VPN addresses or a forwarded port.
 
 - **Mutual TLS with pinned keys.** Every host (every install of the server program) has a lasting key pair and a self-signed certificate. Paired hosts talk over a second port (TLS 1.3, both sides present a certificate, no certificate authority, no host name check). Identity is the SHA-256 fingerprint of the public key (SPKI), so a certificate is renewed without a new pairing.
 - **The sender's address plays no role on that port.** A proxy must pass the connection through untouched (raw TCP, e.g. Pangolin). Proxies that end TLS and pass the certificate on in a header are not supported.
 - **One-time shares between different people stay as they are:** plain port, LAN only.
 - **The browser is not part of this.** It keeps talking to the host on its own device.
-- **State:** slice 1 (identity, port, fingerprint check, trust store) is built, see [server-security §3c](../tech/server-security.md#3c-host-link-the-tls-port-for-paired-hosts-adr-0015-amendment). "My devices" and library sharing still use the bearer secret over plain HTTP until slices 2 and 3 ([TWO-HOSTS §D](../tasks/TWO-HOSTS.md#d-mutual-tls-between-paired-hosts)).
+- **Pairing** (built, slice 2; tightened after the security review of slice 3): remembering is chosen on both devices. The hosts exchange fingerprints over the plain port and each stores the other's. A short code alone does not stop somebody in the middle, so both devices show a twelve-letter check code (a slow hash over both fingerprints) and **each** owner confirms it; "does not match" is the default and removes the entry. Until then the entry is unusable on that side; on the granting host it lapses after 10 minutes. The hash also takes a random value the granting host makes for each pairing, so that two keys with equal codes cannot be searched for ahead of time. The two directions are separate entries: pinning a host gives it no right. A new pairing starts with `pull` and replaces the earlier entry only once confirmed; the owner's scopes stay only for the same key.
+- **State:** built (slices 1–3), see [server-security §3c](../tech/server-security.md#3c-host-link-the-tls-port-for-paired-hosts-adr-0015-amendment). A host keeps several addresses of the other one; a host that answers none of them is shown as away. Revoking ends the other host's open connections. Not tried between two devices or through a proxy.
 
 ### 5. A device is known by its key
 

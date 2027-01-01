@@ -46,6 +46,10 @@ test('separation for a remembered device: routes of the processing server', asyn
   const { serverConfig } = require('../dist/config.js');
   serverConfig.addDirectory(library);
   const { createGalaxyServer } = require('../dist/core/app.js');
+  const { createHostLinkApp } = require('../dist/core/hostLink/app.js');
+  const { loadHostIdentity } = require('../dist/core/hostLink/identity.js');
+  const { trustStore } = require('../dist/core/hostLink/trustStore.js');
+  const { registerShareLinkRoutes } = require('../dist/plugins/share/linkRoutes.js');
   const grants = new GrantStore(() => tmp);
   const store = new ShareStore();
   const service = new ProcessService({
@@ -62,28 +66,44 @@ test('separation for a remembered device: routes of the processing server', asyn
     processRunner: new ProcessRunner({ tasks: new TaskStore(() => tmp) }),
   });
 
+  // a paired host calls the TLS port: here its certificate is put on a made-up socket
+  const linkApp = createHostLinkApp(
+    trustStore,
+    async () => ({}),
+    (id) => grants.get(id),
+    (routes) => registerShareLinkRoutes(routes, service),
+  );
+  const certificates = new Map();
+
   const PEER = '192.168.1.5';
   const master = { Authorization: `Bearer ${serverConfig.token}` };
-  const call = (url, { headers = {}, method = 'GET', body, raw, address = PEER } = {}) =>
-    app.request(
+  const call = (url, { headers = {}, method = 'GET', body, raw, address = PEER } = {}) => {
+    const { 'x-test-peer': peer, ...rest } = headers;
+    const certificate = certificates.get(peer);
+    const onLink = peer !== undefined;
+    return (onLink ? linkApp : app).request(
       url,
       {
         method,
-        headers: body ? { ...headers, 'Content-Type': 'application/json' } : headers,
+        headers: body ? { ...rest, 'Content-Type': 'application/json' } : rest,
         body: raw ?? (body ? JSON.stringify(body) : undefined),
       },
-      { incoming: { socket: { remoteAddress: address } } },
+      {
+        incoming: {
+          socket: { remoteAddress: address, getPeerX509Certificate: () => certificate },
+        },
+      },
     );
+  };
 
-  /** A remembered device with its session token. */
+  /** A paired host: its grant and the trust entry of its key. */
   const device = async (id) => {
     const grant = grants.issue('Phone', id);
-    const res = await call('/api/share/session', {
-      method: 'POST',
-      body: { id: grant.id, secret: grant.secret },
-    });
-    const bearer = { Authorization: `Bearer ${(await res.json()).token}` };
-    return { grant, bearer };
+    const dir = fs.mkdtempSync(path.join(tmp, 'peer-'));
+    const { cert, fingerprint } = loadHostIdentity(dir);
+    certificates.set(id, new crypto.X509Certificate(cert));
+    await trustStore.add({ fingerprint, name: 'Phone', scopes: grant.scopes, ref: grant.id });
+    return { grant, bearer: { 'x-test-peer': id } };
   };
   const allow = (grant, process) =>
     call(`/api/share/grants/${grant.id}`, { method: 'PUT', headers: master, body: { process } });
@@ -150,46 +170,23 @@ test('separation for a remembered device: routes of the processing server', asyn
     assert.strictEqual((await allow({ id: 'nobody' }, true)).status, 404);
   });
 
-  await t.test('with the scope: available, only for a remembered device on the LAN', async () => {
+  await t.test('with the scope: available from any address, to a paired key only', async () => {
     assert.strictEqual((await allow(phone.grant, true)).status, 200);
     const res = await call('/api/share/process', { headers: phone.bearer });
     const capability = await res.json();
-    assert.deepStrictEqual(capability.reason, null);
     assert.strictEqual(capability.available, true);
     assert.strictEqual(capability.reason, null);
-    const outside = await request(phone, song('One').body, { address: '8.8.8.8' });
-    assert.strictEqual(outside.status, 403);
-    const tunnelled = await request(phone, song('One').body, {
-      headers: { ...phone.bearer, 'X-Forwarded-For': '8.8.8.8' },
+    // over a VPN or a forwarded port: the fingerprint is the identity
+    const outside = await call('/api/share/process', {
+      headers: phone.bearer,
+      address: '8.8.8.8',
     });
-    assert.strictEqual(tunnelled.status, 403);
-    // the token of a one-time share code is no grant
-    const { code } = store.open();
-    const redeemed = await call('/api/share/redeem', { method: 'POST', body: { code } });
-    const guest = { bearer: { Authorization: `Bearer ${(await redeemed.json()).token}` } };
-    assert.strictEqual((await request(guest, song('One').body)).status, 401);
-    store.close();
-  });
-
-  await t.test('a device that connects again does not end what it has running', async () => {
-    const connect = async (address) => {
-      const res = await call('/api/share/session', {
-        method: 'POST',
-        body: { id: phone.grant.id, secret: phone.grant.secret },
-        address,
-      });
-      return { Authorization: `Bearer ${(await res.json()).token}` };
-    };
-    const ask = async (headers, address) =>
-      (await call('/api/share/process', { headers, address })).status;
-    const second = await connect(PEER);
-    assert.strictEqual(await ask(phone.bearer), 200);
-    assert.strictEqual(await ask(second), 200);
-    // at a new address the old session is over
-    const moved = await connect('192.168.1.6');
-    assert.strictEqual(await ask(moved, '192.168.1.6'), 200);
-    assert.strictEqual(await ask(phone.bearer), 401);
-    phone.bearer = await connect(PEER);
+    assert.strictEqual(outside.status, 200);
+    certificates.set('stranger', undefined);
+    const nobody = await call('/api/share/process', { headers: { 'x-test-peer': 'stranger' } });
+    assert.strictEqual(nobody.status, 401);
+    // the plain port has no such route any more
+    assert.strictEqual((await call('/api/share/process', { headers: master })).status, 404);
   });
 
   await t.test('refuses files that are no song, and a request above the limit', async () => {
@@ -314,7 +311,7 @@ test('separation for a remembered device: routes of the processing server', asyn
     await put(phone, id, 'Revoked.mp3', data.files['Revoked.mp3']);
     const url = `/api/share/grants/${phone.grant.id}`;
     assert.strictEqual((await call(url, { method: 'DELETE', headers: master })).status, 200);
-    assert.strictEqual((await request(phone, data.body)).status, 401);
+    assert.strictEqual((await request(phone, data.body)).status, 403);
     assert.ok(!fs.readdirSync(library).some((name) => name.startsWith('.process-')));
   });
 });

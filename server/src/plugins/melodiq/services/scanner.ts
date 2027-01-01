@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { insideFolder } from './insideFolder';
 import path from 'node:path';
 import fg from 'fast-glob';
 import * as mm from 'music-metadata';
@@ -104,7 +105,8 @@ export async function parseSongFile(
     if (ytId) {
       return `https://www.youtube.com/watch?v=${ytId}`;
     }
-    const floatPath = path.resolve(dir, cleanFilename);
+    const floatPath = insideFolder(dir, cleanFilename);
+    if (!floatPath) return null;
     try {
       await fs.promises.access(floatPath);
       return floatPath;

@@ -1,23 +1,27 @@
-import React, { useState } from 'react';
-import { Box, Button, TextField, Typography } from '@mui/material';
+import React, { useRef, useState } from 'react';
+import { Box, Button, FormControlLabel, Switch, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { RememberedHosts } from './RememberedHosts';
 
 interface LibraryPullConnectProps {
   busy: boolean;
-  onConnect: (address: string, code: string) => Promise<void>;
+  awayCount: number;
+  onConnect: (address: string, code: string, remember: boolean) => Promise<void>;
   onConnectRemembered: (hostId: string, address?: string) => Promise<void>;
 }
 
 /** "Copy from another device": address and one-time code of the sharing server. */
 export const LibraryPullConnect: React.FC<LibraryPullConnectProps> = ({
   busy,
+  awayCount,
   onConnect,
   onConnectRemembered,
 }) => {
   const { t } = useTranslation();
   const [address, setAddress] = useState('');
   const [code, setCode] = useState('');
+  const codeField = useRef<HTMLInputElement>(null);
+  const [remember, setRemember] = useState(false);
   const ready = address.trim() !== '' && code.trim() !== '';
 
   return (
@@ -25,7 +29,7 @@ export const LibraryPullConnect: React.FC<LibraryPullConnectProps> = ({
       component="form"
       onSubmit={(e: React.FormEvent) => {
         e.preventDefault();
-        if (ready) void onConnect(address, code);
+        if (ready) void onConnect(address, code, remember);
       }}
     >
       <Typography variant="subtitle1" fontWeight={700}>
@@ -48,6 +52,7 @@ export const LibraryPullConnect: React.FC<LibraryPullConnectProps> = ({
           size="small"
           label={t('server.library_share.code')}
           value={code}
+          inputRef={codeField}
           onChange={(e) => setCode(e.target.value)}
           autoComplete="off"
           slotProps={{ htmlInput: { spellCheck: false, autoCapitalize: 'none' } }}
@@ -57,7 +62,21 @@ export const LibraryPullConnect: React.FC<LibraryPullConnectProps> = ({
           {t(busy ? 'server.library_share.connecting' : 'server.library_share.connect')}
         </Button>
       </Box>
-      <RememberedHosts busy={busy} address={address} onConnect={onConnectRemembered} />
+      <FormControlLabel
+        control={<Switch checked={remember} onChange={(_, on) => setRemember(on)} />}
+        label={t('server.library_share.remember')}
+        sx={{ mt: 1 }}
+      />
+      <Typography variant="body2" color="text.secondary">
+        {t('server.library_share.remember_other_desc')}
+      </Typography>
+      <RememberedHosts
+        busy={busy}
+        address={address}
+        reloadKey={awayCount}
+        onConnect={onConnectRemembered}
+        onPairAgain={() => codeField.current?.focus()}
+      />
     </Box>
   );
 };

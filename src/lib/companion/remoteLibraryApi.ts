@@ -11,7 +11,7 @@ export interface RemoteDevice {
   hostId: string;
   name: string;
   state: 'unknown' | 'online' | 'away';
-  reason: 'unreachable' | 'revoked' | null;
+  reason: 'unreachable' | 'revoked' | 'not_paired' | null;
 }
 
 export type RemoteDownload = Pick<

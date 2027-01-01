@@ -86,6 +86,9 @@ class PullStatus:
     url: str = ""
     running: bool = False
     items: tuple = ()
+    # Only in the answer to a connect: not remembered, as another key is
+    # already stored for that device.
+    clash: bool = False
 
 
 @dataclass(frozen=True)
@@ -176,6 +179,7 @@ def parse_pull_status(body):
         connected=body["connected"],
         url=_text(source, "url"),
         running=body.get("running") is True,
+        clash=body.get("clash") is True,
         items=tuple(
             CopyItem(
                 kind=_text(item, "kind"),

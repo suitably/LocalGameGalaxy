@@ -168,6 +168,49 @@ def test_a_remembered_host_connects_without_a_code_and_is_forgotten(running):
     spin_until(lambda: not page.hosts.get_visible())
 
 
+def test_a_host_without_a_fingerprint_asks_to_be_paired_again(running):
+    from ludus import share_devices
+
+    window, _supervisor, _shown = running
+    window._share.get.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: len(page.hosts.rows) == 1)
+    old = share_devices.Device(
+        "h1", "Desktop", "192.168.1.30:47801", 0, 0, "none", away=True
+    )
+
+    page.session.hosts = (old,)
+    page.hosts.show_devices((old,))
+
+    subtitle = page.hosts.rows[0].get_subtitle()
+    assert "Needs pairing again" in subtitle and "Away" in subtitle
+    page.hosts.rows[0].emit("activated")
+    assert page.session.busy is False  # no attempt to connect
+
+
+def test_a_host_is_used_only_after_its_check_code_is_confirmed_here(running):
+    from ludus import share_devices
+
+    window, _supervisor, shown = running
+    window._share.get.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: len(page.hosts.rows) == 1)
+    assert not page.remember.get_active()  # remembering is a choice
+    waiting = share_devices.Device(
+        "h1", "Desktop", "192.168.1.30:47801", 0, 0, "pending", "AAAA-BBBB-CCCC"
+    )
+
+    page.session.hosts = (waiting,)
+    page.hosts.show_devices((waiting,))
+    assert shown[0].get_default_response() == "mismatch"
+    page.hosts.rows[0].emit("activated")
+    assert page.session.busy is False  # no attempt to connect
+    assert len(shown) == 2  # asked again instead
+
+    shown[1].emit("response::match", "match")
+    spin_until(lambda: not page.session.busy)
+
+
 def test_a_row_names_the_files_that_were_left_out(running):
     from ludus import share
     from ludus.share_items import ItemRow
@@ -211,6 +254,29 @@ def test_a_share_opened_elsewhere_does_not_show_the_old_code(running):
     spin_until(lambda: not page.session.code)
     assert not page.enter.get_visible()
     assert page.state.get_title() == "Waiting for the other device"
+
+
+def test_a_pairing_asks_for_the_check_code_and_defaults_to_no(running):
+    from ludus import share_devices
+
+    window, _supervisor, shown = running
+    window._share.share.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: len(page.devices.rows) == 1)
+    waiting = share_devices.Device(
+        "g1", "Laptop", "", 0, 0, "pending", "AAAA-BBBB-CCCC"
+    )
+
+    page.devices.show_devices((waiting,))
+    assert shown[0].get_heading() == "Compare the Check Code"
+    assert shown[0].get_extra_child().get_label() == "AAAA-BBBB-CCCC"
+    assert shown[0].get_default_response() == "mismatch"
+    assert page.devices.rows[0].get_subtitle().endswith("Waiting for the check code")
+    page.devices.show_devices((waiting,))
+    assert len(shown) == 1  # asked once by itself
+
+    shown[0].emit("response::match", "match")
+    spin_until(lambda: not page.session.busy and len(page.session.devices) == 1)
 
 
 def test_separated_versions_are_listed_apart_and_fetched_on_request(running):

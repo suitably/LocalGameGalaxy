@@ -636,8 +636,8 @@ msgid "“{name}” has no song folder."
 msgstr "„{name}“ hat keinen Songordner."
 
 #: ludus/separation.py
-msgid "“{name}” cannot be reached in the network."
-msgstr "„{name}“ ist im Netzwerk nicht erreichbar."
+msgid "“{name}” is away."
+msgstr "„{name}“ ist nicht da."
 
 #: ludus/separation.py
 msgid "“{name}” no longer remembers this phone."
@@ -695,6 +695,50 @@ msgstr "Dieser Song hat keine Aufnahme zum Senden"
 msgid "The recording of this song was changed meanwhile"
 msgstr "Die Aufnahme dieses Songs wurde inzwischen geändert"
 
+#: ludus/share_errors.py
+msgid "This check code has expired. Pair the device again"
+msgstr "Dieser Prüfcode ist abgelaufen. Kopple das Gerät erneut"
+
+#: ludus/share_device_rows.py
+msgid "Paired for the encrypted connection"
+msgstr "Für die verschlüsselte Verbindung gekoppelt"
+
+#: ludus/share_device_rows.py
+msgid "Needs pairing again for the encrypted connection"
+msgstr "Muss für die verschlüsselte Verbindung neu gekoppelt werden"
+
+#: ludus/share_device_rows.py
+msgid "Check code {code}: compare it and answer on both devices"
+msgstr "Prüfcode {code}: vergleiche ihn und antworte auf beiden Geräten"
+
+#: ludus/share_device_rows.py
+msgid "Waiting for the check code"
+msgstr "Wartet auf den Prüfcode"
+
+#: ludus/share_device_rows.py
+msgid "Compare"
+msgstr "Vergleichen"
+
+#: ludus/share_device_rows.py
+msgid "Compare the Check Code"
+msgstr "Prüfcode vergleichen"
+
+#: ludus/share_device_rows.py
+msgid "“{name}” now shows a check code. Choose “Matches” only if all twelve characters are the same there"
+msgstr "„{name}“ zeigt jetzt einen Prüfcode. Wähle „Stimmt überein“ nur, wenn dort alle zwölf Zeichen gleich sind"
+
+#: ludus/share_device_rows.py
+msgid "Matches"
+msgstr "Stimmt überein"
+
+#: ludus/share_device_rows.py
+msgid "Does Not Match"
+msgstr "Stimmt nicht überein"
+
+#: ludus/get_page.py
+msgid "Compare this check code with the one on “{name}”"
+msgstr "Vergleiche diesen Prüfcode mit dem auf „{name}“"
+
 msgid "First let a computer remember this phone under “Get Songs”"
 msgstr "Zuerst muss ein Computer sich dieses Telefon unter „Songs holen“ merken"
 
@@ -704,8 +748,8 @@ msgstr "Mehrere Geräte können trennen: wähle eines"
 msgid "The other device is busy. Waiting for room"
 msgstr "Das andere Gerät ist ausgelastet. Es wird gewartet"
 
-msgid "The other device cannot be reached. The songs wait"
-msgstr "Das andere Gerät ist nicht erreichbar. Die Songs warten"
+msgid "The other device is away. The songs wait"
+msgstr "Das andere Gerät ist nicht da. Die Songs warten"
 
 msgid "The other device does not allow this phone to separate vocals there. Allow it there under “My devices”"
 msgstr "Das andere Gerät erlaubt diesem Telefon keine Stimmentrennung. Erlaube sie dort unter „Meine Geräte“"
@@ -767,6 +811,58 @@ msgid "And {count} more"
 msgid_plural "And {count} more"
 msgstr[0] "Und {count} weiterer"
 msgstr[1] "Und {count} weitere"
+
+#: ludus/share_device_rows.py
+msgid "Pair Again"
+msgstr "Neu koppeln"
+
+#: ludus/share_device_rows.py
+msgid "Away"
+msgstr "Nicht da"
+
+#: ludus/separation.py
+msgid "Pair again with “{name}” for the encrypted connection, or confirm the check code there."
+msgstr "Koppele neu mit „{name}“ für die verschlüsselte Verbindung oder bestätige dort den Prüfcode."
+
+#: ludus/auto_separation.py
+msgid "Pair again for the encrypted connection, or confirm the check code on the other device"
+msgstr "Koppele neu für die verschlüsselte Verbindung oder bestätige den Prüfcode auf dem anderen Gerät"
+
+#: ludus/share_errors.py
+msgid "Pair the other device again for the encrypted connection"
+msgstr "Kopple das andere Gerät neu für die verschlüsselte Verbindung"
+
+#: ludus/share_errors.py
+msgid "Confirm the check code on the other device first"
+msgstr "Bestätige zuerst den Prüfcode auf dem anderen Gerät"
+
+#: ludus/share_errors.py
+msgid "The other device is away"
+msgstr "Das andere Gerät ist nicht da"
+
+#: ludus/get_page.py
+msgid "For your own devices: compare a check code, then connect without a code"
+msgstr "Für deine eigenen Geräte: Prüfcode vergleichen, dann ohne Code verbinden"
+
+#: ludus/share_take.py
+msgid "Not remembered: another key is already stored for this device. Forget the old entry first if you trust the new one"
+msgstr "Nicht gemerkt: Für dieses Gerät ist schon ein anderer Schlüssel gespeichert. Vergiss zuerst den alten Eintrag, wenn du dem neuen vertraust"
+
+#: ludus/share_errors.py
+msgid "Compare the check code and confirm it on this device first"
+msgstr "Vergleiche zuerst den Prüfcode und bestätige ihn auf diesem Gerät"
+
+#: ludus/share_errors.py
+msgid "“{name}” is too large to copy"
+msgstr "„{name}“ ist zu groß zum Kopieren"
+
+#: ludus/share_errors.py
+msgid "Not enough free space on this phone for “{name}”"
+msgstr "Auf diesem Telefon ist nicht genug Platz für „{name}“"
+
+#: ludus/share_errors.py
+msgid "The separated tracks are too large to copy"
+msgstr "Die getrennten Spuren sind zu groß zum Kopieren"
 
 #: ludus/share_errors.py
 msgid "The other device has no separated tracks for this song any more"

@@ -2,11 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
-const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
+const { freePort, pairHosts } = require('../test-support/paired-hosts.cjs');
 
 // Every way a song enters the library, each followed by a look at the queue of the automatic
 // separation. The queue is paused: nothing is sent, what is in it stays to be seen.
@@ -17,16 +17,6 @@ out=""; prev=""
 for a in "$@"; do [ "$prev" = "-o" ] && out="$a"; prev="$a"; done
 echo "audio $out" > "$out"
 `;
-
-const freePort = () =>
-  new Promise((resolve, reject) => {
-    const srv = net.createServer();
-    srv.once('error', reject);
-    srv.listen(0, '127.0.0.1', () => {
-      const { port } = srv.address();
-      srv.close(() => resolve(port));
-    });
-  });
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -79,6 +69,7 @@ test('automatic separation queues a song however it arrives', async (t) => {
       CONFIG_PATH: path.join(dirs.bConfig, 'config.json'),
       TOKEN: 'b-master-token',
       PORT: String(port),
+      HOST_LINK_PORT: String(await freePort()),
       MUSIC_DIR: dirs.bSongs,
       NOTES_DIR: dirs.bNotes,
       DRAWPOT_DIR: path.join(dirs.bConfig, 'drawpots'),
@@ -232,11 +223,11 @@ test('automatic separation queues a song however it arrives', async (t) => {
     },
   );
 
-  const share = async (remember) => {
+  const share = async () => {
     const res = await fetch(`${B}/api/share/open`, {
       method: 'POST',
       headers: { Authorization: 'Bearer b-master-token', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ remember }),
+      body: JSON.stringify({ remember: false }),
     });
     return (await res.json()).code;
   };
@@ -247,7 +238,7 @@ test('automatic separation queues a song however it arrives', async (t) => {
   };
 
   await t.test('a pull from a one-time share', async () => {
-    await manager.connect(`127.0.0.1:${port}`, await share(false));
+    await manager.connect(`127.0.0.1:${port}`, await share());
     await pull('Once', 'Done');
     manager.disconnect();
     await queued('Once');
@@ -256,9 +247,17 @@ test('automatic separation queues a song however it arrives', async (t) => {
     assert.ok(!titles().includes('Done'));
   });
 
+  const owner = async (route, method = 'GET', body) => {
+    const res = await fetch(`${B}${route}`, {
+      method,
+      headers: { Authorization: 'Bearer b-master-token', 'Content-Type': 'application/json' },
+      body: body && JSON.stringify(body),
+    });
+    return res.json();
+  };
+
   await t.test('a pull from a paired share', async () => {
-    await manager.connect(`127.0.0.1:${port}`, await share(true));
-    manager.disconnect();
+    await pairHosts({ manager, stateDir: dirs.aState, owner, port });
     await manager.connectRemembered(hosts.list()[0].id);
     await pull('Paired');
     await queued('Paired');

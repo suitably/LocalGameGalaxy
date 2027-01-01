@@ -5,7 +5,6 @@ import type { ShareItem, ShareItemKind } from './manifest';
 import {
   fetchItem,
   fetchManifest,
-  openRememberedShare,
   PullError,
   redeemShare,
   resolveShareUrl,
@@ -23,6 +22,10 @@ import {
   type TxtPatch,
 } from './pullMerge';
 import { hostStore, type HostStore } from './hosts';
+import { openPairedShare } from './pairedShare';
+import { orUnremembered, rememberGrant } from './rememberGrant';
+import { fileNamesOnlyOwnFiles } from './process/songPaths';
+import type { HostPairing } from './pairing';
 import { keepSongId } from './keepSongId';
 import { targetPath } from './pullPlan';
 import { indexItem, targetFolder } from './pullTargets';
@@ -57,6 +60,8 @@ export interface PullStatus {
   source: { url: string; expiresAt: number } | null;
   running: boolean;
   items: PullItemState[];
+  /** Only in the answer to `connect`: not remembered, another key is pinned for that host. */
+  clash?: boolean;
 }
 
 export type PullManifestItem = ShareItem & {
@@ -74,21 +79,10 @@ export interface PullSelection {
   stems?: StemChoice;
 }
 
-type ChosenItem = ShareItem & { choice?: StemChoice };
+/** A larger karaoke `.txt` is none. */
+const MAX_TXT_BYTES = 2 * 1024 * 1024;
 
-/**
- * Runs `work` on the file of remembered hosts. A folder that cannot be written costs only the
- * remembering: a connection works without it, and its one-time code would be used up.
- */
-function orUnremembered<T>(work: () => T): T | undefined {
-  try {
-    return work();
-  } catch (e: unknown) {
-    const reason = (e as NodeJS.ErrnoException).code ?? 'unknown error';
-    console.warn(`[Share] The remembered devices could not be stored (${reason}).`);
-    return undefined;
-  }
-}
+type ChosenItem = ShareItem & { choice?: StemChoice };
 
 /**
  * The pulling side of a library share (ADR-0015 decision 4, TWO-HOSTS slice 8), in memory: one
@@ -120,7 +114,16 @@ export class PullManager {
     };
   }
 
-  async connect(address: string, code: string): Promise<PullStatus> {
+  /**
+   * Connects with a one-time code. The other host is remembered only when `remember` says so: its
+   * answer alone never makes it a paired host.
+   */
+  async connect(
+    address: string,
+    code: string,
+    pairing?: HostPairing,
+    remember = false,
+  ): Promise<PullStatus> {
     if (this.abort) throw new PullError('A download is running.');
     const url = await resolveShareUrl(address);
     const name = os.hostname().slice(0, 60);
@@ -128,25 +131,21 @@ export class PullManager {
       url,
       code,
       name,
-      orUnremembered(() => this.hosts.deviceId()),
+      remember ? orUnremembered(() => this.hosts.deviceId()) : undefined,
+      remember ? pairing?.ownFingerprint() : undefined,
     );
-    if (grant) {
-      const { serverId: id, ...rest } = grant;
-      orUnremembered(() =>
-        this.hosts.save({ ...rest, id, name: grant.name || new URL(url).host, url }),
-      );
+    if (remember && grant && (await rememberGrant(this.hosts, pairing, url, grant))) {
+      // the code is used up: the connection stays, only nothing is remembered
+      return { ...this.adopt(share), clash: true };
     }
     return this.adopt(share);
   }
 
-  /** Connects to a remembered host, without a code; `address` when it has a new one. */
+  /** Connects to a paired host, without a code; `address` when it has a new one. */
   async connectRemembered(id: string, address?: string): Promise<PullStatus> {
     if (this.abort) throw new PullError('A download is running.');
-    const host = this.hosts.get(id);
-    if (!host) throw new PullError('This device is not remembered.');
-    const url = await resolveShareUrl(address || host.url);
-    const share = await openRememberedShare(url, host);
-    orUnremembered(() => this.hosts.used(id, url));
+    const share = await openPairedShare(this.hosts, id, address);
+    // kept only once it worked: a typing mistake must not fill the list
     return this.adopt(share);
   }
 
@@ -166,6 +165,11 @@ export class PullManager {
     this.items = [];
     this.manifest = [];
     return this.status();
+  }
+
+  /** The host was forgotten: a connection to it ends, with what it is copying. */
+  forgot(hostId: string): void {
+    if (this.share?.hostId === hostId) this.disconnect();
   }
 
   disconnect(): PullStatus {
@@ -283,7 +287,7 @@ export class PullManager {
     if (!folder) throw new PullError('This server has no library folder for songs yet.');
     const detail = await fetchItem(share, item.kind, item.id, signal);
     const isSong = item.kind === 'song';
-    const plan = await planMerge(folder, detail.files, isSong);
+    const plan = await planMerge(folder, detail.files, isSong, signal);
     state.bytesTotal = detail.files.reduce((sum, f) => sum + f.size, 0);
     state.differs = plan.differs.map((f) => f.name);
     let before = state.bytesTotal - plan.missing.reduce((sum, f) => sum + f.size, 0);
@@ -301,7 +305,9 @@ export class PullManager {
     for (const file of plan.missing) {
       const part = await stage(file);
       before += file.size;
-      if (isSong && !(await fitsSongFolder(folder, file.name, part, plan.differs))) {
+      // a `.txt` of another device must not reach for other files here, whatever kind of item
+      const foreign = /\.txt$/i.test(file.name) && !(await fileNamesOnlyOwnFiles(part));
+      if (foreign || (isSong && !(await fitsSongFolder(folder, file.name, part, plan.differs)))) {
         await fs.promises.rm(part, { force: true });
         state.differs.push(file.name);
       } else staged.push({ part, target: targetPath(folder, file.name) });
@@ -309,7 +315,8 @@ export class PullManager {
 
     const patches: TxtPatch[] = [];
     const usable = new Set([...plan.same, ...plan.missing].map((f) => f.name));
-    for (const file of plan.stemsFit ? plan.differs.filter((f) => isSongTxt(f.name)) : []) {
+    const texts = plan.differs.filter((f) => isSongTxt(f.name) && f.size <= MAX_TXT_BYTES);
+    for (const file of plan.stemsFit ? texts : []) {
       const target = targetPath(folder, file.name);
       const ours = await readPatchable(target);
       if (ours === null) continue;

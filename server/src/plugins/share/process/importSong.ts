@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { Song } from '../../../core/types';
 import { recordingOf } from '../pullMerge';
 import { targetFolderName } from '../pullPlan';
+import { namesOnlyOwnFiles } from './songPaths';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
 import { getSongCache, refreshSongFolder } from '../../../plugins/melodiq/services/scanner';
 import type { ProcessRequestBody } from './types';
@@ -18,6 +19,7 @@ export async function importSong(
 ): Promise<Song | string> {
   const txt = await fs.promises.readFile(path.join(staging, body.txtFile), 'utf-8');
   if (recordingOf(txt) !== body.recording) return 'The song file plays another recording.';
+  if (!namesOnlyOwnFiles(txt)) return 'The song file names a file outside its folder.';
   const base = targetFolderName({ folder: body.folder, title: body.title, creator: body.artist });
   let folder = path.join(root, base);
   for (let i = 2; fs.existsSync(folder); i++) folder = path.join(root, `${base} (${i})`);
