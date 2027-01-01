@@ -28,7 +28,7 @@ export function registerSharePullRoutes(app: Hono<HonoEnv>, manager: PullManager
     try {
       return c.json((await work()) as object);
     } catch (e: unknown) {
-      if (e instanceof PullError) return c.json({ error: e.message }, 400);
+      if (e instanceof PullError) return c.json({ error: e.message, code: e.code }, 400);
       throw e;
     }
   };

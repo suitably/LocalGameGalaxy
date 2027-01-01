@@ -101,7 +101,7 @@ describe('watchPartyDirectHandover', () => {
   it('announces this device as a standby host when its server has a listener', async () => {
     const withListener = setup('ben', 'anna', ACCESS);
     await flushAsync();
-    expect(withListener.setHostJoin).toHaveBeenCalledWith(formatDirectJoin(MINE));
+    expect(withListener.setHostJoin).toHaveBeenCalledWith(formatDirectJoin(MINE), true);
     withListener.stop();
     expect(withListener.setHostJoin).toHaveBeenLastCalledWith(null);
 
@@ -161,7 +161,7 @@ describe('watchPartyDirectHandover', () => {
     watch.found.access = ACCESS;
     watch.retry();
     await flushAsync();
-    expect(watch.setHostJoin).toHaveBeenLastCalledWith(formatDirectJoin(MINE));
+    expect(watch.setHostJoin).toHaveBeenLastCalledWith(formatDirectJoin(MINE), true);
     expect(watch.delays).toEqual([LISTENER_RETRY_MS]);
   });
 

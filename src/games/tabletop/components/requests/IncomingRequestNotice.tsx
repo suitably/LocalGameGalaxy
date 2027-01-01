@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import type { TabletopWidget } from '../../logic/types';
 import { askSize, type ViewAnswer, type ViewRequest } from '../../logic/handRequests';
 import { MiniCardRow } from './MiniCardRow';
-import { NoticeShell } from './NoticeShell';
+import { NoticeShell } from '../../../../components/common/NoticeShell';
 
 interface IncomingRequestNoticeProps {
   /** The oldest request waiting for this seat's answer, if any. */
