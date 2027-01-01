@@ -31,6 +31,7 @@ const { RELEASES, UNRELEASED } = vi.hoisted(() => {
   };
 });
 vi.mock('../../lib/whatsNew/releases.json', () => ({ default: RELEASES }));
+vi.mock('../../lib/appVersion', () => ({ appVersion: () => '1.7.0 (ab12cd34)' }));
 vi.mock('virtual:unreleased-changes', () => ({ default: UNRELEASED }));
 
 const Hub = () => {
@@ -62,7 +63,6 @@ const openHub = async (last: string) => {
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  vi.stubGlobal('__APP_VERSION__', '1.7.0 (ab12cd34)');
   storage.clear();
   UNRELEASED.length = 0;
   i18n.language = 'en';

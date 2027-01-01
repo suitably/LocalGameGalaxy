@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Box, Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
+import { appVersion } from '../../lib/appVersion';
 import {
   loadReleases,
   loadUnreleased,
@@ -29,7 +30,7 @@ export const WhatsNewList: React.FC<{ since: string | null }> = ({ since }) => {
     return <ErrorState message={t('whats_new.load_failed')} onRetry={() => void reload()} />;
   if (!data) return <LoadingState />;
   const { shown, earlier } = splitForSheet(data.releases, since);
-  const version = releaseVersion(__APP_VERSION__);
+  const version = releaseVersion(appVersion());
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

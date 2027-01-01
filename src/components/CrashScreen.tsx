@@ -4,6 +4,7 @@
 import { Box, Button, Stack, Typography } from '@mui/material';
 import { Capacitor } from '@capacitor/core';
 import { useTranslation } from 'react-i18next';
+import { appVersion } from '../lib/appVersion';
 import { openFeedbackWith } from '../lib/feedbackDialog';
 import { crashReport, reportDevice, reportFormUrl, reportScreen } from '../lib/feedbackReport';
 import { useIsTouchDevice } from '../hooks/useBreakpoint';
@@ -24,7 +25,7 @@ export function CrashScreen({ error, componentName, onRetry }: CrashScreenProps)
     if (openFeedbackWith(draft)) return;
     // Without the layout there is no dialog: GitHub's form with the same text
     const { url } = reportFormUrl(draft, {
-      version: __APP_VERSION__,
+      version: appVersion(),
       screen: reportScreen(window.location.pathname),
       device: reportDevice(isTouchDevice, Capacitor.isNativePlatform()),
     });
