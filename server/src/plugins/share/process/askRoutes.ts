@@ -11,7 +11,12 @@ import type { ProcessRunner } from './runner';
  * `GET /api/share/pull/process` (the requests), `POST /api/share/pull/process`
  * `{ songId, hostId }`, `DELETE /api/share/pull/process/:songId` (cancel).
  */
-export function registerAskRoutes(app: Hono<HonoEnv>, runner: ProcessRunner): void {
+export function registerAskRoutes(
+  app: Hono<HonoEnv>,
+  runner: ProcessRunner,
+  /** The owner cancelled this song's request. */
+  onCancel: (songId: string) => void,
+): void {
   const guarded = async (c: Context<HonoEnv>, work: () => Promise<object> | object) => {
     try {
       return c.json(await work());
@@ -36,6 +41,10 @@ export function registerAskRoutes(app: Hono<HonoEnv>, runner: ProcessRunner): vo
   });
 
   app.delete('/api/share/pull/process/:songId', (c) =>
-    guarded(c, () => runner.cancel(c.req.param('songId'))),
+    guarded(c, () => {
+      const task = runner.cancel(c.req.param('songId'));
+      onCancel(c.req.param('songId'));
+      return task;
+    }),
   );
 }

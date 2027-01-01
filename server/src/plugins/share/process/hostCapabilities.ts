@@ -11,23 +11,26 @@ export interface ProcessHost {
   reason: ProcessBlock | 'unreachable' | 'forgotten' | 'unsupported' | null;
 }
 
-/** Asks every remembered server whether it takes separation requests of this one. */
-export function processHosts(hosts: HostStore): Promise<ProcessHost[]> {
-  return Promise.all(
-    hosts.list().map(async ({ id, name }): Promise<ProcessHost> => {
-      const none = { hostId: id, name, available: false };
-      const host = hosts.get(id);
-      if (!host) return { ...none, reason: 'forgotten' };
-      try {
-        const capability = await fetchCapability(await openRememberedShare(host.url, host));
-        if (!capability) return { ...none, reason: 'unsupported' };
-        const { available, reason } = capability;
-        return { ...none, available, reason };
-      } catch (e: unknown) {
-        if (e instanceof UnreachableError) return { ...none, reason: 'unreachable' };
-        if (e instanceof PullError) return { ...none, reason: 'forgotten' };
-        throw e;
-      }
-    }),
-  );
+/** Asks one remembered server whether it takes separation requests of this one. */
+export async function probeHost(
+  hosts: HostStore,
+  { id, name }: { id: string; name: string },
+): Promise<ProcessHost> {
+  const none = { hostId: id, name, available: false };
+  const host = hosts.get(id);
+  if (!host) return { ...none, reason: 'forgotten' };
+  try {
+    const capability = await fetchCapability(await openRememberedShare(host.url, host));
+    if (!capability) return { ...none, reason: 'unsupported' };
+    const { available, reason } = capability;
+    return { ...none, available, reason };
+  } catch (e: unknown) {
+    if (e instanceof UnreachableError) return { ...none, reason: 'unreachable' };
+    if (e instanceof PullError) return { ...none, reason: 'forgotten' };
+    throw e;
+  }
 }
+
+/** Asks every remembered server. */
+export const processHosts = (hosts: HostStore): Promise<ProcessHost[]> =>
+  Promise.all(hosts.list().map((host) => probeHost(hosts, host)));
