@@ -5,7 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@mui/material/styles';
 import { appTheme } from '../../lib/theme';
 import { createEmptyScores } from './logic/kniffelReducer';
-import { INITIAL_KNIFFEL_ROOM, type KniffelRoomState } from './logic/kniffelRoom';
+import {
+  INITIAL_KNIFFEL_ROOM,
+  kniffelRoomReducer,
+  type KniffelRoomState,
+} from './logic/kniffelRoom';
 import type { KniffelScores } from './logic/types';
 import { KniffelRoomGame } from './KniffelRoomGame';
 
@@ -26,6 +30,8 @@ vi.mock('../../modules/party', async () => ({
     room: { myId: 'Anna', isHost: shown.isHost, players: [] },
     state: shown.state,
     dispatch: shown.dispatch,
+    dispatchFor: (_id: string, action: unknown) => shown.dispatch(action),
+    helpable: [],
     synced: true,
     canAct: false,
     actingFor: null,
@@ -33,6 +39,8 @@ vi.mock('../../modules/party', async () => ({
   RoomMarkers: () => null,
   PartyHelpNotice: () => null,
   SkipAwayPlayers: () => null,
+  PartyDicePicker: () => 'dice-picker',
+  loadOwnDice: () => false,
 }));
 
 /** A finished sheet with this total (all in Chance). */
@@ -82,6 +90,30 @@ describe('KniffelRoomGame', () => {
     expect(text()).toMatch(/game_over1\. Ben292\. Anna233\. Cleo16/);
     expect(text()).not.toContain('Ben · 29');
     expect(document.querySelectorAll('[aria-current="true"]')).toHaveLength(0);
+  });
+
+  it('lets only the host choose the dice', () => {
+    show(room(false));
+    expect(text()).toContain('dice-picker');
+    show(room(false), false);
+    expect(text()).not.toContain('dice-picker');
+  });
+
+  it('with own dice shows no dice and lets the last player take the entry back (#2615)', () => {
+    const withBonus = (playerIndex: number) => {
+      const before = { ...room(false), ownDice: true, tableNo: 4, activePlayerIndex: playerIndex };
+      before.players[playerIndex].scores.kniffel = 50;
+      return kniffelRoomReducer(before, { type: 'SCORE', category: 'kniffel_bonus', score: 50 });
+    };
+    show(withBonus(0), false);
+    expect(document.querySelector('[data-room-target="kniffel.roll"]')).toBeNull();
+    const undo = [...document.querySelectorAll('button')].find(
+      (b) => b.textContent === 'games.kniffel.undo_tooltip',
+    );
+    act(() => undo?.click());
+    expect(shown.dispatch).toHaveBeenCalledWith({ type: 'UNDO', tableNo: 5 });
+    show(withBonus(1), false);
+    expect(text()).not.toContain('undo_tooltip');
   });
 
   it('offers the next game to the host only', () => {

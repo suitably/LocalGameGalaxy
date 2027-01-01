@@ -1814,6 +1814,9 @@
       "room_place": "Trage die {{sum}} auf deinem Blatt ein",
       "room_waiting": "Warte auf: {{names}}",
       "room_roll": "Alle haben eingetragen – würfeln!",
+      "room_enter_sum": "Würfelt und tippt die Summe an",
+      "room_fix_sum": "Tippe die richtige Summe an. Wer sie schon eingetragen hat, wählt neu.",
+      "room_change_sum": "Summe ändern",
       "combo_examples": {
         "pair": "2 Zahlen gleich (z. B. 4-4)",
         "two_pairs": "2× 2 Zahlen gleich (z. B. 3-3, 5-5)",
@@ -3995,6 +3998,11 @@
       "forgetTitle": "Stammtisch vergessen?",
       "forgetDesc": "Der Stammtisch verschwindet von diesem Gerät. Über einen Einladungslink kannst du wieder beitreten.",
       "away": "nicht da"
+    },
+    "dice": {
+      "label": "Würfel",
+      "app": "App-Würfel",
+      "own": "Eigene Würfel"
     },
     "help": {
       "accept": "Andere dürfen für mich spielen",

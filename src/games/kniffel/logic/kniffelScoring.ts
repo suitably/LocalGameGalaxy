@@ -107,6 +107,32 @@ export const evaluatePossibleScores = (
   };
 };
 
+const UPPER_FACES: Partial<Record<KniffelCategory, number>> = {
+  ones: 1,
+  twos: 2,
+  threes: 3,
+  fours: 4,
+  fives: 5,
+  sixes: 6,
+};
+const FIXED_SCORES: Partial<Record<KniffelCategory, number>> = {
+  full_house: 25,
+  small_straight: 30,
+  large_straight: 40,
+  kniffel: 50,
+};
+
+/** The scores real dice can give in a box, 0 (a strike) first; the bonus is counted, not scored. */
+export const manualScores = (category: KniffelCategory): number[] => {
+  if (category === 'kniffel_bonus') return [];
+  const face = UPPER_FACES[category];
+  if (face) return [0, 1, 2, 3, 4, 5].map((count) => count * face);
+  const fixed = FIXED_SCORES[category];
+  if (fixed) return [0, fixed];
+  // Sum of five dice: 5 to 30.
+  return [0, ...Array.from({ length: 26 }, (_, i) => i + 5)];
+};
+
 export const getUpperSectionSum = (scores: Record<string, number | null>): number => {
   const upperKeys = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
   return upperKeys.reduce((sum, key) => sum + (scores[key] || 0), 0);

@@ -6,7 +6,8 @@
  * screen (read-only).
  */
 import React from 'react';
-import { Button, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
+import UndoIcon from '@mui/icons-material/UndoRounded';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { GameLayout } from '../../components/Layout/GameLayout';
@@ -18,7 +19,9 @@ import {
   PartyRoomConnecting,
   PartyRoomScoreboard,
   PartyHelpNotice,
+  PartyDicePicker,
   SkipAwayPlayers,
+  loadOwnDice,
 } from '../../modules/party';
 import {
   INITIAL_KNIFFEL_ROOM,
@@ -28,6 +31,7 @@ import {
   type KniffelRoomAction,
   type KniffelRoomState,
   filledBoxes,
+  undoableBy,
 } from './logic/kniffelRoom';
 import { getTotalScore } from './logic/kniffelScoring';
 import { KniffelRoomTable } from './components/KniffelRoomTable';
@@ -39,6 +43,7 @@ const start = (hostId: string, players: RoomPlayer[]): KniffelRoomAction => ({
   hostId,
   players,
   rules: loadKniffelRoomRules(),
+  ownDice: loadOwnDice(),
 });
 const needsStart = (state: KniffelRoomState) => state.players.length === 0;
 const actorOf = (state: KniffelRoomState) =>
@@ -47,16 +52,17 @@ const actorOf = (state: KniffelRoomState) =>
 export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const { t } = useTranslation();
   usePageTitle(t('games.kniffel.title'));
-  const { room, state, dispatch, synced, canAct, actingFor } = usePartyRoomGame({
-    gameKey: 'kniffel',
-    roomId,
-    reducer: kniffelRoomReducer,
-    authorize: kniffelRoomAllows,
-    initialState: INITIAL_KNIFFEL_ROOM,
-    needsStart,
-    start,
-    actorOf,
-  });
+  const { room, state, dispatch, dispatchFor, helpable, synced, canAct, actingFor } =
+    usePartyRoomGame({
+      gameKey: 'kniffel',
+      roomId,
+      reducer: kniffelRoomReducer,
+      authorize: kniffelRoomAllows,
+      initialState: INITIAL_KNIFFEL_ROOM,
+      needsStart,
+      start,
+      actorOf,
+    });
 
   if (!synced || state.players.length === 0)
     return (
@@ -67,6 +73,8 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
 
   const active = state.players[state.activePlayerIndex];
   const rules = state.rules ?? 'kniffel';
+  const lastEntryBy = undoableBy(state);
+  const mayUndo = lastEntryBy === room.myId || helpable.some((p) => p.id === lastEntryBy);
   const status = actingFor
     ? t('games.kniffel.room_playing_for', { name: active?.name ?? '' })
     : canAct
@@ -122,6 +130,23 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
 
       {room.isHost && rulesChangeable(state) && (
         <KniffelRulesPicker rules={rules} onChange={(r) => dispatch({ type: 'RULES', rules: r })} />
+      )}
+
+      {room.isHost && (
+        <PartyDicePicker
+          ownDice={!!state.ownDice}
+          onChange={(ownDice) => dispatch({ type: 'OWN_DICE', ownDice })}
+        />
+      )}
+      {lastEntryBy && mayUndo && (
+        <Box textAlign="center" mb={1}>
+          <Button
+            startIcon={<UndoIcon />}
+            onClick={() => dispatchFor(lastEntryBy, { type: 'UNDO', tableNo: state.tableNo })}
+          >
+            {t('games.kniffel.undo_tooltip')}
+          </Button>
+        </Box>
       )}
 
       <KniffelRoomTable state={state} dispatch={dispatch} canAct={canAct} />

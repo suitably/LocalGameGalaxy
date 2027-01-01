@@ -18,7 +18,9 @@ import {
   PartyRoomConnecting,
   PartyRoomScoreboard,
   PartyHelpNotice,
+  PartyDicePicker,
   SkipAwayPlayers,
+  loadOwnDice,
 } from '../../modules/party';
 import { generateUUID } from '../../lib/uuid';
 import {
@@ -38,6 +40,7 @@ const start = (hostId: string, players: RoomPlayer[]): QwixxRoomAction => ({
   hostId,
   gameId: generateUUID(),
   players,
+  ownDice: loadOwnDice(),
 });
 const needsStart = (state: QwixxRoomState) => state.players.length === 0;
 /** Whose action is awaited: the roller, until they rolled (a helper may roll for them). */
@@ -84,7 +87,7 @@ export const QwixxRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
           players={state.players.filter((p, i) =>
             state.rolled ? !state.done.includes(p.id) : i === state.rollerIndex,
           )}
-          step={`${state.rollerIndex}:${state.rolled}:${Object.values(state.dice).join('')}`}
+          step={`${state.rollerIndex}:${state.rolled}:${state.rollNo}:${Object.values(state.dice).join('')}`}
           effect="qwixx"
           onSkip={(playerId) => dispatch({ type: 'SKIP', playerId })}
         />
@@ -119,6 +122,13 @@ export const QwixxRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         </>
       )}
 
+      {room.isHost && (
+        <PartyDicePicker
+          ownDice={!!state.ownDice}
+          onChange={(ownDice) => dispatch({ type: 'OWN_DICE', ownDice })}
+        />
+      )}
+
       {isPlayer ? (
         <QwixxRoomPlayer
           key={state.gameId}
@@ -129,13 +139,15 @@ export const QwixxRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
           rollForOther={actingFor !== null}
         />
       ) : (
-        <QwixxDiceRoller
-          dice={state.dice}
-          isRolling={false}
-          onRoll={noop}
-          disabled
-          removedDice={closedRows(state)}
-        />
+        !state.ownDice && (
+          <QwixxDiceRoller
+            dice={state.dice}
+            isRolling={false}
+            onRoll={noop}
+            disabled
+            removedDice={closedRows(state)}
+          />
+        )
       )}
     </GameLayout>
   );
