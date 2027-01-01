@@ -6,7 +6,8 @@
  * Failover: it connects to every listed broker at once, publishes and subscribes on each and
  * drops the copies it receives twice. Two devices reach each other as long as they share one
  * reachable broker, so a blocked broker (DNS filter, outage) does not empty the room.
- * Payloads of a channel with a room key are end-to-end encrypted (`roomCrypto.ts`, ADR 0009);
+ * Every payload is end-to-end encrypted with the channel's room key (`roomCrypto.ts`, ADR 0009); a
+ * channel without a key neither sends nor takes anything (#2520);
  * only the last-state messages a late joiner needs are retained (`retain` option).
  * A message that is not retained is carried out once, also if somebody records it at the broker and
  * sends it again (`messageNumbers.ts`, #2194).
@@ -21,6 +22,7 @@ import mqtt from 'mqtt';
 import { publishToBrokers, type BrokerLink, type WaitingMessage } from './brokerPublish';
 import { decryptPayload, encryptPayload, parseEncryptedEnvelope } from './roomCrypto';
 import { getRoomKey } from './roomKeys';
+import { ChannelKeys } from './channelKeys';
 import { ChannelListeners } from './channelListeners';
 import { compressText, decompressText, type MqttEnvelope } from './mailboxEnvelope';
 import { MessageNumbers } from './messageNumbers';
@@ -48,7 +50,7 @@ export interface MqttMailboxOptions<T = unknown> {
   clientPrefix?: string;
   brokerUrls?: string[];
   useCompression?: boolean;
-  /** Room key of a channel (base64url) or `null` for a legacy plaintext room; default `getRoomKey`. */
+  /** Room key of a channel (base64url), or `null`: nothing is sent or taken; default `getRoomKey`. */
   keyFor?: (channelId: string) => string | null;
   /** Whether the broker keeps this message for late joiners (last state only); default never. */
   retain?: (payload: T) => boolean;
@@ -74,6 +76,8 @@ export class MqttMailboxService<T> {
   private readonly outbox = new OfflineOutbox<WaitingMessage>();
   /** The channels the brokers send, each for one of the listeners below. */
   private subscribedChannels: Set<string> = new Set();
+  /** Opens a channel again when this device gets its key. */
+  private readonly keys: ChannelKeys;
   private readonly listeners = new ChannelListeners<T>();
   /** Names this device in its messages (own echoes are ignored); every room member reads it. */
   private readonly senderId: string;
@@ -104,6 +108,7 @@ export class MqttMailboxService<T> {
     this.brokerUrls = options.brokerUrls?.length ? options.brokerUrls : DEFAULT_BROKER_URLS;
     this.useCompression = options.useCompression ?? true;
     this.keyFor = options.keyFor ?? getRoomKey;
+    this.keys = new ChannelKeys(this.keyFor, (channelId) => this.openChannel(channelId));
     this.retainFor = options.retain ?? (() => false);
     this.takesUnnumbered = options.takesUnnumbered ?? (() => false);
     this.newestOf = options.newestOf ?? (() => null);
@@ -226,18 +231,15 @@ export class MqttMailboxService<T> {
   }
 
   /**
-   * Plain wire string of a message, or `null` to ignore it: an encrypted room drops plaintext and
-   * anything that fails to decrypt; a room without a key cannot read encrypted messages.
+   * Plain wire string of a message, or `null` to ignore it: plaintext, which anybody can write, and
+   * what this device cannot decrypt.
    */
   private async openWire(channelId: string, wire: string): Promise<string | null> {
+    if (parseEncryptedEnvelope(wire) === null) return null;
     const key = this.keyFor(channelId);
-    const encrypted = parseEncryptedEnvelope(wire) !== null;
-    if (key) return encrypted ? decryptPayload(wire, key) : null;
-    if (encrypted) {
-      for (const listener of this.lockedListeners) listener(channelId);
-      return null;
-    }
-    return wire;
+    if (key) return decryptPayload(wire, key);
+    for (const listener of this.lockedListeners) listener(channelId);
+    return null;
   }
 
   /** Since when no broker answers (ms), or `null` while connected or before the first use. */
@@ -288,6 +290,7 @@ export class MqttMailboxService<T> {
   /** Has the brokers send the channel, starting with what they keep. */
   private openChannel(channelId: string): void {
     this.subscribedChannels.add(channelId);
+    this.keys.opened(channelId);
     this.numbers.open(channelId);
     this.getLinks();
     for (const { client } of this.connectedLinks())
@@ -298,6 +301,7 @@ export class MqttMailboxService<T> {
   private leaveChannel(channelId: string): void {
     if (this.listeners.isNeeded(channelId)) return;
     this.subscribedChannels.delete(channelId);
+    this.keys.left(channelId);
     for (const { client } of this.connectedLinks()) client.unsubscribe(this.getTopic(channelId));
   }
 
@@ -362,9 +366,13 @@ export class MqttMailboxService<T> {
   /**
    * Resolves with whether a broker took the message, `false` once every connected one failed. With
    * no broker connected it waits a short time (`offlineOutbox.ts`), then resolves with `false`; a
-   * last state still goes out later.
+   * last state still goes out later. Without the channel's key it is `false` at once and nothing is
+   * kept for later: who gets the key publishes what counts then.
    */
   public publish(channelId: string, payload: T): Promise<boolean> {
+    const key = this.keyFor(channelId);
+    if (!key) return Promise.resolve(false);
+
     const retain = this.retainFor(payload);
     const envelope: MqttEnvelope<T> = {
       version: 1,
@@ -380,10 +388,7 @@ export class MqttMailboxService<T> {
 
     const messageToSend = this.useCompression ? compressText(json) : json;
 
-    const key = this.keyFor(channelId);
-    const sealed = this.sealQueue.then(() =>
-      key ? encryptPayload(messageToSend, key) : messageToSend,
-    );
+    const sealed = this.sealQueue.then(() => encryptPayload(messageToSend, key));
     this.sealQueue = sealed.catch(() => undefined);
     const topic = this.getTopic(channelId);
     const newestOf = this.newestOf(payload);
@@ -414,6 +419,7 @@ export class MqttMailboxService<T> {
   public disconnect(): void {
     for (const { client } of this.links ?? []) client.end(true);
     this.links = null;
+    this.keys.clear();
     this.outbox.clear();
     this.recent.clear();
     this.receiveQueue.clear();

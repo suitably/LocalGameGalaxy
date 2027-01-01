@@ -1,0 +1,5 @@
+en: **Old games over days:** share them once more to go on; the game itself tells you when it is needed.
+de: **Alte Spiele über Tage:** einmal neu teilen, dann geht es weiter; das Spiel sagt dir, wann das nötig ist.
+
+- **Rooms and games without a key no longer send plaintext** (#2520, ADR-0009 decision 4): a channel without a room key neither publishes nor takes messages; before, it fell back to plaintext on the public brokers, where anybody with the room code or game id could read and write. GuessArt and Storyteller games from before #662 show a notice that leads the host to the share dialog and tells the others to ask for a new link; stored games and moves stay. Sharing such a game publishes its state again, and an app that is open when it gets the key reads what the brokers keep.
+- **GuessArt: a newer state is no longer held back** when the game is opened while the list still reads the older one from the broker. The waiting cards of GuessArt and Storyteller scroll when they are taller than the screen.

@@ -3,10 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MqttMailboxService } from '../../sync';
 import { decompressText } from '../../sync/mailboxEnvelope';
 import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
+import { readEnvelope, TEST_KEY } from '../../sync/testing/readableCrypto';
 import { bindTransportToRoom, createBroadcastMqttTransport } from '../roomTransport';
 import { createStarAwareTransport } from '../roomStar';
 import { SealedRoomPeer, type SealedGame } from './sealedRoomPeer';
 
+vi.mock('../../sync/roomCrypto', async (original) =>
+  (await import('../../sync/testing/readableCrypto')).withReadableCrypto(original),
+);
 vi.mock('mqtt', async () => (await import('../../sync/testing/fakeMqttBroker')).fakeMqttModule);
 
 const GAME: SealedGame<number, 'MOVE', { moves: number; players: [] }> = {
@@ -18,7 +22,10 @@ const GAME: SealedGame<number, 'MOVE', { moves: number; players: [] }> = {
 
 /** One device with its own connection, on the transport the app uses. */
 async function device(playerId: string, isHost: boolean) {
-  const mailbox = new MqttMailboxService<unknown>({ topicPrefix: 'lgg/room', keyFor: () => null });
+  const mailbox = new MqttMailboxService<unknown>({
+    topicPrefix: 'lgg/room',
+    keyFor: () => TEST_KEY,
+  });
   const usual = bindTransportToRoom(createBroadcastMqttTransport(mailbox), 'ROOM');
   const transport = createStarAwareTransport(`ROOM-${playerId}`, usual, usual);
   const options = { transport, channel: 'c', playerId, isHost, initialState: 0 };
@@ -29,8 +36,9 @@ async function device(playerId: string, isHost: boolean) {
   return { peer, internet };
 }
 const hellos = () =>
-  fakeBroker.on('lgg/room/c').filter(({ payload }) => decompressText(payload).includes('"hello"'))
-    .length;
+  fakeBroker
+    .on('lgg/room/c')
+    .filter(({ payload }) => decompressText(readEnvelope(payload)).includes('"hello"')).length;
 const pause = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 describe('a sealed game after an outage (#1330)', () => {

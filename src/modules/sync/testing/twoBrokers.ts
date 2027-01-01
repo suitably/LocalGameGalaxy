@@ -5,6 +5,8 @@
  * every device (`daysDevice.ts`) to both; the test switches each connection on and off. Apart from
  * the devices because `vi.mock` loads this file while they load the mailbox.
  */
+import { readEnvelope } from './readableCrypto';
+
 type Handler = (...args: unknown[]) => void;
 type Done = (err?: Error) => void;
 export type State = { turn: number };
@@ -21,7 +23,7 @@ export class Broker {
   /** The turn of the state somebody who opens the game here gets. */
   get turn(): number | null {
     const wire = this.kept.get(TOPIC);
-    return wire ? (JSON.parse(wire) as { payload: State }).payload.turn : null;
+    return wire ? (JSON.parse(readEnvelope(wire)) as { payload: State }).payload.turn : null;
   }
 }
 

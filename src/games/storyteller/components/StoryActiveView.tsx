@@ -5,6 +5,8 @@ import { WaitingForStoryTurnView } from './WaitingForStoryTurnView';
 import { StoryReaderModal } from './StoryReaderModal';
 import { EditStoryDialog } from './EditStoryDialog';
 import { ShareStoryLinksDialog } from './ShareStoryLinksDialog';
+import { ShareAgainNotice } from '../../../modules/sharing';
+import { playerAssignment } from '../logic/playerAssignment';
 import { LocalStoryEngine } from '../logic/engine';
 import { isStorySoFarHidden } from '../logic/modifiers';
 import { useStoryHeader } from '../hooks/useStoryHeader';
@@ -44,6 +46,7 @@ export const StoryActiveView: React.FC<StoryActiveViewProps> = ({
   shareSnapshot,
 }) => {
   const hidden = isStorySoFarHidden(game);
+  const isPlayerLocal = (playerId: string) => playerAssignment.isLocal(game, playerId);
   const [editOpen, setEditOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
@@ -69,6 +72,14 @@ export const StoryActiveView: React.FC<StoryActiveViewProps> = ({
       }}
     >
       <Box sx={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        {game.status !== 'completed' && (
+          <ShareAgainNotice
+            game={game}
+            isPlayerLocal={isPlayerLocal}
+            isHost={!game.players[0] || isPlayerLocal(game.players[0].id)}
+            onOpenShare={() => setShareDialogOpen(true)}
+          />
+        )}
         {gameLoading && !game ? (
           <LoadingState fullHeight />
         ) : !isCurrentTurnLocal ? (
