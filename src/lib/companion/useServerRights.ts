@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { companionRequest } from './companionHttp';
-import { isHelperActive } from './companionSettings';
+import { companionConnection } from './companionSettings';
 import { onServerConnectionChanged } from './companionSettingsEvents';
 
 /** What the current companion-server key may do (`describeCaller` in `server/src/core/auth.ts`). */
@@ -29,7 +29,7 @@ export function useServerRights(): ServerRights {
   useEffect(() => {
     let cancelled = false;
     const refresh = async () => {
-      if (!isHelperActive()) return;
+      if (!companionConnection()) return;
       try {
         const me = await companionRequest<Partial<ServerRights> | null>('/api/auth/me');
         if (cancelled) return;

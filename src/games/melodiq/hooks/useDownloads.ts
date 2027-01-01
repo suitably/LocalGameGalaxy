@@ -5,6 +5,7 @@ import {
   concernsServerConnection,
   onCompanionSettingsChanged,
 } from '../../../lib/companion/companionSettingsEvents';
+import { hasSongBackend } from '../../../lib/deviceSongs';
 import { melodiqFetch } from '../api/melodiqFetch';
 import { can } from '../logic/permissions';
 import type { SeparationFailure } from '../logic/separationFailure';
@@ -27,6 +28,10 @@ export interface DownloadJob {
   failure?: SeparationFailure;
   log: string[];
 }
+
+/** A phone asks its host; a host without a server or an app in its place has no jobs. */
+const canHaveJobs = () =>
+  new URLSearchParams(window.location.search).get('role') === 'client' || hasSongBackend();
 
 export function useDownloads(pollingIntervalMs: number = 2000) {
   const [jobs, setJobs] = useState<DownloadJob[]>([]);
@@ -66,7 +71,7 @@ export function useDownloads(pollingIntervalMs: number = 2000) {
     };
 
     // 0 means disabled (e.g., on client phones, download tracking is irrelevant)
-    if (pollingIntervalMs === 0) return;
+    if (pollingIntervalMs === 0 || !canHaveJobs()) return;
 
     fetchJobs();
 

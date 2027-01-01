@@ -12,11 +12,7 @@ import {
   type DrawPotBackend,
   type DrawPotSettings,
 } from '../logic/api';
-import {
-  getHelperToken,
-  getHelperUrl,
-  isHelperActive,
-} from '../../../lib/companion/companionSettings';
+import { companionConnection } from '../../../lib/companion/companionSettings';
 import {
   clearPotDraft,
   loadPotDraft,
@@ -32,7 +28,8 @@ type CreateFormProblem = 'title' | 'entries' | 'tooMany' | 'santaMin' | 'santaDu
 export function useCreatePotForm() {
   const navigate = useNavigate();
   // offered only when a server is connected (it has a token): creating a pot there needs it
-  const companionUrl = isHelperActive() && getHelperToken() ? getHelperUrl() : '';
+  const connection = companionConnection();
+  const companionUrl = connection?.token ? connection.url : '';
   const [fields, setFields] = useState(loadPotDraft);
   const { title, description, entriesText, mode, removeDrawn, multiDraw, maxDraws } = fields;
   const { hostSeesResults, showEntries } = fields;

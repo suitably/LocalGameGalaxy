@@ -11,7 +11,7 @@ import { MINI_PLAYER_OFFSET } from './miniPlayerLayout';
 import { LibraryNoMatch } from './library/LibraryNoMatch';
 import { LibraryTabs } from './library/LibraryTabs';
 import { SongLibraryView } from './library/SongLibraryView';
-import { isDeviceSongHost } from '../../../lib/deviceSongs';
+import { hasSongBackend, isDeviceSongHost } from '../../../lib/deviceSongs';
 import { type LibraryTab } from '../../../modules/song-library';
 import { DataFolderWarning } from '../../../components/connection/DataFolderWarning';
 
@@ -67,11 +67,13 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
   /** Songs still downloading are listed before the library has them. */
   const libraryEmpty = songs.length === 0 && filteredSongs.length === 0;
   const { searchQuery, setIsOnlineSearch } = searchFilterState;
+  /** A phone's search is answered by its host. */
+  const canSearchOnline = !hasConnectionError && (isClient || hasSongBackend());
   const noMatch = (
     <LibraryNoMatch
       onClear={searchFilterState.showAllSongs}
       onSearchOnline={
-        searchQuery.trim() && !hasConnectionError ? () => setIsOnlineSearch(true) : undefined
+        searchQuery.trim() && canSearchOnline ? () => setIsOnlineSearch(true) : undefined
       }
     />
   );
@@ -85,12 +87,12 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
         pb: MINI_PLAYER_OFFSET,
       }}
     >
-      {(isOnlineSearch || tab !== 'playlists') && (!hasConnectionError || songs.length > 0) && (
+      {(isOnlineSearch || tab !== 'playlists') && (canSearchOnline || songs.length > 0) && (
         <MelodiqSearchBar
           {...searchFilterState}
           filteredSongsLength={filteredSongs.length}
           totalSongsLength={songs.length}
-          canSearchOnline={!hasConnectionError}
+          canSearchOnline={canSearchOnline}
         />
       )}
 

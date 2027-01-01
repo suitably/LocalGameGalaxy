@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { VirtuosoMockContext } from 'react-virtuoso';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setHelperServer } from '../../../lib/companion/companionSettings';
 import type { SongMeta } from '../db';
 import { useSearchFilters } from '../hooks/useSearchFilters';
 import { MelodiqHomeView } from './MelodiqHomeView';
@@ -108,8 +109,12 @@ const pickGenre = (genre: string) =>
 
 beforeEach(() => {
   library.favorites = [];
+  setHelperServer('http://server:3000', 'token');
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 describe('a search without a match (#2360)', () => {
   it.each([
@@ -218,4 +223,16 @@ it('the Playlists tab has no search field, which would not search there (#2360)'
   expect(container.querySelector('input')).toBeNull();
   await tap('All');
   expect(container.querySelector('input')?.value).toBe('queen');
+});
+
+it('offers no online search to a host without a server; a phone asks its host (#2598)', async () => {
+  localStorage.clear();
+  await open();
+  await searchFor('madonna');
+  expect(text()).toContain(NO_MATCH);
+  expect(button(ONLINE)).toBeUndefined();
+  cleanup();
+  await open({ isClient: true });
+  await searchFor('madonna');
+  expect(button(ONLINE)).toBeDefined();
 });

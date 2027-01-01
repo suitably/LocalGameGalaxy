@@ -19,7 +19,7 @@ const BASE = 'http://192.168.1.5:3000';
 const ID = '0123456789abcdef';
 vi.mock('../../../../lib/companion/companionSettings', async (original) => ({
   ...(await original<object>()),
-  isHelperActive: () => true,
+  companionConnection: () => ({ url: BASE, token: '' }),
   getHelperUrl: () => BASE,
   getHelperBaseUrl: () => BASE,
 }));

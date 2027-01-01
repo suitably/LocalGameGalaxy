@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-/** Whether a Workshop import reports a server that does not answer (#2599). */
+/** Which server a Workshop import asks, and so reports when it does not answer (#2598, #2599). */
 import { act, useEffect } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { setHelperServer, setHelperUrl } from '../../../../lib/companion/companionSettings';
@@ -30,14 +30,18 @@ function Workshop() {
 beforeEach(() => storage.clear());
 
 it.each([
-  ['nothing stored', () => undefined, false],
+  ['nothing stored', () => undefined, undefined],
   // what "Reset to defaults" of Melodiq once stored
-  ['the default address without a token', () => setHelperUrl('http://localhost:3000'), false],
-  ['a paired server on this device', () => setHelperServer('http://localhost:3000', 'key'), true],
-  ['an entered address', () => setHelperServer('http://nas:3000'), true],
-])('%s', async (_name, store, reported) => {
+  ['the default address without a token', () => setHelperUrl('http://localhost:3000'), undefined],
+  [
+    'a paired server on this device',
+    () => setHelperServer('http://localhost:3000', 'key'),
+    'http://localhost:3000',
+  ],
+  ['an entered address', () => setHelperServer('http://nas:3000'), 'http://nas:3000'],
+])('%s', async (_name, store, asked) => {
   store();
   await show(<Workshop />);
   await act(() => workshop.loadMeta('2912345678'));
-  expect(vi.mocked(fetchWorkshopDetails).mock.lastCall?.[3]).toBe(reported);
+  expect(vi.mocked(fetchWorkshopDetails).mock.lastCall?.[1]).toBe(asked);
 });

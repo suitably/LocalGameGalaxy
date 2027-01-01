@@ -30,7 +30,7 @@ const server = vi.hoisted(() => ({
 vi.mock('../useTabletopGames', () => ({ useTabletopGames: () => ({ ...server }) }));
 vi.mock('../../../../lib/companion/companionSettings', async (original) => ({
   ...(await original<object>()),
-  isHelperActive: () => true,
+  companionConnection: () => ({ url: 'http://server', token: 'token' }),
 }));
 vi.mock('../../logic/tabletopServerApi', async (original) => ({
   ...(await original<object>()),

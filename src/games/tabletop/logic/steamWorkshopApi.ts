@@ -216,8 +216,6 @@ export async function fetchWorkshopDetails(
   workshopId: string,
   serverBaseUrl?: string,
   token?: string,
-  /** The user entered a server address (an unreachable default address is not reported). */
-  companionConfigured = true,
 ): Promise<WorkshopItemDetails> {
   let failure: CompanionFailure | undefined;
   if (serverBaseUrl) {
@@ -227,7 +225,7 @@ export async function fetchWorkshopDetails(
       token,
     );
     if (result.ok) return (await result.res.json()) as WorkshopItemDetails;
-    if (companionConfigured || result.failure.reason !== 'unreachable') failure = result.failure;
+    failure = result.failure;
   }
 
   try {

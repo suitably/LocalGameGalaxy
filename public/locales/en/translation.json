@@ -5057,6 +5057,8 @@
     "loading_library": "Loading songs…",
     "empty_library_title": "Your library is empty",
     "empty_library_desc": "Use the search bar or the globe icon to find new songs online, or open a local song folder.",
+    "empty_library_no_server": "Open a folder with UltraStar songs, or set up the Nexumia server: it finds new songs online and plays them here.",
+    "empty_library_set_up_server": "Set up a server",
     "grant_folder_permission": "Grant access",
     "lite_mode": "Lite mode",
     "local_folder": "Local song folder",

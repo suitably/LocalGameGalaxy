@@ -60,12 +60,13 @@ export const SONGS = [
 const device = vi.hoisted(() => ({ host: false, answer: vi.fn() }));
 vi.mock('../../../lib/deviceSongs', () => ({
   isDeviceSongHost: () => device.host,
+  hasSongBackend: () => device.host || server.enabled,
   answerOnDevice: device.answer,
 }));
 const server = vi.hoisted(() => ({ enabled: false, search: vi.fn() }));
 vi.mock('../../../lib/companion/companionSettings', async (original) => ({
   ...(await original<typeof import('../../../lib/companion/companionSettings')>()),
-  hasStoredServer: () => server.enabled,
+  companionConnection: () => (server.enabled ? { url: 'http://server', token: 'token' } : null),
 }));
 vi.mock('../../../lib/companion/songDownloadApi', () => ({ searchYouTube: server.search }));
 

@@ -21,9 +21,9 @@
  * that cannot be loaded, for whatever reason, is left out and named, and no server address stays.
  */
 import {
+  companionConnection,
   getHelperToken,
   getHelperUrl,
-  isHelperActive,
 } from '../../../lib/companion/companionSettings';
 import { fetchWhole } from '../../../lib/companion/companionRequest';
 import { fileTurns } from '../../../lib/companion/fileTurns';
@@ -107,7 +107,7 @@ async function prepareGame(
   const missingImages: string[] = [];
   const inTurn = fileTurns();
   /** Why the server is not asked for the images still waiting; a save stops with it. */
-  let refusal: unknown = forFile && !isHelperActive() ? new Error('server switched off') : null;
+  let refusal: unknown = forFile && !companionConnection() ? new Error('no server') : null;
 
   /** The address of the file on the server set in the app, with an empty token. */
   const withoutToken = (url: string) =>

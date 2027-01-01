@@ -31,7 +31,7 @@ import { migrateStoredSongIds } from '../logic/songIdMigration';
 import { useRemoteLibrary } from './useRemoteLibrary';
 
 const isPhoneClient = () => new URLSearchParams(window.location.search).get('role') === 'client';
-/** A phone always asks its host; the host needs the helper enabled, unless the app has the songs. */
+/** A phone always asks its host; the host needs a server, unless the app has the songs. */
 const usesServerLibrary = () =>
   isPhoneClient() || (getHelperConfig().enabled && !isDeviceSongHost());
 
@@ -127,12 +127,12 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   /** Reload from an event: shows "loading" when nothing is listed yet or on a forced refresh. */
   const loadServerSongs = useCallback(
     async (forceRefresh = false) => {
-      // Phone client always fetches from Host via WebRTC, Host needs helper enabled
+      // Phone client always fetches from Host via WebRTC, Host needs a server
       if (!usesServerLibrary()) {
         latestLoad.current++;
         setIsServerLoading(false);
-        // the app took over from a server that did not answer
-        if (isDeviceSongHost()) setHasConnectionError(false);
+        // no server is left that could fail to answer
+        setHasConnectionError(false);
         return undefined;
       }
       if (forceRefresh || serverSongCount.current === 0) {

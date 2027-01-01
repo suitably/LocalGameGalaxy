@@ -4,7 +4,7 @@
  */
 import { companionRequest, jsonBody } from '../../../lib/companion/companionHttp';
 import { CompanionRequestError, RELAYED_LIMIT_MS } from '../../../lib/companion/companionRequest';
-import { getHelperToken, isHelperActive } from '../../../lib/companion/companionSettings';
+import { companionConnection } from '../../../lib/companion/companionSettings';
 import { allSongPages } from '../../../lib/companion/songPages';
 import { getSongDownloadStatus, shortDownloadError } from '../../../lib/companion/songDownloadApi';
 import {
@@ -17,7 +17,7 @@ import {
 } from './playedTonight';
 
 /** A server is paired: switched on (the default) and with the token pairing stores. */
-export const hasPairedServer = (): boolean => isHelperActive() && getHelperToken() !== '';
+export const hasPairedServer = (): boolean => Boolean(companionConnection()?.token);
 
 /**
  * Another device in the room wrote the address. The server takes YouTube videos only (#2192), but

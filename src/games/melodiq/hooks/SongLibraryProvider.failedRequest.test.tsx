@@ -10,9 +10,7 @@ import type { SongLibraryState } from './useSongLibrary';
 
 vi.mock('../../../lib/companion/companionSettings', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  isHelperActive: () => true,
-  getHelperUrl: () => 'http://server',
-  getHelperToken: () => 'token',
+  companionConnection: () => ({ url: 'http://server', token: 'token' }),
 }));
 
 let close = () => {};

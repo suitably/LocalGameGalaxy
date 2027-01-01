@@ -2,7 +2,7 @@
  * The real sources behind `resolveTableGame`: IndexedDB, starter JSON, companion server
  * [ID: GAME-TABLETOP-SOURCE-LOADERS]
  */
-import { storage } from '../../../lib/storage';
+import { companionConnection } from '../../../lib/companion/companionSettings';
 import type { GameSourceLoaders } from './gameSource';
 import type { RawTabletopGameInput } from './gameValidator';
 import { loadServerGame } from './tabletopServerApi';
@@ -48,6 +48,6 @@ export function createGameSourceLoaders(
     deviceGame: () => getTabletopGame(gameId),
     isServerCopy: () => isServerCopy(gameId),
     starterGame: () => fetchStarterGame(gameId),
-    serverGame: storage.isHelperActive() ? () => loadServerGame(gameId, fallbackName) : null,
+    serverGame: companionConnection() ? () => loadServerGame(gameId, fallbackName) : null,
   };
 }

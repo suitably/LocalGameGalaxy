@@ -7,8 +7,10 @@ import { withoutCompanionKeys } from '../logic/phoneSafeData';
 import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 import { PHONE_REQUEST_REFUSED, phoneApiRequest } from '../logic/phoneApiPolicy';
 import { allSongPages } from '../../../lib/companion/songPages';
-import { isHelperActive } from '../../../lib/companion/companionSettings';
-import { isDeviceSongHost } from '../../../lib/deviceSongs';
+import { hasSongBackend } from '../../../lib/deviceSongs';
+
+/** The error a phone gets for a request only a server could answer, from a host without one. */
+const NO_SERVER = 'No server on the host';
 
 /** An `api_request` message from a phone; nothing in it is checked yet. */
 interface HostApiRequestData {
@@ -27,9 +29,6 @@ interface HostApiRequestOptions {
   songs: SongMeta[];
   getSongById: (id: string) => Promise<Song | undefined>;
 }
-
-/** A server, or the Android app in its place, can answer what the page itself does not know. */
-const hasSongBackend = () => isHelperActive() || isDeviceSongHost();
 
 export async function handleHostApiRequest({
   manager,
@@ -110,7 +109,9 @@ export async function handleHostApiRequest({
       }
     }
 
-    if (!resData && hasSongBackend()) {
+    if (!resData) {
+      // An empty answer would look like a song deleted or a playlist created
+      if (!hasSongBackend()) throw new CompanionRequestError(503, NO_SERVER);
       try {
         resData = await melodiqFetchDirect(request.path, request.options);
       } catch (e) {

@@ -16,18 +16,20 @@ import {
   type SongLibraryStore,
 } from '../../../modules/song-library';
 import { onCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
-import {
-  getHelperToken,
-  getHelperUrl,
-  isHelperActive,
-} from '../../../lib/companion/companionSettings';
+import { companionConnection } from '../../../lib/companion/companionSettings';
 import { isDeviceSongHost } from '../../../lib/deviceSongs';
 
-/** Names the active companion server and its user; null without one, as when the app has the songs. */
-const companionConnection = () =>
-  isHelperActive() && !isDeviceSongHost() && getHelperUrl()
-    ? `${getHelperUrl()} ${getHelperToken()}`
-    : null;
+/**
+ * Names the companion server in use and its user; null without one. A phone without a server of its
+ * own has its host's: `melodiqFetch` asks through the host, whose `localhost` address means nothing
+ * here.
+ */
+const companionName = () => {
+  const connection = companionConnection();
+  if (connection) return `${connection.url} ${connection.token}`;
+  const isPhoneClient = new URLSearchParams(window.location.search).get('role') === 'client';
+  return isPhoneClient && !isDeviceSongHost() ? 'host' : null;
+};
 
 /** The store of the companion `connection`, or of this device without one. */
 function createStore(connection: string | null): SongLibraryStore {
@@ -49,7 +51,7 @@ export const SongLibraryProvider: React.FC<{
   revision?: number;
   children: React.ReactNode;
 }> = ({ hasLocalFolder, revision = 0, children }) => {
-  const [companion, setCompanion] = useState(companionConnection);
+  const [companion, setCompanion] = useState(companionName);
   const storeKind = chooseLibraryStoreKind({
     hasLocalFolder,
     companionActive: companion !== null,
@@ -69,7 +71,7 @@ export const SongLibraryProvider: React.FC<{
   } = useStoredLibrary(store, revision);
 
   useEffect(() => {
-    const onSettings = () => setCompanion(companionConnection());
+    const onSettings = () => setCompanion(companionName());
     return onCompanionSettingsChanged(onSettings);
   }, []);
 

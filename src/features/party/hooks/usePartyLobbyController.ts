@@ -27,7 +27,7 @@ import { partyMinPlayers } from '../../../lib/catalog/views';
 import { isAloneInRoom, otherPlayerNames, seatedCount } from '../logic/lobbyPlayers';
 import { useStammtisch } from './useStammtisch';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
-import { getHelperUrl, isHelperActive } from '../../../lib/companion/companionSettings';
+import { companionConnection } from '../../../lib/companion/companionSettings';
 import { inviteOrigin } from '../../../lib/inviteOrigin';
 
 export function usePartyLobbyController(initialRoomId?: string) {
@@ -76,8 +76,8 @@ export function usePartyLobbyController(initialRoomId?: string) {
   const [editNameOpen, setEditNameOpen] = useState<boolean>(false);
   const [editNameInput, setEditNameInput] = useState<string>(playerName);
 
-  const serverUrl = getHelperUrl();
-  const isServerActive = isHelperActive();
+  /** The own server; null without one. */
+  const serverUrl = companionConnection()?.url ?? null;
 
   /** The game to start once the host agreed that the running one ends (#1581). */
   const [replacement, setReplacement] = useState<PendingLaunch | null>(null);
@@ -191,7 +191,7 @@ export function usePartyLobbyController(initialRoomId?: string) {
       pathname: window.location.pathname,
       roomId,
       roomKey: getRoomKey(roomId),
-      relayUrl: isServerActive ? serverUrl : null,
+      relayUrl: serverUrl,
     });
 
   /** `url`: the share URL with the connection data the lobby card knows (ADR-0014). */
@@ -265,7 +265,6 @@ export function usePartyLobbyController(initialRoomId?: string) {
     editNameInput,
     setEditNameInput,
     serverUrl,
-    isServerActive,
     pickerOpen,
     setPickerOpen,
     getGameRoute,

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { companionErrorText } from '../../../lib/companion/companionErrorText';
-import { isHelperActive } from '../../../lib/companion/companionSettings';
+import { companionConnection } from '../../../lib/companion/companionSettings';
 import {
   remoteSeparationApi,
   type RemoteSeparationHost,
@@ -25,7 +25,7 @@ export function useRemoteSeparation(songId: string, onDone: () => void) {
   const [finished, setFinished] = useState<RemoteSeparationTask | null>(null);
 
   useEffect(() => {
-    if (!isHelperActive()) return;
+    if (!companionConnection()) return;
     let cancelled = false;
     void Promise.all([remoteSeparationApi.hosts(), remoteSeparationApi.tasks()]).then(
       ([found, list]) => {
