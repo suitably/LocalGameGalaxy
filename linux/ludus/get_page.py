@@ -8,8 +8,10 @@ from ludus import share, share_note
 from ludus.share_device_rows import DeviceGroup
 from ludus.i18n import _, ngettext
 from ludus.share_errors import plain
+from ludus.share_found_group import FoundGroup
 from ludus.share_frame import SessionPage, flat, pill
 from ludus.share_items import ItemList
+from ludus.share_lyrics_box import LyricsSummary
 from ludus.share_stem_groups import StemGroups
 
 
@@ -51,6 +53,8 @@ class GetPage(SessionPage):
         self._last_summary = _wrapped("body")
         self._last_copy.add(self._last_summary)
         self.connect_view = Adw.PreferencesPage()
+        self.found = FoundGroup(self._on_found)
+        self.connect_view.add(self.found)
         self.connect_view.add(form)
         self.hosts = DeviceGroup(
             _("Remembered Devices"),
@@ -80,7 +84,8 @@ class GetPage(SessionPage):
         self.search = Gtk.SearchEntry(placeholder_text=_("Search"))
         self.search.connect("search-changed", lambda *_: self._on_search())
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        for child in (self.source, self.bar, self.summary, self.search):
+        self.lyrics = LyricsSummary(self.session.take_lyrics)
+        for child in (self.source, self.bar, self.summary, self.lyrics, self.search):
             box.append(child)
         top.add(box)
         # The check code of a pairing made just now: the list of devices is
@@ -96,7 +101,7 @@ class GetPage(SessionPage):
         self.compare_button.connect("clicked", lambda *_: self._compare_waiting())
         self.pairing_row.add_suffix(self.compare_button)
         self.pairing.add(self.pairing_row)
-        self.items = ItemList(self.session.toggle)
+        self.items = ItemList(self.session.toggle, self.session.take_lyrics)
         items = Adw.PreferencesGroup()
         items.add(self.items)
         self.stems = StemGroups(self.session.start_stems)
@@ -136,6 +141,10 @@ class GetPage(SessionPage):
         else:
             self.session.connect_remembered(host_id, self.address.get_text())
 
+    def _on_found(self, address):
+        self.address.set_text(address)
+        self.code.grab_focus()
+
     def _on_pair_again(self):
         # a new code with "Remember this device" on the other one
         self.code.grab_focus()
@@ -156,7 +165,10 @@ class GetPage(SessionPage):
         self.update()
 
     def _listed(self):
-        return share.filter_items(self.session.items or (), self.search.get_text())
+        listed = share.filter_items(self.session.items or (), self.search.get_text())
+        # Songs with other lyrics first: in a large library nobody would find them.
+        offers = self.session.lyrics.by_key if self.session.lyrics else {}
+        return sorted(listed, key=lambda item: item.key not in offers)
 
     def _on_toggle_all(self):
         self.session.toggle_all(self._listed())
@@ -207,6 +219,7 @@ class GetPage(SessionPage):
         jobs = status.items
         progress = share.progress(jobs)
         if not status.connected:
+            self.found.show_network(session.network)
             self.hosts.show_devices(session.hosts, not session.busy)
             self._last_copy.set_visible(bool(jobs))
             self._last_summary.set_label(share.summary_text(progress.counts))
@@ -227,8 +240,12 @@ class GetPage(SessionPage):
         self.summary.set_label(share.summary_text(progress.counts))
         listed = self._listed()
         by_key = {job.key: _with_plain_error(job) for job in jobs}
-        self.items.show_items(listed, session.selected, by_key, status.running)
-        self.stems.show_offers(session.stems, by_key, not (status.running or session.busy))
+        idle = not (status.running or session.busy)
+        offers = session.lyrics.by_key if session.lyrics else {}
+        self.items.show_items(listed, session.selected, by_key, status.running, offers, idle)
+        self.lyrics.show_offers(session.lyrics, idle)
+        copies = {key: job for key, job in by_key.items() if not job.lyrics}
+        self.stems.show_offers(session.stems, copies, idle)
         self.search.set_visible(bool(session.items))
         if session.items is None:
             empty = "" if session.items_error else _("Loading…")

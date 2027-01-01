@@ -16,8 +16,11 @@ ludus/separation_box.py
 ludus/share.py
 ludus/share_device_rows.py
 ludus/share_errors.py
+ludus/share_found_group.py
 ludus/share_frame.py
 ludus/share_items.py
+ludus/share_lyrics.py
+ludus/share_lyrics_box.py
 ludus/share_note.py
 ludus/share_page.py
 ludus/share_rows.py

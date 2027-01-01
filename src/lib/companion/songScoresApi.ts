@@ -126,18 +126,26 @@ export const hasKaraoke = (song: CompanionSong) => song.karaoke !== false && txt
 export const songRecording = (song: CompanionSong) => song.originalAudio ?? song.audio;
 
 /**
- * The bytes at a full address: a file on the server (`companionUrl`) or, as an object URL, one of
+ * The answer with a file at a full address: a file on the server (`companionUrl`) or, as an object URL, one of
  * this device. `/media` answers 403 for a file that is gone as well as for one outside the
  * library, and a wrong key with 401; the paths come from the server's own list, so 403 means gone.
  */
-export async function fetchFileAt(url: string): Promise<ArrayBuffer> {
-  const res = await fetchWhole(url);
+async function fileAnswer(url: string, signal?: AbortSignal): Promise<Response> {
+  const res = await fetchWhole(url, { signal });
   if (!res.ok) {
     const status = res.status === 403 ? 404 : res.status;
     throw new CompanionRequestError(status, undefined, `HTTP ${res.status}`);
   }
-  return res.arrayBuffer();
+  return res;
 }
+
+/** The bytes at a full address. */
+export const fetchFileAt = async (url: string): Promise<ArrayBuffer> =>
+  (await fileAnswer(url)).arrayBuffer();
+
+/** The file at a full address, for saving it: a large one need not be in memory. */
+export const fetchBlobAt = async (url: string, signal?: AbortSignal): Promise<Blob> =>
+  (await fileAnswer(url, signal)).blob();
 
 /** A song's file by its server path; `fetchFileAt` says how it fails. */
 export const fetchCompanionFile = (path: string) => fetchFileAt(companionUrl(path));

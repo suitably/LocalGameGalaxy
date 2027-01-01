@@ -52,20 +52,19 @@ export interface StemComparison {
 }
 
 /** A larger karaoke `.txt` is none. */
-const MAX_TXT_BYTES = 2 * 1024 * 1024;
+export const MAX_TXT_BYTES = 2 * 1024 * 1024;
 
 /** A small text file of theirs, read without leaving anything in the library. */
-async function readRemoteText(
+export async function readRemoteBytes(
   share: RemoteShare,
   detail: ShareItemDetail,
   file: ShareFileWithHash,
   signal?: AbortSignal,
-): Promise<string> {
+): Promise<Buffer> {
   const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'share-txt-'));
   try {
     const part = await stageFile(share, detail, file, path.join(dir, 'song.txt'), { signal });
-    const bytes = await fs.promises.readFile(part);
-    return bytes.toString(isUtf8(bytes) ? 'utf-8' : 'latin1');
+    return await fs.promises.readFile(part);
   } finally {
     await fs.promises.rm(dir, { recursive: true, force: true });
   }
@@ -89,7 +88,8 @@ export async function compareStems(
   const txtFile = theirTxtFile(detail.files, path.basename(song.txtPath));
   // compared without being asked: nothing large is read for it
   if (!txtFile || txtFile.size > MAX_TXT_BYTES) return null;
-  const theirTxt = await readRemoteText(share, detail, txtFile, signal);
+  const bytes = await readRemoteBytes(share, detail, txtFile, signal);
+  const theirTxt = bytes.toString(isUtf8(bytes) ? 'utf-8' : 'latin1');
   const version = theirVersion(detail.files, theirTxt);
   if (!version || version.vocals.size + version.instrumental.size > MAX_STEMS_BYTES) return null;
   const same = (await hashFile(ownFile, signal)) === version.recording.sha256;

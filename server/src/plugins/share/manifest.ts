@@ -9,6 +9,7 @@ import { withKeyLock } from '../../utils/keyedLock';
 import { getSongCache, initialScan } from '../../plugins/melodiq/services/scanner';
 import { isLibraryRoot, songArchiveEntries } from '../../plugins/melodiq/services/songArchive';
 import { hashFile } from './hash';
+import { lyricsOf, type ShareLyrics } from './lyrics';
 import { songMetaOf, type ShareSongMeta } from './remote/songMeta';
 import { getGameCache } from '../../plugins/tabletop/services/scanner';
 import { withoutMediaKeys } from '../../plugins/tabletop/services/mediaAddresses';
@@ -45,9 +46,11 @@ export interface ShareItem {
   stems?: true;
   /** Songs only: what another host needs to list and play it without copying it. */
   song?: ShareSongMeta;
+  /** Songs with notes only: lets another host offer to take the lyrics. */
+  lyrics?: ShareLyrics;
 }
 
-export interface ShareItemDetail extends Omit<ShareItem, 'files'> {
+export interface ShareItemDetail extends Omit<ShareItem, 'files' | 'lyrics'> {
   /** SHA-256 over the sorted `name`/`sha256` pairs: equal when two copies have the same content. */
   hash: string;
   files: ShareFileWithHash[];
@@ -185,7 +188,11 @@ export async function buildManifest(): Promise<ShareItem[]> {
       const list = await files();
       const summary = summarize({ item, files: list });
       const meta = song && songMetaOf(song, list);
-      if (summary.files > 0) items.push(meta ? { ...summary, song: meta } : summary);
+      const txt = song && list.find((f) => f.path === song.txtPath);
+      const lyrics = txt && lyricsOf(song.txtContent, txt.mtimeMs);
+      if (summary.files > 0) {
+        items.push({ ...summary, ...(meta ? { song: meta } : {}), ...(lyrics ? { lyrics } : {}) });
+      }
     } catch {
       // a folder that vanished since the last scan is not offered
     }

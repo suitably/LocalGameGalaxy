@@ -25,10 +25,12 @@ vi.mock('../../../../../lib/companion/libraryShareApi', () => ({
     shareStatus: vi.fn(),
     pullStatus: vi.fn(),
     manifest: vi.fn(),
+    lyricsOffers: vi.fn(() => new Promise(() => {})),
     stemOffers: vi.fn().mockRejectedValue(new Error('HTTP 404')),
     connect: vi.fn(),
     disconnect: vi.fn(),
     hosts: vi.fn().mockResolvedValue([]),
+    discovery: vi.fn(() => Promise.reject(new Error('HTTP 404'))),
   },
 }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

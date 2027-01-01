@@ -8,24 +8,15 @@
  * addresses, and `serializeGameJson` drops the key of any address that is left, e.g. in a text.
  */
 import { zipSync, strToU8 } from 'fflate';
+import { saveFile } from '../../../lib/saveFile';
 import type { TabletopGameDefinition } from './types';
 import { sanitizeGameSlug } from './gameValidator';
 import { prepareGameForFile } from './serverGameSnapshot';
 import { assertShareable } from './shareRules';
+import { asTabletopError } from './tabletopErrors';
 import type { MissingImages } from './tabletopServerApi';
 
 export type GameFileFormat = 'json' | 'pcio';
-
-function triggerBrowserDownload(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 /**
  * An image address of a companion server in JSON text, whatever its host, and the key in it. Both
@@ -72,7 +63,8 @@ const fileBlob = (game: TabletopGameDefinition, format: GameFileFormat): Blob =>
     : new Blob([buildPcioArchive(game)], { type: 'application/octet-stream' });
 
 /**
- * Downloads the share file with its images in it, and says which ones could not be loaded.
+ * Saves the share file with its images in it, and says which ones could not be loaded (none when
+ * the user did not choose a place).
  * Rejects with `ShareBlockedError` for third-party imports.
  */
 export async function exportGameFile(
@@ -81,6 +73,9 @@ export async function exportGameFile(
 ): Promise<MissingImages> {
   assertShareable(game);
   const { game: prepared, missingImages } = await prepareGameForFile(game);
-  triggerBrowserDownload(fileBlob(prepared, format), `${sanitizeGameSlug(game.name)}.${format}`);
-  return { missingImages };
+  const name = `${sanitizeGameSlug(game.name)}.${format}`;
+  const isSaved = await saveFile(name, fileBlob(prepared, format)).catch((cause) => {
+    throw asTabletopError('file_not_saved', cause);
+  });
+  return { missingImages: isSaved ? missingImages : [] };
 }
