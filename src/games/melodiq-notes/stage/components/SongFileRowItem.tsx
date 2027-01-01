@@ -1,7 +1,8 @@
-import { Chip, IconButton, Stack, TextField, Typography } from '@mui/material';
+import { Chip, CircularProgress, IconButton, Stack, TextField, Typography } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded';
 import DownloadIcon from '@mui/icons-material/DownloadRounded';
 import { useTranslation } from 'react-i18next';
+import { useFileLink } from '../../../../hooks/useSaveFile';
 import { companionUrl } from '../../../../lib/companion/songScoresApi';
 import type { SongFileRow } from '../logic/songFileEdits';
 
@@ -21,6 +22,7 @@ const MAX_LABEL = 100;
 export function SongFileRowItem({ row, label, disabled, onLabel, onDelete }: SongFileRowItemProps) {
   const { t } = useTranslation();
   const k = (key: string) => t(`games.melodiq_notes.stage.${key}`);
+  const { link, isLoading } = useFileLink(companionUrl(row.url), row.file);
   return (
     <Stack direction="row" alignItems="center" spacing={1}>
       {row.kind === 'score' ? (
@@ -46,14 +48,15 @@ export function SongFileRowItem({ row, label, disabled, onLabel, onDelete }: Son
       <IconButton
         size="small"
         component="a"
-        href={companionUrl(row.url)}
+        {...link}
         target="_blank"
         rel="noopener noreferrer"
         download={row.file}
         aria-label={k('files_download')}
+        aria-busy={isLoading}
         title={k('files_download')}
       >
-        <DownloadIcon fontSize="small" />
+        {isLoading ? <CircularProgress size={20} /> : <DownloadIcon fontSize="small" />}
       </IconButton>
       <IconButton
         size="small"

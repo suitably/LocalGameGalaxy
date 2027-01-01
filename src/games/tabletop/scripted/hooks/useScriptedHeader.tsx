@@ -4,6 +4,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../../../context/titleContextCore';
+import { useNotify } from '../../../../hooks/notifyContextCore';
 import { useTabletopHeader } from '../../hooks/useTabletopHeader';
 import { RulesDialog } from '../../components/surface/RulesDialog';
 import { findEntry } from '../../../../lib/catalog/views';
@@ -37,6 +38,7 @@ export function useScriptedHeader({
   onOpenHelp,
 }: ScriptedHeaderOptions): ReactNode {
   const { t } = useTranslation();
+  const notify = useNotify();
   const [rulesOpen, setRulesOpen] = useState(false);
   const entry = findEntry(scriptId);
   const title = entry ? t(entry.titleKey, entry.title) : scriptId;
@@ -52,7 +54,7 @@ export function useScriptedHeader({
             ruleText,
           }),
           'json',
-        )
+        ).catch(() => notify(t('common.fileNotSaved'), 'error'))
     : undefined;
   useTabletopHeader({
     onBack,
