@@ -5,9 +5,9 @@
 import type { FoundRecord } from './record';
 
 /** Hosts this one does not know that are kept at once; paired ones do not count. */
-export const MAX_FOUND = 32;
+const MAX_FOUND = 32;
 /** Addresses kept for one fingerprint. */
-export const MAX_ADDRESSES = 4;
+const MAX_ADDRESSES = 4;
 
 export interface FoundHost {
   fingerprint: string;

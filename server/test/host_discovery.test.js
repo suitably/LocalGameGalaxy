@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const { decodeMessage, encodeMessage } = require('../dist/core/discovery/dnsMessage.js');
 const record = require('../dist/core/discovery/record.js');
-const { FoundHosts, MAX_FOUND, MAX_ADDRESSES } = require('../dist/core/discovery/foundHosts.js');
+const { FoundHosts } = require('../dist/core/discovery/foundHosts.js');
 const { HostDiscovery } = require('../dist/core/discovery/discovery.js');
 const { DiscoverySettings, discoveryAllowed } = require('../dist/core/discovery/settings.js');
 const { udpTransport } = require('../dist/core/discovery/transport.js');
@@ -19,6 +19,9 @@ const { openPairedShare } = require('../dist/plugins/share/pairedShare.js');
 const { localNetworkAddresses } = require('../dist/utils/lanInterface.js');
 
 const SERVICE_TYPE = '_nexumia-host._tcp.local';
+// the caps of foundHosts.ts
+const MAX_FOUND = 32;
+const MAX_ADDRESSES = 4;
 const FP = 'a'.repeat(64);
 const OTHER = 'b'.repeat(64);
 const HOST = { fingerprint: FP, name: 'Living room', linkPort: 47801, plainPort: 3000 };
