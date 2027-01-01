@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { button, eventually, press, text } from './testing/gameHarness';
+import { button, eventually, press, text, type } from './testing/gameHarness';
 import {
   t,
   closeLongDeck,
@@ -10,14 +10,15 @@ import {
   entries,
   gaps,
   next,
-  openLongDeck,
+  openWithLongDeck,
   openSetup,
   place,
   startButton,
   startGame,
+  turnChipsOn,
 } from './testing/timelineHarness';
 
-beforeEach(openLongDeck);
+beforeEach(openWithLongDeck);
 afterEach(closeLongDeck);
 
 const c = (key: string) => `games.tunetrace.chips.${key}`;
@@ -45,11 +46,10 @@ it('shows nothing of the chips when they are off', async () => {
 
 it('has no chips in a game together, whatever was chosen against each other', async () => {
   await openSetup();
-  const chipSwitch = () => document.querySelector<HTMLElement>('[role="switch"]');
-  await act(async () => chipSwitch()!.click());
+  await turnChipsOn();
   expect(text()).toContain(c('at_start'));
   await press(t('mode_together'));
-  expect(chipSwitch()).toBeNull();
+  expect(document.querySelector('[role="switch"]')).toBeNull();
   expect(text()).not.toContain(c('at_start'));
   await act(async () => startButton().click());
   // The solution follows the choice at once, without a veto.
@@ -101,6 +101,33 @@ it('awards the song to a veto on the right gap, and counts chips by hand', async
   expect(years).toHaveLength(2);
   expect(years).toContain(year);
   expect(years).not.toContain(String(own));
+});
+
+it('gives every team chips of its own, and a veto wins the song for the team', async () => {
+  await openSetup();
+  for (const name of ['Anna', 'Ben', 'Clara']) {
+    await type('lobby.playerName', name);
+    await press('common.add');
+  }
+  await press('2');
+  await turnChipsOn();
+  await act(async () => startButton().click());
+  const counters = () => document.querySelectorAll('[role="group"] [role="status"]');
+  expect(counters()).toHaveLength(2);
+  const { title } = current();
+  await place(false);
+  await press(c('veto'));
+  await choose(`${t('team')} 2`);
+  await dialogGone();
+  await act(async () => gaps()[0].click());
+  await press(c('place'));
+  expect([...counters()].map((count) => count.textContent)).toEqual(['2', '1']);
+  await press('games.tunetrace.play.reveal');
+  expect(text()).toContain(`${c('veto_won')} ${t('team')} 2`);
+  await next();
+  expect(text()).toContain(`${t('turn')} ${t('team')} 2Ben`);
+  expect(entries()).toHaveLength(2);
+  expect(text()).toContain(title);
 });
 
 it('lets the player on turn take a discarded song and pay by hand', async () => {

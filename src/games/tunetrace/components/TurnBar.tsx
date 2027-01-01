@@ -65,7 +65,9 @@ export const TurnBar: React.FC<TurnBarProps> = ({
       />
     );
   }
-  const hint = t(isVeto ? 'games.tunetrace.chips.gap_hint' : 'games.tunetrace.timeline.place_hint');
+  const isTeam = turn.players.some(({ members }) => members);
+  const placeHint = t(`games.tunetrace.timeline.${isTeam ? 'place_hint_team' : 'place_hint'}`);
+  const hint = isVeto ? t('games.tunetrace.chips.gap_hint') : placeHint;
   return (
     <StartGameBar
       key={isVeto ? 'veto' : 'place'}

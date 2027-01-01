@@ -1,9 +1,12 @@
 import { pieceColorForSlot } from '../../../lib/themeTokens';
+import { badgeOf } from './teams';
 import type { TimelineTurn } from './types';
 
 /** Whose chip or choice a gap is taken by. */
 export interface GapMark {
   name: string;
+  /** For the round picture. */
+  badge: string;
   color: string;
   /** Takes the chip back; missing for the gap the player on turn chose. */
   onTakeBack?: () => void;
@@ -18,7 +21,8 @@ export function gapMarks(
   const { players, playerId, gap, vetoes } = turn;
   const markOf = (wanted: string) => {
     const index = players.findIndex(({ id }) => id === wanted);
-    return { name: players[index]?.name ?? '', color: pieceColorForSlot(index) };
+    const side = players[index];
+    return { name: side.name, badge: badgeOf(side, index), color: pieceColorForSlot(index) };
   };
   return new Map<number, GapMark>([
     [gap, markOf(playerId)],

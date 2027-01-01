@@ -9,6 +9,7 @@ import type { GapMark } from '../logic/gapMarks';
 
 export const MarkedGap: React.FC<GapMark & { label: string }> = ({
   name,
+  badge,
   color,
   onTakeBack,
   label,
@@ -28,7 +29,7 @@ export const MarkedGap: React.FC<GapMark & { label: string }> = ({
         borderColor: onTakeBack ? 'secondary.main' : 'primary.main',
       }}
     >
-      <PlayerAvatar name={name} color={color} size={28} sx={{ fontSize: '0.875rem' }} />
+      <PlayerAvatar name={badge} color={color} size={28} sx={{ fontSize: '0.875rem' }} />
       <Typography variant="body2" sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
         <b>{name}</b>: {label}
       </Typography>

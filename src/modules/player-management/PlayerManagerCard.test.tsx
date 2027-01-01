@@ -122,7 +122,7 @@ describe('LocalPlayersDialog', () => {
     await add('Anna');
     await add('Ben');
     await click(button('common.passAndPlay.playersApply'));
-    expect(onApply).toHaveBeenCalledWith(['Anna', 'Ben']);
+    expect(onApply).toHaveBeenCalledWith(['Anna', 'Ben'], ['Player 1', undefined]);
     expect(onRename).not.toHaveBeenCalled();
   });
 });

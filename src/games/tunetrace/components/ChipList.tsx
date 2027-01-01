@@ -1,11 +1,12 @@
 /**
- * Every player's chips with a button for one less and one more [ID: GAME-TUNETRACE-CHIP-LIST]
+ * The chips of every player or team, with a button for one less and one more [ID: GAME-TUNETRACE-CHIP-LIST]
  */
 import React from 'react';
 import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
 import { pieceColorForSlot } from '../../../lib/themeTokens';
+import { badgeOf } from '../logic/teams';
 import type { ChipTable, TimelinePlayer } from '../logic/types';
 import { ChipCounter } from './ChipCounter';
 
@@ -33,7 +34,7 @@ export const ChipList: React.FC<ChipListProps> = ({
       aria-label={t('games.tunetrace.chips.title')}
       sx={{ listStyle: 'none', m: 0, p: 0, textAlign: 'start' }}
     >
-      {players.map(({ id, name, songs }, index) => (
+      {players.map(({ id, name, members, songs }, index) => (
         <Box
           component="li"
           key={id}
@@ -41,7 +42,7 @@ export const ChipList: React.FC<ChipListProps> = ({
           sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: 48 }}
         >
           <PlayerAvatar
-            name={name}
+            name={badgeOf({ id, name, members }, index)}
             color={pieceColorForSlot(index)}
             size={32}
             sx={{ fontSize: '1rem' }}

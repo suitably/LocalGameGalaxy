@@ -1,7 +1,7 @@
-/** A deck of twelve songs and the steps of the game with timelines, for its test files. */
+/** Steps of a game with timelines, for its test files. */
 import { act } from 'react';
-import { saveCorrection, saveDecks, deleteDeck } from '../logic/library';
 import type { MenuItem } from '../../../context/headerMenuItems';
+import { deleteDeck, saveCorrection, saveDecks } from '../logic/library';
 import type { Song } from '../logic/types';
 import { button, closeGame, header, openGame, press, shows, youtube } from './gameHarness';
 
@@ -13,7 +13,8 @@ const SONGS: Song[] = Array.from({ length: 12 }, (_, i) => ({
   youtubeId: `video-${String(i).padStart(5, '0')}`,
 }));
 
-export async function openLongDeck() {
+/** Opens the game with a deck of twelve songs. */
+export async function openWithLongDeck() {
   await openGame();
   await act(async () =>
     saveDecks([
@@ -26,7 +27,6 @@ export async function openLongDeck() {
   );
   await shows('Long deck');
 }
-
 export async function closeLongDeck() {
   await closeGame();
   await deleteDeck('long');
@@ -49,18 +49,19 @@ export const menu = (label: string) =>
     items.find((item) => item.label === label)!.action();
   });
 
+export const turnChipsOn = () =>
+  act(async () => document.querySelector<HTMLElement>('[role="switch"]')!.click());
+
+/** Opens the setup with the two default players and five songs to win. */
 export async function openSetup() {
   const entry = document.querySelector<HTMLElement>(`[aria-label="${t('play_deck')} Long deck"]`)!;
   await act(async () => entry.click());
   await press('games.tunetrace.youtube.allow');
+  await press('5');
 }
-
-/** Opens the setup and starts with the two default players and five songs to win. */
 export async function startGame(withChips = false) {
   await openSetup();
-  await press('5');
-  if (withChips)
-    await act(async () => document.querySelector<HTMLElement>('[role="switch"]')!.click());
+  if (withChips) await turnChipsOn();
   await act(async () => startButton().click());
 }
 

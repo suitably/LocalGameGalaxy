@@ -3,7 +3,7 @@
  * [ID: GAME-TUNETRACE-TIMELINE-ROUND]
  */
 import React, { useState } from 'react';
-import { Alert, Button, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import SkipNextIcon from '@mui/icons-material/SkipNextRounded';
 import { useTranslation } from 'react-i18next';
 import type { ChipPlay } from '../hooks/useChips';
@@ -63,9 +63,10 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
   const verdict = revealed ? verdictOf(turn) : null;
   const table = revealed ? tableAfter(turn) : turn;
   const { players } = table;
+  const current = players.find(({ id }) => id === playerId);
+  const members = current?.members;
   /** As they are now: `table` already has the chips of the next turn. */
   const chips = turn.mode === 'versus' ? turn.chips : null;
-  const name = players.find(({ id }) => id === playerId)?.name ?? '';
   const verdictText = useVerdictText(turn);
   const marks = gapMarks(turn, chipPlay.takeBack);
   const isChoosing = turn.phase === 'placing' || (turn.phase === 'vetoing' && vetoerId !== null);
@@ -84,11 +85,14 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
 
   return (
     <Stack spacing={2} sx={{ py: 2 }}>
-      <Typography variant="h5" component="h2" align="center" sx={{ overflowWrap: 'anywhere' }}>
-        {players.length > 1
-          ? t('games.tunetrace.timeline.turn', { name })
-          : t('games.tunetrace.play.question')}
-      </Typography>
+      <Box sx={{ textAlign: 'center', overflowWrap: 'anywhere' }}>
+        <Typography variant="h5" component="h2">
+          {players.length > 1
+            ? t('games.tunetrace.timeline.turn', { name: current?.name })
+            : t('games.tunetrace.play.question')}
+        </Typography>
+        {members && <Typography color="text.secondary">{members.join(', ')}</Typography>}
+      </Box>
       {/* Above the song: the shared timeline grows too long to look for the lives below it. */}
       {table.mode === 'together' && (
         <TogetherScore songs={table.songs.length} lives={table.lives} />

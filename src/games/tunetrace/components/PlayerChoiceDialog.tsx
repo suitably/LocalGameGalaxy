@@ -1,5 +1,5 @@
 /**
- * Asks which player it is about; one tap answers [ID: GAME-TUNETRACE-PLAYER-CHOICE]
+ * Asks which player or team it is about; one tap answers [ID: GAME-TUNETRACE-PLAYER-CHOICE]
  */
 import React from 'react';
 import {
@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { DialogTitleBar } from '../../../components/common/DialogTitleBar';
 import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
 import { pieceColorForSlot } from '../../../lib/themeTokens';
+import { badgeOf } from '../logic/teams';
 import type { ChipTable, TimelinePlayer } from '../logic/types';
 
 interface PlayerChoiceDialogProps {
@@ -47,7 +48,7 @@ export const PlayerChoiceDialog: React.FC<PlayerChoiceDialogProps> = ({
       <DialogTitleBar title={title} onClose={onClose} />
       <List sx={{ pt: 0 }}>
         {players.map(
-          ({ id, name }, index) =>
+          ({ id, name, members }, index) =>
             id !== withoutId && (
               <ListItem key={id} disablePadding>
                 <ListItemButton
@@ -57,7 +58,10 @@ export const PlayerChoiceDialog: React.FC<PlayerChoiceDialogProps> = ({
                   onClick={() => onChoose(id)}
                 >
                   <ListItemAvatar>
-                    <PlayerAvatar name={name} color={pieceColorForSlot(index)} />
+                    <PlayerAvatar
+                      name={badgeOf({ id, name, members }, index)}
+                      color={pieceColorForSlot(index)}
+                    />
                   </ListItemAvatar>
                   <ListItemText
                     primary={name}

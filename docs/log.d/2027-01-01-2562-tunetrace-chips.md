@@ -5,4 +5,4 @@
 - Decision: a song that does not count (skipped, or without a year) gives the chips on the gaps back with the next song.
 - Decision: the discard pile opens before the gap is confirmed and after the solution, not while vetoes are called, because a song taken then would move the gaps the chips lie on.
 - Decision: a game for one player skips the veto step.
-- Decision: chips are only in the mode `versus`. Together (#2564) nobody has an interest in a veto against the shared timeline, so the setup hides the switch there. Code outside `docs/` changed.
+- Decision: chips are only in the mode `versus`. Together (#2564) nobody has an interest in a veto against the shared timeline, so the setup hides the switch there. In teams (#2563) a team has chips as a player has. Code outside `docs/` changed.

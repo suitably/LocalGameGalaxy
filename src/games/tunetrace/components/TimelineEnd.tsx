@@ -56,7 +56,16 @@ export const TimelineEnd: React.FC<TimelineEndProps> = ({
     <Stack sx={{ py: 2 }}>
       <FinalRanking
         title={title}
-        players={players.map(({ id, name, songs }) => ({ id, name, score: songs.length }))}
+        players={players.map(({ id, name, members, songs }) => ({
+          id,
+          name,
+          score: songs.length,
+          detail: members && (
+            <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+              {members.join(', ')}
+            </Typography>
+          ),
+        }))}
       >
         {!isTargetReached(game) && (
           <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>
