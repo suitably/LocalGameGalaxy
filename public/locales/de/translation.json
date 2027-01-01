@@ -3293,7 +3293,7 @@
       },
       "status": {
         "pending": "Wartet",
-        "running": "Kopiert",
+        "running": "Wird kopiert",
         "done": "Kopiert",
         "differs": "Abweichend",
         "present": "Schon vorhanden",
