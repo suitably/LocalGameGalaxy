@@ -1,0 +1,74 @@
+/** Drives the game with timelines on a playlist of its own. Call the open and close in hooks. */
+import { act } from 'react';
+import type { MenuItem } from '../../../context/headerMenuItems';
+import { deleteDeck, saveCorrection, saveDecks } from '../logic/library';
+import type { Song } from '../logic/types';
+import { button, closeGame, header, openGame, press, shows, youtube } from './gameHarness';
+
+export const t = (key: string) => `games.tunetrace.timeline.${key}`;
+const SONGS: Song[] = Array.from({ length: 12 }, (_, i) => ({
+  title: `Hit ${'ABCDEFGHIJKL'[i]}`,
+  artist: 'Band',
+  year: String(1980 + i),
+  youtubeId: `video-${String(i).padStart(5, '0')}`,
+}));
+
+/** Opens the game with the playlist "Long deck", songs of 1980 to 1991. */
+export async function openTimelineGame() {
+  await openGame();
+  await act(async () =>
+    saveDecks([
+      {
+        id: 'long',
+        name: 'Long deck',
+        cards: Object.fromEntries(SONGS.map((s, i) => [String(i + 1).padStart(5, '0'), s])),
+      },
+    ]),
+  );
+  await shows('Long deck');
+}
+
+export async function closeTimelineGame() {
+  await closeGame();
+  await deleteDeck('long');
+  // A year corrected in one test would make `current()` wrong in the next.
+  for (const song of SONGS) await saveCorrection(song, null);
+}
+
+export const dialogButton = (label: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find(
+    (b) => b.textContent === label,
+  )!;
+export const entries = () =>
+  [...document.querySelectorAll('ol > li')].filter((li) => !li.querySelector('button'));
+export const gaps = () => [...document.querySelectorAll<HTMLElement>('ol button')];
+export const current = () => SONGS.find(({ youtubeId }) => youtubeId === youtube.videos.at(-1))!;
+export const startButton = () => button('common.start') as HTMLButtonElement;
+export const menu = (label: string) =>
+  act(async () => {
+    const items = header.setMenuItems.mock.lastCall?.[0] as MenuItem[];
+    items.find((item) => item.label === label)!.action();
+  });
+
+export async function openSetup() {
+  const entry = document.querySelector<HTMLElement>(`[aria-label="${t('play_deck')} Long deck"]`)!;
+  await act(async () => entry.click());
+  await press('games.tunetrace.youtube.allow');
+}
+
+/** Starts with the two default players and five songs to win. */
+export async function startGame() {
+  await openSetup();
+  await press('5');
+  await act(async () => startButton().click());
+}
+
+/** Taps the right gap, or a wrong one, and confirms it. */
+export async function place(right: boolean) {
+  const years = entries().map((li) => Number(li.querySelector('span')!.textContent));
+  const at = years.filter((year) => year < Number(current().year)).length;
+  await act(async () => gaps()[right ? at : (at + 1) % (years.length + 1)].click());
+  await press(t('place'));
+}
+export const next = () =>
+  act(async () => (button(t('next_for')) ?? button(t('show_result')))!.click());
