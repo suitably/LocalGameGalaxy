@@ -11,6 +11,8 @@ import { configRouter } from './routes/config';
 import { songLibraryRouter } from './routes/songLibrary';
 import { songFilesRouter } from './routes/songFiles';
 import { notesMigrationRouter } from './routes/notesMigration';
+import { registerShareKind } from '../share/kinds';
+import { songShare } from './shareSongs';
 import { initialScan } from './services/scanner';
 import { persistJobs } from './services/jobStore';
 import { migrateNotesPiecesOnce } from './services/notesMigration';
@@ -62,6 +64,8 @@ export const melodiqPlugin: GalaxyPlugin = {
     app.route('/', separatorRouter);
     app.route('/', configRouter);
     app.route('/', songLibraryRouter);
+
+    registerShareKind(songShare);
 
     // Download and separator jobs that were queued or running when the server stopped (#943)
     restoreJobQueues();

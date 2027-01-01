@@ -8,6 +8,8 @@ import { tabletopWorkshopRouter } from './routes/workshop';
 import { tabletopWorkshopLibraryRouter } from './routes/workshopLibrary';
 import { MAX_GAME_BODY_BYTES, tabletopLibraryRouter } from './routes/library';
 import { tabletopSavesRouter } from './routes/saves';
+import { registerShareKind } from '../share/kinds';
+import { gameShare } from './shareGames';
 import { scanGames } from './services/scanner';
 
 export const tabletopPlugin: GalaxyPlugin = {
@@ -32,6 +34,7 @@ export const tabletopPlugin: GalaxyPlugin = {
     app.route('/', tabletopConfigRouter);
     app.route('/', tabletopWorkshopRouter);
     app.route('/', tabletopWorkshopLibraryRouter);
+    registerShareKind(gameShare);
     // Initial scan
     scanGames();
   },

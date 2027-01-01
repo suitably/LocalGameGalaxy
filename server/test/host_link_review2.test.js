@@ -13,6 +13,8 @@ const { serverConfig } = require('../dist/config');
 const { hashFile } = require('../dist/plugins/share/hash');
 const { stageFile } = require('../dist/plugins/share/pullClient');
 const { PullManager } = require('../dist/plugins/share/pullManager');
+const { registerShareKind } = require('../dist/plugins/share/kinds');
+const { songShare } = require('../dist/plugins/melodiq/shareSongs');
 const { planMerge } = require('../dist/plugins/share/pullMerge');
 const { copyStems } = require('../dist/plugins/share/stemPull');
 const { namesOnlyOwnFiles } = require('../dist/plugins/share/process/songPaths');
@@ -56,6 +58,8 @@ test('A: a pulled .txt that names another place is reported and not stored', asy
   const library = tempDir(t);
   serverConfig.addDirectory(library);
   t.after(() => serverConfig.removeDirectory(library));
+  // as Melodiq does when it is loaded
+  registerShareKind(songShare);
   const files = {
     'Bad.txt': '#TITLE:Bad\n#ARTIST:Band\n#MP3://evil/share/a.mp3\n',
     'a.mp3': 'audio',

@@ -3,7 +3,8 @@ import { sanitizeFilename } from '../../utils/helpers';
 import { parseLyrics } from './lyrics';
 import { parseSongMeta } from './remote/songMeta';
 import { isSafeRelativeName } from './safeName';
-import type { ShareFileWithHash, ShareItem, ShareItemDetail, ShareItemKind } from './manifest';
+import { isShareItemKind, type ShareItem } from './kinds';
+import type { ShareFileWithHash, ShareItemDetail } from './manifest';
 
 /** Limits for what a sharing server may announce; it is another machine, so nothing is trusted. */
 const MAX_FILES_PER_ITEM = 5000;
@@ -18,7 +19,6 @@ export function targetFolderName(item: Pick<ShareItem, 'folder' | 'title' | 'cre
   return built || 'Shared item';
 }
 
-const isKind = (v: unknown): v is ShareItemKind => v === 'song' || v === 'tabletop';
 const isSize = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
 const text = (v: unknown): string => (typeof v === 'string' ? v.slice(0, 300) : '');
 
@@ -28,7 +28,7 @@ export function parseManifest(body: unknown): ShareItem[] {
   if (!Array.isArray(items)) return [];
   const result: ShareItem[] = [];
   for (const raw of items as Record<string, unknown>[]) {
-    if (!raw || !isKind(raw.kind) || typeof raw.id !== 'string' || !raw.id) continue;
+    if (!raw || !isShareItemKind(raw.kind) || typeof raw.id !== 'string' || !raw.id) continue;
     if (!isSize(raw.files) || !isSize(raw.bytes)) continue;
     const song = raw.kind === 'song' ? parseSongMeta(raw.song) : undefined;
     const lyrics = raw.kind === 'song' ? parseLyrics(raw.lyrics) : undefined;
