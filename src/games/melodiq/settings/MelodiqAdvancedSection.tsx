@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { SettingsResetButton } from '../../../components/settings';
 import { CustomLayoutsEditor } from '../components/CustomLayoutsEditor';
 import { useMelodiqSettings } from '../hooks/settingsContextCore';
-import { resetSettingsState } from '../hooks/settingsStorage';
+import { DEFAULT_SETTINGS } from '../hooks/settingsStorage';
 
 const DEV_SWITCHES = [
   ['showDebugOverlay', 'show_debug'],
@@ -64,7 +64,7 @@ export const MelodiqAdvancedSection: React.FC = () => {
       </Part>
       <Box>
         <SettingsResetButton
-          onReset={() => resetSettings(resetSettingsState(settings))}
+          onReset={() => resetSettings(DEFAULT_SETTINGS)}
           confirmMessage={p('reset_confirm')}
         />
       </Box>
