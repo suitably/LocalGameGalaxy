@@ -13,6 +13,7 @@ import {
 } from '../logic/deckRows';
 import {
   changeAddedCard,
+  loadDecks,
   loadUnplayable,
   removeCard,
   restoreCard,
@@ -30,8 +31,11 @@ export type CardTarget =
 
 const NO_VIDEOS: ReadonlySet<string> = new Set();
 
-/** The deck editor: its list, the card being edited and the camera of the quick entry. */
-export function useDeckEditor(deck: Deck) {
+/**
+ * The deck editor: its list, the card being edited and the camera of the quick entry. It starts
+ * with the form of `firstCard`, which was scanned to create the deck.
+ */
+export function useDeckEditor(deck: Deck, firstCard?: SongCard) {
   const unplayable = useLiveQuery(() => loadUnplayable().catch(() => NO_VIDEOS), [], NO_VIDEOS);
   const rows = useMemo(() => deckRows(deck, unplayable), [deck, unplayable]);
   const [query, setQuery] = useState('');
@@ -41,7 +45,9 @@ export function useDeckEditor(deck: Deck) {
     () => searchRows(filterRows(rows, filter), searched),
     [rows, filter, searched],
   );
-  const [target, setTarget] = useState<CardTarget | null>(null);
+  const [target, setTarget] = useState<CardTarget | null>(
+    firstCard ? { type: 'scanned', card: firstCard } : null,
+  );
   /** Counts the saved cards: the next form is a new one, even for the number it offered before. */
   const [turn, setTurn] = useState(0);
   /** The camera is open; `saved` is the number of the card entered just before. */
@@ -74,8 +80,17 @@ export function useDeckEditor(deck: Deck) {
     // A card without a video is none the list could play, so it is entered like a new one.
     if (before?.youtubeId) return saveCorrection(before, song);
     const known = Object.values(deck.cards).find(({ added }) => added?.region)?.added;
-    const region = now.type === 'scanned' ? now.card.region : known?.region;
+    const region = deck.region ?? (now.type === 'scanned' ? now.card.region : known?.region);
     await saveCard({ deck: deck.id, number, region, deckName: deck.name ?? deck.id, song });
+  };
+
+  /** `next` as it is after a save, which corrects the song on all its cards, not only on one. */
+  const reread = async (next: CardTarget | undefined): Promise<CardTarget | undefined> => {
+    if (next?.type !== 'edit') return next;
+    // `deck` is still the one from before the save.
+    const saved = (await loadDecks()).find(({ id }) => id === deck.id);
+    const row = saved && deckRows(saved, unplayable).find((r) => r.number === next.row.number);
+    return row && { type: 'edit', row };
   };
 
   /** Keeps the card; `goOn` opens the next one, or the camera after a scanned one. */
@@ -83,7 +98,7 @@ export function useDeckEditor(deck: Deck) {
     if (!target) return;
     const next = goOn && target.type !== 'scanned' ? following(target, number) : undefined;
     await store(target, number, song);
-    setTarget(next ?? null);
+    setTarget((await reread(next)) ?? null);
     setTurn((n) => n + 1);
     if (goOn && target.type === 'scanned') setScanning({ saved: number });
   };

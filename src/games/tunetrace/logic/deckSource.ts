@@ -2,8 +2,9 @@
  * The public collection of card decks on GitHub (MIT licence), read only when the user asks for it
  * [ID: GAME-TUNETRACE-DECK-SOURCE]
  */
+import { decodeText } from './csv';
 import { parseCatalogue, parseDeckCards } from './deckFiles';
-import type { Deck, DeckOffer } from './types';
+import type { DeckOffer, LoadedDeck } from './types';
 
 export const DECK_REPOSITORY = 'andygruber/songseeker-hitster-playlists';
 export const DECK_SOURCE_URL = `https://github.com/${DECK_REPOSITORY}`;
@@ -17,7 +18,7 @@ async function fetchText(file: string): Promise<string> {
     referrerPolicy: 'no-referrer',
   });
   if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
-  return response.text();
+  return decodeText(await response.arrayBuffer());
 }
 
 export async function fetchCatalogue(): Promise<DeckOffer[]> {
@@ -26,16 +27,17 @@ export async function fetchCatalogue(): Promise<DeckOffer[]> {
   return offers;
 }
 
-async function fetchDeck({ id, name, file }: DeckOffer): Promise<Deck> {
-  const deck = parseDeckCards(await fetchText(file));
+async function fetchDeck({ id, name, file }: DeckOffer): Promise<LoadedDeck> {
+  const text = await fetchText(file);
+  const deck = parseDeckCards(text);
   if (!Object.keys(deck.cards).length) throw new Error(`${file}: no cards`);
-  return { id, name, ...deck };
+  return { id, name, ...deck, file: { name: file, text } };
 }
 
 /** Fetches the decks side by side; one that fails does not stop the others. */
 export async function fetchDecks(
   offers: readonly DeckOffer[],
-): Promise<{ decks: Deck[]; failed: DeckOffer[] }> {
+): Promise<{ decks: LoadedDeck[]; failed: DeckOffer[] }> {
   const results = await Promise.allSettled(offers.map(fetchDeck));
   return {
     decks: results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : [])),

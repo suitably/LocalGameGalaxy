@@ -1,13 +1,14 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../../hooks/notifyContextCore';
+import { decodeText } from '../logic/csv';
 import { parseDeckFiles } from '../logic/deckFiles';
 import { fetchCatalogue, fetchDecks } from '../logic/deckSource';
 import { saveDecks, withOwnChanges } from '../logic/library';
-import type { Deck, DeckOffer } from '../logic/types';
+import type { Deck, DeckOffer, LoadedDeck } from '../logic/types';
 
 interface Loaded {
-  decks: Deck[];
+  decks: LoadedDeck[];
   failed?: DeckOffer[];
   /** The collection does not have the deck; the caller says so. */
   isUnknown?: boolean;
@@ -69,7 +70,10 @@ export function useDeckImport() {
   const importFiles = useCallback(
     (files: readonly File[]) =>
       run(async () => {
-        const texts = files.map(async (file) => ({ name: file.name, text: await file.text() }));
+        const texts = files.map(async (file) => ({
+          name: file.name,
+          text: decodeText(await file.arrayBuffer()),
+        }));
         return { decks: parseDeckFiles(await Promise.all(texts)) };
       }, t('games.tunetrace.import.bad_files')),
     [run, t],

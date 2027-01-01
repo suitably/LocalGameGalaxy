@@ -831,6 +831,30 @@
         },
         "no_match": "No card matches.",
         "empty": "This deck has no cards yet. Scan the first one or add it by its number."
+      },
+      "create": {
+        "title": "Create a new playlist",
+        "hint": "For an edition the online collection does not have yet, or for cards you made yourself.",
+        "scan": "Scan its first card",
+        "name_hint": "As it is on the box.",
+        "region": "Region",
+        "region_hint": "Two letters for the country as in the QR code, such as de, or nordics.",
+        "code": "Deck code",
+        "code_hint": "From the QR code, such as aaaa0007; scanning a card fills it in. Leave it empty if the QR code has none.",
+        "code_wrong": "Only letters a to z and digits.",
+        "exists": "This deck is already on this device: {{name}}",
+        "button": "Create",
+        "failed": "The playlist could not be created."
+      },
+      "export": {
+        "open": "Export",
+        "title": "Export deck",
+        "hint": "Saves all cards with your changes as a CSV file, for example as a backup or for a friend. It can be loaded again under “Load playlists” with “Choose files instead”.",
+        "no_file": "The original list of this deck is not stored on this device, so the file only has number, title, artist, year and link. Load the deck again from the collection first to keep its other columns.",
+        "cards": "Save cards",
+        "name_hint": "The name of the deck is in a second file. Choose both files together when you load the deck on another device.",
+        "name": "Save deck name",
+        "failed": "The file could not be saved."
       }
     },
     "qwixx": {

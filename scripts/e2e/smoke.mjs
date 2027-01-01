@@ -11,19 +11,21 @@
  * (`sliderTouch.mjs`), measures the row that adds a game folder, the tunnel chip and the lists of
  * game and song folders (`gameFolders.mjs`), plays with the keyboard only (`keyboardFocus.mjs`),
  * looks for the scores of four darts players on a phone (`dartsScores.mjs`), measures the boards of
- * Sudoku and Word Guess in windows of many sizes (`boardSize.mjs`), looks for what is chosen in a
- * contrast theme of the system (`forcedColors.mjs`), asks for the colour scheme of the parts the
- * browser draws (`colorScheme.mjs`), prints the score sheet of Five Dice (`printSheet.mjs`), reads
- * the fonts of what one taps in the games (`gameFonts.mjs`), measures the start screens of the
- * games and the settings (`setupScreens.mjs`), looks for the shadow of the Start bar on setup
- * screens that do and do not go on behind it (`startBarShadow.mjs`) and presses the test of a new
- * GitHub token once (`githubToken.mjs`).
+ * Sudoku and Word Guess in windows of many sizes (`boardSize.mjs`), looks for the line that says
+ * what to do in the card games (`cardTable.mjs`), looks for what is chosen in a contrast theme of
+ * the system (`forcedColors.mjs`), asks for the colour scheme of the parts the browser draws
+ * (`colorScheme.mjs`), prints the score sheet of Five Dice (`printSheet.mjs`), reads the fonts of
+ * what one taps in the games (`gameFonts.mjs`), measures the start screens of the games and the
+ * settings (`setupScreens.mjs`), looks for the shadow of the Start bar on setup screens that do and
+ * do not go on behind it (`startBarShadow.mjs`) and presses the test of a new GitHub token once
+ * (`githubToken.mjs`).
  */
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkBoardSize } from './boardSize.mjs';
+import { checkCardTable } from './cardTable.mjs';
 import { checkColorScheme } from './colorScheme.mjs';
 import { checkDartsScores } from './dartsScores.mjs';
 import { checkFirstVisit } from './firstVisit.mjs';
@@ -141,6 +143,7 @@ async function main() {
     await checkKeyboardFocus(browser, URL_BASE, record);
     await checkDartsScores(browser, URL_BASE, record);
     await checkBoardSize(browser, URL_BASE, record);
+    await checkCardTable(browser, URL_BASE, record);
     await checkForcedColors(browser, URL_BASE, record);
     await checkColorScheme(browser, URL_BASE, record);
     await checkPrintSheet(browser, URL_BASE, record);
