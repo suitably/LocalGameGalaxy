@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AlignProgress, AlignResult, ScoreSong } from '../../../modules/music-score';
 import { useAutoAlign } from './useAutoAlign';
+import { useScoreExport } from './useScoreExport';
 import { useStageMarks } from './useStageMarks';
 import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import { isCompanionEnabled, type CompanionSong } from '../../../lib/companion/songScoresApi';
@@ -27,7 +28,7 @@ import { useExactRecordingUrl } from './useExactRecordingUrl';
 import { readInstrument, rememberSong } from './logic/lastSession';
 import { db, type StoredSheetMusic } from '../logic/db';
 import { loadStoredSong } from '../logic/deviceSong';
-import { downloadAlignedScore, readMusicXmlText, readScoreFile } from './loadScore';
+import { readMusicXmlText, readScoreFile } from './loadScore';
 
 export type { SongOrigin, RecordingSource };
 
@@ -294,9 +295,7 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
     [xml, song],
   );
 
-  const exportScore = useCallback(() => {
-    if (song && xml && played) downloadAlignedScore(song, xml, played, offset);
-  }, [song, xml, played, offset]);
+  const exportScore = useScoreExport(song, xml, played, offset);
 
   useAutoAlign({ loading, hasSong: !!song, recording, hasMarks: !!marks, align, alignNow });
 

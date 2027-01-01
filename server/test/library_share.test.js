@@ -288,7 +288,10 @@ test('Library share routes', async (t) => {
     assert.strictEqual(expiresAt, store.status().expiresAt);
     const byTitle = Object.fromEntries(items.map((i) => [i.title, i]));
     assert.deepStrictEqual(Object.keys(byTitle).sort(), ['Loose', 'Old Save', 'Own Game', 'Song']);
-    const { song, ...summary } = byTitle.Song;
+    const { song, lyrics, ...summary } = byTitle.Song;
+    // what another host compares to offer taking the lyrics: a hash of notes and timing
+    assert.match(lyrics.key, /^[0-9a-f]{64}$/);
+    assert.ok(lyrics.changedAt > 0);
     // enough for another host to list and play it, named like its files
     assert.deepStrictEqual(song.media, { audio: 'Song.mp3', originalAudio: 'Song.mp3' });
     assert.strictEqual(song.txt, 'Song.txt');

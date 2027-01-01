@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { sanitizeFilename } from '../../utils/helpers';
+import { parseLyrics } from './lyrics';
 import { parseSongMeta } from './remote/songMeta';
 import { isSafeRelativeName } from './safeName';
 import type { ShareFileWithHash, ShareItem, ShareItemDetail, ShareItemKind } from './manifest';
@@ -30,8 +31,10 @@ export function parseManifest(body: unknown): ShareItem[] {
     if (!raw || !isKind(raw.kind) || typeof raw.id !== 'string' || !raw.id) continue;
     if (!isSize(raw.files) || !isSize(raw.bytes)) continue;
     const song = raw.kind === 'song' ? parseSongMeta(raw.song) : undefined;
+    const lyrics = raw.kind === 'song' ? parseLyrics(raw.lyrics) : undefined;
     result.push({
       ...(song ? { song } : {}),
+      ...(lyrics ? { lyrics } : {}),
       kind: raw.kind,
       id: raw.id.slice(0, 128),
       title: text(raw.title) || raw.id.slice(0, 128),

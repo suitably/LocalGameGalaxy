@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
+import { useSaveTextFile } from '../../../hooks/useSaveFile';
 import { notifyServerConnectionChanged } from '../../../lib/companion/companionSettingsEvents';
 import {
   hasStoredServer,
@@ -61,6 +62,7 @@ export function useServerAutoDetect(canHostHere: boolean) {
   const [token, setToken] = useState<string>(readSetupToken);
   const [savedForComputer, setSavedForComputer] = useState(false);
   const replace = useConnectionReplaceGuard();
+  const saveText = useSaveTextFile();
 
   // "connected" from autoConnect lasts until the next scan; the scan itself is derived (#846).
   const [connected, setConnected] = useState(false);
@@ -105,22 +107,15 @@ export function useServerAutoDetect(canHostHere: boolean) {
   }, [detectedUrl, token]);
 
   const { guard } = replace;
-  const downloadConfigFile = useCallback(() => {
+  const downloadConfigFile = useCallback(async () => {
     const configData = {
       port: 3000,
       token: token,
       directories: ['./music'],
       allowedOrigins: ['*'],
     };
-    const blob = new Blob([JSON.stringify(configData, null, 2)], { type: 'application/json' });
-    const downloadUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = downloadUrl;
-    a.download = 'config.json';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(downloadUrl);
+    const text = JSON.stringify(configData, null, 2);
+    if (!(await saveText('config.json', text, 'application/json'))) return;
 
     // The server will run on another computer, whose address only the user knows (#2577)
     if (!canHostHere) {
@@ -140,7 +135,7 @@ export function useServerAutoDetect(canHostHere: boolean) {
     };
     if (hasStoredServer()) void guard(next, apply);
     else apply();
-  }, [token, guard, canHostHere]);
+  }, [token, guard, saveText, canHostHere]);
 
   return {
     token,

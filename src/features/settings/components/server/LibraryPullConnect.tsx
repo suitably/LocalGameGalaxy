@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Box, Button, FormControlLabel, Switch, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { FoundHosts } from './FoundHosts';
 import { RememberedHosts } from './RememberedHosts';
 
 interface LibraryPullConnectProps {
@@ -38,6 +39,12 @@ export const LibraryPullConnect: React.FC<LibraryPullConnectProps> = ({
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         {t('server.library_share.take_desc')}
       </Typography>
+      <FoundHosts
+        onPick={(picked) => {
+          setAddress(picked);
+          codeField.current?.focus();
+        }}
+      />
       <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <TextField
           size="small"

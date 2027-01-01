@@ -72,6 +72,8 @@ class CopyItem:
     bytes_total: int
     error: str
     differs: tuple = ()
+    # This item takes only the song's lyrics.
+    lyrics: bool = False
 
     @property
     def key(self):
@@ -190,6 +192,7 @@ def parse_pull_status(body):
                 bytes_total=int(_number(item, "bytesTotal")),
                 error=_text(item, "error"),
                 differs=_names(item, "differs"),
+                lyrics=item.get("lyrics") is True,
             )
             for item in _objects(body.get("items"))
         ),

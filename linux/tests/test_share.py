@@ -2,7 +2,7 @@
 import pytest
 from test_supervisor import make_supervisor, run_until
 
-from ludus import share, share_devices, share_errors
+from ludus import share, share_devices, share_errors, share_found
 from ludus.server import share_client
 from ludus.server.supervisor import State
 
@@ -123,12 +123,12 @@ def test_remembered_devices_are_listed_removed_and_connected(tmp_path):
         port, token = supervisor.launch.port, supervisor.launch.token
 
         share_client.open_share(port, token, remember=True)
-        status, devices = share_client.give_overview(port, token)
+        status, devices, _found = share_client.give_overview(port, token)
         assert status.remember
         assert [(d.name, d.last_used_at) for d in devices] == [("Laptop", 0)]
         assert share_client.revoke_grant(port, token, "g1") == ()
 
-        _status, hosts = share_client.take_overview(port, token)
+        _status, hosts, _found = share_client.take_overview(port, token)
         assert hosts[0].url == "http://192.168.1.30:3000"
         assert share_client.connect_remembered(port, token, "h1", "").connected
         assert share_client.forget_host(port, token, "h1") == ()
@@ -186,3 +186,43 @@ def test_separated_versions_are_read_and_split_by_recording():
     assert [offer.name for offer in different] == ["Band – A"]
     with pytest.raises(ValueError):
         share_stems.parse_stem_offers({})
+
+
+def test_found_hosts_are_read_with_limits():
+    body = {
+        "available": True,
+        "canAnnounce": True,
+        "announce": False,
+        "hosts": [
+            {"name": "PC", "address": "192.168.1.5:3000", "paired": True},
+            {"name": "x" * 61, "address": "192.168.1.6:3000"},
+            {"name": "two\nlines", "address": "192.168.1.7:3000"},
+            {"name": "PC"},
+            "nonsense",
+        ],
+    }
+    network = share_found.parse_network(body)
+    assert network.hosts == (share_found.FoundHost("PC", "192.168.1.5:3000", True),)
+    assert network.available and network.can_announce and not network.announce
+    with pytest.raises(ValueError):
+        share_found.parse_network({})
+
+
+def test_lyrics_offers():
+    from ludus import share_lyrics
+
+    side = {"changedAt": 0, "aiSync": None}
+    state = share_lyrics.parse_lyrics_offers({
+        "checking": True, "total": 2, "checked": 1,
+        "offers": [
+            {"id": "a", "theirs": {"changedAt": 1000, "aiSync": "PC"}, "ours": side},
+            {"id": "b", "theirs": {"aiSync": "PC"}, "ours": {"aiSync": "Phone"}},
+            {"theirs": side},
+        ],
+    })
+    assert [offer.song_id for offer in state.offers] == ["a", "b"]
+    assert [offer.song_id for offer in share_lyrics.ai_synced_only(state.offers)] == ["a"]
+    assert share_lyrics.details(state.offers[0]).startswith("AI-synced on PC\n")
+    assert share_lyrics.changed_text(0) == "–"
+    with pytest.raises(ValueError):
+        share_lyrics.parse_lyrics_offers({})

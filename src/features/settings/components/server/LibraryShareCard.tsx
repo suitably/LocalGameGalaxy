@@ -15,6 +15,7 @@ import { LibraryPullList } from './LibraryPullList';
 import { LibraryStemOffers } from './LibraryStemOffers';
 import { MyDevices } from './MyDevices';
 import { PairingNotice } from './PairingNotice';
+import { AnnounceSwitch } from './AnnounceSwitch';
 import { AutoSeparationSection } from './AutoSeparationSection';
 
 /**
@@ -56,6 +57,7 @@ const LibraryShareContent: React.FC<{ highlighted?: boolean }> = ({ highlighted 
             share={share}
             onOpen={(remember) => note.guard(() => void share.open(remember))}
           />
+          <AnnounceSwitch />
           <MyDevices joinedAt={share.status.peer?.since} sharing={share.status.active} />
         </>
       )}
@@ -66,9 +68,13 @@ const LibraryShareContent: React.FC<{ highlighted?: boolean }> = ({ highlighted 
           <>
             <LibraryStemOffers
               pull={pull}
-              onStart={(requests) => note.guard(() => void pull.startStems(requests))}
+              onStart={(requests) => note.guard(() => void pull.startRequests(requests))}
             />
-            <LibraryPullList pull={pull} onStart={() => note.guard(() => void pull.start())} />
+            <LibraryPullList
+              pull={pull}
+              onStart={() => note.guard(() => void pull.start())}
+              onTakeLyrics={(requests) => note.guard(() => void pull.startRequests(requests))}
+            />
           </>
         ) : (
           <LibraryPullConnect

@@ -12,6 +12,8 @@ import { probeServer } from '../../../lib/companion/serverProbe';
 import { savedConfigToken } from './setupToken';
 import { useServerAutoDetect } from './useServerAutoDetect';
 
+const save = vi.hoisted(() => vi.fn());
+vi.mock('../../../lib/saveFile', () => ({ saveTextFile: save }));
 vi.mock('../../../lib/companion/serverProbe', () => ({ probeServer: vi.fn() }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -33,7 +35,7 @@ describe('useServerAutoDetect', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    save.mockReset().mockResolvedValue(true);
     root = createRoot(document.createElement('div'));
   });
   afterEach(() => {
@@ -73,6 +75,18 @@ describe('useServerAutoDetect', () => {
     expect(getHelperUrl()).toBe('http://localhost:3000');
   });
 
+  it('does not connect when the config was not saved (#2558)', async () => {
+    await open();
+    save.mockResolvedValue(false);
+    await act(async () => wizard.downloadConfigFile());
+    save.mockRejectedValue(new Error('No app'));
+    await act(async () => wizard.downloadConfigFile());
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[0][0]).toBe('config.json');
+    expect(JSON.parse(save.mock.calls[0][1])).toMatchObject({ token: wizard.token });
+    expect(getHelperToken()).toBe('');
+  });
+
   it('asks before the downloaded config replaces a working server', async () => {
     setHelperUrl('https://home.example');
     setHelperToken('working-token');
@@ -95,6 +109,14 @@ describe('useServerAutoDetect', () => {
       expect(localStorage.getItem('melodiq_helper_url')).toBeNull();
       expect(getHelperToken()).toBe('');
       expect(savedConfigToken()).toBe(wizard.token);
+    });
+
+    it('offers no token when the config was not saved (#2558)', async () => {
+      save.mockResolvedValue(false);
+      await open(false);
+      await act(async () => wizard.downloadConfigFile());
+      expect(wizard.savedForComputer).toBe(false);
+      expect(savedConfigToken()).toBe('');
     });
 
     it('leaves a stored server alone without asking about it', async () => {

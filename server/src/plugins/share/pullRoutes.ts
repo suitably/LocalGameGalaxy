@@ -16,6 +16,7 @@ const parseSelection = (raw: unknown): PullSelection[] =>
           kind: s.kind as PullSelection['kind'],
           id: s.id as string,
           ...(s.stems === 'add' || s.stems === 'replace' ? { stems: s.stems } : {}),
+          ...(s.lyrics === true ? { lyrics: true as const } : {}),
         }))
     : [];
 
@@ -28,7 +29,9 @@ const parseSelection = (raw: unknown): PullSelection[] =>
  * was away); connecting to a host that is away answers the status with `away: true`,
  * `DELETE /api/share/pull/hosts/:id` (forget a remembered host),
  * `GET /api/share/pull/manifest`, `GET /api/share/pull/stems` (songs here whose stems the other
- * host has), `POST /api/share/pull/start` `{ items: [{ kind, id, stems?: 'add' | 'replace' }] }`,
+ * host has), `GET /api/share/pull/lyrics` (songs here with the same recording and other lyrics
+ * there), `POST /api/share/pull/start`
+ * `{ items: [{ kind, id, stems?: 'add' | 'replace', lyrics?: true }] }`,
  * `GET /api/share/pull/status`, `POST /api/share/pull/cancel`, `POST /api/share/pull/disconnect`.
  */
 export function registerSharePullRoutes(
@@ -130,6 +133,8 @@ export function registerSharePullRoutes(
   );
 
   app.get('/api/share/pull/stems', (c) => guarded(c, async () => manager.stemOffers()));
+
+  app.get('/api/share/pull/lyrics', (c) => guarded(c, async () => manager.lyricsOffers()));
 
   app.post('/api/share/pull/start', async (c) => {
     const body = await readJsonObject<{ items: unknown }>(c);

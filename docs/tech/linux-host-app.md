@@ -32,6 +32,8 @@ sources:
   - 'linux/ludus/share_give.py'
   - 'linux/ludus/share_take.py'
   - 'linux/ludus/share_stems.py'
+  - 'linux/ludus/share_lyrics.py'
+  - 'linux/ludus/share_lyrics_box.py'
   - 'linux/ludus/share_stem_groups.py'
   - 'linux/ludus/share_devices.py'
   - 'linux/ludus/share_device_rows.py'
@@ -96,6 +98,7 @@ Two rows in the "Songs" group (`ludus/share_rows.py`), insensitive while the ser
 
 - **Share My Library** (`share_page.py`, `share_give.py`): opens a share, shows the other device's two entries (the server's address and the one-time code in groups of four), how long the code and the share last, and who joined; "New Code" and "Stop Sharing". The server tells the code only once, so the app keeps it in memory; a code of a share that the web app opened on the same server is not shown.
 - **Get Songs from Another Host** (`get_page.py`, `share_items.py`, `share_take.py`): address and code, then the other host's items (songs and tabletop games) with sizes, search, "Select All / None", the copy with progress, "Cancel Copy", the result per item (with the names of files that were left out because this phone's differ) and "Disconnect". The list builds 100 rows at once ("Show More"). A list that could not be read is asked for again every second while the page is shown: the code is used up, so the user could not simply connect again.
+- **Their lyrics** (`share_lyrics.py`, `share_lyrics_box.py`, `share_items.py`): a row of the other host's list whose song is here with the same recording and other lyrics says who AI-synced them and when each file was changed, and has "Take Lyrics"; those rows come first. Above the list, one button takes all that are AI-synced there and not here. Rules: [server-security §3b](server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7). **Unverified:** not tried on the phone.
 - **Separated versions of songs you have** (`share_stem_groups.py`, `share_stems.py`): the top section of the connected "Get Songs" page, as in the web app: "Add" per song and "Add to All" for the same recording; another recording is listed apart, and "Take Theirs" asks first. Routes and rules: [server-security §3b](server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7).
 - **My devices** (ADR-0015 decision 4, amendment): the switch "Remember This Device" applies to the next code; the group "My Devices" lists name, date added and last use, with "Revoke". On "Get Songs", "Remembered Devices" connects on a tap, without a code, over the encrypted connection, and has "Forget"; an address typed into the address row is kept and tried first. Both removals ask first, as they cannot be undone (`share_device_rows.py`, `share_devices.py`). No secret is stored: the pinned keys stay in the server's files (§3).
 - **Songs of other devices:** under each remembered device on "Get Songs", the switch "Show its songs in my library" (on by default). The phone's server then lists that device's songs in the karaoke library and passes them through while they are sung; the game in the browser marks them and can download one. The app's song list (§1d) names the device and offers the download.
@@ -106,6 +109,8 @@ Two rows in the "Songs" group (`ludus/share_rows.py`), insensitive while the ser
 Code split: `share.py` and `share_devices.py` (data and decisions, no GTK), `server/share_client.py` (calls), `share_session.py` (what both pages need of one server run).
 
 **Unverified:** tried with two servers on one computer (loopback; songs, a tabletop game, cancelling, a share closed meanwhile), not between two devices and not on the phone; a phone's firewall may block the other host from reaching port 3000.
+
+**Hosts on this network** ([server-security §3d](server-security.md#3d-finding-hosts-on-the-local-network-adr-0015-amendment); `share_found.py`, `share_found_group.py`): "Get Songs" lists the hosts the phone's server heard of above the address row, paired ones marked; a tap fills in the address. "Share My Library" has the switch "Show This Phone on the Network". The Flatpak needs no further permission. **Unverified:** on the phone and its firewall (UDP 5353).
 
 **Pairing check code** (ADR-0015, [server-security §3c](server-security.md#3c-host-link-the-tls-port-for-paired-hosts-adr-0015-amendment)): each entry of "My Devices" and "Remembered Devices" says whether it is paired for the encrypted connection, waits for the check code or needs pairing again. Both phones ask once by themselves to compare the code (again with "Compare"); "Does Not Match" is the default and removes the entry. The phone that enters a code remembers the other one only with "Remember This Device" on "Get Songs", and uses it only after its own confirmation. The app sets no `HOST_LINK` variable, so the server opens TCP 47801 for paired hosts; the sandbox already has network access. A firewall on the phone must allow TCP 47801 so that another host can reach it. An entry that cannot be reached shows "Away"; one from before the encrypted connection offers "Pair Again".
 

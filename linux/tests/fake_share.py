@@ -11,6 +11,11 @@ ITEMS = [
     {"kind": "song", "id": "s2", "title": "Halo", "creator": "Beyoncé", "bytes": 6_000_000,
      "folderExists": True, "files": 3, "folder": "Beyonce - Halo"},
 ]
+# The first shared song is here with other lyrics (addresses "lyrics…").
+LYRICS = [
+    {"id": "s1", "theirs": {"changedAt": 1798761600000, "aiSync": "Desktop"},
+     "ours": {"changedAt": 1798761600000, "aiSync": None}},
+]
 STEMS = [
     {"id": "s1", "title": "Waterloo", "artist": "ABBA", "recording": "same", "bytes": 1_000_000},
     {"id": "s2", "title": "Halo", "artist": "Beyoncé", "recording": "different",
@@ -44,6 +49,11 @@ class Share:
         self.hosts = [{"id": "h1", "name": "Desktop", "url": "http://192.168.1.30:3000",
                        "createdAt": 1_800_000_000_000, "lastUsedAt": 1_800_000_000_000, "showSongs": True}]
         self.list_failures = 0
+        self.announce = True
+        self.found = [
+            {"name": "<b>Desktop</b>", "address": "192.168.1.30:3000", "paired": True}
+        ]
+        self.other_lyrics = False
         self.requests = []
         self.starts = []
         self.download = None
@@ -130,6 +140,11 @@ class Share:
             return self._auto_queue(path, body)
         if path.startswith("/api/share/pull/process"):
             return self._process(path, body)
+        if path == "/api/share/discovery":
+            if body:
+                self.announce = body["announce"]
+            return 200, {"available": True, "canAnnounce": True,
+                         "announce": self.announce, "hosts": self.found}
         if path == "/api/share/grants":
             return 200, {"grants": self.grants}
         if path.startswith("/api/share/grants/") and path.endswith("/confirm"):
@@ -171,10 +186,14 @@ class Share:
         if path == "/api/share/pull/stems":
             return 200, {"checking": False, "total": 2, "checked": 2, "failed": 0,
                          "offers": STEMS if self.connected else []}
+        if path == "/api/share/pull/lyrics":
+            return 200, {"checking": False, "total": 1, "checked": 1, "failed": 0,
+                         "offers": LYRICS if self.connected and self.other_lyrics else []}
         if path == "/api/share/pull/connect":
             if "hostId" not in body and body["code"] != "c0de":
                 return 400, {"error": "The share has ended or the code was wrong."}
             self.connected, self.jobs = True, []
+            self.other_lyrics = body.get("address", "").startswith("lyrics")
             self.list_failures = 2 if body.get("address", "").startswith("flaky") else 0
         elif path == "/api/share/pull/manifest":
             if self.list_failures:

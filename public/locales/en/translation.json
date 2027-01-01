@@ -853,8 +853,7 @@
         "no_file": "The original list of this deck is not stored on this device, so the file only has number, title, artist, year and link. Load the deck again from the collection first to keep its other columns.",
         "cards": "Save cards",
         "name_hint": "The name of the deck is in a second file. Choose both files together when you load the deck on another device.",
-        "name": "Save deck name",
-        "failed": "The file could not be saved."
+        "name": "Save deck name"
       }
     },
     "qwixx": {
@@ -2290,6 +2289,7 @@
         "archive_broken": "The archive cannot be unpacked ({{detail}}).",
         "invalid_game_file": "The game file is not valid ({{detail}}).",
         "image_http": "The image \"{{file}}\" could not be loaded (HTTP {{detail}}).",
+        "file_not_saved": "The file could not be saved.",
         "save_not_found": "This save no longer exists.",
         "game_not_found": "This game is no longer on this device."
       },
@@ -2765,6 +2765,7 @@
     "updateAvailable": "A new version is available. Reload to continue.",
     "updateReady": "A new version is ready. Reload when it suits you.",
     "storageWriteFailed": "Not everything can be saved: this device's storage is full or blocked. Unsaved progress is lost when the app reloads or closes.",
+    "fileNotSaved": "The file could not be saved.",
     "reloadPage": "Reload",
     "defaultPlayerName": "Player {{no}}",
     "loading": "Loading…",
@@ -3282,6 +3283,12 @@
       "desc": "This link connects the app to the companion server at {{url}}. It replaces a server you set up before. Continue only if you trust whoever gave you the link."
     },
     "library_share": {
+      "found_title": "Hosts on this network",
+      "found_desc": "Choose a host to fill in its address. Over a VPN, type the address yourself.",
+      "found_none": "None found yet. You can also type the address.",
+      "found_paired": "Paired",
+      "announce": "Show this host on the network",
+      "announce_desc": "Other hosts on the same network see its name and address. This gives nobody access.",
       "link_confirmed": "Paired for the encrypted connection",
       "link_pending": "Waiting for the check code",
       "link_none": "Needs pairing again for the encrypted connection (new code with “Remember this device”)",
@@ -3408,6 +3415,19 @@
         "take_label": "Take their version of {{name}}",
         "take_title": "Take their version?",
         "take_text": "“{{name}}”: your recording and its lyrics timing are replaced by theirs, and the separated tracks are added. Your recording is deleted from this server. Scores, favourites and playlists stay."
+      },
+      "lyrics": {
+        "take": "Take their lyrics",
+        "take_label": "Take their lyrics for {{name}}",
+        "ai_theirs": "AI-synced on {{device}}",
+        "ai_ours": "Yours: AI-synced on {{device}}",
+        "changed": "Lyrics file changed: theirs {{theirs}}, yours {{ours}}",
+        "hint": "Some songs you have are sung to other lyrics there. Yours stay unless you take theirs. Your separated tracks stay, and a copy of each replaced file is kept next to it.",
+        "checking": "Comparing lyrics: {{checked}} of {{total}}…",
+        "failed_one": "{{count}} song could not be compared",
+        "failed_other": "{{count}} songs could not be compared",
+        "take_all_one": "Take AI-synced lyrics for {{count}} song",
+        "take_all_other": "Take AI-synced lyrics for {{count}} songs"
       }
     },
     "setup_new": "Set up",
