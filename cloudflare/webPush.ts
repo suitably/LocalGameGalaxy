@@ -1,11 +1,10 @@
 /**
- * Web Push for the app worker: VAPID signature (RFC 8292) and aes128gcm payload encryption
- * (RFC 8291) with Web Crypto only [ID: CF-WEB-PUSH]
+ * Web Push: VAPID signature (RFC 8292), aes128gcm payload encryption (RFC 8291), request headers
+ * and the accepted push services, with Web Crypto only [ID: CF-WEB-PUSH]
  *
- * Same protocol as `server/cloudflare-push-relay/webpush.ts`. That one stays a file of its own:
- * this repository is the source from which forks of the relay copy `worker.ts` and `webpush.ts`,
- * so it can import nothing from outside its folder. A fix here is needed there too;
- * `src/lib/push/pushRelayCrypto.test.ts` checks it like this one.
+ * One source for two workers (#2601): the app's own (`cloudflare/webPush.ts`) and the push relay,
+ * whose folder `server/cloudflare-push-relay` gets its copy `webpush.ts` from
+ * `npm run sync:push-relay`. Therefore this file imports nothing.
  */
 
 type Bytes = Uint8Array<ArrayBuffer>;
@@ -70,7 +69,8 @@ export async function vapidAuthorization(audience: string, vapid: VapidKeys): Pr
       crv: 'P-256',
       x: toBase64Url(pub.slice(1, 33)),
       y: toBase64Url(pub.slice(33, 65)),
-      d: vapid.privateKey,
+      // Some generators print plain base64, which a JWK does not allow.
+      d: toBase64Url(fromBase64Url(vapid.privateKey)),
     },
     { name: 'ECDSA', namedCurve: 'P-256' },
     false,
@@ -138,6 +138,27 @@ export async function encryptForSubscription(target: PushTarget, payload: string
   return concat(salt, recordSize, new Uint8Array([senderKey.length]), senderKey, ciphertext);
 }
 
+/** Push services of Chrome/Android (FCM), Firefox, Edge/Windows and Safari/iOS. */
+function isPushServiceHost(hostname: string): boolean {
+  return (
+    hostname === 'fcm.googleapis.com' ||
+    hostname === 'android.googleapis.com' ||
+    hostname.endsWith('.push.services.mozilla.com') ||
+    hostname.endsWith('.notify.windows.com') ||
+    hostname.endsWith('.push.apple.com')
+  );
+}
+
+/** Whether a worker may post there: the address comes from whoever calls it. */
+export function isPushEndpoint(endpoint: unknown): boolean {
+  try {
+    const { protocol, hostname, port } = new URL(String(endpoint));
+    return protocol === 'https:' && port === '' && isPushServiceHost(hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** Sends one encrypted notification; resolves to the push service's status and its reason. */
 export async function sendWebPush(
   target: PushTarget,
@@ -152,6 +173,7 @@ export async function sendWebPush(
       'Content-Encoding': 'aes128gcm',
       'Content-Type': 'application/octet-stream',
       TTL: '86400',
+      // Without it a push counts as `normal` and may wait while the phone saves power (RFC 8030).
       Urgency: 'high',
     },
     body: await encryptForSubscription(target, payload),

@@ -2,7 +2,6 @@
   "devDependencies:package.json": 1,
   "duplicates:server/src/config.ts": 1,
   "duplicates:src/games/melodiq-notes/stage/logic/judging.ts": 1,
-  "exports:server/cloudflare-push-relay/webpush.ts": 3,
   "exports:server/src/config.ts": 2,
   "exports:server/src/core/configSources.ts": 1,
   "exports:server/src/plugins/drawpot/core/http.ts": 4,

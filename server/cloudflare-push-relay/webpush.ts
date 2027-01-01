@@ -1,352 +1,144 @@
+// GENERATED from cloudflare/webPush.ts of suitably/LocalGameGalaxy by `npm run sync:push-relay`.
+// Do not edit anything above the line "END OF GENERATED CODE".
 /**
- * webpush.ts - Web Push encryption & VAPID signing for Cloudflare Workers
+ * Web Push: VAPID signature (RFC 8292), aes128gcm payload encryption (RFC 8291), request headers
+ * and the accepted push services, with Web Crypto only [ID: CF-WEB-PUSH]
  *
- * Implements RFC 8291 (Message Encryption for Web Push) and RFC 8292 (VAPID)
- * using the Web Crypto API available in Cloudflare Workers runtime.
- *
- * This replaces the Node.js `web-push` library which is incompatible with Workers.
+ * One source for two workers (#2601): the app's own (`cloudflare/webPush.ts`) and the push relay,
+ * whose folder `server/cloudflare-push-relay` gets its copy `webpush.ts` from
+ * `npm run sync:push-relay`. Therefore this file imports nothing.
  */
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 type Bytes = Uint8Array<ArrayBuffer>;
 
-function base64UrlEncode(data: Uint8Array): string {
-  return btoa(String.fromCharCode(...data))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
+export interface PushTarget {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
 }
 
-function base64UrlDecode(str: string): Bytes {
-  const padding = '='.repeat((4 - (str.length % 4)) % 4);
-  const base64 = (str + padding).replace(/-/g, '+').replace(/_/g, '/');
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
+export interface VapidKeys {
+  /** Uncompressed P-256 public key, base64url (65 bytes). */
+  publicKey: string;
+  /** Private scalar `d`, base64url (32 bytes). */
+  privateKey: string;
+  /** Contact for the push service: `mailto:` or an https URL. */
+  subject: string;
 }
 
-function concatBuffers(...buffers: Uint8Array[]): Bytes {
-  const total = buffers.reduce((sum, b) => sum + b.byteLength, 0);
-  const result = new Uint8Array(total);
+export function toBase64Url(data: Uint8Array): string {
+  let binary = '';
+  for (const byte of data) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export function fromBase64Url(value: string): Bytes {
+  const padded = (value + '='.repeat((4 - (value.length % 4)) % 4))
+    .replace(/-/g, '+')
+    .replace(/_/g, '/');
+  return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
+}
+
+export function concat(...parts: Uint8Array[]): Bytes {
+  const out = new Uint8Array(parts.reduce((sum, p) => sum + p.byteLength, 0));
   let offset = 0;
-  for (const buf of buffers) {
-    result.set(buf, offset);
-    offset += buf.byteLength;
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.byteLength;
   }
-  return result;
+  return out;
 }
 
-function encodeLength(value: number, size: number): Uint8Array {
-  const buffer = new Uint8Array(size);
-  for (let i = size - 1; i >= 0; i--) {
-    buffer[i] = value & 0xff;
-    value >>= 8;
-  }
-  return buffer;
+const utf8 = (s: string): Bytes => new TextEncoder().encode(s);
+
+/** HKDF-SHA-256 (extract + expand) as one Web Crypto call. */
+export async function hkdf(salt: Bytes, ikm: Bytes, info: Bytes, bytes: number): Promise<Bytes> {
+  const key = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'HKDF', hash: 'SHA-256', salt, info },
+    key,
+    bytes * 8,
+  );
+  return new Uint8Array(bits);
 }
 
-/**
- * Generates an ECDSA P-256 VAPID keypair in base64url format.
- */
-export async function generateVapidKeys(): Promise<{ publicKey: string; privateKey: string }> {
-  const keyPair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
-    'sign',
-  ]);
-  const rawPublic = await crypto.subtle.exportKey('raw', keyPair.publicKey);
-  const jwk = await crypto.subtle.exportKey('jwk', keyPair.privateKey);
-  return { publicKey: base64UrlEncode(new Uint8Array(rawPublic)), privateKey: jwk.d! };
-}
-
-export type VapidKeys = { publicKey: string; privateKey: string };
-
-/**
- * What the relay uses of a Workers KV namespace. Declared here, not taken from
- * `@cloudflare/workers-types`: this folder has no packages, and forks copy only its two sources.
- */
-export interface PushStore {
-  get(key: string): Promise<string | null>;
-  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
-  delete(key: string): Promise<void>;
-  list(options: { prefix: string }): Promise<{ keys: { name: string }[] }>;
-}
-
-// Public half of the pair this relay once shipped in the repository (#587); its private key is
-// public too, so a KV store still holding it gets a fresh pair.
-const LEAKED_VAPID_PUBLIC_KEY =
-  'BHrLPvbicI8okK9MJHcncBp3JYl998H_ubF_3BYtmPuWnn0IVPIiv0ScLHQNjNdsZVT5sOZpjpRF4WMVOm2KhOA';
-
-/** The pair kept in KV, generated and stored on first use. Clients re-subscribe on a new key. */
-export async function loadOrCreateVapidKeys(kv: PushStore): Promise<VapidKeys> {
-  let stored: Partial<VapidKeys> | null = null;
-  try {
-    stored = JSON.parse((await kv.get('config:vapid_keys')) ?? 'null');
-  } catch {
-    // Corrupt KV, regenerate
-  }
-  if (stored?.publicKey && stored.privateKey && stored.publicKey !== LEAKED_VAPID_PUBLIC_KEY) {
-    return stored as VapidKeys;
-  }
-  const generated = await generateVapidKeys();
-  await kv.put('config:vapid_keys', JSON.stringify(generated));
-  return generated;
-}
-
-// ─── VAPID JWT Signing (RFC 8292) ────────────────────────────────────────────
-
-/**
- * Creates a VAPID Authorization header value.
- *
- * @param audience - Push service origin (e.g. "https://fcm.googleapis.com")
- * @param subject - Contact URI (e.g. "mailto:admin@example.com")
- * @param publicKeyBase64 - VAPID public key (URL-safe base64, 65 bytes uncompressed)
- * @param privateKeyBase64 - VAPID private key (URL-safe base64, 32 bytes raw)
- * @param expirationSeconds - JWT expiry from now (default 12 hours)
- */
-export async function createVapidAuthHeader(
-  audience: string,
-  subject: string,
-  publicKeyBase64: string,
-  privateKeyBase64: string,
-  expirationSeconds = 12 * 60 * 60,
-): Promise<{ authorization: string }> {
-  // Import the raw 32-byte private key for ECDSA P-256 signing
-  const privateKeyBytes = base64UrlDecode(privateKeyBase64);
-
-  // Build JWK for the private key — P-256 requires x, y, d components
-  // We need the public key to extract x,y; the private key gives us d
-  const publicKeyBytes = base64UrlDecode(publicKeyBase64);
-
-  // publicKeyBytes is 65 bytes: 0x04 || x (32) || y (32)
-  const x = base64UrlEncode(publicKeyBytes.slice(1, 33));
-  const y = base64UrlEncode(publicKeyBytes.slice(33, 65));
-  const d = base64UrlEncode(privateKeyBytes);
-
-  const jwk: JsonWebKey = {
-    kty: 'EC',
-    crv: 'P-256',
-    x,
-    y,
-    d,
-  };
-
+/** `Authorization` header for the push service at `audience` (its origin). */
+export async function vapidAuthorization(audience: string, vapid: VapidKeys): Promise<string> {
+  const pub = fromBase64Url(vapid.publicKey);
   const signingKey = await crypto.subtle.importKey(
     'jwk',
-    jwk,
+    {
+      kty: 'EC',
+      crv: 'P-256',
+      x: toBase64Url(pub.slice(1, 33)),
+      y: toBase64Url(pub.slice(33, 65)),
+      // Some generators print plain base64, which a JWK does not allow.
+      d: toBase64Url(fromBase64Url(vapid.privateKey)),
+    },
     { name: 'ECDSA', namedCurve: 'P-256' },
     false,
     ['sign'],
   );
-
-  // Create JWT
-  const header = base64UrlEncode(
-    new TextEncoder().encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })),
-  );
-  const now = Math.floor(Date.now() / 1000);
-  const payload = base64UrlEncode(
-    new TextEncoder().encode(
+  const header = toBase64Url(utf8(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+  const claims = toBase64Url(
+    utf8(
       JSON.stringify({
         aud: audience,
-        exp: now + expirationSeconds,
-        sub: subject,
+        exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60,
+        sub: vapid.subject,
       }),
     ),
   );
-
-  const unsignedToken = `${header}.${payload}`;
-  const signatureBuffer = await crypto.subtle.sign(
+  const unsigned = `${header}.${claims}`;
+  // Web Crypto's ECDSA signature is already the raw r || s form that JWT expects.
+  const signature = await crypto.subtle.sign(
     { name: 'ECDSA', hash: 'SHA-256' },
     signingKey,
-    new TextEncoder().encode(unsignedToken),
+    utf8(unsigned),
   );
-
-  // Web Crypto returns the signature in DER-encoded format for ECDSA,
-  // but JWT expects raw r||s format (64 bytes).
-  const signature = derToRaw(new Uint8Array(signatureBuffer));
-  const jwt = `${unsignedToken}.${base64UrlEncode(signature)}`;
-
-  return {
-    authorization: `vapid t=${jwt}, k=${publicKeyBase64}`,
-  };
+  return `vapid t=${unsigned}.${toBase64Url(new Uint8Array(signature))}, k=${vapid.publicKey}`;
 }
 
-/**
- * Converts a DER-encoded ECDSA signature to the raw r||s format (64 bytes).
- * Web Crypto API produces DER; JWT/VAPID requires raw.
- */
-function derToRaw(der: Uint8Array): Uint8Array {
-  // DER structure: 0x30 <total-len> 0x02 <r-len> <r> 0x02 <s-len> <s>
-  const raw = new Uint8Array(64);
-
-  // Check if it's already raw 64 bytes (some implementations)
-  if (der.length === 64) return der;
-
-  let offset = 2; // Skip 0x30 and total length
-
-  // Read r
-  if (der[offset] !== 0x02) throw new Error('Invalid DER signature');
-  offset++;
-  const rLen = der[offset];
-  offset++;
-  const rBytes = der.slice(offset, offset + rLen);
-  offset += rLen;
-
-  // Read s
-  if (der[offset] !== 0x02) throw new Error('Invalid DER signature');
-  offset++;
-  const sLen = der[offset];
-  offset++;
-  const sBytes = der.slice(offset, offset + sLen);
-
-  // Copy r (right-aligned to 32 bytes, skip leading zeros)
-  const rStart = rLen > 32 ? rLen - 32 : 0;
-  const rDest = 32 - Math.min(rLen, 32);
-  raw.set(rBytes.slice(rStart), rDest);
-
-  // Copy s (right-aligned to 32 bytes, skip leading zeros)
-  const sStart = sLen > 32 ? sLen - 32 : 0;
-  const sDest = 32 + 32 - Math.min(sLen, 32);
-  raw.set(sBytes.slice(sStart), sDest);
-
-  return raw;
-}
-
-// ─── Web Push Payload Encryption (RFC 8291 / aes128gcm) ─────────────────────
-
-interface PushSubscription {
-  endpoint: string;
-  keys: {
-    p256dh: string; // Base64url: User agent's ECDH public key
-    auth: string; // Base64url: 16-byte authentication secret
-  };
-}
-
-/**
- * Encrypts a push message payload according to RFC 8291 (aes128gcm).
- *
- * @returns The encrypted body as Uint8Array, ready to POST to the push endpoint.
- */
-export async function encryptPayload(
-  subscription: PushSubscription,
-  payload: string,
-): Promise<Bytes> {
-  const plaintext = new TextEncoder().encode(payload);
-
-  // 1. Decode subscriber keys
-  const clientPublicKeyBytes = base64UrlDecode(subscription.keys.p256dh); // 65 bytes
-  const authSecret = base64UrlDecode(subscription.keys.auth); // 16 bytes
-
-  // Import client's public key for ECDH
-  const clientPublicKey = await crypto.subtle.importKey(
+/** One aes128gcm record for the subscription's keys: salt, record size, sender key, ciphertext. */
+export async function encryptForSubscription(target: PushTarget, payload: string): Promise<Bytes> {
+  const receiverKey = fromBase64Url(target.keys.p256dh);
+  const authSecret = fromBase64Url(target.keys.auth);
+  const receiver = await crypto.subtle.importKey(
     'raw',
-    clientPublicKeyBytes,
+    receiverKey,
     { name: 'ECDH', namedCurve: 'P-256' },
-    true,
+    false,
     [],
   );
-
-  // 2. Generate ephemeral server ECDH keypair
-  const serverKeyPair = await crypto.subtle.generateKey(
-    { name: 'ECDH', namedCurve: 'P-256' },
-    true,
-    ['deriveBits'],
-  );
-
-  // Export server public key (uncompressed, 65 bytes)
-  const serverPublicKeyBytes = new Uint8Array(
-    await crypto.subtle.exportKey('raw', serverKeyPair.publicKey),
-  );
-
-  // 3. ECDH key agreement → shared secret
-  const sharedSecretBits = await crypto.subtle.deriveBits(
-    { name: 'ECDH', public: clientPublicKey },
-    serverKeyPair.privateKey,
-    256,
-  );
-  const sharedSecret = new Uint8Array(sharedSecretBits);
-
-  // 4. Generate random 16-byte salt for this message
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-
-  // 5. HKDF Step 1: Extract PRK from auth secret + ECDH shared secret
-  //    PRK = HKDF-Extract(salt=authSecret, IKM=sharedSecret)
-  const prkKey = await crypto.subtle.importKey('raw', sharedSecret, { name: 'HKDF' }, false, [
+  const sender = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, [
     'deriveBits',
   ]);
-
-  // info for IKM derivation: "WebPush: info\0" || ua_public (65) || as_public (65)
-  const ikmInfo = concatBuffers(
-    new TextEncoder().encode('WebPush: info\0'),
-    clientPublicKeyBytes,
-    serverPublicKeyBytes,
+  const senderKey = new Uint8Array(await crypto.subtle.exportKey('raw', sender.publicKey));
+  const shared = new Uint8Array(
+    await crypto.subtle.deriveBits({ name: 'ECDH', public: receiver }, sender.privateKey, 256),
   );
 
-  // IKM = HKDF(salt=authSecret, IKM=sharedSecret, info=ikmInfo, len=32)
-  // We need to use the shared secret as the input and auth as salt
-  // HKDF in Web Crypto: importKey the IKM, then deriveBits with salt+info
-  const ikm = new Uint8Array(
-    await crypto.subtle.deriveBits(
-      {
-        name: 'HKDF',
-        hash: 'SHA-256',
-        salt: authSecret,
-        info: ikmInfo,
-      },
-      prkKey,
-      256,
-    ),
+  const ikm = await hkdf(
+    authSecret,
+    shared,
+    concat(utf8('WebPush: info\0'), receiverKey, senderKey),
+    32,
   );
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, utf8('Content-Encoding: aes128gcm\0'), 16);
+  const nonce = await hkdf(salt, ikm, utf8('Content-Encoding: nonce\0'), 12);
 
-  // 6. Derive Content Encryption Key (CEK) and Nonce from salt + IKM
-  const ikmKey = await crypto.subtle.importKey('raw', ikm, { name: 'HKDF' }, false, ['deriveBits']);
-
-  const cekInfo = new TextEncoder().encode('Content-Encoding: aes128gcm\0');
-  const cekBits = await crypto.subtle.deriveBits(
-    { name: 'HKDF', hash: 'SHA-256', salt, info: cekInfo },
-    ikmKey,
-    128,
-  );
-
-  const nonceInfo = new TextEncoder().encode('Content-Encoding: nonce\0');
-  const nonceBits = await crypto.subtle.deriveBits(
-    { name: 'HKDF', hash: 'SHA-256', salt, info: nonceInfo },
-    ikmKey,
-    96,
-  );
-
-  // 7. Encrypt with AES-128-GCM
-  const cek = await crypto.subtle.importKey('raw', cekBits, { name: 'AES-GCM' }, false, [
-    'encrypt',
-  ]);
-
-  // Pad plaintext: payload || 0x02 (last record delimiter)
-  const paddedPlaintext = concatBuffers(plaintext, new Uint8Array([2]));
-
-  const encrypted = new Uint8Array(
+  const aesKey = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  // Padding delimiter 0x02 marks the last (and only) record.
+  const ciphertext = new Uint8Array(
     await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv: nonceBits, tagLength: 128 },
-      cek,
-      paddedPlaintext,
+      { name: 'AES-GCM', iv: nonce },
+      aesKey,
+      concat(utf8(payload), new Uint8Array([2])),
     ),
   );
-
-  // 8. Build aes128gcm body:
-  //    salt (16) || rs (4, big-endian uint32) || idlen (1) || keyid (65 = server public key) || encrypted
-  const rs = 4096; // Record size
-  const header = concatBuffers(
-    salt,
-    encodeLength(rs, 4),
-    new Uint8Array([serverPublicKeyBytes.byteLength]),
-    serverPublicKeyBytes,
-  );
-
-  return concatBuffers(header, encrypted);
+  const recordSize = new Uint8Array([0, 0, 0x10, 0]); // 4096, big-endian
+  return concat(salt, recordSize, new Uint8Array([senderKey.length]), senderKey, ciphertext);
 }
-
-// ─── What the relay may reach ────────────────────────────────────────────────
 
 /** Push services of Chrome/Android (FCM), Firefox, Edge/Windows and Safari/iOS. */
 function isPushServiceHost(hostname: string): boolean {
@@ -359,7 +151,7 @@ function isPushServiceHost(hostname: string): boolean {
   );
 }
 
-/** Whether the relay may post there: anybody can register an endpoint. */
+/** Whether a worker may post there: the address comes from whoever calls it. */
 export function isPushEndpoint(endpoint: unknown): boolean {
   try {
     const { protocol, hostname, port } = new URL(String(endpoint));
@@ -367,6 +159,78 @@ export function isPushEndpoint(endpoint: unknown): boolean {
   } catch {
     return false;
   }
+}
+
+/** Sends one encrypted notification; resolves to the push service's status and its reason. */
+export async function sendWebPush(
+  target: PushTarget,
+  payload: string,
+  vapid: VapidKeys,
+): Promise<{ status: number; detail: string }> {
+  const endpoint = new URL(target.endpoint);
+  const res = await fetch(endpoint.toString(), {
+    method: 'POST',
+    headers: {
+      Authorization: await vapidAuthorization(endpoint.origin, vapid),
+      'Content-Encoding': 'aes128gcm',
+      'Content-Type': 'application/octet-stream',
+      TTL: '86400',
+      // Without it a push counts as `normal` and may wait while the phone saves power (RFC 8030).
+      Urgency: 'high',
+    },
+    body: await encryptForSubscription(target, payload),
+  });
+  // Push services explain refusals in the body (e.g. FCM: "the key in the authorization
+  // header does not correspond to the sender ID"); passed on for diagnosis.
+  const detail = res.ok ? '' : (await res.text().catch(() => '')).slice(0, 300);
+  return { status: res.status, detail };
+}
+
+// ─── END OF GENERATED CODE ─── below: what only the relay needs, edited here ───
+
+/**
+ * What the relay uses of a Workers KV namespace. Declared here, not taken from
+ * `@cloudflare/workers-types`: this folder has no packages, and clones update only `worker.ts`
+ * and `webpush.ts`.
+ */
+export interface PushStore {
+  get(key: string): Promise<string | null>;
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+  delete(key: string): Promise<void>;
+  list(options: { prefix: string }): Promise<{ keys: { name: string }[] }>;
+}
+
+export type KeyPair = Pick<VapidKeys, 'publicKey' | 'privateKey'>;
+
+// Public half of the pair this relay once shipped in the repository (#587); its private key is
+// public too, so a KV store still holding it gets a fresh pair.
+const LEAKED_VAPID_PUBLIC_KEY =
+  'BHrLPvbicI8okK9MJHcncBp3JYl998H_ubF_3BYtmPuWnn0IVPIiv0ScLHQNjNdsZVT5sOZpjpRF4WMVOm2KhOA';
+
+/** A new P-256 pair, base64url like the secrets. */
+async function generateKeyPair(): Promise<KeyPair> {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+    'sign',
+  ]);
+  const publicKey = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
+  const { d } = await crypto.subtle.exportKey('jwk', pair.privateKey);
+  return { publicKey: toBase64Url(publicKey), privateKey: d! };
+}
+
+/** The pair kept in KV, generated and stored on first use. Clients re-subscribe on a new key. */
+export async function loadOrCreateVapidKeys(kv: PushStore): Promise<KeyPair> {
+  let stored: Partial<KeyPair> | null = null;
+  try {
+    stored = JSON.parse((await kv.get('config:vapid_keys')) ?? 'null');
+  } catch {
+    // Corrupt KV, regenerate
+  }
+  if (stored?.publicKey && stored.privateKey && stored.publicKey !== LEAKED_VAPID_PUBLIC_KEY) {
+    return stored as KeyPair;
+  }
+  const generated = await generateKeyPair();
+  await kv.put('config:vapid_keys', JSON.stringify(generated));
+  return generated;
 }
 
 /**
@@ -389,61 +253,4 @@ export function appLink(
   } catch {
     return { path: '/' };
   }
-}
-
-// ─── High-Level Send Function ────────────────────────────────────────────────
-
-export interface WebPushOptions {
-  vapidPublicKey: string;
-  vapidPrivateKey: string;
-  vapidSubject: string;
-}
-
-export interface WebPushResult {
-  success: boolean;
-  statusCode?: number;
-  statusText?: string;
-}
-
-/**
- * Sends a Web Push notification to a single subscription endpoint
- * with proper VAPID authentication and RFC 8291 payload encryption.
- */
-export async function sendWebPush(
-  subscription: PushSubscription,
-  payloadString: string,
-  options: WebPushOptions,
-): Promise<WebPushResult> {
-  // 1. Determine audience from endpoint URL origin
-  const endpointUrl = new URL(subscription.endpoint);
-  const audience = endpointUrl.origin;
-
-  // 2. Create VAPID Authorization header
-  const { authorization } = await createVapidAuthHeader(
-    audience,
-    options.vapidSubject,
-    options.vapidPublicKey,
-    options.vapidPrivateKey,
-  );
-
-  // 3. Encrypt the payload
-  const encryptedBody = await encryptPayload(subscription, payloadString);
-
-  // 4. POST to push endpoint
-  const response = await fetch(subscription.endpoint, {
-    method: 'POST',
-    headers: {
-      Authorization: authorization,
-      'Content-Encoding': 'aes128gcm',
-      'Content-Type': 'application/octet-stream',
-      TTL: '86400',
-    },
-    body: encryptedBody,
-  });
-
-  return {
-    success: response.ok || response.status === 201,
-    statusCode: response.status,
-    statusText: response.statusText,
-  };
 }

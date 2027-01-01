@@ -74,6 +74,31 @@ describe('push relay worker', () => {
     expect((await call({}, '/vapid-public-key')).status).toBe(503);
   });
 
+  it.each([
+    ['unreadable', '{broken'],
+    [
+      'once public (#587)',
+      JSON.stringify({
+        publicKey:
+          'BHrLPvbicI8okK9MJHcncBp3JYl998H_ubF_3BYtmPuWnn0IVPIiv0ScLHQNjNdsZVT5sOZpjpRF4WMVOm2KhOA',
+        privateKey: 'known',
+      }),
+    ],
+  ])('replaces a stored key pair that is %s, and keeps the new one', async (_, stored) => {
+    kv.rows.set('config:vapid_keys', stored);
+    // A new isolate each time: the worker remembers the pair it read.
+    const keyInNewIsolate = async () => {
+      vi.resetModules();
+      const fresh = await import('../../../server/cloudflare-push-relay/worker');
+      const res = await fresh.default.fetch(new Request('https://r.example/vapid-public-key'), env);
+      return ((await res.json()) as { publicKey: string }).publicKey;
+    };
+    const first = await keyInNewIsolate();
+    expect(kv.stored('config:vapid_keys').publicKey).toBe(first);
+    expect(JSON.stringify(kv.stored('config:vapid_keys'))).not.toBe(stored);
+    expect(await keyInNewIsolate()).toBe(first);
+  });
+
   describe('/subscribe', () => {
     it('refuses a registration without game, player or a way to reach it', async () => {
       const refused = [

@@ -48,7 +48,7 @@ Validates that architectural changes are synced with documentation and i18n file
 
 ### `check-repo-hygiene.mjs`
 
-Install-free prechecks: stray artifacts and keystores in git, conflict markers, JSON syntax, translation key parity, secrets and workflow rules. First CI job.
+Install-free prechecks: stray artifacts and keystores in git, conflict markers, JSON syntax, translation key parity, secrets, workflow rules and the push relay's copy of the Web Push file. First CI job.
 
 - **Execution**:
   ```bash
@@ -215,6 +215,15 @@ Regenerates the committed Wordle word lists in `src/games/wordle/data/` from Hun
 - **Execution**:
   ```bash
   npm run build:wordle-words
+  ```
+
+### `sync-push-relay.mjs`
+
+Writes `cloudflare/webPush.ts` into the generated part of `server/cloudflare-push-relay/webpush.ts`; the relay's own code below it stays. Run it after a change to the source; `check:hygiene` fails while the two differ.
+
+- **Execution**:
+  ```bash
+  npm run sync:push-relay
   ```
 
 ### `generate-vapid-keys.mjs`

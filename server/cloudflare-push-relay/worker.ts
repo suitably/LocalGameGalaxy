@@ -6,6 +6,9 @@
  * - RFC 8291 Web Push encryption & RFC 8292 VAPID authentication (Google/Mozilla/Apple standard)
  * - 100% De-Googled push via ntfy
  * - In-Memory and Cloudflare KV persistent subscription storage
+ *
+ * All code stays in this file and `webpush.ts`: the sync workflow of existing clones fetches only
+ * these two.
  */
 
 import {
@@ -13,9 +16,10 @@ import {
   isPushEndpoint,
   loadOrCreateVapidKeys,
   sendWebPush,
+  type KeyPair,
   type PushStore,
+  type PushTarget,
   type VapidKeys,
-  type WebPushOptions,
 } from './webpush';
 
 export interface Env {
@@ -28,21 +32,13 @@ export interface Env {
   PUSH_KV?: PushStore;
 }
 
-export interface StoredPushSubscription {
-  endpoint: string;
-  keys: {
-    p256dh: string;
-    auth: string;
-  };
-}
-
 export interface StoredRegistration {
   method?: 'auto' | 'webpush' | 'ntfy' | 'both';
-  subscription?: StoredPushSubscription;
+  subscription?: PushTarget;
   ntfyTopic?: string;
 }
 
-let cachedVapidKeys: VapidKeys | null = null;
+let cachedVapidKeys: KeyPair | null = null;
 
 // In-memory subscription store fallback (lost on worker restart without KV)
 const memorySubscriptions = new Map<string, Map<string, StoredRegistration>>();
@@ -50,7 +46,7 @@ const memorySubscriptions = new Map<string, Map<string, StoredRegistration>>();
  * VAPID keys of this deployment: Worker secrets, else a pair generated once and kept in KV.
  * Without either there is no stable key across isolates, so Web Push is off (ntfy still works).
  */
-async function getOrInitVapidKeys(env: Env): Promise<VapidKeys | null> {
+async function getOrInitVapidKeys(env: Env): Promise<KeyPair | null> {
   const { VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_KEY: priv, PUSH_KV: kv } = env;
   if (pub && priv) return { publicKey: pub.trim(), privateKey: priv.trim() };
   if (kv) cachedVapidKeys ??= await loadOrCreateVapidKeys(kv);
@@ -129,7 +125,7 @@ export default {
       } = body as {
         gameId?: string;
         playerId?: string;
-        subscription?: StoredPushSubscription;
+        subscription?: PushTarget;
         method?: 'auto' | 'webpush' | 'ntfy' | 'both';
         ntfyTopic?: string;
       };
@@ -221,10 +217,9 @@ export default {
 
       // Obtain VAPID keys for Web Push
       const keys = await getOrInitVapidKeys(env);
-      const pushOptions: WebPushOptions | null = keys && {
-        vapidPublicKey: keys.publicKey,
-        vapidPrivateKey: keys.privateKey,
-        vapidSubject: env.VAPID_SUBJECT || 'https://github.com/suitably/LocalGameGalaxy',
+      const vapid: VapidKeys | null = keys && {
+        ...keys,
+        subject: env.VAPID_SUBJECT || 'https://github.com/suitably/LocalGameGalaxy',
       };
 
       // Collect target registrations from KV or Memory
@@ -242,7 +237,7 @@ export default {
           if (raw) {
             try {
               const parsed = JSON.parse(raw);
-              // Support legacy format where raw was just StoredPushSubscription
+              // Support legacy format where raw was just PushTarget
               const reg = parsed.endpoint ? { method: 'webpush', subscription: parsed } : parsed;
               targets.push({ playerId: pId, reg });
             } catch {
@@ -271,7 +266,7 @@ export default {
       const expiredPlayerIds: string[] = [];
 
       // Without VAPID keys only ntfy is delivered.
-      const webPushTargets = pushOptions
+      const webPushTargets = vapid
         ? // Checked again: records from before the check in /subscribe are kept for 7 days.
           targets.filter(
             (t) => isPushEndpoint(t.reg.subscription?.endpoint) && t.reg.method !== 'ntfy',
@@ -281,20 +276,27 @@ export default {
       const webPushResults = await Promise.allSettled(
         webPushTargets.map(async (target) => {
           try {
-            const result = await sendWebPush(
+            const { status, detail } = await sendWebPush(
               target.reg.subscription!,
               webPushPayload,
-              pushOptions!,
+              vapid!,
             );
-            if (result.success) {
+            const success = status >= 200 && status < 300;
+            if (success) {
               webPushSent++;
             } else {
               webPushFailed++;
-              if (result.statusCode === 404 || result.statusCode === 410) {
+              if (status === 404 || status === 410) {
                 expiredPlayerIds.push(target.playerId);
               }
             }
-            return { playerId: target.playerId, channel: 'webpush', ...result };
+            return {
+              playerId: target.playerId,
+              channel: 'webpush',
+              success,
+              statusCode: status,
+              detail,
+            };
           } catch (err) {
             webPushFailed++;
             return {
