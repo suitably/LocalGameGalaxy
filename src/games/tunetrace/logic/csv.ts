@@ -1,3 +1,7 @@
+/** The text of a file with its byte order mark, which `text()` of a file or response drops. */
+export const decodeText = (bytes: ArrayBuffer): string =>
+  new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
+
 interface Cell {
   value: string;
   /** Where the cell is written in the text, quotes included. */
@@ -94,6 +98,10 @@ const csvRow = (header: readonly string[], values: CsvRecord): string =>
 
 /** A new file with only the header line. */
 export const emptyCsv = (header: readonly string[]): string => `${header.join(',')}\n`;
+
+/** A new file with a row for each of `rows`. */
+export const toCsv = (header: readonly string[], rows: readonly CsvRecord[]): string =>
+  [emptyCsv(header), ...rows.map((row) => `${csvRow(header, row)}\n`)].join('');
 
 /** Adds a row below the last one, in the column order and with the line ends of the file. */
 export function appendCsvRow(text: string, values: CsvRecord): string {

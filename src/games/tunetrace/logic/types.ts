@@ -32,11 +32,26 @@ export interface Deck {
   cards: Record<string, Song>;
   /** There is no list for it on this device, only cards the user added. */
   isOwn?: boolean;
+  /** Like `DeckOffer.region`; only on a deck the user created. */
+  region?: string;
   /** Cards the list names without a usable video; `youtubeId` is empty. They cannot be played. */
   incomplete?: Record<string, Song>;
   /** Cards of the list the user took out on this device. */
   removed?: Record<string, Song>;
 }
+
+export interface TextFile {
+  name: string;
+  text: string;
+}
+
+/** A deck on its way into the library, with the collection's CSV file it was read from. */
+export interface LoadedDeck extends Deck {
+  file?: TextFile;
+}
+
+/** A deck the user started on purpose; it is there also without a card. */
+export type CreatedDeck = Required<Pick<Deck, 'id' | 'name' | 'region'>>;
 
 /** A card of a list the user took out; `id` names its song as the list has it. */
 export interface Removal {

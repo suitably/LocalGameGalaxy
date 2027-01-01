@@ -1,3 +1,4 @@
+import { downloadTextFile } from '../../../lib/saveTextFile';
 import {
   applyBarMarksToMusicXml,
   parseMusicXml,
@@ -22,16 +23,6 @@ export function readMusicXmlText(xml: string, name: string): LoadedScore {
 export const serializeXml = (doc: Document) => new XMLSerializer().serializeToString(doc);
 export { browserXml };
 
-/** Offers a text file for download. */
-export function downloadText(name: string, text: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 /** Downloads the MusicXML with the recording's tempo from its bar marks (shifted by the offset). */
 export function downloadAlignedScore(
   song: ScoreSong,
@@ -41,5 +32,9 @@ export function downloadAlignedScore(
 ) {
   const shifted = played.map((m) => ({ ...m, sec: m.sec + offset }));
   const out = applyBarMarksToMusicXml(xml, song, shifted, browserXml, serializeXml);
-  downloadText(`${song.title || 'score'}.musicxml`, out, 'application/vnd.recordare.musicxml+xml');
+  downloadTextFile(
+    `${song.title || 'score'}.musicxml`,
+    out,
+    'application/vnd.recordare.musicxml+xml',
+  );
 }

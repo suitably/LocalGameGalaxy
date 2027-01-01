@@ -4,10 +4,10 @@
  */
 import { cardNumber } from './cards';
 import { youtubeUrl } from './corrections';
-import { appendCsvRow, csvRecords, editCsv, emptyCsv } from './csv';
+import { appendCsvRow, csvRecords, editCsv, emptyCsv, toCsv } from './csv';
 import { parseDeckCsv } from './deckFiles';
 import { issueUrls, reportedBy, type ReportText } from './issueUrls';
-import type { AddedCard, Deck, DeckAdditions, Song } from './types';
+import type { AddedCard, CreatedDeck, Deck, DeckAdditions, Song } from './types';
 
 export const songOfCard = ({ deck, number, region, song }: AddedCard): Song => ({
   ...song,
@@ -20,23 +20,26 @@ const byDeck = (added: readonly AddedCard[]): Map<string, AddedCard[]> => {
   return groups;
 };
 
-/** The decks with the added cards; a card the list has by now wins. */
-export function mergeAdded(decks: readonly Deck[], added: readonly AddedCard[]): Deck[] {
+/** The decks with the added cards and the created ones; a card the list has by now wins. */
+export function mergeAdded(
+  decks: readonly Deck[],
+  added: readonly AddedCard[],
+  created: readonly CreatedDeck[] = [],
+): Deck[] {
   const groups = byDeck(added);
   const cardsOf = (id: string): Deck['cards'] =>
     Object.fromEntries((groups.get(id) ?? []).map((card) => [card.number, songOfCard(card)]));
   const listed = new Set(decks.map(({ id }) => id));
-  const own = [...groups].filter(([id]) => !listed.has(id));
+  const started = new Set(created.map(({ id }) => id));
+  const own = [
+    ...created,
+    ...[...groups].flatMap(([id, [{ deckName: name }]]) => (started.has(id) ? [] : [{ id, name }])),
+  ].filter(({ id }) => !listed.has(id));
   return [
     ...decks.map((deck) =>
       groups.has(deck.id) ? { ...deck, cards: { ...cardsOf(deck.id), ...deck.cards } } : deck,
     ),
-    ...own.map(([id, [{ deckName }]]) => ({
-      id,
-      name: deckName,
-      cards: cardsOf(id),
-      isOwn: true,
-    })),
+    ...own.map((deck) => ({ ...deck, cards: cardsOf(deck.id), isOwn: true })),
   ];
 }
 
@@ -79,7 +82,15 @@ const songCells = ({ title, artist, year = '', youtubeId }: Song) => ({
 const cardCell = ({ number }: Pick<AddedCard, 'number'>) => String(Number(number));
 
 const REPORT_COLUMNS = ['Card#', 'Title', 'Artist', 'Year', 'URL'];
-const NEW_FILE = emptyCsv([...REPORT_COLUMNS, 'Hashed Info', 'Youtube-Title']);
+const FILE_COLUMNS = [...REPORT_COLUMNS, 'Hashed Info', 'Youtube-Title'];
+const NEW_FILE = emptyCsv(FILE_COLUMNS);
+
+/** A deck file from nothing but the cards, without what the collection knows about the videos. */
+export const newDeckCsv = (cards: ReadonlyArray<Pick<AddedCard, 'number' | 'song'>>): string =>
+  toCsv(
+    FILE_COLUMNS,
+    cards.map((card) => ({ 'Card#': cardCell(card), ...songCells(card.song) })),
+  );
 
 /** What YouTube says about a video, as the collection keeps it; empty when it does not tell. */
 export interface VideoInfo {
@@ -120,6 +131,8 @@ export function addToDeckCsv(
       return isThere ? edited : appendCsvRow(file, { 'Card#': cardCell(card), ...cells });
     }, csv || NEW_FILE);
 }
+
+export const CATALOGUE_HEADER = emptyCsv(['File', 'Game']);
 
 /** `playlists.csv` with a line for each new edition. */
 export const addToCatalogue = (csv: string, decks: ReadonlyArray<{ file: string; name: string }>) =>

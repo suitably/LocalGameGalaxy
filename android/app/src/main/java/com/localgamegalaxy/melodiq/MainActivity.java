@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RoomListenerPlugin.class);
         registerPlugin(LocalNetworkPlugin.class);
         registerPlugin(SongStorePlugin.class);
+        registerPlugin(TextFilePlugin.class);
         CapturedPhotos.deleteAll(getExternalFilesDir(Environment.DIRECTORY_PICTURES));
         super.onCreate(savedInstanceState);
         // Android 15+ enforces edge-to-edge anyway. Older versions stay as they were, so that the
