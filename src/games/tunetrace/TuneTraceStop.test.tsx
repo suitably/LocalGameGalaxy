@@ -105,7 +105,7 @@ it('notices a song that only loads, but leaves a short wait and a pause alone', 
   await event('onStateChange', BUFFERING);
   await wait(10);
   expect(youtube.videos).toEqual([SONG, SONG]);
-  expect(youtube.vars.at(-1)).toMatchObject({ start: 49 });
+  expect(youtube.vars.at(-1)).toMatchObject({ start: 49, autoplay: 1 });
 });
 
 it('still looks for another video when this one never played', async () => {
@@ -114,4 +114,50 @@ it('still looks for another video when this one never played', async () => {
   await event('onStateChange', BUFFERING);
   await event('onError', HTML5_ERROR);
   expect(youtube.videos).toEqual([SONG, 'ccccccccccc']);
+});
+
+it('keeps a paused song paused when YouTube stops it then', async () => {
+  await playUntil(49);
+  await event('onStateChange', BUFFERING);
+  await event('onStateChange', PAUSED);
+  await event('onError', HTML5_ERROR);
+  expect(youtube.vars.at(-1)).toMatchObject({ start: 49, autoplay: 0 });
+  await event('onReady');
+  expect(text()).not.toContain(t('stopped'));
+  await press(t('play'));
+  expect(youtube.player.playVideo).toHaveBeenCalledOnce();
+});
+
+it('leaves the player alone while the device is offline', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const wait = (seconds: number) => act(async () => vi.advanceTimersByTimeAsync(seconds * 1000));
+  const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  await playUntil(49);
+  await event('onStateChange', BUFFERING);
+  await wait(60);
+  expect(youtube.videos).toHaveLength(1);
+  onLine.mockRestore();
+  await wait(10);
+  expect(youtube.videos).toHaveLength(2);
+});
+
+it('can be played again after the new player did not load either', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  await playUntil(49);
+  await event('onError', HTML5_ERROR);
+  await act(async () => vi.advanceTimersByTimeAsync(10_000));
+  expect(text()).toContain(t('stopped'));
+  await press(t('play'));
+  expect(youtube.videos).toHaveLength(4);
+  expect(youtube.vars.at(-1)).toMatchObject({ start: 0, autoplay: 1 });
+  await playUntil(20);
+  expect(button(t('pause'))).toBeDefined();
+});
+
+it('can be paused while the song is opened again', async () => {
+  await playUntil(49);
+  await event('onError', HTML5_ERROR);
+  await press(t('pause'));
+  expect(youtube.vars.at(-1)).toMatchObject({ start: 49, autoplay: 0 });
+  expect(button(t('play'))).toBeDefined();
 });
