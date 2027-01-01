@@ -68,6 +68,8 @@ While both are in the room, hosts keep one small shared list of what was used: s
 - **Manifest first.** The sharing server lists items with file counts and sizes; an item's files with content hashes (SHA-256) come from a route per item, because hashing a whole library for one list would read every media file. The puller chooses items, downloads with resume, verifies the hash, and skips what it already has.
 - **Copyright stays with the user.** The app copies only what a user picked; it never copies foreign media automatically, and the UI says once that sharing recordings is the user's responsibility.
 
+**Offer in the party** (maintainer decision 2026-12-31): the host can send a share's address and one-time code to one guest who has a host of their own, so nobody types them. Sharing stays deliberate on both sides: the owner taps to offer, the guest taps to look and picks what to pull. The share mechanism is unchanged. Code and address travel only sealed for the guest's known device (decision 5); without a key the action is not offered. [TWO-HOSTS](../tasks/TWO-HOSTS.md) slice 11.
+
 #### Amendment 2026-12-31 (by maintainer instruction): "My devices"
 
 The one-time code stays the default, and is the only way for other people's hosts. In addition, the owner can mark the redeeming host as one of their own devices ("Remember this device", off by default). This serves the product direction without a central server: every host has its own library, and one person's phone and computer pull from each other without a new code each time.
@@ -76,6 +78,7 @@ The one-time code stays the default, and is the only way for other people's host
 - **Secret.** The granting server stores only a SHA-256 hash of the grant secret; the receiving server stores the secret in a file of its own in its state folder. Never in `config.json`, never in a log, never sent to a browser.
 - **Same limits as a share:** LAN only, the share routes only; read-only except for scope `process`. A grant is not an API key.
 - **Scopes.** A grant carries a list of scopes: `pull` (read the library) and `process` (ask this host to separate the vocals of a song, below).
+- **Streaming is reading** (maintainer decision 2026-12-31): scope `pull` also lets a host show the other host's songs in its own library and play them without copying them. Its own server passes the files through (the web app, an HTTPS page, may not ask `http://` on the LAN itself); nothing is stored. The owner of the listing host can switch this off per device. A copy stays an explicit action.
 - **Scope `process`** (maintainer decision 2026-12-31). No central server and no separate, stateless worker: the processing host is a normal host and keeps the song in its library.
   - Off by default; the owner of the processing host allows it per device. Removing it, or revoking the grant, ends that device's open requests and stops their jobs. LAN only.
   - The host tells a grant holder whether it can separate, and why not.

@@ -87,7 +87,7 @@ describe('selection', () => {
     expect(filterItems([item('x', { creator: null })], 'null')).toHaveLength(0);
   });
 
-  it.each(ACCENT_QUERIES)('finds "%s" with or without its accents (#2437)', (query, id) => {
+  it.each(ACCENT_QUERIES)('finds "%s" with or without its accents (#2437, #2483)', (query, id) => {
     const accented = ACCENT_SONGS.map((s) => item(s.id, { title: s.title, creator: s.artist }));
     expect(filterItems(accented, query).map((i) => i.id)).toEqual([id]);
   });

@@ -59,7 +59,7 @@ export interface PartyDirectHandoverOptions {
   /** Calls back with the `hostJoin` of every presence ping the host sends; returns unsubscribe. */
   onHostPing: (listener: (hostJoin: string | undefined) => void) => () => void;
   /** Announces this device as a standby host, or takes the announcement back. */
-  setHostJoin: (join: string | null) => void;
+  setHostJoin: (join: string | null, library?: boolean) => void;
   findListener?: () => Promise<RoomListenerAccess | null>;
   /** Runs `run` after `ms`; returns cancel. For tests. */
   schedule?: Schedule;
@@ -82,7 +82,9 @@ export function watchPartyDirectHandover(options: PartyDirectHandoverOptions): (
     listener = canLink ? findListener() : Promise.resolve(null);
     void listener.then((access) => {
       if (stopped) return;
-      setHostJoin(access ? formatDirectJoin(access.join) : null);
+      // The app's own listener brings its socket along; it has no companion server behind it.
+      if (access) setHostJoin(formatDirectJoin(access.join), !access.createSocket);
+      else setHostJoin(null);
       if (!access && canLink) cancelRetry = schedule(askListener, LISTENER_RETRY_MS);
     });
   };

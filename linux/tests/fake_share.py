@@ -28,7 +28,7 @@ class Share:
         self.grants = [{"id": "g1", "name": "Laptop", "createdAt": 1_800_000_000_000,
                         "lastUsedAt": None}]
         self.hosts = [{"id": "h1", "name": "Desktop", "url": "http://192.168.1.30:3000",
-                       "createdAt": 1_800_000_000_000, "lastUsedAt": 1_800_000_000_000}]
+                       "createdAt": 1_800_000_000_000, "lastUsedAt": 1_800_000_000_000, "showSongs": True}]
         self.list_failures = 0
         self.requests = []
         self.auto = {"enabled": False, "paused": False, "hostId": None, "blocked": None,
@@ -113,6 +113,12 @@ class Share:
             self.grants = [g for g in self.grants if not path.endswith("/" + g["id"])]
             return 200, {"grants": self.grants}
         if path == "/api/share/pull/hosts":
+            return 200, {"hosts": self.hosts}
+        if path.startswith("/api/share/pull/hosts/") and body and "showSongs" in body:
+            self.hosts = [
+                h | {"showSongs": body["showSongs"]} if path.endswith("/" + h["id"]) else h
+                for h in self.hosts
+            ]
             return 200, {"hosts": self.hosts}
         if path.startswith("/api/share/pull/hosts/"):
             self.hosts = [h for h in self.hosts if not path.endswith("/" + h["id"])]

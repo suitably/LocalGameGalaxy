@@ -44,6 +44,8 @@ export const HiddenZoneLayer: React.FC<HiddenZoneLayerProps> = ({
     canEdit: tool.canEdit,
     onMove: (id, dx, dy) => dispatch({ type: 'MOVE_HIDDEN_ZONE', payload: { id, dx, dy } }),
     onResize: (id, rect) => dispatch({ type: 'RESIZE_HIDDEN_ZONE', payload: { id, ...rect } }),
+    canPlace: tool.canPlace,
+    onBlocked: tool.notifyBlocked,
   });
   const [menuAnchor, setMenuAnchor] = useState<{
     mouseX: number;
@@ -169,13 +171,21 @@ export const HiddenZoneLayer: React.FC<HiddenZoneLayerProps> = ({
           // From the stored zone, so the grip stays at its side while it is dragged.
           side={gripSide(table, zone, HANDLE_HIT / scale, widgets)}
           resizable={tool.isResizable(zone)}
+          blocked={editing.isBlocked(zone)}
           onGripPointerDown={(e) => editing.onBodyPointerDown(e, zone)}
           onCornerPointerDown={(e, corner) => editing.onCornerPointerDown(e, zone, corner)}
           onSelect={() => tool.select(zone.id)}
           onContextMenu={(e) => handleContextMenu(e, zone.id)}
         />
       ))}
-      {tool.drawing && <ZoneDrawLayer table={table} scale={scale} onDraw={tool.addZone} />}
+      {tool.drawing && (
+        <ZoneDrawLayer
+          table={table}
+          scale={scale}
+          isFree={tool.isFreeForNew}
+          onDraw={tool.addZone}
+        />
+      )}
 
       <Menu
         open={menuAnchor !== null}

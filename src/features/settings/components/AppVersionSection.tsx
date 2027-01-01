@@ -6,13 +6,15 @@ import { useTranslation } from 'react-i18next';
 import { SettingsSection } from '../../../components/settings';
 import { useNotify } from '../../../hooks/notifyContextCore';
 import { findAppUpdate, onAppUpdate, readyAppUpdate, type AppUpdate } from '../../../lib/appUpdate';
+import { formatDate } from '../../../lib/utils/formatDate';
 
 /**
- * About page: installed version and the button that looks for a newer one, then offers to load it
- * (#2500). The Android app brings its web build along, so there is nothing to look for there.
+ * About page: installed version with its date (#2502) and the button that looks for a newer one, then
+ * offers to load it (#2500). The Android app brings its web build along, so there is nothing to look
+ * for there.
  */
 export const AppVersionSection: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const notify = useNotify();
   const [step, setStep] = useState<'idle' | 'checking' | 'downloading'>('idle');
   const [found, setFound] = useState<AppUpdate | null>(null);
@@ -40,7 +42,10 @@ export const AppVersionSection: React.FC = () => {
     setStep('idle');
   };
 
-  const installed = t('app_version.installed', { version: __APP_VERSION__ });
+  const date = formatDate(__APP_BUILD_DATE__, i18n.language, { dateStyle: 'long' });
+  const installed = date
+    ? t('app_version.installed_dated', { version: __APP_VERSION__, date })
+    : t('app_version.installed', { version: __APP_VERSION__ });
   const isNative = Capacitor.isNativePlatform();
   const hint = available ? t('common.updateReady') : !isNative && t('app_version.desc');
   const busy = !available && step !== 'idle';

@@ -554,6 +554,10 @@ msgid "For your own devices: later without a code, until you revoke it"
 msgstr "Für deine eigenen Geräte: später ohne Code, bis du es entziehst"
 
 #: ludus/get_page.py
+msgid "Show its songs in my library"
+msgstr "Seine Songs in meiner Bibliothek anzeigen"
+
+#: ludus/get_page.py
 msgid "Remembered Devices"
 msgstr "Gemerkte Geräte"
 

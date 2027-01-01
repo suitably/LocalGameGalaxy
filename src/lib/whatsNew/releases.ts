@@ -41,7 +41,7 @@ export const loadReleases = async (): Promise<Release[]> =>
 export const loadUnreleased = async (): Promise<ReleaseItem[]> =>
   (await import('virtual:unreleased-changes')).default;
 
-/** `1.6.0 (ab12cd34)` → `1.6.0`; null when it does not start with a version. */
+/** `1.6.0+57 (ab12cd34)` → `1.6.0`; null when it does not start with a version. */
 export const releaseVersion = (appVersion: string): string | null =>
   /^\d+\.\d+\.\d+/.exec(appVersion)?.[0] ?? null;
 

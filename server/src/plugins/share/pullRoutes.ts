@@ -28,7 +28,7 @@ export function registerSharePullRoutes(app: Hono<HonoEnv>, manager: PullManager
     try {
       return c.json((await work()) as object);
     } catch (e: unknown) {
-      if (e instanceof PullError) return c.json({ error: e.message }, 400);
+      if (e instanceof PullError) return c.json({ error: e.message, code: e.code }, 400);
       throw e;
     }
   };
@@ -52,6 +52,16 @@ export function registerSharePullRoutes(app: Hono<HonoEnv>, manager: PullManager
       ? c.json({ hosts: manager.hosts.list() })
       : c.json({ error: 'Device not found' }, 404),
   );
+
+  app.put('/api/share/pull/hosts/:id', async (c) => {
+    const { showSongs } = await readJsonObject<{ showSongs: unknown }>(c);
+    if (typeof showSongs !== 'boolean') {
+      return c.json({ error: 'showSongs must be true or false' }, 400);
+    }
+    return manager.hosts.setShowSongs(c.req.param('id'), showSongs)
+      ? c.json({ hosts: manager.hosts.list() })
+      : c.json({ error: 'Device not found' }, 404);
+  });
 
   app.get('/api/share/pull/manifest', (c) =>
     guarded(c, async () => ({ items: await manager.list() })),

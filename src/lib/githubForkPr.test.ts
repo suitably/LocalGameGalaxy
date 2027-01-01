@@ -3,6 +3,7 @@ import {
   forkFailureOf,
   NothingToChangeError,
   openForkPullRequest,
+  OutdatedPullRequestError,
   type ForkPullRequest,
 } from './githubForkPr';
 
@@ -47,7 +48,7 @@ beforeEach(() => {
     calls.push({ call, body: JSON.parse(String(init.body ?? '{}')) });
     const known = answers[call] ?? [404, { message: `unexpected ${call}` }];
     const [status, body] = (Array.isArray(known[0]) ? known.shift() : known) as Answer;
-    return new Response(JSON.stringify(body), { status });
+    return new Response(status === 204 ? null : JSON.stringify(body), { status });
   });
 });
 afterEach(() => {
@@ -138,4 +139,70 @@ it('creates a file that may be missing, and refuses any other missing file', asy
   await expect(missing).rejects.toThrow('Not Found');
   answers[`GET ${REPO}/contents/new.csv?ref=main`] = [502, { message: 'Bad gateway' }];
   await expect(openForkPullRequest({ ...request, files: [fresh] })).rejects.toThrow('Bad gateway');
+});
+
+/** The open pull request is older than `b.csv`; `merged` is what GitHub answers to the merge. */
+function openPullWithoutB(...merged: Answer[]) {
+  const pull = { number: 1, html_url: PULL, body: '', head: { repo: { full_name: 'me/list' } } };
+  answers[`GET ${REPO}/pulls?state=open&head=me%3Afixes`] = [200, [pull]];
+  answers[`GET ${FORK}/contents/a.csv?ref=fixes`] = [200, { sha: 'A2', content: base64('ä') }];
+  answers[`GET ${FORK}/contents/b.csv?ref=fixes`] = [404, { message: 'Not Found' }];
+  answers[`POST ${FORK}/merges`] = merged;
+  answers[`POST ${FORK}/merge-upstream`] = [200, {}];
+  answers[`GET ${FORK}/contents/a.csv?ref=M`] = [200, { sha: 'A3', content: base64('ä!') }];
+  answers[`GET ${FORK}/contents/b.csv?ref=M`] = [200, { sha: 'B', content: base64('b') }];
+  answers[`PUT ${FORK}/contents/b.csv`] = [200, {}];
+  answers[`PATCH ${REPO}/pulls/1`] = [200, {}];
+}
+const changeB = { path: 'b.csv', message: 'm', edit: (text: string) => text.replace('b', 'c') };
+const both = { ...request, files: [request.files[0], changeB] };
+
+it('brings the open pull request up to date for a file that is newer', async () => {
+  openPullWithoutB([404, { message: 'Head does not exist' }], [201, { sha: 'M' }]);
+  const done = openForkPullRequest(both);
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(await done).toBe(PULL);
+  expect(bodyOf(`POST ${FORK}/merge-upstream`)).toEqual({ branch: 'main' });
+  expect(bodyOf(`POST ${FORK}/merges`)).toEqual({ base: 'fixes', head: 'S' });
+  // On top of the merge, not of the texts from before it.
+  const written = { message: 'm', branch: 'fixes' };
+  expect(calls.filter(({ call }) => call.startsWith('PUT')).map(({ body }) => body)).toEqual([
+    { ...written, sha: 'A3', content: base64('ö!') },
+    { ...written, sha: 'B', content: base64('c') },
+  ]);
+});
+
+it('leaves the open pull request as it is when the newer file does not change', async () => {
+  openPullWithoutB();
+  expect(await openForkPullRequest(request)).toBe(PULL);
+  expect(calls.some(({ call }) => /merge/.test(call))).toBe(false);
+  expect(calls.filter(({ call }) => call.startsWith('PUT'))).toHaveLength(1);
+});
+
+it('does not create a file again that only the repository has by now', async () => {
+  openPullWithoutB([201, { sha: 'M' }]);
+  const files = [{ ...changeB, isNew: true }];
+  expect(await openForkPullRequest({ ...request, files })).toBe(PULL);
+  expect(bodyOf(`PUT ${FORK}/contents/b.csv`)).toMatchObject({ sha: 'B' });
+});
+
+it('says when the open pull request cannot be brought up to date', async () => {
+  const send = () => openForkPullRequest(both).catch((error: unknown) => error);
+  const outdated = (text: string) =>
+    expect.objectContaining({ constructor: OutdatedPullRequestError, message: text });
+
+  openPullWithoutB([409, { message: 'Merge conflict' }]);
+  expect(await send()).toEqual(outdated('Merge conflict'));
+  // Nothing to merge (204, no body), so the pull request itself has deleted the file.
+  openPullWithoutB([204, null]);
+  expect(await send()).toEqual(outdated('The pull request has deleted the file'));
+  // A refused key or a failure of GitHub says nothing about the pull request.
+  openPullWithoutB([401, { message: 'Bad credentials' }]);
+  expect(forkFailureOf(await send())).toEqual({ code: 'denied', error: 'Bad credentials' });
+  expect(calls.some(({ call }) => call.startsWith('PUT'))).toBe(false);
+
+  openPullWithoutB(...Array<Answer>(6).fill([404, { message: 'Head does not exist' }]));
+  const done = send();
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(await done).toEqual(outdated('Head does not exist'));
 });

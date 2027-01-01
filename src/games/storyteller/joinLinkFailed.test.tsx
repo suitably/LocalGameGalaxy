@@ -1,5 +1,8 @@
 // @vitest-environment happy-dom
-/** #2456: an invite link that is cut off or whose story is gone is said, and the link stays. */
+/**
+ * #2456: an invite link that is cut off or whose story is gone is said, and the link stays.
+ * #2476: so is one whose story or seat this device cannot store, with that reason.
+ */
 import 'fake-indexeddb/auto';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -29,6 +32,7 @@ vi.mock(
 );
 
 const NOTICE = 'This story could not be opened.';
+const NOT_STORED = "This story could not be opened: this device's storage may be full or blocked.";
 let host: HTMLElement;
 let root: Root;
 const notify = vi.fn();
@@ -68,8 +72,28 @@ const says = (text: string) => host.textContent!.includes(text);
 const button = (label: string) =>
   [...host.querySelectorAll('button')].find((b) => b.textContent === label);
 
+/** Sets the address while no page listens: happy-dom fires `hashchange` later, for a second opening. */
+const setHash = (hash: string) =>
+  new Promise<unknown>((done) => {
+    if (window.location.hash === hash) return done(null);
+    window.addEventListener('hashchange', done, { once: true });
+    window.location.hash = hash;
+  });
+/** The same link opened again on the page that is already there. */
+const openAgain = (link: string) =>
+  act(async () => {
+    // A new hash fires the event by itself; the browser reloads the page for the same one.
+    if (window.location.hash !== link) window.location.hash = link;
+    else window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+/** Every write to IndexedDB fails from now on. */
+const fillStorage = () =>
+  vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+    throw new DOMException('full', 'QuotaExceededError');
+  });
+
 async function openLink(link: string) {
-  window.location.hash = link;
+  await setHash(link);
   host = document.body.appendChild(document.createElement('div'));
   root = createRoot(host);
   await act(async () =>
@@ -93,11 +117,12 @@ beforeEach(() => {
   notify.mockClear();
   translation.t = localeT('en');
   vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
 });
-afterEach(() => {
+afterEach(async () => {
   act(() => root.unmount());
   host.remove();
-  window.location.hash = '';
+  await setHash('');
   vi.restoreAllMocks();
 });
 
@@ -169,5 +194,51 @@ it('says it at once while a story is open, and leaves that story open', async ()
   });
   await shown(() => notify.mock.calls.length > 0);
   expect(notify).toHaveBeenCalledWith(expect.stringContaining(NOTICE), 'warning');
+  expect(button('Start story')).toBeUndefined();
+});
+
+it('says that a new story could not be stored, and opens it once there is room', async () => {
+  const full = fillStorage();
+  const link = linkTo('full', pack(snapshotOf('full')));
+  await openLink(link);
+  await shown(() => says(NOT_STORED));
+  expect(says(NOTICE)).toBe(false);
+  expect(window.location.hash).toBe(link);
+
+  full.mockRestore();
+  await openAgain(link);
+  await shown(() => !button('Start story'));
+  await shown(() => window.location.hash === '#/games/storyteller');
+});
+
+it.each([
+  ['with the story in the link', 'seat', pack(snapshotOf('seat'))],
+  ['with the id only', 'seatById', undefined],
+])('says that the seat in a story of this device could not be stored, %s', async (_, id, data) => {
+  await LocalStoryEngine.importSnapshot(snapshotOf(id));
+  fillStorage();
+  const link = linkTo(id, data);
+  await openLink(link);
+  await shown(() => says(NOT_STORED));
+  expect(window.location.hash).toBe(link);
+});
+
+it('says the same when the stories of this device cannot be read', async () => {
+  vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(() => {
+    throw new DOMException('broken', 'UnknownError');
+  });
+  await openLink(linkTo('unreadable'));
+  await shown(() => says(NOT_STORED));
+});
+
+it('says a full storage at once while a story is open, and leaves that story open', async () => {
+  await openLink(linkTo('first', pack(snapshotOf('first'))));
+  await shown(() => !button('Start story'));
+  await shown(() => window.location.hash === '#/games/storyteller');
+  fillStorage();
+  await openAgain(linkTo('second', pack(snapshotOf('second'))));
+  await shown(() => notify.mock.calls.length > 0);
+  expect(notify).toHaveBeenCalledWith(expect.stringContaining(NOT_STORED), 'error');
+  expect(notify).not.toHaveBeenCalledWith(expect.stringContaining(NOTICE), 'warning');
   expect(button('Start story')).toBeUndefined();
 });

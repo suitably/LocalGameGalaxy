@@ -119,10 +119,11 @@ export function addPresencePlayer(
       player.helpers === known.helpers;
     // Whether a device could host changes without a rename; it is taken from every ping.
     const hostJoin = isHostJoin(player.hostJoin) ? player.hostJoin : undefined;
+    const hostLibrary = hostJoin && player.hostLibrary === true ? true : undefined;
     if (changedAt(player) <= changedAt(known) || unchanged) {
-      if (hostJoin === known.hostJoin) return null;
+      if (hostJoin === known.hostJoin && hostLibrary === known.hostLibrary) return null;
       const updated = [...state.players];
-      updated[index] = { ...known, hostJoin };
+      updated[index] = { ...known, hostJoin, hostLibrary };
       return { ...state, players: updated, updatedAt: now };
     }
     const players = [...state.players];
@@ -134,6 +135,7 @@ export function addPresencePlayer(
       helpers: player.helpers,
       slot: player.spectator ? undefined : known.slot,
       hostJoin,
+      hostLibrary,
       updatedAt: changedAt(player),
     };
     return { ...state, players, updatedAt: now };

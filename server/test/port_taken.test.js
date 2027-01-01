@@ -16,10 +16,14 @@ function tempDir(t) {
   return dir;
 }
 
-/** Another program on a port of its own; answers that port. */
-async function occupyPort(t) {
+// Where the server finds the port taken only when it opens it: not on localhost, where it looks
+// before (#2480). Other systems than Linux have no such address, there it is all addresses.
+const notLocalhost = process.platform === 'linux' ? '127.0.0.2' : undefined;
+
+/** Another program on a port of its own, only on `host`; answers that port. */
+async function occupyPort(t, host = notLocalhost) {
   const other = net.createServer();
-  await new Promise((resolve) => other.listen(0, resolve));
+  await new Promise((resolve, reject) => other.on('error', reject).listen(0, host, resolve));
   t.after(() => other.close());
   return other.address().port;
 }
@@ -62,6 +66,26 @@ test('a taken port from the environment does not send the owner to config.json',
   assert.match(run.lastLine, /another PORT in the environment/);
   assert.ok(!run.lastLine.includes(run.file), run.output);
 });
+
+const hasIpv6 = Object.values(os.networkInterfaces()).some((list) =>
+  list.some((entry) => entry.address === '::1'),
+);
+for (const host of ['127.0.0.1', '::1']) {
+  // #2480: macOS and Windows let the server listen beside that program, so no error says it.
+  test(
+    `a port that is taken on ${host} only is taken, too`,
+    { skip: host === '::1' && !hasIpv6 && 'no IPv6 here' },
+    async (t) => {
+      const port = await occupyPort(t, host);
+      const preload = path.resolve(__dirname, '../test-support/beside-localhost.cjs');
+      const env = process.platform === 'linux' ? { NODE_OPTIONS: `--require "${preload}"` } : {};
+      const run = await runServer(tempDir(t), { port }, env);
+      assert.strictEqual(run.code, 1, run.output);
+      assert.ok(run.lastLine.includes(`Port ${port} is already in use`), run.output);
+      assert.doesNotMatch(run.output, /NEXUMIA SERVER RUNNING/);
+    },
+  );
+}
 
 test(
   'the room listener does not start next to a taken port',

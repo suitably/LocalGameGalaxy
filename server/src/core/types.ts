@@ -4,6 +4,7 @@ import type { PairingStore } from './pairing';
 import type { ShareStore } from '../plugins/share/store';
 import type { GrantStore } from '../plugins/share/grants';
 import type { PullManager } from '../plugins/share/pullManager';
+import type { RemoteLibrary } from '../plugins/share/remote/library';
 import type { ProcessService } from '../plugins/share/process/service';
 import type { AutoSeparation } from '../plugins/share/auto/service';
 import type { ProcessRunner } from '../plugins/share/process/runner';
@@ -38,8 +39,18 @@ export type HonoEnv = {
   Variables: {
     isMasterToken: boolean;
     apiKey?: ApiKey;
+    /** The songs of the owner's other devices; set for the song routes where sharing is on. */
+    remoteSongs?: RemoteSongSource;
   };
 };
+
+/** Songs that are on another of the owner's devices and are played through this server. */
+export interface RemoteSongSource {
+  /** Those this server does not have itself, without their `.txt`. */
+  list: (local: Song[], token: string, search: string) => ClientSong[];
+  /** One of them with its `.txt`; null when no reachable device has it. */
+  get: (songId: string, local: Song[], token: string) => Promise<ClientSong | null>;
+}
 
 /** Wiring of one app instance; the persisted settings live in `serverConfig` (`src/config.ts`). */
 export interface ServerConfig {
@@ -53,6 +64,8 @@ export interface ServerConfig {
   grantStore?: GrantStore;
   /** The pulling side; defaults to the process-wide one. */
   pullManager?: PullManager;
+  /** Songs of remembered devices; defaults to the process-wide one. */
+  remoteLibrary?: RemoteLibrary;
   /** Separation for remembered devices; defaults to the process-wide one. */
   processService?: ProcessService;
   /** Separation asked of another server; defaults to the process-wide one. */
@@ -244,6 +257,10 @@ export type ClientSong = Omit<
 > & {
   scores: ClientSongScore[];
   recordings: { file: string; url: string | null }[];
+  /** Set for a song of another device: where it is. */
+  origin?: { hostId: string; name: string };
+  /** Set instead of `txtContent` for a song that was listed without its `.txt`. */
+  hasNotes?: boolean;
 };
 
 export interface DownloadJob {
