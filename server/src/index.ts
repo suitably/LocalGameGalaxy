@@ -16,6 +16,7 @@ import { canOpenBrowser, openBrowser } from './utils/openBrowser';
 import { warnReadOnlyDataFolders, warnUnmountedDataFolders } from './core/dataFolders';
 import { RoomListener, roomListenerSettings } from './core/roomListener';
 import type { HostLink } from './core/hostLink/listener';
+import { hasLibrary } from './core/activePlugins';
 import { startConfiguredHostLink } from './core/hostLink/start';
 import { hostDiscovery } from './core/discovery/discovery';
 import { checkName, MAX_NAME_CHARS } from './core/discovery/record';
@@ -148,7 +149,7 @@ async function main(): Promise<void> {
   hostLink = await startConfiguredHostLink(config.activePlugins);
   await announce(await opened);
   // only where the share routes exist: they hold the switch that turns the announcement off
-  if (config.activePlugins.some((p) => ['melodiq', 'tabletop'].includes(p.toLowerCase()))) {
+  if (hasLibrary(config.activePlugins)) {
     await startDiscovery((await opened).port);
   }
 }

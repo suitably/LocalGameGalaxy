@@ -3481,7 +3481,7 @@
       "connect": "Verbinden",
       "connecting": "Verbinde …",
       "disconnect": "Trennen",
-      "empty": "Der andere Server teilt keine Einträge.",
+      "empty": "Der andere Server teilt nichts, was dieser Server übernehmen kann.",
       "search": "Suchen",
       "differs_files": "Abweichend, deine Fassung bleibt: {{files}}",
       "folder_exists": "Ordner vorhanden",

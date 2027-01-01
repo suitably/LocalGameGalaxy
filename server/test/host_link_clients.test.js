@@ -132,6 +132,10 @@ test('copying from a paired host over its TLS port', async (t) => {
   const scanner = require('../dist/plugins/melodiq/services/scanner.js');
   const { HostStore } = require('../dist/plugins/share/hosts.js');
   const { PullManager } = require('../dist/plugins/share/pullManager.js');
+  const { registerShareKind } = require('../dist/plugins/share/kinds.js');
+  const { songShare } = require('../dist/plugins/melodiq/shareSongs.js');
+  // this process copies without a server of its own, so no plugin has done it
+  registerShareKind(songShare);
   serverConfig.directories.push(dirs.aSongs);
   await scanner.initialScan();
   t.after(async () => {
