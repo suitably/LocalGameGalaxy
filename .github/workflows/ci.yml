@@ -206,6 +206,10 @@ jobs:
           include-hidden-files: true # dist/.well-known/security.txt
           retention-days: 3
 
+      # What every visitor downloads in the background (#2597)
+      - name: Check the size of the precache
+        run: npm run check:precache-size
+
       # Every renamed script is a download for every user (#2593)
       - name: Check that a deploy without a change renames no script
         run: npm run check:stable-build

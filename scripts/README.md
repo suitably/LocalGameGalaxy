@@ -73,6 +73,15 @@ Builds the app twice, as two commits with different What's New texts would, and 
   npm run check:stable-build
   ```
 
+### `check-precache-size.mjs`
+
+Adds up the files the service worker of `dist/` downloads on the first visit and fails above the limit in the script, naming the largest ([deployment](../docs/tech/deployment.md), #2597). CI job `build`; needs a build.
+
+- **Execution**:
+  ```bash
+  npm run build && npm run check:precache-size
+  ```
+
 ### `check-deadcode.mjs`
 
 knip dead-code ratchet; baseline `deadcode-baselines.json`. Lower it with `-- --update` ([pipeline quality gates](../docs/tech/pipeline-quality-gates.md#dead-code)).

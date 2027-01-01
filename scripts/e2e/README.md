@@ -35,7 +35,7 @@ Opens the hub, settings, party lobby and every game, then draws and pastes links
 
 ## Offline host
 
-The measurements behind [ADR-0016](../../docs/adr/0016-one-web-origin.md); run it after a change to the PWA settings in `vite.config.ts`. It uses the built app and the built server, starts both itself (ports 4973 and 3979) and takes a few seconds.
+The measurements behind [ADR-0016](../../docs/adr/0016-one-web-origin.md); run it after a change to the PWA settings in `vite.config.ts`. It uses the built app and the built server, starts both itself (ports 4973 and 3979) and takes about 20 seconds.
 
 ```sh
 npm run build
@@ -44,7 +44,7 @@ npm run e2e:offline-host
 ```
 
 1. **LAN page:** `http://<LAN-IP>` has no secure context, service worker, microphone or WebCrypto, but opens a data channel. Needs a non-loopback IPv4 address.
-2. **Web host gone:** after one visit the web host is stopped; the pairing link still opens, pairs with the companion server, and games load from the precache.
+2. **Web host gone:** after one visit the web host is stopped; the pairing link still opens, pairs with the companion server, games load from the precache, and GuessArt's canvas opens in German and English, takes a line, keeps pasted Mermaid text as text and copies it as SVG without a reload (`offlineDrawing.mjs`, #2597).
 
 The hosted origin is a `localhost` page here, so Local Network Access is not covered. `SHOTS=<folder>` saves screenshots, `CHROME` sets the browser.
 
