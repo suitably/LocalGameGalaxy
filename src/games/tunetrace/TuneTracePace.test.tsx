@@ -136,6 +136,20 @@ it('starts the clock anew for a song that does not play, and takes a life togeth
   expect(text()).toContain(`${t('together.late')} 2`);
 });
 
+it('gives the song after a skipped one the whole time', async () => {
+  await startGame('1:00');
+  await event('onReady');
+  await event('onStateChange', PLAYING);
+  await pass(50);
+  await press(t('timeline.skip'));
+  expect(clock()).toBe('1:00');
+  await event('onReady');
+  await event('onStateChange', PLAYING);
+  await pass(20);
+  expect(clock()).toBe('0:40');
+  expect(text()).toContain(`${t('timeline.turn')} Player 1`);
+});
+
 it('with chips limits only the choice, and a song out of time is discarded without a veto', async () => {
   await startGame(CHIPS, '1:00');
   await event('onReady');
