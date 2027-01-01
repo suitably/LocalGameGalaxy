@@ -3,6 +3,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 from phosh_toolkit import network, tasks
 
 from ludus import NAME, demo, downloads, game_launcher, library
+from ludus.auto_rows import AutoRows
 from ludus.downloads_monitor import DownloadsMonitor
 from ludus.downloads_page import DownloadsPage
 from ludus.headline import Headline
@@ -64,7 +65,8 @@ class Window(Adw.ApplicationWindow):
         self._downloads.connect("activated", self._on_show_downloads)
         songs = Adw.PreferencesGroup(title=_("Songs"))
         self._share = ShareRows(self, supervisor, lambda: self._navigation)
-        for row in (self._folder, self._downloads, *self._share.rows):
+        self._auto = AutoRows(self, supervisor, lambda: self._navigation)
+        for row in (self._folder, self._downloads, *self._share.rows, *self._auto.rows):
             songs.add(row)
 
         log_row = Adw.ActionRow(title=_("Server Log"), activatable=True)

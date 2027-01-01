@@ -70,7 +70,9 @@ export function sentNumbers(deck: Deck, { corrections, cards, removals }: Parts)
   const corrected = Object.entries(deck.cards).filter(
     ([, { original }]) => original && sent.has(correctionId(original)),
   );
-  const others = [...cards, ...removals].filter((card) => card.sent).map(({ number }) => number);
+  // A card in the place of one that was taken out counts itself, not the removal before it.
+  const entered = new Map([...removals, ...cards].map((card) => [card.number, card]));
+  const others = [...entered.values()].filter((card) => card.sent).map(({ number }) => number);
   return new Set([...corrected.map(([number]) => number), ...others]);
 }
 

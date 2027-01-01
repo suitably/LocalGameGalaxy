@@ -11,7 +11,14 @@ import type { ProcessRunner } from './runner';
  * `GET /api/share/pull/process` (the requests), `POST /api/share/pull/process`
  * `{ songId, hostId }`, `DELETE /api/share/pull/process/:songId` (cancel).
  */
-export function registerAskRoutes(app: Hono<HonoEnv>, runner: ProcessRunner): void {
+export function registerAskRoutes(
+  app: Hono<HonoEnv>,
+  runner: ProcessRunner,
+  /** The owner cancelled this song's request. */
+  onCancel: (songId: string) => void,
+  /** The owner asked for this song to be separated. */
+  onAsk: (songId: string) => void,
+): void {
   const guarded = async (c: Context<HonoEnv>, work: () => Promise<object> | object) => {
     try {
       return c.json(await work());
@@ -32,10 +39,18 @@ export function registerAskRoutes(app: Hono<HonoEnv>, runner: ProcessRunner): vo
     if (typeof songId !== 'string' || typeof hostId !== 'string') {
       return c.json({ error: 'songId and hostId are required' }, 400);
     }
-    return guarded(c, () => runner.start(songId, hostId));
+    return guarded(c, async () => {
+      const task = await runner.start(songId, hostId);
+      onAsk(songId);
+      return task;
+    });
   });
 
   app.delete('/api/share/pull/process/:songId', (c) =>
-    guarded(c, () => runner.cancel(c.req.param('songId'))),
+    guarded(c, () => {
+      const task = runner.cancel(c.req.param('songId'));
+      onCancel(c.req.param('songId'));
+      return task;
+    }),
   );
 }

@@ -97,6 +97,9 @@ class Handler(BaseHTTPRequestHandler):
         elif self._authorized():
             self._send(*SHARE.handle(self.path, None))
 
+    def do_PUT(self):
+        self.do_POST()
+
     def do_POST(self):
         if self.path.startswith("/api/share/"):
             length = int(self.headers.get("Content-Length") or 0)

@@ -6,6 +6,7 @@ import { scanSongs, addOrUpdateSongInCache } from './scanner';
 import { enqueueSeparatorJobs } from './separator';
 import { cancelJob, runCancellable, untilCancelled } from './jobCancellation';
 import { DOWNLOAD_JOBS, persistJobs } from './jobStore';
+import { announceDownloadedSong } from './downloadEvents';
 import { downloadMedia } from './downloadMedia';
 import { downloadTarget } from './downloadTarget';
 import { assertMayChangeSong } from './existingSong';
@@ -90,6 +91,7 @@ async function runDownloadJob(job: DownloadJob, signal: AbortSignal): Promise<vo
 
     const { songDir, safeName } = downloadTarget(job);
     const txtPath = path.join(songDir, `${safeName}.txt`);
+    const isNewSong = !fs.existsSync(txtPath);
     const txtContent = await untilCancelled(resolveLyricsTxt(job, txtPath), signal);
     job.progress = 15;
     // only now: a job that gets no lyrics leaves no folder behind (#2261)
@@ -109,6 +111,11 @@ async function runDownloadJob(job: DownloadJob, signal: AbortSignal): Promise<vo
       if (indexedSong) job.log.push('⚡ Immediately added to song cache.');
     } catch (e) {
       console.warn('[Download] Failed to instantly index song:', e);
+    }
+    // at once, before the song can be queued. Opting out counts for a new song only: one that was
+    // there keeps its place, e.g. when its stems were deleted with the replaced recording
+    if (indexedSong && !signal.aborted && (job.autoSeparate || isNewSong)) {
+      announceDownloadedSong(indexedSong.id, job.autoSeparate);
     }
     if (indexedSong) {
       job.songId = indexedSong.id;

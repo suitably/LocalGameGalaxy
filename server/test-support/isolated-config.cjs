@@ -11,5 +11,7 @@ if (process.env.NODE_TEST_CONTEXT) {
   process.env.CONFIG_PATH = path.join(dir, 'config.json');
   // Must exist: a missing CONFIG_PATH falls back to ./config.json.
   fs.writeFileSync(process.env.CONFIG_PATH, '{}');
+  // Servers started by tests open no port for paired hosts unless a test asks for it.
+  process.env.HOST_LINK ??= 'off';
   process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
 }
