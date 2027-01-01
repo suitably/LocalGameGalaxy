@@ -56,7 +56,11 @@ const KINDS: Record<PlayerAreaMode, PlayerAreaKind[]> = {
 const SLOTS: Record<PlayerAreaKind, number> = { private: 0, public: 1 };
 const SLOT_COUNT = 2;
 
-export const playerAreaId = (seat: number, kind: PlayerAreaKind) => `player-area-${seat}-${kind}`;
+const AREA_ID_PREFIX = 'player-area-';
+export const playerAreaId = (seat: number, kind: PlayerAreaKind) =>
+  `${AREA_ID_PREFIX}${seat}-${kind}`;
+/** Ids kept for player areas, made or not. `String`: a phone's message may hold a list as id. */
+export const isPlayerAreaId = (id: string): boolean => String(id).startsWith(AREA_ID_PREFIX);
 
 export const isPlayerAreaMode = (v: unknown): v is PlayerAreaMode =>
   PLAYER_AREA_MODES.includes(v as PlayerAreaMode);
