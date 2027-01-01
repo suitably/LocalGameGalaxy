@@ -3,10 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Song } from '../../../core/types';
 import { withKeyLock } from '../../../utils/keyedLock';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { getSongCache } from '../../../plugins/melodiq/services/scanner';
-import { checkIsInstalled } from '../../../plugins/melodiq/services/separator';
-import { songCreationRoot } from '../../../plugins/melodiq/services/songFolder';
+import { getSongCache } from '../../melodiq/services/scanner';
+import { checkIsInstalled } from '../../melodiq/services/separator';
+import { songCreationRoot } from '../../melodiq/services/songFolder';
 import { importSong } from './importSong';
 import { cancelSeparation, openJobFor, queueSeparation } from './jobs';
 import { songsWithRecording, stemsOf } from './recording';

@@ -5,14 +5,13 @@ import { hashFile } from './hash';
 import type { ShareFileWithHash } from './manifest';
 import { PullError, sizeOf } from './pullClient';
 import { targetPath } from './pullPlan';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { insideFolder } from '../../plugins/melodiq/services/insideFolder';
-import { getSongCache } from '../../plugins/melodiq/services/scanner';
-import { isLibraryRoot } from '../../plugins/melodiq/services/songArchive';
-import { isStemFile, namedAudio } from '../../plugins/melodiq/services/songAudio';
-import { inSongFolder, SONG_META_FILE } from '../../plugins/melodiq/services/songFolder';
-import { updateSongTxt, writeSongTxt } from '../../plugins/melodiq/services/songTxtFile';
-import { headerValue, setHeaders } from '../../plugins/melodiq/services/ultrastarTxt';
+import { insideFolder } from '../melodiq/services/insideFolder';
+import { getSongCache } from '../melodiq/services/scanner';
+import { isLibraryRoot } from '../melodiq/services/songArchive';
+import { isStemFile, namedAudio } from '../melodiq/services/songAudio';
+import { inSongFolder, SONG_META_FILE } from '../melodiq/services/songFolder';
+import { updateSongTxt, writeSongTxt } from '../melodiq/services/songTxtFile';
+import { headerValue, setHeaders } from '../melodiq/services/ultrastarTxt';
 
 /**
  * How an item is merged into a folder that may already hold some of it: compared file by file by

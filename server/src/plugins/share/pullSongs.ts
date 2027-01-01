@@ -5,8 +5,7 @@ import type { PullItemState, PullItemStatus } from './pullManager';
 import { indexItem } from './pullTargets';
 import { stemCandidates } from './stemMatch';
 import { copyStems, type StemChoice } from './stemPull';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { getSongCache } from '../../plugins/melodiq/services/scanner';
+import { getSongCache } from '../melodiq/services/scanner';
 
 /** The parts of a copy job that add to a song which is here, rather than copy an item. */
 

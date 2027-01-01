@@ -7,10 +7,10 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { runProgram } from '../../../utils/runProgram';
-import { melodiqStateDir } from './stateDir';
+import { serverStateDir } from '../../../core/stateDir';
 
 /** Programs the server installed itself, in a folder only its own user may write to (#1538). */
-const toolsDir = (): string => path.join(melodiqStateDir(), 'tools');
+const toolsDir = (): string => path.join(serverStateDir(), 'tools');
 
 const PROBE_TIMEOUT_MS = 4000;
 

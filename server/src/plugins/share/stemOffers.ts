@@ -3,8 +3,7 @@ import type { ShareItem } from './kinds';
 import { OfferCheck, type OffersState } from './offerCheck';
 import { compareStems, stemBytes } from './stemPull';
 import { stemCandidates, type StemCandidate } from './stemMatch';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { getSongCache } from '../../plugins/melodiq/services/scanner';
+import { getSongCache } from '../melodiq/services/scanner';
 
 interface StemOffer {
   id: string;

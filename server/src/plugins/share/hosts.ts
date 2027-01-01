@@ -2,9 +2,8 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { DEFAULT_HOST_LINK_PORT } from '../../core/hostLink/settings';
 import { hostOf, linkAddress } from '../../core/hostLink/address';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { melodiqStateDir } from '../../plugins/melodiq/services/stateDir';
-import { readStateFile, writeStateFile } from './stateFile';
+import { serverStateDir } from '../../core/stateDir';
+import { readStateFile, writeStateFile } from '../../core/stateFile';
 
 export interface RememberedHost {
   /** The other server's id. */
@@ -80,7 +79,7 @@ export class HostStore {
   private readonly unreachable = new Set<string>();
 
   constructor(
-    private readonly dir: () => string = melodiqStateDir,
+    private readonly dir: () => string = serverStateDir,
     private readonly now: () => number = Date.now,
   ) {}
 

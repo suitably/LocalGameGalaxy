@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { ShareStore } = require('../dist/plugins/share/store.js');
-const { isLanAddress, isForwarded } = require('../dist/plugins/share/lan.js');
+const { isLanAddress, isForwarded } = require('../dist/core/lan.js');
 
 const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
 /** The item hash as documented: SHA-256 over the sorted `name\0sha256\n` lines. */

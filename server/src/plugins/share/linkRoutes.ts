@@ -8,7 +8,7 @@ import { registerReadRoutes } from './readRoutes';
 /**
  * What a paired host may do on the TLS port, known by its fingerprint: read the library and
  * stream from it (scope `pull`), and ask for vocal separation (scope `process`). The caller's
- * address plays no part here (`./lan.ts` belongs to the plain port). Called after the plugins are
+ * address plays no part here (`core/lan.ts` belongs to the plain port). Called after the plugins are
  * loaded: without the song library there is nothing to separate.
  */
 export function registerShareLinkRoutes(

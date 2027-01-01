@@ -3,7 +3,7 @@ import path from 'node:path';
 import { parseFile } from 'music-metadata';
 import { writeFileAtomic } from '../../../utils/atomicWrite';
 import { isInsideDir } from '../../../utils/helpers';
-import { melodiqStateDir } from './stateDir';
+import { serverStateDir } from '../../../core/stateDir';
 
 /**
  * How long each audio file is, kept between scans and restarts: an MP3 without a Xing/Info header
@@ -33,7 +33,7 @@ class AudioDurations {
   private readonly used = new Set<string>();
   private unsaved = false;
 
-  constructor(private readonly dir: () => string = melodiqStateDir) {}
+  constructor(private readonly dir: () => string = serverStateDir) {}
 
   private file(): string {
     return path.join(this.dir(), DURATIONS_FILE);

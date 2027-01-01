@@ -1,8 +1,7 @@
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
 import { checkIsInstalled } from '../../plugins/melodiq/services/separator';
 import { grantStore } from '../../plugins/share/grants';
 import { registerShareLinkRoutes } from '../../plugins/share/linkRoutes';
-import { melodiqStateDir } from '../../plugins/melodiq/services/stateDir';
+import { serverStateDir } from '../stateDir';
 import { hasLibrary, hasPlugin } from '../activePlugins';
 import { SERVER_VERSION } from '../version';
 import { createHostLinkApp, type HostFacts } from './app';
@@ -34,7 +33,7 @@ export async function startConfiguredHostLink(activePlugins: string[]): Promise<
   const port = hostLinkPort();
   if (port === null) return null;
   try {
-    const identity = loadHostIdentity(melodiqStateDir());
+    const identity = loadHostIdentity(serverStateDir());
     const app = createHostLinkApp(
       trustStore,
       hostFacts(activePlugins),
