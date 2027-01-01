@@ -1,23 +1,12 @@
 import path from 'node:path';
-import sanitize from 'sanitize-filename';
 import { sanitizeFilename } from '../../utils/helpers';
+import { parseSongMeta } from './remote/songMeta';
+import { isSafeRelativeName } from './safeName';
 import type { ShareFileWithHash, ShareItem, ShareItemDetail, ShareItemKind } from './manifest';
 
 /** Limits for what a sharing server may announce; it is another machine, so nothing is trusted. */
 const MAX_FILES_PER_ITEM = 5000;
-const MAX_NAME_LENGTH = 400;
 const SHA256 = /^[0-9a-f]{64}$/;
-
-/**
- * True for a relative file name that stays inside its item folder on every platform: forward
- * slashes, every segment a plain file name (no `..`, no reserved characters), nothing hidden.
- */
-function isSafeRelativeName(name: unknown): name is string {
-  if (typeof name !== 'string' || !name || name.length > MAX_NAME_LENGTH) return false;
-  return name
-    .split('/')
-    .every((seg) => seg !== '' && !seg.startsWith('.') && sanitize(seg) === seg);
-}
 
 /** Folder name for the copy: the sharing server's folder name, else built from creator and title. */
 export function targetFolderName(item: Pick<ShareItem, 'folder' | 'title' | 'creator'>): string {
@@ -40,7 +29,9 @@ export function parseManifest(body: unknown): ShareItem[] {
   for (const raw of items as Record<string, unknown>[]) {
     if (!raw || !isKind(raw.kind) || typeof raw.id !== 'string' || !raw.id) continue;
     if (!isSize(raw.files) || !isSize(raw.bytes)) continue;
+    const song = raw.kind === 'song' ? parseSongMeta(raw.song) : undefined;
     result.push({
+      ...(song ? { song } : {}),
       kind: raw.kind,
       id: raw.id.slice(0, 128),
       title: text(raw.title) || raw.id.slice(0, 128),

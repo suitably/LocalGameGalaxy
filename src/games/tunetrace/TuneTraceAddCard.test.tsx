@@ -16,6 +16,7 @@ import {
 } from './testing/gameHarness';
 // After the harness, which brings the IndexedDB it opens.
 import { deleteDeck, loadAdditions, loadDecks, saveDecks } from './logic/library';
+import { NothingToChangeError } from '../../lib/githubForkPr';
 
 const send = vi.hoisted(() => vi.fn());
 vi.mock('./logic/additionPr', () => ({ sendAdditions: send }));
@@ -142,6 +143,34 @@ it('submits the added cards, by issue without a key and as a pull request with o
   await press('games.tunetrace.correct.done');
   await shows('games.tunetrace.added.all_sent');
   expect(button('games.tunetrace.added.submit')).toBeUndefined();
+  expect(link('games.tunetrace.report.view').href).toBe('https://github.com/o/r/pull/7');
+
+  // The pull request may have been closed without being merged; the app does not know.
+  await closed();
+  await press('games.tunetrace.added.again');
+  send.mockRejectedValueOnce(new NothingToChangeError());
+  await press('games.tunetrace.report.send');
+  await shows('games.tunetrace.added.nothing_again');
+  send.mockImplementation(async (additions: Array<{ cards: unknown[] }>) => ({
+    url: 'https://github.com/o/r/pull/8',
+    cards: additions.flatMap(({ cards }) => cards),
+  }));
+  await press('games.tunetrace.report.send');
+  await shows('games.tunetrace.added.sent');
+  expect(send).toHaveBeenLastCalledWith(
+    [
+      expect.objectContaining({
+        deck: 'deck1',
+        cards: [expect.objectContaining({ number: '00003' })],
+      }),
+    ],
+    'key',
+  );
+  await press('games.tunetrace.correct.done');
+  await closed();
+  await vi.waitFor(() =>
+    expect(link('games.tunetrace.report.view').href).toBe('https://github.com/o/r/pull/8'),
+  );
 });
 
 it('says that added cards are deleted with their deck', async () => {

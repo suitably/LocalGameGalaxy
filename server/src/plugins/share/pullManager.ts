@@ -23,6 +23,7 @@ import {
   type TxtPatch,
 } from './pullMerge';
 import { hostStore, type HostStore } from './hosts';
+import { keepSongId } from './keepSongId';
 import { targetPath } from './pullPlan';
 import { indexItem, targetFolder } from './pullTargets';
 import { stemCandidates } from './stemMatch';
@@ -184,7 +185,7 @@ export class PullManager {
 
   async list(): Promise<PullManifestItem[]> {
     this.manifest = await fetchManifest(this.require());
-    return this.manifest.map((item) => {
+    return this.manifest.map(({ song: _song, ...item }) => {
       const folder = targetFolder(item);
       return { ...item, folderExists: folder !== null && fs.existsSync(folder) };
     });
@@ -328,8 +329,10 @@ export class PullManager {
     if (staged.length === 0 && patches.length === 0) {
       return state.differs.length > 0 ? 'differs' : 'present';
     }
+    const isNew = isSong && !getSongCache().some((s) => path.resolve(s.folder) === folder);
     await applyMerge(folder, staged, patches);
     await indexItem(item.kind, folder);
+    if (isNew) await keepSongId(folder, item.id);
     return 'done';
   }
 }

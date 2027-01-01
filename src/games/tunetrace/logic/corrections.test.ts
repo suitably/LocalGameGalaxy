@@ -68,30 +68,35 @@ it('counts the corrected song as heard', () => {
 
 it('changes only the cells of the song in the deck file', () => {
   const file = (row: string) =>
-    `\uFEFFCard#,Title,Artist,Year,URL,Hash,Youtube-Title,ISRC\r\n${row}\r\n2,"Other, ""x""",X,1990,https://youtu.be/abcdefghijk,h2,"T",\r\n`;
+    `\uFEFFCard#,Title,Artist,Year,URL,Hashed Info,Youtube-Title,ISRC\r\n${row}\r\n2,"Other, ""x""",X,1990,https://youtu.be/abcdefghijk,h2,"T",\r\n`;
   const before = file('1,A | B,"X",1990,https://youtu.be/abcdefghijk,h1,Old,I');
-  expect(correctDeckCsv(before, before, { ...RIGHT, original: WRONG }, 'New, "live"')).toBe(
-    file('1,A | B,"X",,https://www.youtube.com/watch?v=bcdefghijkl,h1,"New, ""live""",I'),
+  const video = { title: 'New, "live"', hash: 'n1' };
+  expect(correctDeckCsv(before, before, { ...RIGHT, original: WRONG }, video)).toBe(
+    file('1,A | B,"X",,https://www.youtube.com/watch?v=bcdefghijkl,n1,"New, ""live""",I'),
+  );
+  // YouTube did not tell: what is known about the old video would be wrong.
+  expect(correctDeckCsv(before, before, { ...RIGHT, original: WRONG }, null)).toBe(
+    file('1,A | B,"X",,https://www.youtube.com/watch?v=bcdefghijkl,,,I'),
   );
   const mended = file('1,A | B,X,1990,https://youtu.be/zzzzzzzzzzz,h1,Old,I');
-  expect(correctDeckCsv(mended, mended, { ...RIGHT, original: WRONG }, '')).toBe(mended);
+  expect(correctDeckCsv(mended, mended, { ...RIGHT, original: WRONG }, null)).toBe(mended);
 });
 
 it('replaces an earlier correction that is still in an open pull request', () => {
-  const file = (row: string) => `Card#,Title,Artist,Year,URL,Youtube-Title\n${row}\n`;
+  const file = (row: string) => `Card#,Title,Artist,Year,URL,Hashed Info,Youtube-Title\n${row}\n`;
   const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
-  const base = file(`1,A | B,X,1990,${video('abcdefghijk')},Old`);
+  const base = file(`1,A | B,X,1990,${video('abcdefghijk')},h0,Old`);
   const first = { ...WRONG, title: 'A', youtubeId: 'bcdefghijkl', original: WRONG };
-  const sent = correctDeckCsv(base, base, first, 'First');
-  expect(sent).toBe(file(`1,A,X,1990,${video('bcdefghijkl')},First`));
+  const sent = correctDeckCsv(base, base, first, { title: 'First', hash: 'h1' });
+  expect(sent).toBe(file(`1,A,X,1990,${video('bcdefghijkl')},h1,First`));
   const second = { ...first, title: 'C', youtubeId: 'cdefghijklm' };
-  expect(correctDeckCsv(sent, base, second, 'Second')).toBe(
-    file(`1,C,X,1990,${video('cdefghijklm')},Second`),
+  expect(correctDeckCsv(sent, base, second, { title: 'Second', hash: 'h2' })).toBe(
+    file(`1,C,X,1990,${video('cdefghijklm')},h2,Second`),
   );
   // The list's own video was right after all.
   const third = { ...WRONG, year: '1985', original: WRONG };
-  expect(correctDeckCsv(sent, base, third, '')).toBe(
-    file(`1,A | B,X,1985,${video('abcdefghijk')},Old`),
+  expect(correctDeckCsv(sent, base, third, null)).toBe(
+    file(`1,A | B,X,1985,${video('abcdefghijk')},h0,Old`),
   );
 });
 

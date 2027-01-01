@@ -52,6 +52,7 @@ class GetPage(SessionPage):
             ),
             self.session.forget,
             self._on_host,
+            (_("Show its songs in my library"), self.session.show_songs),
         )
         self.hosts.set_description(
             _("Tap to connect. If an address has changed, enter the new one above first")

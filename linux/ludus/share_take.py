@@ -71,6 +71,12 @@ class TakeSession(Session):
 
         self._action(share_client.forget_host, forgotten, host_id)
 
+    def show_songs(self, host_id, shown):
+        def answered(hosts):
+            self.hosts = hosts
+
+        self._action(share_client.show_songs, answered, host_id, shown)
+
     def toggle(self, key, chosen):
         selected = self.selected | {key} if chosen else self.selected - {key}
         if selected != self.selected:
