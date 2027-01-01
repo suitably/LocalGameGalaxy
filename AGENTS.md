@@ -15,7 +15,7 @@ Knowledge base: [`docs/`](docs/index.md) (Open Knowledge Format v0.2).
 1. For changes, read **only** your area's doc from [`docs/index.md`](docs/index.md). For a game, grep its row in [`docs/tech/game-catalog.md`](docs/tech/game-catalog.md) (`grep -n -i "<game>" docs/tech/game-catalog.md` returns its line from every table) instead of reading the file. Questions and trivial fixes need no doc reading.
 2. Before changing behaviour, grep [`docs/open-questions.md`](docs/open-questions.md) for your topic (known contradictions, pending maintainer decisions). Never silently "fix" an item marked _(user)_.
 3. **Verify, don't trust.** Every doc carries `verified.at`. Code wins; if doc and code disagree, fix the doc in the same change or add an open question. Quick checks: §10.
-4. Read the target file and its neighbouring tests before editing. Check open PRs for overlapping work (`gh pr list`).
+4. Read the target file and its neighbouring tests before editing. Check open PRs for overlapping work (§10).
 
 ## 2. Environment and workflow
 
@@ -110,5 +110,7 @@ grep -rn "topicPrefix:" src                               # MQTT topic prefixes
 grep -rn -E "new Dexie\(|DB_NAME =|super\('" src/games    # IndexedDB databases
 sed -n '/STORAGE_KEYS = {/,/} as const/p' src/lib/storageKeys.ts
 node scripts/check-architecture.mjs                       # full boundary report (no changes)
-gh issue list --state open; gh pr list                    # open work
+# open work — `gh api` (REST) works in every session; cloud sessions refuse `gh pr` / `gh issue`
+gh api 'repos/suitably/LocalGameGalaxy/pulls?state=open&per_page=100' --jq '.[]|"\(.number) \(.head.ref) \(.title)"'
+gh api 'repos/suitably/LocalGameGalaxy/issues?state=open&per_page=100' --jq '.[]|select(.pull_request|not)|"\(.number) \(.title) [\([.labels[].name]|join(","))]"'
 ```

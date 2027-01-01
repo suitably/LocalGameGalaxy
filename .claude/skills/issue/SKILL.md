@@ -6,20 +6,22 @@ argument-hint: <issue-number> [decisions or notes]
 
 # /issue $ARGUMENTS
 
+GitHub access is `gh api` (REST) only, with `R=repos/suitably/LocalGameGalaxy`; cloud sessions refuse `gh issue` / `gh pr`.
+
 Follow [docs/workflows/multi-agent-token-strategy.md](../../../docs/workflows/multi-agent-token-strategy.md). Measured on #539: inline implementation with Haiku helpers is cheaper than Sonnet implementers per slice, so inline is the default.
 
 The first word of the arguments is the issue number `N`; anything after it is the user's decisions or notes for this issue.
 
 ## 0. Claim, resume or start
 
-- **Claim check (several contributors work with Claude):** in one turn read the issue's assignees, search open PRs for `#N` (`search_pull_requests` with `repo:suitably/LocalGameGalaxy is:open N`) and `git ls-remote --heads origin | grep -i "N"`. Assigned to someone else, or an open PR / branch for `#N` by someone else → stop and tell the user who works on it. Otherwise assign the issue to yourself (`issue_write` `update` with `assignees`, keep existing labels untouched by omitting `labels`).
+- **Claim check (several contributors work with Claude):** in one turn read the issue's assignees, search open PRs for `#N` (`gh api -X GET search/issues -f q='repo:suitably/LocalGameGalaxy is:pr is:open N'`) and `git ls-remote --heads origin | grep -i "N"`. Assigned to someone else, or an open PR / branch for `#N` by someone else → stop and tell the user who works on it. Otherwise assign the issue to yourself (`gh api -X POST $R/issues/N/assignees -f 'assignees[]=<login>'`, login from `gh api user --jq .login`).
 - `ls docs/tasks/ISSUE-N-*.md` (and `git log --oneline -5`, `git status`).
 - Spec exists → read it, continue at the first unchecked item of its Progress list (delegated mode).
 - No spec → step 1.
 
 ## 1. Triage (≤ 3 tool calls)
 
-- Read the issue, its labels and comments (`gh issue view N --comments`, or the GitHub MCP tool `issue_read` with `get` and `get_comments` when `gh` is unavailable). Answers to a `**Triage:**` comment are decisions — use them, do not ask again.
+- Read the issue, its labels and comments (`gh api $R/issues/N` and `gh api "$R/issues/N/comments?per_page=100"`, each with a `--jq` that keeps only the fields you need). Answers to a `**Triage:**` comment are decisions — use them, do not ask again.
 - **Model guard:** no `model:*` label → classify with the rules of `.claude/skills/triage/SKILL.md` §3 first. Label `model:opus` but this session runs on a smaller model, or `needs-decision` without answers in the thread → stop before any further work and tell the user which model to start with (`/model …`) or which questions are open. `manual` / `tracking` → do not implement; say so.
 - `grep -n -i "<area>" docs/tech/game-catalog.md docs/open-questions.md` for the area.
 - Pick the mode (workflow §3): **trivial** (≤ 3 files, one grep finds them) → implement, go to step 5. **Inline** (default) → steps 2, 3, 4a, 5. **Delegated** (inline would exceed ~200k context, reading-heavy, or > 4 independent slices) → steps 2, 3, 4b, 5.
