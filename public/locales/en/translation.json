@@ -3131,7 +3131,8 @@
       "advanced": {
         "title": "Advanced",
         "token": "This master token is already in the compose file and the command above. Pairing works without typing it.",
-        "config": "To set up the downloaded package with this token, put this config.json in its folder before the first start."
+        "config": "To set up the downloaded package with this token, put this config.json in its folder before the first start.",
+        "config_saved": "Saved. Once the server runs on the computer, choose “Connect” in Settings → Connectivity on this device and enter the computer's address. The token is then filled in."
       },
       "download_config": "Download config.json",
       "token_regenerate": "Generate new token",
@@ -3415,7 +3416,8 @@
       "change": "Change connection",
       "address": "Address or pairing link",
       "address_hint": "The server shows both when it starts.",
-      "invalid_address": "This is not an address. It looks like 192.168.1.20:3000."
+      "invalid_address": "This is not an address. It looks like 192.168.1.20:3000.",
+      "token_from_config": "This is the token from the config.json you saved here."
     },
     "status": {
       "checking": "Looking for the server…",

@@ -32,7 +32,7 @@ const Steps: React.FC<{ variant: HostVariant; token: string }> = ({ variant, tok
 export const ServerSetupWizard: React.FC = () => {
   const { t } = useTranslation();
   const choice = useHostChoice();
-  const server = useServerAutoDetect();
+  const server = useServerAutoDetect(choice.canHostHere);
   const { option, variant } = choice;
   const roomsOnly = variant.kind === 'guide' && variant.roomsOnly;
 
@@ -91,6 +91,7 @@ export const ServerSetupWizard: React.FC = () => {
           token={server.token}
           onRegenerate={server.regenerateToken}
           onDownloadConfig={server.downloadConfigFile}
+          savedForComputer={server.savedForComputer}
         />
       )}
       <ReplaceConnectionDialog guard={server.replace} />

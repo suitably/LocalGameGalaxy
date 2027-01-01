@@ -9,6 +9,7 @@ import {
   setHelperUrl,
 } from '../../../lib/companion/companionSettings';
 import { probeServer } from '../../../lib/companion/serverProbe';
+import { savedConfigToken } from './setupToken';
 import { useServerAutoDetect } from './useServerAutoDetect';
 
 vi.mock('../../../lib/companion/serverProbe', () => ({ probeServer: vi.fn() }));
@@ -16,8 +17,8 @@ vi.mock('../../../lib/companion/serverProbe', () => ({ probeServer: vi.fn() }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 let wizard: ReturnType<typeof useServerAutoDetect>;
-function Host() {
-  const result = useServerAutoDetect();
+function Host({ canHostHere = true }: { canHostHere?: boolean }) {
+  const result = useServerAutoDetect(canHostHere);
   useEffect(() => {
     wizard = result;
   });
@@ -26,7 +27,8 @@ function Host() {
 
 describe('useServerAutoDetect', () => {
   let root: Root;
-  const open = () => act(async () => root.render(<Host />));
+  const open = (canHostHere?: boolean) =>
+    act(async () => root.render(<Host canHostHere={canHostHere} />));
 
   beforeEach(() => {
     localStorage.clear();
@@ -82,5 +84,41 @@ describe('useServerAutoDetect', () => {
 
     await act(async () => wizard.replace.accept());
     expect(getHelperUrl()).toBe('http://localhost:3000');
+  });
+
+  describe('on a device that cannot run the server (#2577)', () => {
+    it('connects to nothing and keeps the token of the saved config for later', async () => {
+      await open(false);
+      expect(savedConfigToken()).toBe('');
+      await act(async () => wizard.downloadConfigFile());
+      expect(wizard.savedForComputer).toBe(true);
+      expect(localStorage.getItem('melodiq_helper_url')).toBeNull();
+      expect(getHelperToken()).toBe('');
+      expect(savedConfigToken()).toBe(wizard.token);
+    });
+
+    it('leaves a stored server alone without asking about it', async () => {
+      setHelperUrl('https://home.example');
+      setHelperToken('working-token');
+      vi.mocked(probeServer).mockResolvedValue({ status: 'connected', songs: 1 });
+      await open(false);
+      await act(async () => wizard.regenerateToken());
+      await act(async () => wizard.downloadConfigFile());
+      expect(wizard.replace.replacing).toBeNull();
+      expect([getHelperUrl(), getHelperToken()]).toEqual(['https://home.example', 'working-token']);
+      expect(savedConfigToken()).toBe(wizard.token);
+    });
+
+    it('forgets the saved token with a new one and once another server is connected', async () => {
+      await open(false);
+      await act(async () => wizard.downloadConfigFile());
+      await act(async () => wizard.regenerateToken());
+      expect(wizard.savedForComputer).toBe(false);
+      expect(savedConfigToken()).toBe('');
+
+      await act(async () => wizard.downloadConfigFile());
+      setHelperToken('key-of-another-server');
+      expect(savedConfigToken()).toBe('');
+    });
   });
 });

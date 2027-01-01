@@ -8,6 +8,7 @@ import {
   setHelperToken,
   setHelperUrl,
 } from '../../../lib/companion/companionSettings';
+import { keepConfigToken } from '../../../components/connection/setup/setupToken';
 import { en, NAS, stubServer, setupConnectivityPage } from './connectivityPageHarness';
 
 vi.mock('react-i18next', async () => {
@@ -20,7 +21,8 @@ vi.mock('react-i18next', async () => {
 });
 
 describe('ServerSettingsCategory', () => {
-  const { settle, render, text, statusLine, button, press, type, submit } = setupConnectivityPage();
+  const { settle, render, text, statusLine, button, press, valueOf, type, submit } =
+    setupConnectivityPage();
 
   it('a fresh device reads as normal and offers both ways to a server', async () => {
     stubServer(null);
@@ -57,6 +59,31 @@ describe('ServerSettingsCategory', () => {
     expect(text()).toContain(en('server.preferences.title'));
     expect(text()).toContain(en('server.usdb.title'));
     expect(text()).toContain(en('server.admin.title'));
+  });
+
+  it('offers the token of a saved config.json once another address is entered (#2577)', async () => {
+    setHelperUrl('http://192.168.1.99:3000');
+    setHelperToken('old');
+    keepConfigToken('key');
+    stubServer(NAS);
+    await render();
+    expect(valueOf(en('server.token'))).toBe('old');
+    type(en('server.connect.address'), NAS);
+    expect(valueOf(en('server.token'))).toBe('key');
+    expect(text()).toContain(en('server.connect.token_from_config'));
+    await submit();
+    expect([getHelperUrl(), getHelperToken()]).toEqual([NAS, 'key']);
+  });
+
+  it('a typed token wins over the one of a saved config.json', async () => {
+    keepConfigToken('from-config');
+    stubServer(NAS);
+    await render();
+    await press(en('server.connect.open'));
+    type(en('server.token'), 'key');
+    type(en('server.connect.address'), NAS);
+    expect(valueOf(en('server.token'))).toBe('key');
+    expect(text()).not.toContain(en('server.connect.token_from_config'));
   });
 
   it('a server that was set up and does not answer is reported with its form open', async () => {

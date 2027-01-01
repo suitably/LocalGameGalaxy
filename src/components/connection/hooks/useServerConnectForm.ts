@@ -19,6 +19,7 @@ import {
 } from '../../../lib/companion/serverPairing';
 import { probeServer } from '../../../lib/companion/serverProbe';
 import { probeMessage } from '../serverStatusText';
+import { savedConfigToken } from '../setup/setupToken';
 
 const readStored = () => ({
   url: getHelperUrl(),
@@ -34,10 +35,13 @@ const readStored = () => ({
 export function useServerConnectForm(prefillAddress: boolean, onConnected: () => void) {
   const { t } = useTranslation();
   const [stored, setStored] = useState(readStored);
-  const [addressDraft, setAddress] = useState<string | null>(null);
+  const [addressDraft, setAddressDraft] = useState<string | null>(null);
   const [tokenDraft, setToken] = useState<string | null>(null);
   const address = addressDraft ?? (prefillAddress ? stored.url : '');
-  const token = tokenDraft ?? stored.token;
+  // The token of a config.json saved here belongs to a new server, not to the stored address.
+  const [configToken, setConfigToken] = useState('');
+  const tokenFromConfig = tokenDraft === null && configToken !== '';
+  const token = tokenDraft ?? (configToken || stored.token);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -104,6 +108,11 @@ export function useServerConnectForm(prefillAddress: boolean, onConnected: () =>
     setError(message);
   };
 
+  const setAddress = (next: string) => {
+    setAddressDraft(next);
+    setConfigToken(next.trim() === stored.url ? '' : savedConfigToken());
+  };
+
   const toggleEnabled = (next: boolean) => {
     setHelperActive(next);
     notifyServerConnectionChanged();
@@ -114,6 +123,8 @@ export function useServerConnectForm(prefillAddress: boolean, onConnected: () =>
     setAddress,
     token,
     setToken,
+    /** The token field was filled from the saved `config.json`; the form says so. */
+    tokenFromConfig,
     enabled: stored.enabled,
     toggleEnabled,
     busy,

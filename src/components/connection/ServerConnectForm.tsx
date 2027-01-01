@@ -57,6 +57,7 @@ export const ServerConnectForm: React.FC<ServerConnectFormProps> = ({
       <TextField
         label={t('server.token')}
         placeholder={t('server.token_placeholder')}
+        helperText={form.tokenFromConfig && t('server.connect.token_from_config')}
         value={form.token}
         onChange={(e) => form.setToken(e.target.value)}
         fullWidth

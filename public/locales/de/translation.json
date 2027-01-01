@@ -3131,7 +3131,8 @@
       "advanced": {
         "title": "Erweitert",
         "token": "Dieses Master-Token steckt schon in der Compose-Datei und im Befehl oben. Zum Koppeln musst du es nicht eintippen.",
-        "config": "Um das heruntergeladene Paket mit diesem Token einzurichten, lege diese config.json vor dem ersten Start in seinen Ordner."
+        "config": "Um das heruntergeladene Paket mit diesem Token einzurichten, lege diese config.json vor dem ersten Start in seinen Ordner.",
+        "config_saved": "Gespeichert. Sobald der Server auf dem Computer läuft, wähle auf diesem Gerät unter Einstellungen → Verbindungen „Verbinden“ und gib die Adresse des Computers ein. Das Token wird dann eingetragen."
       },
       "download_config": "config.json herunterladen",
       "token_regenerate": "Neues Token erzeugen",
@@ -3415,7 +3416,8 @@
       "change": "Verbindung ändern",
       "address": "Adresse oder Kopplungslink",
       "address_hint": "Beides zeigt der Server beim Start an.",
-      "invalid_address": "Das ist keine Adresse. Sie sieht aus wie 192.168.1.20:3000."
+      "invalid_address": "Das ist keine Adresse. Sie sieht aus wie 192.168.1.20:3000.",
+      "token_from_config": "Das ist das Token aus der config.json, die du hier gespeichert hast."
     },
     "status": {
       "checking": "Server wird gesucht …",
