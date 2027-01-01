@@ -205,3 +205,34 @@ def test_a_share_opened_elsewhere_does_not_show_the_old_code(running):
     spin_until(lambda: not page.session.code)
     assert not page.enter.get_visible()
     assert page.state.get_title() == "Waiting for the other device"
+
+
+def test_separated_versions_are_listed_apart_and_fetched_on_request(running):
+    window, _supervisor, shown = running
+    window._share.get.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: page.stack.get_visible_child() is page.connect_view)
+    page.address.set_text("192.168.1.30:3000")
+    page.code.set_text("c0de")
+    page.connect_button.emit("clicked")
+
+    spin_until(lambda: page.stems.get_visible())
+    assert page.stems.heading.get_label() == "Separated Versions of Songs You Have (2)"
+    assert [row.get_title() for row in page.stems.same.rows] == ["ABBA – Waterloo"]
+    assert [row.get_title() for row in page.stems.different.rows] == ["Beyoncé – Halo"]
+    assert page.stems.all_button.get_label() == "Add to 1 Song (1.0\xa0MB)"
+    assert not page.session.running  # nothing is fetched unasked
+
+    page.stems.different.buttons[0].emit("clicked")
+    assert shown[0].get_heading() == "Take Their Version?"
+    assert not page.session.busy
+    shown[0].emit("response::take", "take")
+    assert shown[1].get_heading() == "Your Responsibility"
+    shown[1].emit("response::understood", "understood")
+    spin_until(lambda: window._share.copying)
+    assert not page.stems.all_button.get_sensitive()
+
+    spin_until(lambda: not window._share.copying)
+    spin_until(lambda: page.stems.all_button.get_sensitive())
+    page.stems.all_button.emit("clicked")
+    spin_until(lambda: window._share.copying)

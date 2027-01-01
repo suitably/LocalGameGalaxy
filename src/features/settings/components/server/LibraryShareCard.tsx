@@ -11,6 +11,7 @@ import { useCopyrightNote } from './useCopyrightNote';
 import { LibraryShareGive } from './LibraryShareGive';
 import { LibraryPullConnect } from './LibraryPullConnect';
 import { LibraryPullList } from './LibraryPullList';
+import { LibraryStemOffers } from './LibraryStemOffers';
 import { MyDevices } from './MyDevices';
 
 /**
@@ -55,7 +56,13 @@ const LibraryShareContent: React.FC = () => {
       {share.status && pull.status && <Divider sx={{ my: 3 }} />}
       {pull.status &&
         (pull.status.connected ? (
-          <LibraryPullList pull={pull} onStart={() => note.guard(() => void pull.start())} />
+          <>
+            <LibraryStemOffers
+              pull={pull}
+              onStart={(requests) => note.guard(() => void pull.startStems(requests))}
+            />
+            <LibraryPullList pull={pull} onStart={() => note.guard(() => void pull.start())} />
+          </>
         ) : (
           <LibraryPullConnect
             busy={pull.busy}

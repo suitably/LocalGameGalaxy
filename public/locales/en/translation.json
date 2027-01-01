@@ -3295,7 +3295,25 @@
       "forget": "Forget",
       "forget_title": "Forget this device?",
       "forget_text": "You then need a new code to connect to “{{name}}”. To end the access there too, revoke it on that device.",
-      "allow_processing": "This device may ask for vocal separation"
+      "allow_processing": "This device may ask for vocal separation",
+      "stems": {
+        "title_one": "Separated versions of songs you have ({{count}})",
+        "title_other": "Separated versions of songs you have ({{count}})",
+        "checking": "Comparing your songs: {{checked}} of {{total}}…",
+        "failed_one": "{{count}} song could not be compared.",
+        "failed_other": "{{count}} songs could not be compared.",
+        "same": "Made from your recording. Only the separated vocals and instrumental are added.",
+        "different": "Different recording",
+        "different_desc": "The other device has another recording of these songs. You can take their version instead of yours.",
+        "add": "Add",
+        "add_label": "Add the separated tracks of {{name}}",
+        "add_all_one": "Add to {{count}} song ({{size}})",
+        "add_all_other": "Add to all {{count}} songs ({{size}})",
+        "take": "Take their version",
+        "take_label": "Take their version of {{name}}",
+        "take_title": "Take their version?",
+        "take_text": "“{{name}}”: your recording and its lyrics timing are replaced by theirs, and the separated tracks are added. Your recording is deleted from this server. Scores, favourites and playlists stay."
+      }
     },
     "setup_new": "Set up",
     "connect": {

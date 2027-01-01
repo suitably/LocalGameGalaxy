@@ -48,6 +48,7 @@ export function parseManifest(body: unknown): ShareItem[] {
       folder: text(raw.folder),
       files: raw.files,
       bytes: raw.bytes,
+      ...(raw.stems === true ? { stems: true as const } : {}),
     });
   }
   return result;

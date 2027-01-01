@@ -3295,7 +3295,25 @@
       "forget": "Vergessen",
       "forget_title": "Gerät vergessen?",
       "forget_text": "Zum Verbinden mit „{{name}}“ brauchst du dann einen neuen Code. Um den Zugriff auch dort zu beenden, entziehe ihn auf diesem Gerät.",
-      "allow_processing": "Dieses Gerät darf um Gesangstrennung bitten"
+      "allow_processing": "Dieses Gerät darf um Gesangstrennung bitten",
+      "stems": {
+        "title_one": "Getrennte Versionen deiner Songs ({{count}})",
+        "title_other": "Getrennte Versionen deiner Songs ({{count}})",
+        "checking": "Deine Songs werden verglichen: {{checked}} von {{total}} …",
+        "failed_one": "{{count}} Song konnte nicht verglichen werden.",
+        "failed_other": "{{count}} Songs konnten nicht verglichen werden.",
+        "same": "Aus deiner Aufnahme erzeugt. Es kommen nur die getrennten Spuren (Gesang und Instrumental) dazu.",
+        "different": "Andere Aufnahme",
+        "different_desc": "Das andere Gerät hat von diesen Songs eine andere Aufnahme. Du kannst seine Version statt deiner übernehmen.",
+        "add": "Hinzufügen",
+        "add_label": "Getrennte Spuren von {{name}} hinzufügen",
+        "add_all_one": "Zu {{count}} Song hinzufügen ({{size}})",
+        "add_all_other": "Zu allen {{count}} Songs hinzufügen ({{size}})",
+        "take": "Seine Version übernehmen",
+        "take_label": "Seine Version von {{name}} übernehmen",
+        "take_title": "Die andere Version übernehmen?",
+        "take_text": "„{{name}}“: Deine Aufnahme und die dazu passenden Songtext-Zeiten werden durch die des anderen Geräts ersetzt, und die getrennten Spuren kommen dazu. Deine Aufnahme wird auf diesem Server gelöscht. Punktestände, Favoriten und Playlists bleiben."
+      }
     },
     "setup_new": "Einrichten",
     "connect": {

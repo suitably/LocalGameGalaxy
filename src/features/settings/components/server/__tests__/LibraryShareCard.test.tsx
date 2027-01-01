@@ -16,6 +16,7 @@ vi.mock('../../../../../lib/companion/libraryShareApi', () => ({
     shareStatus: vi.fn(),
     pullStatus: vi.fn(),
     manifest: vi.fn(),
+    stemOffers: vi.fn().mockRejectedValue(new Error('HTTP 404')),
     hosts: vi.fn().mockResolvedValue([]),
   },
 }));

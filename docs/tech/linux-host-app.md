@@ -27,6 +27,8 @@ sources:
   - 'linux/ludus/share_session.py'
   - 'linux/ludus/share_give.py'
   - 'linux/ludus/share_take.py'
+  - 'linux/ludus/share_stems.py'
+  - 'linux/ludus/share_stem_groups.py'
   - 'linux/ludus/share_devices.py'
   - 'linux/ludus/share_device_rows.py'
   - 'linux/ludus/server/share_client.py'
@@ -88,6 +90,7 @@ Two rows in the "Songs" group (`ludus/share_rows.py`), insensitive while the ser
 
 - **Share My Library** (`share_page.py`, `share_give.py`): opens a share, shows the other device's two entries (the server's address and the one-time code in groups of four), how long the code and the share last, and who joined; "New Code" and "Stop Sharing". The server tells the code only once, so the app keeps it in memory; a code of a share that the web app opened on the same server is not shown.
 - **Get Songs from Another Host** (`get_page.py`, `share_items.py`, `share_take.py`): address and code, then the other host's items (songs and tabletop games) with sizes, search, "Select All / None", the copy with progress, "Cancel Copy", the result per item (with the names of files that were left out because this phone's differ) and "Disconnect". The list builds 100 rows at once ("Show More"). A list that could not be read is asked for again every second while the page is shown: the code is used up, so the user could not simply connect again.
+- **Separated versions of songs you have** (`share_stem_groups.py`, `share_stems.py`): the top section of the connected "Get Songs" page, as in the web app: "Add" per song and "Add to All" for the same recording; another recording is listed apart, and "Take Theirs" asks first. Routes and rules: [server-security §3b](server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7).
 - **My devices** (ADR-0015 decision 4, amendment): the switch "Remember This Device" applies to the next code; the group "My Devices" lists name, date added and last use, with "Revoke". On "Get Songs", "Remembered Devices" connects on a tap, without a code, and has "Forget"; an address typed into the address row replaces the stored one. Both removals ask first, as they cannot be undone (`share_device_rows.py`, `share_devices.py`). The secrets stay in the server's files (§3); the app never sees them.
 - **Note.** Before the first share or copy the app says that passing recordings on is the user's responsibility ([ADR-0015 decision 4](../adr/0015-two-host-devices.md), `share_note.py`); "Understood" is stored as `[share] note_seen`.
 - **State.** The server holds the share and the copy, so leaving a page changes nothing. The pages ask while they are shown (share every 4 s, copy every 1 s); a running copy is followed with the page closed too, so the row says "Copying…" and the restart question (§1) warns. Stopping the server ends both.

@@ -11,6 +11,11 @@ ITEMS = [
     {"kind": "song", "id": "s2", "title": "Halo", "creator": "Beyoncé", "bytes": 6_000_000,
      "folderExists": True, "files": 3, "folder": "Beyonce - Halo"},
 ]
+STEMS = [
+    {"id": "s1", "title": "Waterloo", "artist": "ABBA", "recording": "same", "bytes": 1_000_000},
+    {"id": "s2", "title": "Halo", "artist": "Beyoncé", "recording": "different",
+     "bytes": 2_000_000},
+]
 DAMAGED = '"song.mp3" arrived damaged (size or hash differs).'
 
 
@@ -27,6 +32,7 @@ class Share:
                        "createdAt": 1_800_000_000_000, "lastUsedAt": 1_800_000_000_000}]
         self.list_failures = 0
         self.requests = []
+        self.starts = []
 
     def _process(self, path, body):
         if path == "/api/share/pull/process/hosts":
@@ -100,6 +106,9 @@ class Share:
             return 200, self._status()
         if path == "/api/share/status":
             return 200, self._status()
+        if path == "/api/share/pull/stems":
+            return 200, {"checking": False, "total": 2, "checked": 2, "failed": 0,
+                         "offers": STEMS if self.connected else []}
         if path == "/api/share/pull/connect":
             if "hostId" not in body and body["code"] != "c0de":
                 return 400, {"error": "The share has ended or the code was wrong."}
@@ -112,6 +121,7 @@ class Share:
             return 200, {"items": ITEMS}
         elif path == "/api/share/pull/start":
             self.reads = 0
+            self.starts.append(body["items"])
             chosen = {item["id"] for item in body["items"]}
             self.jobs = [
                 {"kind": i["kind"], "id": i["id"], "title": i["title"], "status": "pending",

@@ -40,6 +40,8 @@ export interface ShareItem {
   folder: string;
   files: number;
   bytes: number;
+  /** A song with separated vocals and instrumental; left out otherwise. */
+  stems?: true;
 }
 
 export interface ShareItemDetail extends Omit<ShareItem, 'files'> {
@@ -144,6 +146,7 @@ const songItem = (song: Song): LocalItem['item'] => ({
   title: song.title,
   creator: song.artist || null,
   folder: isLibraryRoot(song.folder) ? '' : path.basename(song.folder),
+  ...(song.karaoke && song.hasSeparation ? { stems: true as const } : {}),
 });
 
 const gameItem = (game: TabletopGameEntry): LocalItem['item'] => ({
