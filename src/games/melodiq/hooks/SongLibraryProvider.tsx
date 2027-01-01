@@ -17,11 +17,18 @@ import {
 } from '../../../modules/song-library';
 import { onCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
 import { companionConnection } from '../../../lib/companion/companionSettings';
+import { isDeviceSongHost } from '../../../lib/deviceSongs';
 
-/** Names the companion server in use and its user; null without one. */
+/**
+ * Names the companion server in use and its user; null without one. A phone without a server of its
+ * own has its host's: `melodiqFetch` asks through the host, whose `localhost` address means nothing
+ * here.
+ */
 const companionName = () => {
   const connection = companionConnection();
-  return connection && `${connection.url} ${connection.token}`;
+  if (connection) return `${connection.url} ${connection.token}`;
+  const isPhoneClient = new URLSearchParams(window.location.search).get('role') === 'client';
+  return isPhoneClient && !isDeviceSongHost() ? 'host' : null;
 };
 
 /** The store of the companion `connection`, or of this device without one. */

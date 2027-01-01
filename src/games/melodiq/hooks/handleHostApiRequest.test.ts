@@ -11,9 +11,10 @@ import { PHONE_REQUEST_REFUSED } from '../logic/phoneApiPolicy';
 import type { ClientRole } from '../types';
 import { handleHostApiRequest } from './handleHostApiRequest';
 
+const host = vi.hoisted(() => ({ hasServer: true }));
 vi.mock('../../../lib/companion/companionSettings', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  companionConnection: () => ({ url: 'http://server', token: 'token' }),
+  companionConnection: () => (host.hasServer ? { url: 'http://server', token: 'token' } : null),
   getHelperBaseUrl: () => 'http://server',
   getHelperToken: () => 'token',
 }));
@@ -23,6 +24,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => {
+  host.hasServer = true;
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -185,6 +187,24 @@ describe('what a phone may ask for', () => {
     expect(calls.map(([url, init]) => [url, init.method])).toEqual([
       ['http://server/api/songs/local%3AA%2Fb.txt', 'DELETE'],
     ]);
+  });
+
+  it.each<[string, string, string]>([
+    ['deleting a song', 'DELETE', `/api/songs/${encodeURIComponent(songs[0].id)}`],
+    ['a new playlist', 'POST', '/api/melodiq/library/playlists'],
+    ['a search', 'GET', '/api/usdb/search?q=x'],
+  ])('says that %s failed on a host without a server (#2598)', async (_name, method, path) => {
+    host.hasServer = false;
+    const { calls, answer } = await ask('admin', path, { method });
+    expect(calls).toEqual([]);
+    expect(answer.status).toBe(503);
+  });
+
+  it('lists the songs of a host without a server (#2598)', async () => {
+    host.hasServer = false;
+    const { calls, answer } = await ask('guest', '/api/songs');
+    expect(calls).toEqual([]);
+    expect(answer).toMatchObject({ status: 200, data: [{ id: 'local:A/b.txt' }] });
   });
 });
 
