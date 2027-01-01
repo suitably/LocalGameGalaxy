@@ -7,6 +7,7 @@ import {
   notifyCompanionSettingsChanged,
   notifyServerConnectionChanged,
 } from '../../../lib/companion/companionSettingsEvents';
+import { setHelperActive, setHelperServer } from '../../../lib/companion/companionSettings';
 import { melodiqFetch } from '../api/melodiqFetch';
 import { useDownloads } from './useDownloads';
 
@@ -35,6 +36,7 @@ describe('useDownloads polling', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    setHelperServer('http://server:3000', 'token');
     container = document.createElement('div');
     root = createRoot(container);
   });
@@ -43,6 +45,16 @@ describe('useDownloads polling', () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     vi.mocked(melodiqFetch).mockReset();
+    localStorage.clear();
+  });
+
+  it.each([
+    ['was never set up', () => localStorage.clear()],
+    ['is switched off', () => setHelperActive(false)],
+  ])('asks nothing of a server that %s (#2598)', async (_, without) => {
+    without();
+    await poll(5000);
+    expect(melodiqFetch).not.toHaveBeenCalled();
   });
 
   it.each([401, 403])('stops after a %i', async (status) => {

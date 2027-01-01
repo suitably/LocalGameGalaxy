@@ -16,18 +16,13 @@ import {
   type SongLibraryStore,
 } from '../../../modules/song-library';
 import { onCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
-import {
-  getHelperToken,
-  getHelperUrl,
-  isHelperActive,
-} from '../../../lib/companion/companionSettings';
-import { isDeviceSongHost } from '../../../lib/deviceSongs';
+import { companionConnection } from '../../../lib/companion/companionSettings';
 
-/** Names the active companion server and its user; null without one, as when the app has the songs. */
-const companionConnection = () =>
-  isHelperActive() && !isDeviceSongHost() && getHelperUrl()
-    ? `${getHelperUrl()} ${getHelperToken()}`
-    : null;
+/** Names the companion server in use and its user; null without one. */
+const companionName = () => {
+  const connection = companionConnection();
+  return connection && `${connection.url} ${connection.token}`;
+};
 
 /** The store of the companion `connection`, or of this device without one. */
 function createStore(connection: string | null): SongLibraryStore {
@@ -49,7 +44,7 @@ export const SongLibraryProvider: React.FC<{
   revision?: number;
   children: React.ReactNode;
 }> = ({ hasLocalFolder, revision = 0, children }) => {
-  const [companion, setCompanion] = useState(companionConnection);
+  const [companion, setCompanion] = useState(companionName);
   const storeKind = chooseLibraryStoreKind({
     hasLocalFolder,
     companionActive: companion !== null,
@@ -69,7 +64,7 @@ export const SongLibraryProvider: React.FC<{
   } = useStoredLibrary(store, revision);
 
   useEffect(() => {
-    const onSettings = () => setCompanion(companionConnection());
+    const onSettings = () => setCompanion(companionName());
     return onCompanionSettingsChanged(onSettings);
   }, []);
 

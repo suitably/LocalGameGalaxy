@@ -17,7 +17,7 @@ vi.mock('../../../../lib/companion/companionHttp', async (importOriginal) => ({
 }));
 vi.mock('../../../../lib/companion/companionSettings', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  isHelperActive: () => true,
+  companionConnection: () => ({ url: 'http://server', token: 'token' }),
 }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

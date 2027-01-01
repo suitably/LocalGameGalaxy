@@ -6,7 +6,7 @@
  * (new tunnel address, new API key), and then the images are missing on every device of the room.
  */
 import { companionRequest } from '../../../lib/companion/companionHttp';
-import { isHelperActive } from '../../../lib/companion/companionSettings';
+import { companionConnection } from '../../../lib/companion/companionSettings';
 import type { TabletopGameDefinition } from './types';
 
 const MEDIA_URL = /https?:\/\/[^/"\\\s]+\/tabletop\/media\?path=([^&"\\\s]+)&token=[^&"\\\s]*/g;
@@ -32,7 +32,7 @@ export async function refreshServerMedia(
   serverId: string,
   game: TabletopGameDefinition,
 ): Promise<TabletopGameDefinition> {
-  if (!isHelperActive() || JSON.stringify(game).search(MEDIA_URL) < 0) return game;
+  if (!companionConnection() || JSON.stringify(game).search(MEDIA_URL) < 0) return game;
   try {
     const { assetMap } = await companionRequest<{ assetMap: Record<string, string> }>(
       `/api/tabletop/games/${encodeURIComponent(serverId)}/raw`,

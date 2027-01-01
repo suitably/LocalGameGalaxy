@@ -18,7 +18,7 @@ import { useTableSaves, type TableSaves } from '../useTableSaves';
 
 vi.mock('../../../../lib/companion/companionSettings', async (original) => ({
   ...(await original<object>()),
-  isHelperActive: () => true,
+  companionConnection: () => ({ url: 'http://server', token: 'token' }),
 }));
 vi.mock('../../logic/tabletopServerApi', async (original) => ({
   ...(await original<object>()),

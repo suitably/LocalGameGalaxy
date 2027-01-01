@@ -13,7 +13,7 @@ vi.mock('./github', () => ({
 vi.mock('./companion/companionSettings', () => ({
   getHelperToken: vi.fn(),
   getHelperUrl: vi.fn(),
-  isHelperActive: vi.fn(),
+  companionConnection: vi.fn(),
 }));
 
 const config = { owner: 'o', repo: 'r', token: 't' };

@@ -6,7 +6,8 @@ import { refreshServerMedia } from '../serverMedia';
 const companion = vi.hoisted(() => ({ active: true }));
 vi.mock('../../../../lib/companion/companionSettings', async (original) => ({
   ...(await original<object>()),
-  isHelperActive: () => companion.active,
+  companionConnection: () =>
+    companion.active ? { url: 'http://localhost:3000', token: 'T2' } : null,
   getHelperUrl: () => 'http://localhost:3000',
   getHelperBaseUrl: () => 'http://localhost:3000',
   getHelperToken: () => 'T2',

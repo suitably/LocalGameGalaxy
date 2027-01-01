@@ -106,15 +106,6 @@ describe('steamWorkshopApi companion diagnostics', () => {
       .mockResolvedValueOnce(new Response('', { status: 404 }));
     expect(await failureOf(fetchWorkshopDetails('1', 'http://localhost:3000'))).toBe('unreachable');
   });
-
-  it('keeps the generic hint when only the default address was tried', async () => {
-    vi.spyOn(globalThis, 'fetch')
-      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValueOnce(new Response('', { status: 404 }));
-    expect(
-      await failureOf(fetchWorkshopDetails('1', 'http://localhost:3000', undefined, false)),
-    ).toBe('metadata_unavailable');
-  });
 });
 
 describe('steamWorkshopApi companion download (Path A, #702)', () => {

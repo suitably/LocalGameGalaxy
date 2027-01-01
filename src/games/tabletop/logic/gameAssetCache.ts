@@ -4,22 +4,19 @@
  * Glue between `cacheAssets` (pure routing), the IndexedDB store and the companion settings;
  * used by the import (`useWorkshopImport`, with progress) and on open (`useAssetUrls`).
  */
-import {
-  getHelperToken,
-  getHelperUrl,
-  isHelperActive,
-} from '../../../lib/companion/companionSettings';
+import { companionConnection } from '../../../lib/companion/companionSettings';
 import { collectGameImageUrls, type AssetCacheSummary, type ProxyConfig } from './assetCache';
 import { idbAssetStore } from './assetCacheStore';
 import { cacheAssets, type CacheAssetsOptions } from './assetPrefetch';
 import type { TabletopGameDefinition } from './types';
 
-/** Worker route always (it fails quietly where absent), companion only when active. */
+/** Worker route always (it fails quietly where absent), companion only when one is in use. */
 function currentProxyConfig(): ProxyConfig {
+  const connection = companionConnection();
   return {
     worker: true,
-    ...(isHelperActive()
-      ? { companion: { baseUrl: getHelperUrl(), token: getHelperToken() || undefined } }
+    ...(connection
+      ? { companion: { baseUrl: connection.url, token: connection.token || undefined } }
       : {}),
   };
 }

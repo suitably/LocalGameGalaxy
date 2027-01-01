@@ -10,7 +10,7 @@
  */
 import { storage, STORAGE_KEYS } from './storage';
 import { isNoAnswer } from './companion/companionErrorText';
-import { isHelperActive } from './companion/companionSettings';
+import { companionConnection } from './companion/companionSettings';
 import { isGitHubUseOn, type GitHubUse } from './githubUses';
 
 const GITHUB_API = 'https://api.github.com';
@@ -59,8 +59,8 @@ export function resolveGitHubConfig(use?: GitHubUse): {
     };
   }
 
-  // 2. Server proxy (check if helper is active)
-  if (isHelperActive()) {
+  // 2. Server proxy (when a server is set up)
+  if (companionConnection()) {
     return { config: null, source: 'server' };
   }
 

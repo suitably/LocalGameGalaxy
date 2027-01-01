@@ -8,7 +8,7 @@ import { CompanionRequestError } from '../../../../lib/companion/companionReques
 import { listServerSaves, loadServerSave, saveStateOnServer } from '../../logic/tabletopServerApi';
 import { listNamedSaves } from '../../logic/tabletopStorage';
 import type { TabletopGameDefinition } from '../../logic/types';
-import { isHelperActive } from '../../../../lib/companion/companionSettings';
+import { companionConnection } from '../../../../lib/companion/companionSettings';
 import { useTableSaves, type TableSaves } from '../useTableSaves';
 
 vi.mock('react-i18next', () => ({
@@ -27,7 +27,7 @@ vi.mock('../../logic/tabletopStorage', () => ({
 }));
 vi.mock('../../../../lib/companion/companionSettings', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  isHelperActive: vi.fn(),
+  companionConnection: vi.fn(),
 }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -57,7 +57,7 @@ const startLoading = () => {
 describe('loading a named save', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    vi.mocked(isHelperActive).mockReturnValue(false);
+    vi.mocked(companionConnection).mockReturnValue(null);
     vi.mocked(listNamedSaves).mockResolvedValue([]);
     vi.mocked(loadServerSave).mockImplementation(
       () =>
@@ -128,7 +128,7 @@ describe('a companion server that refuses or does not answer (#2144)', () => {
   };
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(isHelperActive).mockReturnValue(true);
+    vi.mocked(companionConnection).mockReturnValue({ url: 'http://server', token: 'token' });
     vi.mocked(listNamedSaves).mockResolvedValue([]);
   });
   afterEach(() => act(() => root.unmount()));

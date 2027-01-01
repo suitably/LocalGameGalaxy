@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { storage, STORAGE_KEYS } from '../storageCore';
 import {
+  companionConnection,
   getHelperBaseUrl,
   getHelperUrl,
   hasStoredServer,
+  setHelperActive,
+  setHelperServer,
   setHelperToken,
   setHelperUrl,
 } from './companionSettings';
@@ -53,5 +56,24 @@ describe('hasStoredServer', () => {
     setHelperUrl('http://localhost:3000');
     setHelperToken('key');
     expect(hasStoredServer()).toBe(true);
+  });
+});
+
+describe('companionConnection (#2598)', () => {
+  afterEach(() => storage.clear());
+
+  it('is null on a fresh device, although the address has a default and the switch is on', () => {
+    expect(companionConnection()).toBeNull();
+    setHelperToken('made-by-the-wizard');
+    expect(companionConnection()).toBeNull();
+  });
+
+  it('names the server that was set up, and is null while it is switched off', () => {
+    setHelperServer('http://localhost:3000/', 'key');
+    expect(companionConnection()).toEqual({ url: 'http://localhost:3000', token: 'key' });
+    setHelperActive(false);
+    expect(companionConnection()).toBeNull();
+    setHelperActive(true);
+    expect(companionConnection()).not.toBeNull();
   });
 });

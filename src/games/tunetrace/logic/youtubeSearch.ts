@@ -4,13 +4,11 @@
  * YouTube does not answer a website: its pages and its search send no CORS header and cannot be
  * shown in a frame. A browser without a server can only open YouTube's own search page.
  */
-import { hasStoredServer, isHelperActive } from '../../../lib/companion/companionSettings';
 import { searchYouTube, type YouTubeResult } from '../../../lib/companion/songDownloadApi';
-import { answerOnDevice, isDeviceSongHost } from '../../../lib/deviceSongs';
+import { answerOnDevice, hasSongBackend, isDeviceSongHost } from '../../../lib/deviceSongs';
 
 /** Only a server somebody entered or paired counts; the default address is a guess. */
-export const canSearchVideos = (): boolean =>
-  isDeviceSongHost() || (hasStoredServer() && isHelperActive());
+export const canSearchVideos = (): boolean => hasSongBackend();
 
 export async function searchVideos(query: string): Promise<YouTubeResult[]> {
   if (!isDeviceSongHost()) return searchYouTube(query);

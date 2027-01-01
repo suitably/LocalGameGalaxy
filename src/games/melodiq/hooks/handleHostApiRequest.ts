@@ -7,8 +7,7 @@ import { withoutCompanionKeys } from '../logic/phoneSafeData';
 import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 import { PHONE_REQUEST_REFUSED, phoneApiRequest } from '../logic/phoneApiPolicy';
 import { allSongPages } from '../../../lib/companion/songPages';
-import { isHelperActive } from '../../../lib/companion/companionSettings';
-import { isDeviceSongHost } from '../../../lib/deviceSongs';
+import { hasSongBackend } from '../../../lib/deviceSongs';
 
 /** An `api_request` message from a phone; nothing in it is checked yet. */
 interface HostApiRequestData {
@@ -27,9 +26,6 @@ interface HostApiRequestOptions {
   songs: SongMeta[];
   getSongById: (id: string) => Promise<Song | undefined>;
 }
-
-/** A server, or the Android app in its place, can answer what the page itself does not know. */
-const hasSongBackend = () => isHelperActive() || isDeviceSongHost();
 
 export async function handleHostApiRequest({
   manager,

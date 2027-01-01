@@ -7,7 +7,9 @@ import { notifyServerConnectionChanged } from './companionSettingsEvents';
 import { ALL_SERVER_RIGHTS, useServerRights, type ServerRights } from './useServerRights';
 
 vi.mock('./companionHttp', () => ({ companionRequest: vi.fn() }));
-vi.mock('./companionSettings', () => ({ isHelperActive: () => true }));
+vi.mock('./companionSettings', () => ({
+  companionConnection: () => ({ url: 'http://server', token: 'token' }),
+}));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 

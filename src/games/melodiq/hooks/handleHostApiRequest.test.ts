@@ -13,8 +13,7 @@ import { handleHostApiRequest } from './handleHostApiRequest';
 
 vi.mock('../../../lib/companion/companionSettings', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  isHelperActive: () => true,
-  getHelperUrl: () => 'http://server',
+  companionConnection: () => ({ url: 'http://server', token: 'token' }),
   getHelperBaseUrl: () => 'http://server',
   getHelperToken: () => 'token',
 }));

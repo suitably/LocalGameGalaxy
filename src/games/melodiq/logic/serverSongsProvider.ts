@@ -7,12 +7,13 @@ import { allSongPages } from '../../../lib/companion/songPages';
 import type { SongScore } from '../../../lib/companion/songScoresApi';
 import { isSingableServerSong } from './scoreVocals';
 import { parseSeparationFailure } from './separationFailure';
-import { isHelperActive } from '../../../lib/companion/companionSettings';
+import { companionConnection } from '../../../lib/companion/companionSettings';
 import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 
 export interface HelperConfig {
   url: string;
   token: string;
+  /** A server was set up and is switched on. */
   enabled: boolean;
 }
 
@@ -23,7 +24,7 @@ const isOneDownload = (rawSource: unknown): boolean =>
 export const getHelperConfig = (): HelperConfig => ({
   url: storage.get(STORAGE_KEYS.HELPER_URL, 'http://localhost:3000'),
   token: storage.get(STORAGE_KEYS.HELPER_TOKEN, ''),
-  enabled: isHelperActive(),
+  enabled: companionConnection() !== null,
 });
 
 /** USDB number of a server song: in its download `source` (a string there), or on a passed-on entry. */

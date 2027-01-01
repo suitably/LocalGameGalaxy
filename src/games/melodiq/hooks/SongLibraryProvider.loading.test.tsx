@@ -9,9 +9,7 @@ import type { SongLibraryState } from './useSongLibrary';
 const companion = vi.hoisted(() => ({ url: 'http://server' }));
 vi.mock('../../../lib/companion/companionSettings', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  isHelperActive: () => true,
-  getHelperUrl: () => companion.url,
-  getHelperToken: () => 'token',
+  companionConnection: () => ({ url: companion.url, token: 'token' }),
 }));
 
 let close = () => {};

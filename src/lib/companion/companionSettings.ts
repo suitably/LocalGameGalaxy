@@ -58,7 +58,22 @@ export function hasStoredServer(): boolean {
   return Boolean(url) && (url !== DEFAULT_HELPER_URL || getHelperToken() !== '');
 }
 
-/** On unless explicitly switched off. */
+export interface CompanionConnection {
+  /** Without a trailing slash. */
+  url: string;
+  token: string;
+}
+
+/**
+ * The server this device uses; null while none was set up or its use is switched off. Whatever
+ * loads data asks this first. Only the server settings try the default address (#2598).
+ */
+export function companionConnection(): CompanionConnection | null {
+  if (!isHelperActive() || !hasStoredServer()) return null;
+  return { url: getHelperBaseUrl(), token: getHelperToken() };
+}
+
+/** The switch alone, on by default: says nothing about whether there is a server. */
 export function isHelperActive(): boolean {
   return storage.get(STORAGE_KEYS.HELPER_ACTIVE) !== 'false';
 }
