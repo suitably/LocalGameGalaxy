@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, List, Stack, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/AddRounded';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScannerRounded';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { EmptyState } from '../../../components/common/EmptyState';
@@ -13,8 +14,10 @@ import { useNotify } from '../../../hooks/notifyContextCore';
 import { useDeckChanges } from '../hooks/useDeckChanges';
 import { useDeckEditor } from '../hooks/useDeckEditor';
 import type { DeckRow } from '../logic/deckRows';
+import { loadDeckFile } from '../logic/library';
 import type { Deck, SongCard } from '../logic/types';
 import { CardDialog } from './CardDialog';
+import { DeckComparison } from './DeckComparison';
 import { DeckExport } from './DeckExport';
 import { DeckFilters } from './DeckFilters';
 import { DeckRowItem } from './DeckRowItem';
@@ -34,6 +37,8 @@ export const DeckEditorView: React.FC<DeckEditorViewProps> = ({ deck, decks, fir
   const notify = useNotify();
   const editor = useDeckEditor(deck, firstCard);
   const { changes, sent } = useDeckChanges(deck);
+  // Undefined until the device's storage has answered.
+  const file = useLiveQuery(() => loadDeckFile(deck.id).catch(() => null), [deck.id]);
   const { rows, visible, target, scanning, close } = editor;
   /** An added card about to be deleted: nothing brings it back. */
   const [deleting, setDeleting] = useState<DeckRow | null>(null);
@@ -74,7 +79,9 @@ export const DeckEditorView: React.FC<DeckEditorViewProps> = ({ deck, decks, fir
         </Button>
         <DeckExport deck={deck} changes={changes} />
       </Stack>
-      <DeckSubmission changes={changes} decks={decks} />
+      {/* Changes from before the deck was saved as a file have to be found first. */}
+      {file && !file.isList && <DeckComparison deck={deck} />}
+      {(file === null || file?.isList) && <DeckSubmission changes={changes} decks={decks} />}
       <DeckFilters {...editor} />
       {visible.length ? (
         <List disablePadding>

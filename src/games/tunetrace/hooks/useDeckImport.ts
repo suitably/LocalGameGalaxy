@@ -4,7 +4,8 @@ import { useNotify } from '../../../hooks/notifyContextCore';
 import { decodeText } from '../logic/csv';
 import { parseDeckFiles } from '../logic/deckFiles';
 import { fetchCatalogue, fetchDecks } from '../logic/deckSource';
-import { saveDecks, withOwnChanges } from '../logic/library';
+import { withOwnChanges } from '../logic/library';
+import { storeDecks } from '../logic/restore';
 import type { Deck, DeckOffer, LoadedDeck } from '../logic/types';
 
 interface Loaded {
@@ -27,7 +28,7 @@ export function useDeckImport() {
       try {
         const { decks, failed = [], isUnknown } = await load();
         if (decks.length) {
-          await saveDecks(decks);
+          await storeDecks(decks);
           notify(t('games.tunetrace.import.done', { count: decks.length }), 'success');
         }
         if (failed.length) {

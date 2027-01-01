@@ -884,6 +884,15 @@
         "button": "Erstellen",
         "failed": "Die Playlist konnte nicht erstellt werden."
       },
+      "compare": {
+        "hint": "Dieses Set stammt aus einer Datei. Um seine Änderungen für alle einzureichen, vergleiche es zuerst mit der Online-Sammlung: Dabei werden korrigierte, neue und entfernte Karten gefunden, und das Set bekommt die neueste Liste.",
+        "button": "Änderungen suchen",
+        "found_one": "{{count}} Änderung gefunden",
+        "found_other": "{{count}} Änderungen gefunden",
+        "none": "Keine Änderungen gefunden. Das Set hat jetzt die neueste Liste der Sammlung.",
+        "failed": "Das Set konnte nicht verglichen werden. Prüfe die Internetverbindung oder versuche es später noch einmal.",
+        "name_hint": "Die Sammlung hat dieses Set noch nicht. Gib den Namen so ein, wie er auf der Schachtel steht."
+      },
       "export": {
         "open": "Exportieren",
         "title": "Set exportieren",

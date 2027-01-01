@@ -45,9 +45,18 @@ export interface TextFile {
   text: string;
 }
 
-/** A deck on its way into the library, with the collection's CSV file it was read from. */
+/** The CSV file of a deck. */
+export interface DeckFile extends TextFile {
+  /**
+   * The collection's own list, so that everything else is a change of the user. A file the user
+   * chose may hold changes too, until it was compared with the collection.
+   */
+  isList?: boolean;
+}
+
+/** A deck on its way into the library, with the CSV file it was read from. */
 export interface LoadedDeck extends Deck {
-  file?: TextFile;
+  file?: DeckFile;
 }
 
 /** A deck the user started on purpose; it is there also without a card. */
