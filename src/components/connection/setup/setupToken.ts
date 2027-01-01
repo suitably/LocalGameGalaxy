@@ -10,11 +10,20 @@ interface Draft {
   token: string;
   /** The token stored at that time; once another one is stored, the draft is stale. */
   replaces: string;
+  /** Set once the token was saved in a `config.json` for a server on another computer. */
+  inConfig?: boolean;
 }
 
-function keepDraft(token: string): string {
-  storage.setJson(STORAGE_KEYS.SETUP_TOKEN_DRAFT, { token, replaces: getHelperToken() });
+function keepDraft(token: string, inConfig?: boolean): string {
+  const draft: Draft = { token, replaces: getHelperToken(), ...(inConfig && { inConfig }) };
+  storage.setJson(STORAGE_KEYS.SETUP_TOKEN_DRAFT, draft);
   return token;
+}
+
+/** The draft unless another token was stored since. */
+function currentDraft(): Partial<Draft> | null {
+  const draft = storage.getJson<Partial<Draft> | null>(STORAGE_KEYS.SETUP_TOKEN_DRAFT, null);
+  return draft?.token && draft.replaces === getHelperToken() ? draft : null;
 }
 
 /** A fresh token, kept so that reopening the wizard shows the one in the downloaded files. */
@@ -22,8 +31,14 @@ export const newSetupToken = (): string => keepDraft(randomHex(16));
 
 /** The draft, else the stored token (whatever its length), else a fresh draft. */
 export function readSetupToken(): string {
-  const draft = storage.getJson<Partial<Draft> | null>(STORAGE_KEYS.SETUP_TOKEN_DRAFT, null);
-  const stored = getHelperToken();
-  if (draft?.token && draft.replaces === stored) return draft.token;
-  return stored || newSetupToken();
+  return currentDraft()?.token || getHelperToken() || newSetupToken();
+}
+
+/** Remembers that the server on another computer will know this token (#2577). */
+export const keepConfigToken = (token: string): string => keepDraft(token, true);
+
+/** The token of the `config.json` saved for another computer, '' when there is none. */
+export function savedConfigToken(): string {
+  const draft = currentDraft();
+  return (draft?.inConfig && draft.token) || '';
 }

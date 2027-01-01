@@ -215,10 +215,22 @@ test('automatic separation on another server', async (t) => {
     await separated('Two');
   });
 
-  await t.test('B full: the song waits and loses no try', async () => {
+  await t.test('B full: the song waits and loses no try', async (sub) => {
     const [host] = hosts.list();
     const share = await openPairedShare(hosts, host.id);
     const others = [];
+    const makeRoom = async () => {
+      const fresh = await openPairedShare(hosts, host.id);
+      for (const other of others.splice(0)) await cancelRequest(fresh, other.id);
+    };
+    // also when an assertion fails: a full B or a song left in the queue stops the later subtests
+    sub.after(async () => {
+      const left = itemOf('Full');
+      if (left) auto.remove(left.songId);
+      await auto.configure({ paused: false });
+      await makeRoom();
+    });
+    const sent = sub.mock.method(runner, 'start');
     // the songs that fill B are kept out of the queue
     await auto.configure({ paused: true });
     for (const title of ['F1', 'F2', 'F3']) {
@@ -230,11 +242,12 @@ test('automatic separation on another server', async (t) => {
     await addSong('Full');
     await auto.configure({ paused: false });
     await blocked('busy');
-    await pause(500);
-    assert.strictEqual(itemOf('Full').state, 'waiting');
+    // the third time it is sent, B has refused it twice
+    await waitFor(() => sent.mock.callCount() >= 3, 'Full sent again');
+    // while B is being asked the song counts as running
+    await waitFor(() => itemOf('Full').state === 'waiting', 'Full waiting again');
     assert.strictEqual(store.read().items.find((i) => i.title === 'Full').attempts, 0);
-    const fresh = await openPairedShare(hosts, host.id);
-    for (const other of others) await cancelRequest(fresh, other.id);
+    await makeRoom();
     await separated('Full');
   });
 
