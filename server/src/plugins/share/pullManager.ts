@@ -44,8 +44,7 @@ import {
   type StemOffersState,
 } from './stemOffers';
 import type { StemChoice } from './stemPull';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { getSongCache } from '../../plugins/melodiq/services/scanner';
+import { getSongCache } from '../melodiq/services/scanner';
 
 export type PullItemStatus =
   'pending' | 'running' | 'done' | 'present' | 'differs' | 'error' | 'cancelled';

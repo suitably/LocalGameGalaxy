@@ -2,8 +2,7 @@ import type { HostStore } from '../hosts';
 import { PullError } from '../pullClient';
 import { PullManager, type PullItemState } from '../pullManager';
 import type { RemoteLibrary } from './library';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { getSongCache } from '../../../plugins/melodiq/services/scanner';
+import { getSongCache } from '../../melodiq/services/scanner';
 
 export type DownloadState = Pick<
   PullItemState,

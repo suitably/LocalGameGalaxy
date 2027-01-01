@@ -24,6 +24,7 @@
  * 12. [CRITICAL] No import cycles: strongly connected components of the value-import graph of src
  *    (relative and @/ imports; `import type`, dynamic import() and tests skipped; scripts/lib/import-cycles.mjs).
  *    Always scans all of src, also with --diff, since a cycle runs through unchanged files.
+ *    The same for server/src, as a graph of its own.
  * 13. [CRITICAL] Shared layers must not import from src/games (any file outside src/games; tests skipped).
  *    Allowed by design: SHARED_TO_GAMES_ALLOWED below (the catalogue, ADR-0011).
  * 14. [CRITICAL] Layer direction (first folder under src): lib/hooks/types must not import
@@ -43,6 +44,9 @@
  * 16. [CRITICAL] a `vh` size in src .ts/.tsx: any occurrence fails (use dvh)
  * 17. [CRITICAL] a Button / ToggleButton with a borderRadius of its own in src .tsx: any occurrence fails, except the keypad keys named (scripts/lib/button-shape.mjs)
  * 18. [CRITICAL] a dropdown without a name (Select or InputLabel not connected) in src .tsx: any occurrence fails (scripts/lib/select-names.mjs)
+ * 19. [CRITICAL] Companion server boundaries (server/src): code outside plugins/ imports no plugin (except
+ *    core/app.ts and core/pluginLoader.ts), a plugin imports another one only through its api.ts; `import type`
+ *    counts. Per-file count ratchet in scripts/server-boundary-baselines.json (scripts/lib/server-boundaries.mjs).
  */
 
 import fs from 'node:fs';
@@ -76,15 +80,22 @@ import { findCrossGameImports } from './lib/cross-game.mjs';
 import { findRawStorage, isStorageCheckedFile } from './lib/raw-storage.mjs';
 import { criticalViolations } from './lib/critical-violations.mjs';
 import { buildImportGraph, cyclePath, findCycles } from './lib/import-cycles.mjs';
+import {
+  findServerBoundaryViolations,
+  isServerSource,
+  SERVER_SRC,
+} from './lib/server-boundaries.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const SRC_DIR = path.join(ROOT_DIR, 'src');
 const GAMES_DIR = path.join(SRC_DIR, 'games');
+const SERVER_DIR = path.join(ROOT_DIR, SERVER_SRC);
 const COLOR_BASELINE_FILE = path.join(__dirname, 'hardcoded-color-baselines.json');
 const BACK_ICON_BASELINE_FILE = path.join(__dirname, 'back-icon-baselines.json');
 const MEDIA_QUERY_BASELINE_FILE = path.join(__dirname, 'media-query-baselines.json');
+const SERVER_BOUNDARY_BASELINE_FILE = path.join(__dirname, 'server-boundary-baselines.json');
 
 /** Same limit as MAX_LINES in check-component-budget.js. */
 const COMPONENT_MAX_LINES = 250;
@@ -139,8 +150,13 @@ function getSourceFiles(dir, fileList = []) {
   return fileList;
 }
 
+/** Repo-relative path with forward slashes. */
+function posixPathOf(file) {
+  return path.relative(ROOT_DIR, file).split(path.sep).join('/');
+}
+
 /**
- * Get changed files compared to base branch/ref
+ * Get changed files (web app, companion server) compared to base branch/ref
  */
 function getChangedFiles() {
   const result = getRepoChangedFiles({ cwd: ROOT_DIR, absolute: true });
@@ -148,18 +164,21 @@ function getChangedFiles() {
     const rel = path.relative(ROOT_DIR, f);
     return rel.startsWith('src/') && (rel.endsWith('.ts') || rel.endsWith('.tsx'));
   });
+  const changedServer = result.files.filter((f) => isServerSource(posixPathOf(f)));
 
   const baseLabel = result.mergeBase
     ? `${result.baseRef} (merge-base ${result.mergeBase.slice(0, 7)})`
     : result.baseRef;
   console.log(
-    `${CYAN}🔍 [Architecture Diff] Checking ${changed.length} changed file(s) against ${baseLabel}...${RESET}\n`,
+    `${CYAN}🔍 [Architecture Diff] Checking ${changed.length + changedServer.length} changed file(s) against ${baseLabel}...${RESET}\n`,
   );
-  return changed;
+  return { web: changed, server: changedServer };
 }
 
 const games = getGameDirectories();
-const allFiles = isDiff ? getChangedFiles() : getSourceFiles(SRC_DIR);
+const { web: allFiles, server: serverFiles } = isDiff
+  ? getChangedFiles()
+  : { web: getSourceFiles(SRC_DIR), server: getSourceFiles(SERVER_DIR) };
 
 const violations = {
   crossGameImports: [],
@@ -204,6 +223,10 @@ const iconButtonScanned = new Set();
 /** Raw media query calls per file (only files with at least one) and the files scanned. */
 const mediaQueryCounts = {};
 const mediaQueryScanned = new Set();
+/** Imports across a server boundary per file (only files with at least one) and the files scanned. */
+const serverBoundaryCounts = {};
+const serverBoundaryHits = {};
+const serverBoundaryScanned = new Set();
 /** Hard-coded colour count per checked file (only files with at least one). */
 const colorCounts = {};
 /** Files the colour rule looked at, so diff mode compares only those. */
@@ -350,6 +373,16 @@ for (const filePath of allFiles) {
   }
 }
 
+// Check 19: boundaries inside the companion server
+for (const filePath of serverFiles) {
+  const file = posixPathOf(filePath);
+  serverBoundaryScanned.add(file);
+  const hits = findServerBoundaryViolations(file, fs.readFileSync(filePath, 'utf-8'));
+  if (hits.length === 0) continue;
+  serverBoundaryCounts[file] = hits.length;
+  serverBoundaryHits[file] = hits;
+}
+
 // Check 5: Tracked Server Media (server/music/ or music/ must never contain git-tracked files)
 try {
   const tracked = execSync('git ls-files "server/music" "music"', {
@@ -368,18 +401,19 @@ try {
 // 2. Output Report
 console.log(`\n${BOLD}${CYAN}=== LocalGameGalaxy Architecture & Boundary Audit ===${RESET}\n`);
 if (isDiff) {
-  console.log(`Mode: ${YELLOW}Git Diff (Checking ${allFiles.length} changed files)${RESET}\n`);
+  console.log(
+    `Mode: ${YELLOW}Git Diff (Checking ${allFiles.length + serverFiles.length} changed files)${RESET}\n`,
+  );
 } else {
-  console.log(`Mode: ${CYAN}Full Repository Scan (${allFiles.length} files)${RESET}\n`);
+  console.log(
+    `Mode: ${CYAN}Full Repository Scan (${allFiles.length + serverFiles.length} files)${RESET}\n`,
+  );
 }
 
-// Import cycles (whole src, independent of --diff)
-{
+// Import cycles (whole src and whole server/src, independent of --diff)
+for (const dir of [SRC_DIR, SERVER_DIR]) {
   const sources = new Map(
-    getSourceFiles(SRC_DIR).map((f) => [
-      path.relative(ROOT_DIR, f).split(path.sep).join('/'),
-      fs.readFileSync(f, 'utf-8'),
-    ]),
+    getSourceFiles(dir).map((f) => [posixPathOf(f), fs.readFileSync(f, 'utf-8')]),
   );
   const graph = buildImportGraph(sources);
   for (const component of findCycles(graph)) {
@@ -716,6 +750,16 @@ const RATCHETS = [
     scanned: reshapedButtonScanned,
     rule: 'Buttons take their 12px corners from the theme (DESIGN.md §5): remove the borderRadius. Only keypad keys are exempt (BUTTON_RADIUS_EXCEPTIONS in scripts/lib/button-shape.mjs).',
   },
+  {
+    title: 'Companion Server Boundary Crossings Increased',
+    unit: 'import(s) across a server boundary',
+    file: SERVER_BOUNDARY_BASELINE_FILE,
+    label: 'scripts/server-boundary-baselines.json',
+    counts: serverBoundaryCounts,
+    hits: serverBoundaryHits,
+    scanned: serverBoundaryScanned,
+    rule: 'In server/src only core/app.ts and core/pluginLoader.ts import plugins; what the core needs lives in the core, or the plugin passes it in. A plugin imports another one only through its entry file plugins/<plugin>/api.ts. Types count as well (docs/tech/architecture.md §3.6). Baselines are never raised.',
+  },
 ];
 const readRatchetBaseline = (file) =>
   file && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf-8')) : {};
@@ -759,6 +803,9 @@ for (const r of RATCHETS) {
     console.log(`  Rule: ${r.rule}`);
     for (const { file, baseline: allowed, current } of increased) {
       console.log(`  ${RED}•${RESET} ${file}: ${current} ${r.unit}, allowed ${allowed}`);
+      for (const hit of r.hits?.[file] ?? []) {
+        console.log(`    ${CYAN}line ${hit.line}: ${hit.snippet}${RESET}`);
+      }
     }
     console.log('');
   } else {
@@ -779,7 +826,7 @@ for (const r of RATCHETS) {
 if (colorFailed || ratchetFailed) {
   const failed = [
     colorFailed && 'hard-coded colour ratchet',
-    ratchetFailed && 'header / accessibility / shape ratchet',
+    ratchetFailed && 'header / accessibility / shape / server boundary ratchet',
   ];
   console.error(
     `${RED}${BOLD}✖ Architecture gate failed: ${failed.filter(Boolean).join(' and ')}.${RESET}\n`,

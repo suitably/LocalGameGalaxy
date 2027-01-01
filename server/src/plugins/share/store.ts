@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { safeEqual } from '../../core/auth';
 import { PairingStore, type PairingStoreOptions } from '../../core/pairing';
-import { normalizeAddress } from './lan';
+import { normalizeAddress } from '../../core/lan';
 
 /** How long an opened share lasts, from opening it (the one-time code has its own, shorter TTL). */
 const SHARE_TTL_MS = 2 * 60 * 60 * 1000;

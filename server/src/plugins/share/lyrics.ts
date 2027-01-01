@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { AI_SYNC_HEADER, aiSyncedOn } from '../../plugins/melodiq/services/aiSync';
-import { hasNotes, headerValue, setHeaders } from '../../plugins/melodiq/services/ultrastarTxt';
+import { AI_SYNC_HEADER, aiSyncedOn } from '../melodiq/services/aiSync';
+import { hasNotes, headerValue, setHeaders } from '../melodiq/services/ultrastarTxt';
 
 /**
  * The lyrics of a song as something of their own: notes, syllables and their timing, without the

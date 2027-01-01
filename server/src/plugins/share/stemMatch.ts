@@ -3,9 +3,8 @@ import type { Song } from '../../core/types';
 import type { ShareItem } from './kinds';
 import type { ShareFileWithHash } from './manifest';
 import { recordingOf } from './pullMerge';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { isStemFile, namedAudio } from '../../plugins/melodiq/services/songAudio';
-import { headerValue, setHeaders } from '../../plugins/melodiq/services/ultrastarTxt';
+import { isStemFile, namedAudio } from '../melodiq/services/songAudio';
+import { headerValue, setHeaders } from '../melodiq/services/ultrastarTxt';
 
 /**
  * Which songs without separated tracks here the other host has in separated form, and what their

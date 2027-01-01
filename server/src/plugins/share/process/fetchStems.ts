@@ -4,9 +4,8 @@ import { hashFile } from '../hash';
 import { fetchItem, MAX_STEMS_BYTES, PullError, stageFile, type RemoteShare } from '../pullClient';
 import { applyMerge, planMerge, readPatchable, stemHeaders, type TxtPatch } from '../pullMerge';
 import { targetPath } from '../pullPlan';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { refreshSongFolder } from '../../../plugins/melodiq/services/scanner';
-import { clearSeparationFailure } from '../../../plugins/melodiq/services/separationFailure';
+import { refreshSongFolder } from '../../melodiq/services/scanner';
+import { clearSeparationFailure } from '../../melodiq/services/separationFailure';
 import { localRecording } from './recording';
 import { separableSong } from './localSong';
 

@@ -3,8 +3,7 @@ import type { HonoEnv } from '../../../core/types';
 import { requireScope, type HostLinkEnv } from '../../../core/hostLink/app';
 import { audit } from '../../../core/audit';
 import { readJsonObject } from '../../../utils/body';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { initialScan } from '../../../plugins/melodiq/services/scanner';
+import { initialScan } from '../../melodiq/services/scanner';
 import { parseProcessRequest } from './requestBody';
 import { ProcessRefusal, type ProcessService } from './service';
 import type { ProcessCapability } from './types';

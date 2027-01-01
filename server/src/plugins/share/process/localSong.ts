@@ -3,11 +3,10 @@ import path from 'node:path';
 import type { Song } from '../../../core/types';
 import { hashFile } from '../hash';
 import { PullError } from '../pullClient';
-// Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { getSongCache } from '../../../plugins/melodiq/services/scanner';
-import { isLibraryRoot } from '../../../plugins/melodiq/services/songArchive';
-import { findSongById } from '../../../plugins/melodiq/services/songIds';
-import { SONG_META_FILE } from '../../../plugins/melodiq/services/songFolder';
+import { getSongCache } from '../../melodiq/services/scanner';
+import { isLibraryRoot } from '../../melodiq/services/songArchive';
+import { findSongById } from '../../melodiq/services/songIds';
+import { SONG_META_FILE } from '../../melodiq/services/songFolder';
 import { localRecording, stemsOf } from './recording';
 import type { ProcessRequestBody } from './types';
 
