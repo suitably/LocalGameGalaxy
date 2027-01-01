@@ -132,7 +132,7 @@ export function lyricsOffersState(
 }
 
 /** Where the replaced `.txt` is kept: hidden, so that neither a scan nor a share sees it. */
-export const backupPath = (txtPath: string, at = new Date()): string =>
+const backupPath = (txtPath: string, at = new Date()): string =>
   path.join(
     path.dirname(txtPath),
     `.${path.basename(txtPath).slice(0, 150)}.${at.toISOString().replace(/[:.]/g, '-')}.bak`,

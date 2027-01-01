@@ -93,7 +93,7 @@ export interface StemOffers {
 }
 
 /** A song's `.txt` on one side: when it was changed, and which host AI-synced it, if known. */
-export interface LyricsSide {
+interface LyricsSide {
   changedAt: number;
   aiSync: string | null;
 }

@@ -6,7 +6,7 @@ import { stemCandidates, type StemCandidate } from './stemMatch';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
 import { getSongCache } from '../../plugins/melodiq/services/scanner';
 
-export interface StemOffer {
+interface StemOffer {
   id: string;
   title: string;
   artist: string;
