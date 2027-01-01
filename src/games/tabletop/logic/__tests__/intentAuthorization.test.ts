@@ -3,6 +3,7 @@ import { tabletopReducer, type TabletopAction, type TabletopGameState } from '..
 import { isWidgetHiddenForViewer } from '../hiddenZoneLogic';
 import type { HiddenZone, TabletopGameDefinition, TabletopWidget } from '../types';
 import { authorizeSeatIntent, isHostOnlyAction, type IntentSender } from '../intentAuthorization';
+import { playerAreaId } from '../playerAreas';
 import { acceptIntent } from '../syncProtocol';
 
 const w = (id: string, extra: Record<string, unknown>) =>
@@ -136,6 +137,21 @@ describe('intentAuthorization (#685)', () => {
     // `applyPlayerAreas` stores every zone under its `id`, so a renamed one would replace `z1` too.
     const rename = { id: 'z0', changes: { id: 'z1' } };
     expect(ok({ type: 'UPDATE_HIDDEN_ZONE', payload: rename })).toBe(false);
+  });
+
+  it('only the host makes player areas: no phone claims one before it exists (#2588)', () => {
+    const add = (extra: Partial<HiddenZone>) =>
+      ok({ type: 'ADD_HIDDEN_ZONE', payload: { zone: { ...zone('n', 0), x: 600, ...extra } } });
+    expect(add({})).toBe(true);
+    const ids = [playerAreaId(0, 'private'), playerAreaId(1, 'public')];
+    // As a key, a list with one id is that id.
+    const asList = [ids[1]] as unknown as string;
+    for (const id of [...ids, asList]) expect(add({ id })).toBe(false);
+    expect(add({ playerArea: 'private' })).toBe(false);
+    for (const playerArea of ['public', undefined] as const) {
+      const turned = { id: 'z0', changes: { playerArea } };
+      expect(ok({ type: 'UPDATE_HIDDEN_ZONE', payload: turned })).toBe(false);
+    }
   });
 
   it('a device without a seat owns no hand and no zone; spectators change nothing', () => {

@@ -15,6 +15,7 @@ import { privateCardOwners } from './handPrivacy';
 import { turnSeatIndex } from './turnOrder';
 import { usesPlayerLock } from './playerLocks';
 import { isWidgetHiddenForViewer } from './hiddenZoneLogic';
+import { isPlayerAreaId } from './playerAreas';
 import { keepsZonesApart } from './zonePlacement';
 import { placedWidget, takenIds, touchedIds } from './touchedWidgets';
 
@@ -74,6 +75,8 @@ function takesHidden(
  * Hidden-zone actions: only zones the sender's seat owns, never a change of owner, and never over
  * another player's zone (#2490). A moved zone leaves behind what another one hides (the reducer).
  * No zone takes the id of another one: it would replace that zone and uncover its pieces (#2541).
+ * Player areas are the host's to make (`SET_PLAYER_AREAS`): a zone with the id of one that does not
+ * exist yet would become another seat's area while the sender owns it (#2588).
  */
 function zoneAllowed(
   action: TabletopAction,
@@ -87,6 +90,8 @@ function zoneAllowed(
         seat !== null &&
         action.payload.zone.ownerSeat === seat &&
         !game.hiddenZones?.[action.payload.zone.id] &&
+        !isPlayerAreaId(action.payload.zone.id) &&
+        action.payload.zone.playerArea === undefined &&
         keepsZonesApart(action, game)
       );
     case 'UPDATE_HIDDEN_ZONE':
@@ -94,6 +99,7 @@ function zoneAllowed(
         own(action.payload.id) &&
         !('ownerSeat' in action.payload.changes) &&
         !('id' in action.payload.changes) &&
+        !('playerArea' in action.payload.changes) &&
         keepsZonesApart(action, game)
       );
     case 'MOVE_HIDDEN_ZONE':

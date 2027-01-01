@@ -17,6 +17,7 @@ import { STORAGE_KEYS } from '../../../lib/storage';
 import { LocalPlayersDialog } from '../../../modules/pass-and-play';
 import { useLobbyPlayers } from '../../../modules/player-management';
 import { useDecadePlayers } from '../hooks/useDecadePlayers';
+import { useDeckMix } from '../hooks/useDeckMix';
 import { useTimelineGame } from '../hooks/useTimelineGame';
 import { useTimelineTeams } from '../hooks/useTimelineTeams';
 import { UNHURRIED, type Pace } from '../logic/pace';
@@ -28,13 +29,14 @@ import { TimelineRoundView } from './TimelineRoundView';
 import { TimelineSetup } from './TimelineSetup';
 
 interface TimelineScreenProps {
-  /** The playlist, with every correction made since. */
-  deck: Deck;
+  /** The playlist the game was opened with; the setup can add others. */
+  firstDeck: Deck;
+  /** Every playlist of this device, with every correction made since. */
   decks: readonly Deck[];
   onExit: () => void;
 }
 
-export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onExit }) => {
+export const TimelineScreen: React.FC<TimelineScreenProps> = ({ firstDeck, decks, onExit }) => {
   const { t } = useTranslation();
   const lobby = useLobbyPlayers({
     shared: true,
@@ -51,6 +53,8 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
   const [mode, setMode] = useState<TimelineRules['mode']>('versus');
   const [pace, setPace] = useState<Pace>(UNHURRIED);
   const rules: TimelineRules = mode === 'versus' ? { mode, target, startChips } : { mode };
+  const mix = useDeckMix(firstDeck, decks);
+  const { deck } = mix;
   const { game, gameNumber, start, rename, leave, ...play } = useTimelineGame(deck);
   const [dialog, setDialog] = useState<'help' | 'players' | 'restart' | 'leave' | null>(null);
   const closeDialog = () => setDialog(null);
@@ -63,7 +67,7 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
   const seatNames = seats.map(({ name }) => name);
   const teams = useTimelineTeams(seatNames, mode === 'versus');
   const startWith = (sides: readonly TimelineSide[]) => {
-    // Other players can need more songs than the playlist has or leave a team empty; the setup
+    // Other players can need more songs than the playlists have or leave a team empty; the setup
     // says so.
     if (hasEmptyTeam(sides) || countFresh(deck) < songsNeeded(sides.length, rules)) leave();
     else start(sides, rules);
@@ -94,7 +98,8 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
       {!game && (
         <SetupLayout>
           <TimelineSetup
-            deck={deck}
+            mix={mix}
+            decks={decks}
             lobby={lobby}
             teams={teams}
             decade={decade}

@@ -16,14 +16,14 @@ const plainTitle = (title: string) =>
 const firstArtist = (artist: string) =>
   letters(artist.split(/,|&|;|\s(?:feat|ft|featuring|with|x)\b/i)[0]);
 
-const sameSong = (a: Song, b: Song) =>
-  plainTitle(a.title) === plainTitle(b.title) && firstArtist(a.artist) === firstArtist(b.artist);
+/** The same for one song in several decks, however they word it and whatever video they have. */
+export const songKey = ({ title, artist }: Song) => `${plainTitle(title)} ${firstArtist(artist)}`;
 
 /** The videos other decks have for the same song. */
 export function videosInDecks(song: Song, decks: readonly Deck[]): string[] {
   const videos = decks
     .flatMap((deck) => Object.values(deck.cards))
-    .filter((other) => other.youtubeId !== song.youtubeId && sameSong(other, song))
+    .filter((other) => other.youtubeId !== song.youtubeId && songKey(other) === songKey(song))
     .map((other) => other.youtubeId);
   return [...new Set(videos)];
 }

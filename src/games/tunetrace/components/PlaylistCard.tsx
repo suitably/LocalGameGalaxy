@@ -21,6 +21,7 @@ import TimelineIcon from '@mui/icons-material/TimelineRounded';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { SETUP_CARD_PADDING } from '../../../modules/player-management';
+import { useDeckName } from '../hooks/useDeckName';
 import { deleteDeck } from '../logic/library';
 import type { Deck } from '../logic/types';
 
@@ -51,8 +52,7 @@ export const PlaylistCard: React.FC<PlaylistCardProps> = ({
   const isEmpty = isReady && !decks.length;
   const addedTo = (deck: Deck | null) =>
     Object.values(deck?.cards ?? {}).filter(({ added }) => added).length;
-  const nameOf = (deck: Deck) =>
-    deck.name ?? t('games.tunetrace.playlists.unnamed', { id: deck.id });
+  const nameOf = useDeckName();
 
   return (
     <Card variant="outlined" sx={{ p: SETUP_CARD_PADDING }}>

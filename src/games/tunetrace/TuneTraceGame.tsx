@@ -44,7 +44,7 @@ export const TuneTraceGame: React.FC = () => {
   const { busy, importDeck } = useDeckImport();
   /** What the player wanted to start when the YouTube question came up. */
   const [asking, setAsking] = useState<Start | null>(null);
-  /** The playlist of the game with timelines; its screen brings its own header items. */
+  /** The first playlist of the game with timelines; its screen brings its own header items. */
   const [timelineDeck, setTimelineDeck] = useState<Deck | null>(null);
   const closeTimeline = useCallback(() => setTimelineDeck(null), []);
   const isTimeline = timelineDeck !== null;
@@ -79,11 +79,8 @@ export const TuneTraceGame: React.FC = () => {
   const editing =
     opened && (decks.find(({ id }) => id === opened.deck.id) ?? { ...opened.deck, cards: {} });
 
-  if (timelineDeck) {
-    // The playlist as it is now: a song may have been corrected since the start.
-    const deck = decks.find(({ id }) => id === timelineDeck.id) ?? timelineDeck;
-    return <TimelineScreen deck={deck} decks={decks} onExit={closeTimeline} />;
-  }
+  if (timelineDeck)
+    return <TimelineScreen firstDeck={timelineDeck} decks={decks} onExit={closeTimeline} />;
 
   return (
     <>
