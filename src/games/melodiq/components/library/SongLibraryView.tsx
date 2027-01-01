@@ -1,10 +1,11 @@
 import React, { useMemo } from 'react';
-import { Box, List, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { type SongMeta } from '../../db';
 import { useSongLibrary } from '../../hooks/useSongLibrary';
 import {
   LibraryGroupList,
+  VirtualRows,
   songsByIds,
   toAlbumGroups,
   toArtistGroups,
@@ -86,11 +87,12 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
   return (
     <Box sx={{ flexGrow: 1, overflow: 'auto' }}>
       {tab === 'favorites' ? (
-        <List disablePadding>
-          {favoriteSongs.map((song) => (
-            <LibrarySongRow key={song.id} song={song} {...rowActions} />
-          ))}
-        </List>
+        <VirtualRows
+          role="list"
+          items={favoriteSongs}
+          rowKey={(song) => song.id}
+          renderRow={(song) => <LibrarySongRow song={song} {...rowActions} />}
+        />
       ) : (
         <LibraryGroupList
           groups={groups}
