@@ -24,14 +24,15 @@ Read [server-security §6](../tech/server-security.md#6-known-gaps) before expos
 
 ## 1. Files and ports
 
-| What         | Where                                                                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Config       | `config.json` (lookup: `CONFIG_PATH`, `/app/config`, cwd, executable dir — [secrets-management §2](../tech/secrets-management.md#2-server-configjson)) |
-| Song library | `melodiq-library.json` (favourites, playlists per API user) next to the config; `/app/config/` in Docker                                               |
-| Songs        | configured `directories` / `MUSIC_DIR`; downloads into `downloadDir`                                                                                   |
-| Models       | `MODELS_DIR` or `<cwd>/models`                                                                                                                         |
-| Ports        | server 3000, signaling tracker 8000                                                                                                                    |
-| Health       | `GET http://<host>:3000/health`, `GET http://<host>:8000/health`                                                                                       |
+| What          | Where                                                                                                                                                                                                                                          |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Config        | `config.json` (lookup: `CONFIG_PATH`, `/app/config`, cwd, executable dir — [secrets-management §2](../tech/secrets-management.md#2-server-configjson))                                                                                         |
+| Song library  | `melodiq-library.json` (favourites, playlists per API user) next to the config; `/app/config/` in Docker                                                                                                                                       |
+| Songs         | configured `directories` / `MUSIC_DIR`; downloads into `downloadDir`                                                                                                                                                                           |
+| Models        | `MODELS_DIR` or `<cwd>/models`                                                                                                                                                                                                                 |
+| Ports         | server 3000, signaling tracker 8000; TCP 47801 for paired hosts, UDP 47800 for direct party rooms                                                                                                                                              |
+| Host identity | `host-link-identity.json` (private key) and `host-link-trust.json` next to the config; deleting the first ends every pairing ([server-security §3c](../tech/server-security.md#3c-host-link-the-tls-port-for-paired-hosts-adr-0015-amendment)) |
+| Health        | `GET http://<host>:3000/health`, `GET http://<host>:8000/health`                                                                                                                                                                               |
 
 ## 2. Start, stop, update
 

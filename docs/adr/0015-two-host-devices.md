@@ -90,6 +90,16 @@ The one-time code stays the default, and is the only way for other people's host
 - **The puller can forget** a remembered host. That deletes its secret; the entry on the granting host stays until revoked there.
 - **Accepted limit:** the servers speak plain HTTP ([server-security](../tech/server-security.md)), so someone who can read the home network's traffic can copy the secret and read the library until the device is revoked. Before sending it, the puller asks the server for its id, which catches an address that now belongs to another device, not an attacker.
 
+#### Amendment 2026-12-31 (by maintainer instruction): paired hosts talk over mutual TLS
+
+The accepted limit above ends once the slices are built: the lasting secret travels unencrypted, and the address check refuses the owner's own hosts over Tailscale-style VPN addresses or a forwarded port.
+
+- **Mutual TLS with pinned keys.** Every host (every install of the server program) has a lasting key pair and a self-signed certificate. Paired hosts talk over a second port (TLS 1.3, both sides present a certificate, no certificate authority, no host name check). Identity is the SHA-256 fingerprint of the public key (SPKI), so a certificate is renewed without a new pairing.
+- **The sender's address plays no role on that port.** A proxy must pass the connection through untouched (raw TCP, e.g. Pangolin). Proxies that end TLS and pass the certificate on in a header are not supported.
+- **One-time shares between different people stay as they are:** plain port, LAN only.
+- **The browser is not part of this.** It keeps talking to the host on its own device.
+- **State:** slice 1 (identity, port, fingerprint check, trust store) is built, see [server-security §3c](../tech/server-security.md#3c-host-link-the-tls-port-for-paired-hosts-adr-0015-amendment). "My devices" and library sharing still use the bearer secret over plain HTTP until slices 2 and 3 ([TWO-HOSTS §D](../tasks/TWO-HOSTS.md#d-mutual-tls-between-paired-hosts)).
+
 ### 5. A device is known by its key
 
 Decided with #1228 (2026-12-22, by the agent on the maintainer's instruction). Every message in a room only claims a player id. In games with secrets the claim has to be proven:

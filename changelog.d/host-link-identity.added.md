@@ -1,0 +1,1 @@
+- **Server: groundwork for encrypted links between your own hosts** (ADR-0015): each host now has a lasting identity and a second port (TCP 47801, mutual TLS) that only paired hosts may use; nothing uses it yet. `HOST_LINK=off` turns it off.
