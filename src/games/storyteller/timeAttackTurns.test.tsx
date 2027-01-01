@@ -52,6 +52,7 @@ vi.mock('./logic/db', () => ({
       objectStore: (store: keyof typeof rows) => ({
         get: (id: string) => request(rows[store].get(id)),
         put: (row: { id: string }) => request(void rows[store].set(row.id, row)),
+        index: () => ({ getAll: () => request([...rows[store].values()]) }),
       }),
     }),
 }));

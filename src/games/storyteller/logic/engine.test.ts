@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StoryEntry, StoryGameRecord, StoryGameSnapshot, StoryPlayer } from '../types';
 import { DEFAULT_MODIFIER_SETTINGS } from './modifiers';
+import type * as Repository from './repository';
 
 // In-memory stand-in for the IndexedDB-backed repository, mirroring its signatures.
 const store = vi.hoisted(() => ({
@@ -37,15 +38,16 @@ vi.mock('./repository', () => ({
       return next;
     },
   ),
-  replaceStoryGame: vi.fn(async (id: string, change: (c: StoryGameRecord) => StoryGameRecord) =>
-    store.games.set(id, change(store.games.get(id)!)).get(id),
-  ),
+  writeStoryWithEntries: vi.fn<typeof Repository.writeStoryWithEntries>(async (id, change) => {
+    const stored = [...store.entries.values()].filter((e) => e.gameId === id);
+    const { game, entries } = change(store.games.get(id) ?? null, stored);
+    for (const entry of entries) store.entries.set(entry.id, entry);
+    return store.games.set(id, game).get(id)!;
+  }),
   commitTurn: vi.fn(async (data: StoryEntry, advance: (c: StoryGameRecord) => StoryGameRecord) => {
     store.entries.set(`e${++store.seq}`, { ...data, id: `e${store.seq}` });
     return store.games.set(data.gameId, advance(store.games.get(data.gameId)!)).get(data.gameId);
   }),
-  upsertGame: vi.fn(async (game: StoryGameRecord) => void store.games.set(game.id, game)),
-  upsertEntry: vi.fn(async (entry: StoryEntry) => void store.entries.set(entry.id, entry)),
 }));
 
 import { isStorySnapshotNewer, LocalStoryEngine } from './engine';

@@ -29,7 +29,11 @@ it('leaves the stored story alone for the same snapshot and the same names', asy
   };
   vi.mocked(repository.getStoryGame).mockResolvedValue(stored);
   vi.mocked(repository.fetchEntriesForGame).mockResolvedValue([]);
-  vi.mocked(repository.replaceStoryGame).mockImplementation(change);
+  vi.mocked(repository.writeStoryWithEntries).mockImplementation(async (_id, by) => {
+    const { game, entries } = by(stored, []);
+    if (game !== stored || entries.length) written.push(game);
+    return game;
+  });
   vi.mocked(repository.updateStoryGame).mockImplementation(change);
 
   const snapshot = { game: structuredClone(stored), entries: [] };
