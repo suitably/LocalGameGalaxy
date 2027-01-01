@@ -853,8 +853,7 @@
         "no_file": "Die ursprüngliche Liste dieses Sets ist nicht auf diesem Gerät gespeichert. Die Datei enthält deshalb nur Nummer, Titel, Interpret, Jahr und Link. Lade das Set vorher neu aus der Sammlung, um die übrigen Spalten zu behalten.",
         "cards": "Karten speichern",
         "name_hint": "Der Name des Sets steht in einer zweiten Datei. Wähle beide Dateien zusammen aus, wenn du das Set auf einem anderen Gerät lädst.",
-        "name": "Namen des Sets speichern",
-        "failed": "Die Datei konnte nicht gespeichert werden."
+        "name": "Namen des Sets speichern"
       }
     },
     "qwixx": {
@@ -2290,6 +2289,7 @@
         "archive_broken": "Das Archiv lässt sich nicht entpacken ({{detail}}).",
         "invalid_game_file": "Die Spieldatei ist ungültig ({{detail}}).",
         "image_http": "Das Bild „{{file}}“ konnte nicht geladen werden (HTTP {{detail}}).",
+        "file_not_saved": "Die Datei konnte nicht gespeichert werden.",
         "save_not_found": "Diesen Spielstand gibt es nicht mehr.",
         "game_not_found": "Dieses Spiel gibt es auf diesem Gerät nicht mehr."
       },
@@ -2765,6 +2765,7 @@
     "updateAvailable": "Eine neue Version ist verfügbar. Zum Fortfahren neu laden.",
     "updateReady": "Eine neue Version ist bereit. Lade sie, wenn es gerade passt.",
     "storageWriteFailed": "Nicht alles lässt sich speichern: Der Speicher dieses Geräts ist voll oder gesperrt. Nicht Gespeichertes geht verloren, wenn die App neu lädt oder geschlossen wird.",
+    "fileNotSaved": "Die Datei konnte nicht gespeichert werden.",
     "reloadPage": "Neu laden",
     "defaultPlayerName": "Spieler {{no}}",
     "loading": "Wird geladen …",
@@ -3131,7 +3132,8 @@
       "advanced": {
         "title": "Erweitert",
         "token": "Dieses Master-Token steckt schon in der Compose-Datei und im Befehl oben. Zum Koppeln musst du es nicht eintippen.",
-        "config": "Um das heruntergeladene Paket mit diesem Token einzurichten, lege diese config.json vor dem ersten Start in seinen Ordner."
+        "config": "Um das heruntergeladene Paket mit diesem Token einzurichten, lege diese config.json vor dem ersten Start in seinen Ordner.",
+        "config_saved": "Gespeichert. Sobald der Server auf dem Computer läuft, wähle auf diesem Gerät unter Einstellungen → Verbindungen „Verbinden“ und gib die Adresse des Computers ein. Das Token wird dann eingetragen."
       },
       "download_config": "config.json herunterladen",
       "token_regenerate": "Neues Token erzeugen",
@@ -3281,6 +3283,12 @@
       "desc": "Dieser Link verbindet die App mit dem Companion-Server unter {{url}}. Ein bereits eingerichteter Server wird ersetzt. Fahre nur fort, wenn du der Person vertraust, von der du den Link hast."
     },
     "library_share": {
+      "found_title": "Hosts in diesem Netzwerk",
+      "found_desc": "Wähle einen Host, um seine Adresse einzutragen. Über VPN gibst du die Adresse selbst ein.",
+      "found_none": "Noch keiner gefunden. Du kannst die Adresse auch selbst eingeben.",
+      "found_paired": "Gekoppelt",
+      "announce": "Diesen Host im Netzwerk anzeigen",
+      "announce_desc": "Andere Hosts im selben Netzwerk sehen Name und Adresse. Zugriff erhält dadurch niemand.",
       "link_confirmed": "Für die verschlüsselte Verbindung gekoppelt",
       "link_pending": "Wartet auf den Prüfcode",
       "link_none": "Für die verschlüsselte Verbindung neu koppeln (neuer Code mit „Dieses Gerät merken“)",
@@ -3428,7 +3436,8 @@
       "change": "Verbindung ändern",
       "address": "Adresse oder Kopplungslink",
       "address_hint": "Beides zeigt der Server beim Start an.",
-      "invalid_address": "Das ist keine Adresse. Sie sieht aus wie 192.168.1.20:3000."
+      "invalid_address": "Das ist keine Adresse. Sie sieht aus wie 192.168.1.20:3000.",
+      "token_from_config": "Das ist das Token aus der config.json, die du hier gespeichert hast."
     },
     "status": {
       "checking": "Server wird gesucht …",

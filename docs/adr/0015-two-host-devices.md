@@ -101,6 +101,14 @@ The limit above ended with the slices: the lasting secret travelled unencrypted,
 - **Pairing** (built, slice 2; tightened after the security review of slice 3): remembering is chosen on both devices. The hosts exchange fingerprints over the plain port and each stores the other's. A short code alone does not stop somebody in the middle, so both devices show a twelve-letter check code (a slow hash over both fingerprints) and **each** owner confirms it; "does not match" is the default and removes the entry. Until then the entry is unusable on that side; on the granting host it lapses after 10 minutes. The hash also takes a random value the granting host makes for each pairing, so that two keys with equal codes cannot be searched for ahead of time. The two directions are separate entries: pinning a host gives it no right. A new pairing starts with `pull` and replaces the earlier entry only once confirmed; the owner's scopes stay only for the same key.
 - **State:** built (slices 1–3), see [server-security §3c](../tech/server-security.md#3c-host-link-the-tls-port-for-paired-hosts-adr-0015-amendment). A host keeps several addresses of the other one; a host that answers none of them is shown as away. Revoking ends the other host's open connections. Not tried between two devices or through a proxy.
 
+#### Amendment 2026-12-31 (by maintainer instruction): discovery finds addresses only
+
+- Hosts on the same local network find each other with multicast DNS service discovery (`_nexumia-host._tcp`): a host picks another one from a list, and a paired host with a new address is found again.
+- **Discovery only finds addresses. It never grants anything:** trust stays with the pinned fingerprint and the pairing with its check code on both devices. A record carries the two ports, the public fingerprint and a display name, nothing else.
+- **Local network only.** Over a VPN or a forwarded port the address is still typed once.
+- The announcement can be switched off; it is on by default while the host runs.
+- **State:** built, [server-security §3d](../tech/server-security.md#3d-finding-hosts-on-the-local-network-adr-0015-amendment). Not tried between two devices.
+
 ### 5. A device is known by its key
 
 Decided with #1228 (2026-12-22, by the agent on the maintainer's instruction). Every message in a room only claims a player id. In games with secrets the claim has to be proven:

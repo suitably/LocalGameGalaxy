@@ -73,6 +73,8 @@ export interface ServerConfig {
   /** Port and fingerprint of the host link, while it is open. */
   hostLinkInfo?: () => import('./hostLink/listener').HostLinkInfo | null;
   autoSeparation?: AutoSeparation;
+  /** Hosts on this network; defaults to the process-wide one. */
+  hostDiscovery?: import('./discovery/discovery').HostDiscovery;
   /** Room listener state (ADR-0014 path A); absent when no helper runs. */
   roomListenerInfo?: () => RoomListenerInfo | null;
 }

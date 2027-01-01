@@ -89,4 +89,19 @@ describe('ServerSetupWizard', () => {
     await click(button(en('server.setup.names.terminal')));
     expect(codes()[0]).toContain('quick-install.sh | TOKEN="master-token-1234" bash');
   });
+
+  it.each([
+    ['Android says where to connect', ANDROID, true],
+    ['Windows needs no such hint', WINDOWS, false],
+  ])('after config.json was saved, %s', async (_, userAgent, hint) => {
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    await render(userAgent);
+    await click(radios()[2]);
+    await click(button(en('server.setup.advanced.title')));
+    expect(text()).not.toContain(en('server.setup.advanced.config_saved'));
+    await click(button(en('server.setup.download_config')));
+    expect(text().includes(en('server.setup.advanced.config_saved'))).toBe(hint);
+    expect(storage.get(STORAGE_KEYS.HELPER_URL)).toBe(hint ? '' : 'http://localhost:3000');
+    storage.remove(STORAGE_KEYS.HELPER_URL);
+  });
 });

@@ -10,7 +10,7 @@ import { RemoteSeparationEntry } from './RemoteSeparationEntry';
 import { RemoteDownloadEntry } from './RemoteDownloadEntry';
 import { SongPlaylistDialogs } from './SongPlaylistDialogs';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
-import { songArchiveUrl } from '../../../lib/companion/notesLibraryApi';
+import { songArchiveName, songArchiveUrl } from '../../../lib/companion/notesLibraryApi';
 import { useServerRights } from '../../../lib/companion/useServerRights';
 
 interface SongActionDialogsProps {
@@ -110,9 +110,9 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
         }
         onDelete={a.handleDeleteSong}
         // a phone reaches the server only through the host, so only the host gets the plain link
-        archiveUrl={
+        archive={
           song && !isClient && !isOnThisDevice(song) && !song.origin
-            ? songArchiveUrl(song.id)
+            ? { url: songArchiveUrl(song.id), name: songArchiveName(song) }
             : undefined
         }
       />

@@ -9,6 +9,7 @@ import { act, type ComponentProps } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { NotifyContext } from '../../../../hooks/notifyContextCore';
 import * as settings from '../../../../lib/companion/companionSettings';
+import * as saving from '../../../../lib/saveFile';
 import { realTexts } from '../../../../lib/testing/deleteQuestion';
 import { mountForTests } from '../../../../lib/testing/mountForTests';
 import { parsePcioFile } from '../../logic/pcioParser';
@@ -204,4 +205,28 @@ it('refuses a Workshop game before it asks the server for its images', async () 
   );
   expect(server).not.toHaveBeenCalled();
   expect(downloads).toHaveLength(0);
+});
+
+it('the Android app saves the file where the user wants it, and says when it cannot (#2558)', async () => {
+  vi.spyOn(saving, 'lacksDownloads').mockReturnValue(true);
+  const save = vi.spyOn(saving, 'saveFile').mockResolvedValue(false);
+  const game = await serverGame(['gone.png']);
+  stubs.load = () => Promise.resolve(game);
+  await show(
+    <NotifyContext.Provider value={notify}>
+      <GameManagerDialog open onClose={vi.fn()} onPlayLocal={vi.fn()} onPlayParty={vi.fn()} />
+    </NotifyContext.Provider>,
+  );
+  const press = () => act(async () => (stubs.card as CardProps).onExportPcio('A'));
+  await press();
+  await vi.waitFor(() => expect(save).toHaveBeenCalledOnce());
+  expect(save.mock.calls[0][0]).toMatch(/\.pcio$/);
+  // No place chosen: no file that an image could be missing from
+  expect(notify).not.toHaveBeenCalled();
+
+  save.mockRejectedValue(new Error('No app on this device can save files'));
+  await press();
+  await vi.waitFor(() =>
+    expect(document.body.textContent).toContain('Exporting failed: The file could not be saved.'),
+  );
 });

@@ -8,6 +8,7 @@ import {
   setHelperToken,
   setHelperUrl,
 } from '../../../lib/companion/companionSettings';
+import { keepConfigToken } from '../../../components/connection/setup/setupToken';
 import { en, NAS, stubServer, setupConnectivityPage } from './connectivityPageHarness';
 
 vi.mock('react-i18next', async () => {
@@ -20,7 +21,8 @@ vi.mock('react-i18next', async () => {
 });
 
 describe('ServerSettingsCategory', () => {
-  const { settle, render, text, statusLine, button, press, type, submit } = setupConnectivityPage();
+  const { settle, render, text, statusLine, button, press, valueOf, type, submit } =
+    setupConnectivityPage();
 
   it('a fresh device reads as normal and offers both ways to a server', async () => {
     stubServer(null);
@@ -57,6 +59,64 @@ describe('ServerSettingsCategory', () => {
     expect(text()).toContain(en('server.preferences.title'));
     expect(text()).toContain(en('server.usdb.title'));
     expect(text()).toContain(en('server.admin.title'));
+  });
+
+  it('offers the token of a saved config.json once another address is entered (#2577)', async () => {
+    setHelperUrl('http://192.168.1.99:3000');
+    setHelperToken('old');
+    keepConfigToken('key');
+    stubServer(NAS);
+    await render();
+    expect(valueOf(en('server.token'))).toBe('old');
+    type(en('server.connect.address'), NAS);
+    expect(valueOf(en('server.token'))).toBe('key');
+    expect(text()).toContain(en('server.connect.token_from_config'));
+    await submit();
+    expect([getHelperUrl(), getHelperToken()]).toEqual([NAS, 'key']);
+  });
+
+  it.each([
+    ['the stored server typed without its scheme', '192.168.1.99:3000'],
+    ['the stored server with a slash at the end', 'http://192.168.1.99:3000/'],
+    ['a connection link that brings its own token', `${NAS}/?server=${NAS}&token=link-key`],
+  ])('does not offer the token of a saved config.json for %s', async (_, address) => {
+    setHelperUrl('http://192.168.1.99:3000');
+    setHelperToken('old');
+    keepConfigToken('key');
+    stubServer(null);
+    await render();
+    type(en('server.connect.address'), address);
+    expect(valueOf(en('server.token'))).toBe('old');
+    expect(text()).not.toContain(en('server.connect.token_from_config'));
+  });
+
+  it('an open form follows a config.json saved again with a new token', async () => {
+    keepConfigToken('first');
+    stubServer(null);
+    await render();
+    await press(en('server.connect.open'));
+    type(en('server.connect.address'), NAS);
+    expect(valueOf(en('server.token'))).toBe('first');
+    await press(en('server.setup_new'));
+    keepConfigToken('second');
+    act(() => {
+      document
+        .querySelector('[role="dialog"]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await settle();
+    expect(valueOf(en('server.token'))).toBe('second');
+  });
+
+  it('a typed token wins over the one of a saved config.json', async () => {
+    keepConfigToken('from-config');
+    stubServer(NAS);
+    await render();
+    await press(en('server.connect.open'));
+    type(en('server.token'), 'key');
+    type(en('server.connect.address'), NAS);
+    expect(valueOf(en('server.token'))).toBe('key');
+    expect(text()).not.toContain(en('server.connect.token_from_config'));
   });
 
   it('a server that was set up and does not answer is reported with its form open', async () => {

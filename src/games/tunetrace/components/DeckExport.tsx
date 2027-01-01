@@ -8,7 +8,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
 import { DialogTitleBar } from '../../../components/common/DialogTitleBar';
 import { useNotify } from '../../../hooks/notifyContextCore';
-import { saveTextFile } from '../../../lib/saveTextFile';
+import { saveTextFile } from '../../../lib/saveFile';
 import { exportDeck, exportName, presentCards, regionOf } from '../logic/deckExport';
 import { loadDeckFile } from '../logic/library';
 import { isRegion } from '../logic/newDeck';
@@ -41,7 +41,7 @@ const ExportDialog: React.FC<DeckExportProps & { onClose: () => void }> = ({
       const made = make(exportDeck(deck, file ?? null, changes, region));
       await saveTextFile(made.name, made.text, 'text/csv;charset=utf-8');
     } catch {
-      notify(t('games.tunetrace.export.failed'), 'error');
+      notify(t('common.fileNotSaved'), 'error');
     }
   };
 

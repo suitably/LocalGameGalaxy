@@ -110,6 +110,8 @@ Code split: `share.py` and `share_devices.py` (data and decisions, no GTK), `ser
 
 **Unverified:** tried with two servers on one computer (loopback; songs, a tabletop game, cancelling, a share closed meanwhile), not between two devices and not on the phone; a phone's firewall may block the other host from reaching port 3000.
 
+**Hosts on this network** ([server-security §3d](server-security.md#3d-finding-hosts-on-the-local-network-adr-0015-amendment); `share_found.py`, `share_found_group.py`): "Get Songs" lists the hosts the phone's server heard of above the address row, paired ones marked; a tap fills in the address. "Share My Library" has the switch "Show This Phone on the Network". The Flatpak needs no further permission. **Unverified:** on the phone and its firewall (UDP 5353).
+
 **Pairing check code** (ADR-0015, [server-security §3c](server-security.md#3c-host-link-the-tls-port-for-paired-hosts-adr-0015-amendment)): each entry of "My Devices" and "Remembered Devices" says whether it is paired for the encrypted connection, waits for the check code or needs pairing again. Both phones ask once by themselves to compare the code (again with "Compare"); "Does Not Match" is the default and removes the entry. The phone that enters a code remembers the other one only with "Remember This Device" on "Get Songs", and uses it only after its own confirmation. The app sets no `HOST_LINK` variable, so the server opens TCP 47801 for paired hosts; the sandbox already has network access. A firewall on the phone must allow TCP 47801 so that another host can reach it. An entry that cannot be reached shows "Away"; one from before the encrypted connection offers "Pair Again".
 
 ## 1d. Song list
