@@ -179,7 +179,17 @@ export function nextTurn(turn: RevealedTurn, deck: Deck, pick: Pick): TimelineGa
   return { ...table, phase: 'placing', round, playerId, ...drawn };
 }
 
-/** Another song for the same player, for a video that does not play; chips on gaps go back. */
+/**
+ * Whether the player on turn can choose to have another song: against each other, only while the
+ * deck still has one for everybody whose turn comes in this round.
+ */
+export function canSkip(turn: PlacingTurn, deck: Deck): boolean {
+  const players: readonly { id: string }[] = turn.players;
+  const turnsLeft = players.length - players.findIndex(({ id }) => id === turn.playerId);
+  return countFresh(deck, turn.played) >= (turn.mode === 'versus' ? turnsLeft : 1);
+}
+
+/** Another song for the same player; this one is out for the rest of the game, chips on gaps go back. */
 export const skipSong = (turn: PlacingTurn | VetoingTurn, deck: Deck, pick: Pick): TimelineGame =>
   nextTurn({ ...showSolution(turn), gap: null }, deck, pick);
 

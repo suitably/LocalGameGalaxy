@@ -4,7 +4,6 @@
  */
 import React, { useState } from 'react';
 import { Alert, Box, Button, Stack, Typography } from '@mui/material';
-import SkipNextIcon from '@mui/icons-material/SkipNextRounded';
 import { useTranslation } from 'react-i18next';
 import type { ChipPlay } from '../hooks/useChips';
 import { useTurnLimit } from '../hooks/useTurnLimit';
@@ -18,6 +17,7 @@ import { ChipActions } from './ChipActions';
 import { ChipList } from './ChipList';
 import { CorrectionDialog } from './CorrectionDialog';
 import { SolutionCard } from './SolutionCard';
+import { SkipSong } from './SkipSong';
 import { SongPlayer } from './SongPlayer';
 import { TimelineScores } from './TimelineScores';
 import { TimelineView } from './TimelineView';
@@ -135,13 +135,9 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
           onCorrect={openCorrection}
           clipSeconds={pace.clipSeconds}
           onStatus={limit.followSong}
-          fallback={
-            !revealed && (
-              <Button variant="outlined" startIcon={<SkipNextIcon />} onClick={onSkip}>
-                {t('games.tunetrace.timeline.skip')}
-              </Button>
-            )
-          }
+          actions={(isSilent) => (
+            <SkipSong turn={turn} deck={deck} isSilent={isSilent} onSkip={onSkip} />
+          )}
         />
       )}
       {revealed && <SolutionCard song={song} />}
