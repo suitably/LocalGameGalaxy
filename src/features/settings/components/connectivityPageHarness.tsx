@@ -39,9 +39,12 @@ export function setupConnectivityPage() {
   afterEach(() => {
     act(() => root.unmount());
     document.body.innerHTML = '';
-    [STORAGE_KEYS.HELPER_URL, STORAGE_KEYS.HELPER_TOKEN, STORAGE_KEYS.HELPER_ACTIVE].forEach((k) =>
-      storage.remove(k),
-    );
+    [
+      STORAGE_KEYS.HELPER_URL,
+      STORAGE_KEYS.HELPER_TOKEN,
+      STORAGE_KEYS.HELPER_ACTIVE,
+      STORAGE_KEYS.SETUP_TOKEN_DRAFT,
+    ].forEach((k) => storage.remove(k));
     vi.unstubAllGlobals();
   });
 
