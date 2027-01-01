@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   libraryShareApi,
   type PullManifestItem,
+  type PullRequest,
   type PullStatus,
 } from '../../../../lib/companion/libraryShareApi';
 import {
@@ -39,6 +40,8 @@ export interface LibraryPullState {
   toggle: (item: PullManifestItem) => void;
   toggleListed: (listed: PullManifestItem[]) => void;
   start: () => Promise<void>;
+  /** Fetches the separated tracks of songs that are here already. */
+  startStems: (requests: PullRequest[]) => Promise<void>;
   cancel: () => Promise<void>;
 }
 
@@ -163,6 +166,10 @@ export function useLibraryPull(): LibraryPullState {
     () => run(() => libraryShareApi.start(selection.items.map(({ kind, id }) => ({ kind, id })))),
     [run, selection],
   );
+  const startStems = useCallback(
+    (requests: PullRequest[]) => run(() => libraryShareApi.start(requests)),
+    [run],
+  );
   const cancel = useCallback(() => run(() => libraryShareApi.cancel()), [run]);
 
   return {
@@ -180,6 +187,7 @@ export function useLibraryPull(): LibraryPullState {
     toggle,
     toggleListed,
     start,
+    startStems,
     cancel,
   };
 }
