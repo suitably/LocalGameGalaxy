@@ -8,6 +8,7 @@ from ludus import share, share_note
 from ludus.share_device_rows import DeviceGroup
 from ludus.i18n import _, ngettext
 from ludus.share_errors import plain
+from ludus.share_found_group import FoundGroup
 from ludus.share_frame import SessionPage, flat, pill
 from ludus.share_items import ItemList
 from ludus.share_lyrics_box import LyricsSummary
@@ -52,6 +53,8 @@ class GetPage(SessionPage):
         self._last_summary = _wrapped("body")
         self._last_copy.add(self._last_summary)
         self.connect_view = Adw.PreferencesPage()
+        self.found = FoundGroup(self._on_found)
+        self.connect_view.add(self.found)
         self.connect_view.add(form)
         self.hosts = DeviceGroup(
             _("Remembered Devices"),
@@ -138,6 +141,10 @@ class GetPage(SessionPage):
         else:
             self.session.connect_remembered(host_id, self.address.get_text())
 
+    def _on_found(self, address):
+        self.address.set_text(address)
+        self.code.grab_focus()
+
     def _on_pair_again(self):
         # a new code with "Remember this device" on the other one
         self.code.grab_focus()
@@ -212,6 +219,7 @@ class GetPage(SessionPage):
         jobs = status.items
         progress = share.progress(jobs)
         if not status.connected:
+            self.found.show_network(session.network)
             self.hosts.show_devices(session.hosts, not session.busy)
             self._last_copy.set_visible(bool(jobs))
             self._last_summary.set_label(share.summary_text(progress.counts))

@@ -17,6 +17,9 @@ import { warnReadOnlyDataFolders, warnUnmountedDataFolders } from './core/dataFo
 import { RoomListener, roomListenerSettings } from './core/roomListener';
 import type { HostLink } from './core/hostLink/listener';
 import { startConfiguredHostLink } from './core/hostLink/start';
+import { hostDiscovery } from './core/discovery/discovery';
+import { checkName, MAX_NAME_CHARS } from './core/discovery/record';
+import os from 'node:os';
 
 const port = serverConfig.port;
 const activePlugins = (process.env.PLUGINS || 'relay,melodiq,tabletop,notes,drawpot')
@@ -37,6 +40,19 @@ const config: ServerConfig = {
   activePlugins,
   allowedOrigins: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : undefined,
 };
+
+/** Lets other hosts on this network find this one, and finds them (ADR-0015 decision 4). */
+async function startDiscovery(plainPort: number): Promise<void> {
+  const name = checkName([...os.hostname()].slice(0, MAX_NAME_CHARS).join('')) ?? 'Host';
+  await hostDiscovery.start(
+    hostLink && {
+      fingerprint: hostLink.fingerprint,
+      linkPort: hostLink.port,
+      plainPort,
+      name,
+    },
+  );
+}
 
 async function main(): Promise<void> {
   await exitOnLocalPortTaken(port, serverConfig.portSetting);
@@ -124,12 +140,17 @@ async function main(): Promise<void> {
     stopRunningPrograms();
     roomListener?.stop();
     cloudflareTunnel.stop();
+    void hostDiscovery.stop();
   });
   roomListener?.start();
   // after the main port: a second server on the same files must not write an identity
   await opened;
   hostLink = await startConfiguredHostLink(config.activePlugins);
   await announce(await opened);
+  // only where the share routes exist: they hold the switch that turns the announcement off
+  if (config.activePlugins.some((p) => ['melodiq', 'tabletop'].includes(p.toLowerCase()))) {
+    await startDiscovery((await opened).port);
+  }
 }
 
 main().catch((err) => {

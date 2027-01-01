@@ -10,7 +10,7 @@ generated:
 verified:
   by: claude-code
   at: 2027-01-01T00:00:00Z
-  method: 'what the automatic separation queues written with the code and its tests on 2027-01-01; §3b remembered devices and §3c (TLS port for paired hosts) written with the code and its tests on 2026-12-31; keys in exported game files (#2294) written with the code and its tests on 2026-12-29; keys in stored Game Table games (#2291) written with the code and its tests on 2026-12-28; who may cancel a job (#2236) written with the code and its tests on 2026-12-27; downloads of phones (#2233) written with the code and its tests on 2026-12-27; rights for AI jobs (#2232) written with the code and its tests on 2026-12-27; rights of downloads (#2227) written with the code and its tests on 2026-12-27; rights for moving and renaming songs (#2196) written with the code and its tests on 2026-12-27; secrets in the log (#2195) written with the code and its tests on 2026-12-27; video addresses of downloads (#2192) written with the code and its tests on 2026-12-27; media keys (#2159) written with the code and its tests on 2026-12-26; job folders and lyrics type (#1281) written with the code and its tests on 2026-12-24; #1175 (relay tokens, allowSongEditing, SVG policy) checked against the code on 2026-12-22; §3b (library share) written with the code and its tests on 2026-12-21; the rest as of 2026-11-15: read server/src/config.ts, server/src/core/app.ts, server/src/plugins/melodiq/{index.ts,middleware/auth.ts,routes/songFiles.ts,routes/notesMigration.ts}, server/src/plugins/tabletop/routes/*.ts, server/src/plugins/notes/index.ts, server/src/plugins/relay/index.ts, server/src/utils/helpers.ts, server/src/core/pairing.ts'
+  method: '§3d (discovery) written with the code and its tests on 2027-01-01; what the automatic separation queues written with the code and its tests on 2027-01-01; §3b remembered devices and §3c (TLS port for paired hosts) written with the code and its tests on 2026-12-31; keys in exported game files (#2294) written with the code and its tests on 2026-12-29; keys in stored Game Table games (#2291) written with the code and its tests on 2026-12-28; who may cancel a job (#2236) written with the code and its tests on 2026-12-27; downloads of phones (#2233) written with the code and its tests on 2026-12-27; rights for AI jobs (#2232) written with the code and its tests on 2026-12-27; rights of downloads (#2227) written with the code and its tests on 2026-12-27; rights for moving and renaming songs (#2196) written with the code and its tests on 2026-12-27; secrets in the log (#2195) written with the code and its tests on 2026-12-27; video addresses of downloads (#2192) written with the code and its tests on 2026-12-27; media keys (#2159) written with the code and its tests on 2026-12-26; job folders and lyrics type (#1281) written with the code and its tests on 2026-12-24; #1175 (relay tokens, allowSongEditing, SVG policy) checked against the code on 2026-12-22; §3b (library share) written with the code and its tests on 2026-12-21; the rest as of 2026-11-15: read server/src/config.ts, server/src/core/app.ts, server/src/plugins/melodiq/{index.ts,middleware/auth.ts,routes/songFiles.ts,routes/notesMigration.ts}, server/src/plugins/tabletop/routes/*.ts, server/src/plugins/notes/index.ts, server/src/plugins/relay/index.ts, server/src/utils/helpers.ts, server/src/core/pairing.ts'
 sources:
   - 'server/src/plugins/melodiq/middleware/auth.ts'
   - 'server/src/core/app.ts'
@@ -165,7 +165,7 @@ A second companion server on the same network can copy chosen items from this se
   - A new grant starts with scope `pull`. The device's earlier grant stays until the new pairing is confirmed, so an id sent by somebody else neither evicts it nor inherits its rights. On confirmation the earlier one is removed; its scopes go over only when the confirmed key is the same.
   - **Granting side:** `share-grants.json` in the state folder (next to `melodiq-jobs.json`, [persistence §3](persistence.md#3-companion-server-files)): name, scopes, dates. A secret hash of an older version is removed when the file is read. Owner routes: `GET /api/share/grants` → `{ grants: [{ id, name, scopes, createdAt, lastUsedAt, link? }] }`, `DELETE /api/share/grants/:id` (revoke: removes the fingerprint and ends the share it joined by code).
   - **Pulling side:** `share-hosts.json` (name, `linkPort`, up to 6 `addresses` of the TLS port, scopes, dates; no secret), the pinned fingerprint in the trust store (§3c). `GET /api/share/pull/hosts` (each with `url`, `addresses`, `away`, `link`), `DELETE /api/share/pull/hosts/:id` (forget), `POST /api/share/pull/connect` `{ hostId, address? }` (answers with `away: true` when no address answers; that is not an error).
-  - **Addresses** (`pairedShare.ts`): a typed one first, then the stored ones, the last working one first. The pinned fingerprint decides who answers, not the address. A new address the host has not been told about is not discovered.
+  - **Addresses** (`pairedShare.ts`): a typed one first, then the last working one, then those heard on the local network (§3d), then the older stored ones. The pinned fingerprint decides who answers, not the address. When none answers, the network is asked once and what is new is tried; an address is stored only after the pinned key answered there.
   - **Older entries** (remembered before pairing had fingerprints, or with a secret): pull, streaming and separation answer "pair again". Connect once more with a code from a share with "remember"; nothing has to be removed first. Such an entry had no key, so the new pairing starts at `pull` again. An entry written by an older version keeps its host and assumes TLS port `47801`; its URL and secret are dropped.
   - Both files are written with mode `0600`; a damaged one is renamed to `.damaged` and nobody is remembered. Where the pulling side cannot write its file, connecting with a code still works, only nothing is remembered.
   - Tests: `server/test/library_share_grants.test.js`, `host_link_clients.test.js`.
@@ -192,7 +192,7 @@ A second companion server on the same network can copy chosen items from this se
   - **Left out** (`excluded` in `share-auto.json`, kept while the setting is off): a song removed from the queue or whose request was cancelled, and a new song of a download that opted out of separation (Melodiq Notes). It comes back when it is asked for by hand or downloaded with separation. A given-up song stays listed as before.
   - **Order:** songs of the play queue, then "Try again", then new downloads, then the backlog.
   - **Device:** the chosen one, else the only remembered one that can separate.
-  - **Waiting:** a device that is away, full (`429`), or does not permit it costs a song no try. It is asked again every 60 s, only while songs wait, and at once when this server's addresses change or a song is queued. A device that moved to a new address is not found (no discovery).
+  - **Waiting:** a device that is away, full (`429`), or does not permit it costs a song no try. It is asked again every 60 s, only while songs wait, and at once when this server's addresses change or a song is queued. A device that moved to a new address is found again on the same local network (§3d); elsewhere its address is typed.
   - **Failures:** 3 tries, 1 and 10 minutes apart, then the song stays listed with its reason until "Try again".
   - **Pause** sends nothing new. **Off** also cancels an upload under way; a job the other server already has ends and its stems are fetched.
   - Cancelling a request in the song menu takes the song out of the queue and leaves it out.
@@ -243,7 +243,7 @@ Code: `server/src/core/hostLink/` and `server/src/plugins/share/pairing.ts`, tes
 
 ### Reaching a host from outside
 
-A paired host is recognised by its key, not by its address, so any way that carries the **raw TCP connection** to port `47801` works. Type that address at "Remembered devices"; it is kept and tried with the others.
+A paired host is recognised by its key, not by its address, so any way that carries the **raw TCP connection** to port `47801` works. Type that address at "Remembered devices"; it is kept and tried with the others. Discovery (§3d) does not reach over a VPN or a forwarded port.
 
 - **VPN** (a Tailscale-style network or your router's VPN): use the host's VPN address.
 - **Forwarded port:** forward a port of your router to the host's `47801`, and type `name-or-address:port`.
@@ -253,6 +253,25 @@ A paired host is recognised by its key, not by its address, so any way that carr
 If port `47801` is taken, set `HOST_LINK_PORT` (with Docker also publish the same number, `"47802:47802"`). The other host learns the port when you pair; afterwards type `host:port`. Only the TLS port belongs outside the home network: the plain port must not be published to the internet, and one-time shares stay LAN only.
 
 One-time shares between different people do not use any of this.
+
+## 3d. Finding hosts on the local network (ADR-0015, amendment)
+
+Code: `server/src/core/discovery/`, routes `server/src/plugins/share/discoveryRoutes.ts`, tests `server/test/host_discovery.test.js`. **Discovery only finds addresses. It grants nothing:** trust stays with the pinned fingerprint and the pairing with its check code (§3c).
+
+- **Protocol:** multicast DNS service discovery over IPv4 (UDP 5353, group `224.0.0.251`), service type `_nexumia-host._tcp.local`. Own minimal implementation (PTR, SRV, TXT, A), sharing the port with Avahi or Bonjour. Only on interfaces with a private or link-local address; not on mobile data, VPN tunnels or container bridges.
+- **Record (TXT):** `v=1`, `fp` (public fingerprint), `lp` (TLS port), `pp` (plain port), `n` (display name, the computer's host name, at most 60 characters). Nothing about the library, rights or capabilities.
+- **Announcing:** on by default while the server runs with `melodiq` or `tabletop` (without them discovery does not start) and has the TLS port (`HOST_LINK=off` announces nothing), every 60 s and when asked. The owner's switch "Show this host on the network" (`PUT /api/share/discovery` `{ announce }`, kept in `host-discovery.json` in the state folder) turns it off and sends a goodbye. The server then still looks for others. `HOST_DISCOVERY=off` opens no socket at all.
+- **Reading records:** all input is hostile. Only packets from port 5353 of a local address; at most 4096 bytes and 64 entries; compression pointers only backwards; a record with a missing or malformed field, or a name with control, format, `<`, `>`, `/` or `\` characters, is dropped. The address is the packet's sender, never a value in the record. Entries live in memory, at most 150 s; at most 32 hosts that are not paired (paired fingerprints are not counted) and 4 addresses per fingerprint.
+- **Paired hosts:** an address heard for a paired fingerprint is only a candidate. The TLS connection has to show the pinned key before anything is sent; a record changes no pin, name or scope.
+- **List:** `GET /api/share/discovery` (owner: master token or management key; only with `melodiq` or `tabletop`) → `{ available, canAnnounce, announce, hosts: [{ name, address, paired }] }`. `address` is the plain port. A paired host shows the name stored at its pairing.
+- **What the list cannot promise:** anybody on the network can announce any name, and any fingerprint, so also "paired" next to a wrong address. Picking an entry only fills in the address. A one-time code typed for a false entry reaches that sender, as it would with a mistyped address; the check code still protects a pairing.
+- **Where it cannot work** (type the address instead):
+  - **Docker with a bridge network:** multicast does not leave the bridge. Use `network_mode: host` (Linux) to be found.
+  - **Guest Wi-Fi and "client isolation":** many block multicast or traffic between devices.
+  - **VPN, forwarded port, another subnet:** multicast DNS is not routed.
+  - **Firewall:** it must allow UDP 5353 (Windows asks once).
+  - The Linux app's Flatpak needs no further permission: `--share=network` already uses the system's network.
+- **Unverified:** two machines on a real LAN, Docker with host networking, Windows and macOS, and coexistence with Avahi or Bonjour.
 
 ---
 

@@ -45,6 +45,17 @@ class SharePage(SessionPage):
         )
         self.remember.connect("notify::active", lambda *_: self._on_remember())
         intro.add(self.remember)
+        self.announce = Adw.SwitchRow(
+            title=_("Show This Phone on the Network"),
+            subtitle=_(
+                "Other hosts see its name and address. This gives nobody access"
+            ),
+            title_lines=0,
+            subtitle_lines=0,
+        )
+        self.announce.connect("notify::active", lambda *_: self._on_announce())
+        self._network_group = Adw.PreferencesGroup(visible=False)
+        self._network_group.add(self.announce)
         self.devices = DeviceGroup(
             _("My Devices"),
             (
@@ -56,7 +67,7 @@ class SharePage(SessionPage):
             confirmed=session.confirm,
         )
         self.content = Adw.PreferencesPage()
-        for group in (intro, self.enter, state, self.devices):
+        for group in (intro, self.enter, state, self._network_group, self.devices):
             self.content.add(group)
         self.stack.add_child(self.content)
 
@@ -71,6 +82,20 @@ class SharePage(SessionPage):
     def _on_remember(self):
         self.session.remember = self.remember.get_active()
         self.update()
+
+    def _on_announce(self):
+        network = self.session.network
+        if network and self.announce.get_active() != network.announce:
+            self.session.set_announce(self.announce.get_active())
+
+    def _refresh_announce(self):
+        network = self.session.network
+        shown = bool(network and network.available and network.can_announce)
+        self._network_group.set_visible(shown)
+        # A switch that is being changed keeps its place until the answer.
+        if shown and not self.session.busy:
+            self.announce.set_active(network.announce)
+        self.announce.set_sensitive(not self.session.busy)
 
     def _on_open(self):
         share_note.guard(self, self.session.open)
@@ -90,6 +115,7 @@ class SharePage(SessionPage):
             note = _("For your own devices: later without a code, until you revoke it")
         self.remember.set_subtitle(note)
         self.devices.show_devices(session.devices, not session.busy)
+        self._refresh_announce()
         code = session.code
         self.enter.set_visible(bool(code))
         if code:
