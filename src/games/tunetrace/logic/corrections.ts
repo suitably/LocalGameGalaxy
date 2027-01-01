@@ -2,12 +2,11 @@
  * Songs the user corrected on this device, and the report for everyone else
  * [ID: GAME-TUNETRACE-CORRECTIONS]
  */
-import { publicAppLink } from '../../../lib/publicAppUrl';
 import type { VideoInfo } from './additions';
 import { cardNumber } from './cards';
 import { csvRecords, editCsv } from './csv';
 import { parseDeckCsv } from './deckFiles';
-import { DECK_SOURCE_URL } from './deckSource';
+import { issueUrl, reportedBy, type ReportText } from './issueUrls';
 import type { Correction, Deck, Song } from './types';
 
 /**
@@ -22,6 +21,20 @@ export const listedSong = (song: Song): Song => song.original ?? song;
 const FIELDS = ['title', 'artist', 'year', 'youtubeId'] as const;
 type Fields = Correction['song'];
 
+export const fieldsOf = ({ title, artist, year, youtubeId }: Song): Fields => ({
+  title,
+  artist,
+  year,
+  youtubeId,
+});
+
+/** `listed`, corrected to `song`. */
+export const correctionOf = (listed: Song, song: Song): Correction => ({
+  id: correctionId(listed),
+  song: fieldsOf(song),
+  listed: fieldsOf(listed),
+});
+
 /** What the user changed; empty when `song` says the same as `listed`. */
 export const changedFields = (song: Fields, listed: Fields) =>
   FIELDS.filter((field) => song[field] !== listed[field]);
@@ -30,7 +43,7 @@ export const changedFields = (song: Fields, listed: Fields) =>
  * `other` with what the user changed. Decks can disagree about a song's year or artist, and the
  * list can be mended later: a value that is not the one the user saw stays.
  */
-function correct(other: Song, { song, listed }: Omit<Correction, 'id'>): Song {
+export function correct(other: Song, { song, listed }: Pick<Correction, 'song' | 'listed'>): Song {
   const fields = changedFields(song, listed).filter((field) => other[field] === listed[field]);
   return { ...other, ...Object.fromEntries(fields.map((field) => [field, song[field]])) };
 }
@@ -54,6 +67,12 @@ export function applyCorrections(
   }));
 }
 
+/** The corrected song as the decks have it. */
+export const songOfCorrection = ({ song, listed }: Correction): Song => ({
+  ...song,
+  original: listed,
+});
+
 export const youtubeUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 
 /** The decks whose list has the song, and its cards there. */
@@ -67,17 +86,25 @@ export function decksOfSong(song: Song, decks: readonly Deck[]) {
   });
 }
 
-/** What the correction changes, for the people who keep the collection; so in English. */
-export function reportText(song: Song, decks: readonly Deck[]): { title: string; body: string } {
+/** Column, old and new value of what the correction changes. */
+export function correctedCells(song: Song): string[][] {
   const before = listedSong(song);
-  const rows = [
+  return [
     ['Title', before.title, song.title],
     ['Artist', before.artist, song.artist],
     ['Year', before.year ?? '', song.year ?? ''],
     ['URL', youtubeUrl(before.youtubeId), youtubeUrl(song.youtubeId)],
-  ]
-    .filter(([, old, now]) => old !== now)
-    .map((row) => `| ${row.map((cell) => cell.replaceAll('|', '\\|')).join(' | ')} |`);
+  ].filter(([, old, now]) => old !== now);
+}
+
+/** A line of a Markdown table. */
+export const tableRow = (cells: readonly string[]) =>
+  `| ${cells.map((cell) => cell.replaceAll('|', '\\|')).join(' | ')} |`;
+
+/** What the correction changes, for the people who keep the collection; so in English. */
+export function reportText(song: Song, decks: readonly Deck[]): ReportText {
+  const before = listedSong(song);
+  const rows = correctedCells(song).map(tableRow);
   const cards = decksOfSong(song, decks).map(
     ({ deck, cards: numbers }) =>
       `- ${deck.name ?? deck.id} (\`${deck.id}\`), card ${numbers.join(', ')}`,
@@ -90,14 +117,14 @@ export function reportText(song: Song, decks: readonly Deck[]): { title: string;
     'Cards:',
     ...cards,
     '',
-    `Corrected by a player in [TuneTrace](${publicAppLink('games/tunetrace')}).`,
+    reportedBy('Corrected'),
   ].join('\n');
   return { title: `Correct ${before.artist} - ${before.title}`, body };
 }
 
 /** A new GitHub issue for the deck collection, filled in; the user reads and sends it there. */
 export const reportUrl = (song: Song, decks: readonly Deck[]): string =>
-  `${DECK_SOURCE_URL}/issues/new?${new URLSearchParams(reportText(song, decks))}`;
+  issueUrl(reportText(song, decks));
 
 /**
  * The deck file with the song corrected on each of its cards, and nothing else changed. `base` is

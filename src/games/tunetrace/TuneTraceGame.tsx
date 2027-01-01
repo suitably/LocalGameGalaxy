@@ -73,7 +73,7 @@ export const TuneTraceGame: React.FC = () => {
       <GameHelp i18nKey="games.tunetrace.info" />
       {editing && (
         <GameLayout maxWidth="md">
-          <DeckEditorView deck={editing} />
+          <DeckEditorView deck={editing} decks={decks} />
         </GameLayout>
       )}
       {!editing && round && (

@@ -16,6 +16,8 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../../../../components/common/EmptyState';
+import { ErrorState } from '../../../../components/common/ErrorState';
+import { LoadingState } from '../../../../components/common/LoadingState';
 import type { PullItemState } from '../../../../lib/companion/libraryShareApi';
 import {
   filterItems,
@@ -45,7 +47,7 @@ interface LibraryPullListProps {
 export const LibraryPullList: React.FC<LibraryPullListProps> = ({ pull, onStart }) => {
   const { t, i18n } = useTranslation();
   const [query, setQuery] = useState('');
-  const { status, items, selected, selection, busy } = pull;
+  const { status, items, list, selected, selection, busy } = pull;
   const listed = useMemo(() => filterItems(items, query), [items, query]);
   const jobByKey = useMemo(
     () => new Map<string, PullItemState>((status?.items ?? []).map((i) => [itemKey(i), i])),
@@ -83,11 +85,16 @@ export const LibraryPullList: React.FC<LibraryPullListProps> = ({ pull, onStart 
         </Box>
       )}
 
-      {items.length === 0 ? (
+      {list.status === 'failed' && (
+        <ErrorState dense message={list.message} onRetry={() => void pull.reload()} />
+      )}
+      {items.length === 0 && list.status === 'loading' && <LoadingState dense />}
+      {items.length === 0 && list.status === 'ready' && (
         <Alert severity="info" sx={{ mb: 2 }}>
           {t('server.library_share.empty')}
         </Alert>
-      ) : (
+      )}
+      {items.length > 0 && (
         <>
           <TextField
             size="small"

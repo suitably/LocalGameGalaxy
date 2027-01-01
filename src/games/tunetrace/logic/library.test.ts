@@ -78,15 +78,65 @@ it('remembers what was submitted until the song is changed', async () => {
   const cards = async () => (await loadAdditions())[0].cards;
   await saveCard(card);
   const before = await cards();
-  await markSent(before, 'https://github.com/o/r/pull/1');
+  await markSent({ cards: before }, 'https://github.com/o/r/pull/1');
   expect((await cards())[0].sent).toBe('https://github.com/o/r/pull/1');
 
   await changeAddedCard(card, { ...card.song, year: '2002' });
   expect((await cards())[0]).toMatchObject({ song: { year: '2002' } });
   expect((await cards())[0].sent).toBeUndefined();
   // Changed while the older song was on its way.
-  await markSent(before, 'https://github.com/o/r/pull/1');
+  await markSent({ cards: before }, 'https://github.com/o/r/pull/1');
   expect((await cards())[0].sent).toBeUndefined();
+});
+
+it('opens the changes of version 5, which knew no submitted corrections and removals', async () => {
+  const old = new Dexie('TuneTraceDB');
+  old.version(4).stores({ decks: 'id', corrections: 'id', added: '[deck+number], deck' });
+  old.version(5).stores({ removed: '[deck+number], deck', unplayable: 'id' });
+  const third = { title: 'C', artist: 'Z', year: '1970', youtubeId: 'cdefghijklm' };
+  const fixed = { ...song, year: '1985' };
+  const own = {
+    corrections: [{ id: 'abcdefghijk A', song: fixed, listed: song }],
+    added: [{ ...card, sent: 'https://github.com/o/r/pull/1' }],
+    removals: [{ deck: 'a', number: '00003', id: 'cdefghijklm C' }],
+  };
+  await old.table('decks').put({ ...deck, cards: { '00001': song, '00003': third } });
+  await old.table('corrections').put(own.corrections[0]);
+  await old.table('added').put(own.added[0]);
+  await old.table('removed').put(own.removals[0]);
+  old.close();
+
+  const { loadDecks, loadOwnChanges, markSent, removeCard, restoreCard, saveCorrection } =
+    await import('./library');
+  const decks = [
+    {
+      ...deck,
+      cards: { '00001': { ...fixed, original: song }, '00002': addedSong },
+      removed: { '00003': third },
+    },
+  ];
+  expect(await loadDecks()).toEqual(decks);
+  expect(await loadOwnChanges('a')).toEqual(own);
+  expect(await loadOwnChanges('b')).toEqual({ ...own, added: [], removals: [] });
+
+  const removals = [{ ...own.removals[0], song: third }];
+  const sent = 'https://github.com/o/r/pull/2';
+  await markSent({ corrections: own.corrections, removals }, sent);
+  expect(await loadOwnChanges('a')).toEqual({
+    corrections: [{ ...own.corrections[0], sent }],
+    added: own.added,
+    removals: [{ ...own.removals[0], sent }],
+  });
+  expect(await loadDecks()).toEqual(decks);
+
+  // Another change is a new one, also when the older one arrives only now.
+  await saveCorrection(song, { ...song, year: '1986' });
+  await restoreCard({ deck: 'a', number: '00003' });
+  await markSent({ corrections: own.corrections, removals }, sent);
+  await removeCard({ deck: 'a', number: '00003' }, third);
+  const now = await loadOwnChanges('a');
+  expect(now.corrections[0]).not.toHaveProperty('sent');
+  expect(now.removals).toEqual(own.removals);
 });
 
 it('deletes a deck together with the cards added to it', async () => {

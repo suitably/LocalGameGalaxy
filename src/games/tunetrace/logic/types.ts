@@ -19,6 +19,8 @@ export interface Correction {
   song: Pick<Song, 'title' | 'artist' | 'year' | 'youtubeId'>;
   /** What the list said when the user corrected it. */
   listed: Correction['song'];
+  /** The pull request it was submitted with. */
+  sent?: string;
 }
 
 /** A playlist; the imported ones are the decks of song cards. */
@@ -41,6 +43,8 @@ export interface Removal {
   deck: string;
   number: string;
   id: string;
+  /** The pull request it was submitted with. */
+  sent?: string;
 }
 
 /** A deck the online collection has. */
@@ -77,6 +81,24 @@ export interface DeckAdditions {
   /** This device has no list of the deck, so the collection may not have it either. */
   isNew: boolean;
   cards: AddedCard[];
+}
+
+/** A removal with the song of the card, for people to read. */
+export interface RemovedCard extends Removal {
+  song: Song;
+}
+
+/** Everything the user changed in one deck and the collection can take. */
+export interface DeckChanges extends DeckAdditions {
+  corrections: Correction[];
+  removals: RemovedCard[];
+}
+
+/** Changes of the user as this device keeps them. */
+export interface OwnChanges {
+  corrections: Correction[];
+  added: AddedCard[];
+  removals: Removal[];
 }
 
 export type CardLookup =

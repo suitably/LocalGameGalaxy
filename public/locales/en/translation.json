@@ -774,12 +774,28 @@
         "nothing": "There is nothing to submit: the collection has these cards already, or their deck does not belong to it. Load the deck again.",
         "nothing_again": "There is nothing to submit again: your pull request is still open and has these cards, or the collection has accepted them already. In that case, load the deck again."
       },
+      "submit": {
+        "unsent_one": "{{count}} change is only on this device. Submit it so that everyone gets it.",
+        "unsent_other": "{{count}} changes are only on this device. Submit them together so that everyone gets them.",
+        "all_sent": "All changes are submitted. Once the collection has accepted them, everyone gets them with the deck. If your pull request was closed without being accepted, submit them again.",
+        "view": "View pull request {{number}}",
+        "corrected_one": "{{count}} corrected song",
+        "corrected_other": "{{count}} corrected songs",
+        "removed_one": "{{count}} card taken out",
+        "removed_other": "{{count}} cards taken out",
+        "other_video": "other video",
+        "other_decks": "The corrections also change these decks: {{decks}}",
+        "hint": "A filled-in report with these changes opens on GitHub, and you only have to send it. You need a GitHub account for it, and the report is public.",
+        "hint_key": "The app makes a copy of the collection in your GitHub account and opens a pull request with these changes. Both are public.",
+        "sent": "Submitted. Once the pull request is accepted, everyone gets your changes.",
+        "nothing": "There is nothing to submit: the collection has changed these cards itself, or the deck does not belong to it. Load the deck again."
+      },
       "edit": {
         "open": "Edit cards of {{name}}",
         "spoiler_title": "Show all solutions?",
         "spoiler": "The editor shows title, artist and year of every card in this deck. Do not open it if you still want to guess these songs.",
         "spoiler_open": "Open editor",
-        "hint": "Your changes stay on this device, also when you load the deck again. You can submit added cards for everyone on the start screen.",
+        "hint": "Your changes stay on this device, also when you load the deck again. You can submit them for everyone from here.",
         "scan": "Scan cards one by one",
         "scan_next": "Card {{number}} is saved. Scan the next card.",
         "scan_known": "Card {{number}} is already in this deck. Scan another one.",
@@ -808,6 +824,7 @@
           "corrected": "Corrected",
           "added": "Added",
           "removed": "Removed",
+          "sent": "Submitted",
           "no_video": "No video",
           "unplayable": "Does not play",
           "no_year": "No year"
@@ -3331,7 +3348,25 @@
           "unsupported": "The other device needs an update before it can separate vocals for others."
         }
       },
-      "show_songs": "Show its songs in my library"
+      "show_songs": "Show its songs in my library",
+      "stems": {
+        "title_one": "Separated versions of songs you have ({{count}})",
+        "title_other": "Separated versions of songs you have ({{count}})",
+        "checking": "Comparing your songs: {{checked}} of {{total}}…",
+        "failed_one": "{{count}} song could not be compared.",
+        "failed_other": "{{count}} songs could not be compared.",
+        "same": "Made from your recording. Only the separated vocals and instrumental are added.",
+        "different": "Different recording",
+        "different_desc": "The other device has another recording of these songs. You can take their version instead of yours.",
+        "add": "Add",
+        "add_label": "Add the separated tracks of {{name}}",
+        "add_all_one": "Add to {{count}} song ({{size}})",
+        "add_all_other": "Add to all {{count}} songs ({{size}})",
+        "take": "Take their version",
+        "take_label": "Take their version of {{name}}",
+        "take_title": "Take their version?",
+        "take_text": "“{{name}}”: your recording and its lyrics timing are replaced by theirs, and the separated tracks are added. Your recording is deleted from this server. Scores, favourites and playlists stay."
+      }
     },
     "setup_new": "Set up",
     "connect": {

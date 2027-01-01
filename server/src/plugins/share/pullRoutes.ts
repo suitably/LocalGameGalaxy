@@ -10,14 +10,19 @@ const parseSelection = (raw: unknown): PullSelection[] =>
   Array.isArray(raw)
     ? (raw as Record<string, unknown>[])
         .filter((s) => s && typeof s.id === 'string' && isShareItemKind(String(s.kind)))
-        .map((s) => ({ kind: s.kind as PullSelection['kind'], id: s.id as string }))
+        .map((s) => ({
+          kind: s.kind as PullSelection['kind'],
+          id: s.id as string,
+          ...(s.stems === 'add' || s.stems === 'replace' ? { stems: s.stems } : {}),
+        }))
     : [];
 
 /**
  * The pulling side of a library share (TWO-HOSTS slice 8), owner only (master token or
  * management key): `POST /api/share/pull/connect` `{ address, code }` or `{ hostId, address? }`,
  * `GET /api/share/pull/hosts`, `DELETE /api/share/pull/hosts/:id` (forget a remembered host),
- * `GET /api/share/pull/manifest`, `POST /api/share/pull/start` `{ items: [{ kind, id }] }`,
+ * `GET /api/share/pull/manifest`, `GET /api/share/pull/stems` (songs here whose stems the other
+ * host has), `POST /api/share/pull/start` `{ items: [{ kind, id, stems?: 'add' | 'replace' }] }`,
  * `GET /api/share/pull/status`, `POST /api/share/pull/cancel`, `POST /api/share/pull/disconnect`.
  */
 export function registerSharePullRoutes(app: Hono<HonoEnv>, manager: PullManager): void {
@@ -66,6 +71,8 @@ export function registerSharePullRoutes(app: Hono<HonoEnv>, manager: PullManager
   app.get('/api/share/pull/manifest', (c) =>
     guarded(c, async () => ({ items: await manager.list() })),
   );
+
+  app.get('/api/share/pull/stems', (c) => guarded(c, async () => manager.stemOffers()));
 
   app.post('/api/share/pull/start', async (c) => {
     const body = await readJsonObject<{ items: unknown }>(c);
