@@ -72,6 +72,10 @@ it('plays every song of the playlists once, then the game is over', () => {
     { mode: 'together' },
     first,
   );
-  while (game?.phase === 'placing') game = nextTurn(placeSong(game, 0), mix, first);
+  while (game?.phase === 'placing') {
+    const placed = placeSong(game, 0);
+    if (placed.phase !== 'revealed') throw new Error(placed.phase);
+    game = nextTurn(placed, mix, first);
+  }
   expect(game?.played).toEqual(['a', 'b', 'c', 'd']);
 });
