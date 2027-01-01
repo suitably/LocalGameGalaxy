@@ -119,6 +119,20 @@ describe('buildScoreCatalog (#568: one entry per song folder)', () => {
     expect(scoreFormatOf('a.GP')).toBe('guitarpro');
   });
 
+  it('finds the flute in a German label or file name (#2538)', () => {
+    const [entry] = buildScoreCatalog([
+      song('s1', 'Song', 'Artist', {
+        scores: [
+          score('a.mxl', 'Flöte'),
+          score('b.mxl', 'Flöte'.normalize('NFD')),
+          score('Querflöte.mid'),
+          score('c.mxl', 'Flute'),
+        ],
+      }),
+    ]);
+    expect(entry.items.map((i) => i.instruments)).toEqual(Array(4).fill(['melody']));
+  });
+
   it('lists scores, then the karaoke vocals, as playable items with format and instruments', () => {
     const [entry] = buildScoreCatalog([
       song('s1', 'Arctic Song', 'Arctic Monkeys', {

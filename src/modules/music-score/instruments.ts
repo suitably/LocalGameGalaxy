@@ -77,11 +77,12 @@ export function drumLaneOf(midiKey: number): number {
   return KIT_KEY_LANES[midiKey] ?? drumLaneOfVoice(drumVoiceOfKey(midiKey));
 }
 
+/** Names come as written (a part name) or without accents (normaliseSearchText): "flöte", "flote". */
 const NAME_RULES: Array<[RegExp, InstrumentKind]> = [
   [/drum|schlagzeug|percussion/, 'drums'],
   [/ukul/, 'ukulele'],
   [
-    /flute|flöte|violin|geige|viola|cello|sax|trumpet|trompete|clarinet|klarinette|oboe|horn|string|streicher/,
+    /flute|fl[öo]te|violin|geige|viola|cello|sax|trumpet|trompete|clarinet|klarinette|oboe|horn|string|streicher/,
     'melody',
   ],
   [/bass/, 'bass'],
