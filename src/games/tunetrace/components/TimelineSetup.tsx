@@ -15,17 +15,20 @@ import {
   type LobbyPlayerItem,
   type UseLobbyPlayersResult,
 } from '../../../modules/player-management';
+import type { DecadePlayers } from '../hooks/useDecadePlayers';
 import type { TimelineTeams } from '../hooks/useTimelineTeams';
 import { hasEmptyTeam } from '../logic/teams';
 import { countFresh, LIVES, MAX_TIMELINE_PLAYERS, songsNeeded, TARGETS } from '../logic/timeline';
 import { bestTogether } from '../logic/togetherBest';
 import type { Deck, TimelineRules } from '../logic/types';
+import { DecadeCard } from './DecadeCard';
 import { TeamCard } from './TeamCard';
 
 interface TimelineSetupProps {
   deck: Deck;
   lobby: UseLobbyPlayersResult;
   teams: TimelineTeams;
+  decade: DecadePlayers;
   rules: TimelineRules;
   onMode: (mode: TimelineRules['mode']) => void;
   onTarget: (target: number) => void;
@@ -38,6 +41,7 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
   deck,
   lobby,
   teams,
+  decade,
   rules,
   onMode,
   onTarget,
@@ -45,11 +49,13 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
 }) => {
   const { t } = useTranslation();
   const { players } = lobby;
+  const names = players.map((player) => player.name);
   /** As many players as before are the same ones; a new name can take the seat of "Player 1". */
   const changePlayers = (next: LobbyPlayerItem[]) => {
-    const names = next.map((player) => player.name);
-    if (next.length === players.length) teams.rename(names);
-    else teams.replace(names);
+    const nextNames = next.map((player) => player.name);
+    const isSame = next.length === players.length;
+    const sides = isSame ? teams.rename(nextNames) : teams.replace(nextNames);
+    decade.follow(sides, nextNames, isSame ? names : nextNames);
     lobby.setPlayers(next);
   };
   const songs = countFresh(deck);
@@ -121,8 +127,9 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
         maxPlayers={MAX_TIMELINE_PLAYERS}
         description={t('games.tunetrace.timeline.players_hint', { max: MAX_TIMELINE_PLAYERS })}
       />
-      {rules.mode === 'versus' && (
-        <TeamCard names={players.map((player) => player.name)} teams={teams} />
+      {rules.mode === 'versus' && <TeamCard names={names} teams={teams} />}
+      {players.length > 0 && (
+        <DecadeCard names={names} decade={decade} inTeams={teams.sides.some((s) => s.members)} />
       )}
       <StartGameBar
         label={t('common.start')}

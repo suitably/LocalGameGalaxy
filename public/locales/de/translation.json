@@ -692,6 +692,11 @@
         "too_few_other": "Die Playlist hat nur {{count}} Songs mit Jahr, nötig sind {{needed}}. Wähle ein niedrigeres Ziel, weniger Personen oder eine andere Playlist.",
         "too_few_teams_one": "Die Playlist hat nur {{count}} Song mit Jahr, nötig sind {{needed}}. Wähle ein niedrigeres Ziel, weniger Teams oder eine andere Playlist.",
         "too_few_teams_other": "Die Playlist hat nur {{count}} Songs mit Jahr, nötig sind {{needed}}. Wähle ein niedrigeres Ziel, weniger Teams oder eine andere Playlist.",
+        "decade_title": "Jahrzehnt reicht",
+        "decade_hint": "Leichter für Kinder oder Gäste: Für alle, die du antippst, stimmt auch eine Stelle neben einem Song aus demselben Jahrzehnt.",
+        "decade_hint_teams": "Einem Team reicht das Jahrzehnt, wenn du alle im Team antippst.",
+        "decade_turn": "Dir reicht das richtige Jahrzehnt.",
+        "decade_turn_team": "Euch reicht das richtige Jahrzehnt.",
         "turn": "{{name}} ist dran",
         "gap_before": "Vor {{year}}",
         "gap_between": "Zwischen {{from}} und {{to}}",
@@ -701,6 +706,7 @@
         "place_hint_team": "Einigt euch, wohin der Song gehört, und tippt auf die Stelle.",
         "skip": "Anderen Song nehmen",
         "right": "Richtig! Der Song kommt in den Zeitstrahl.",
+        "right_decade": "Richtiges Jahrzehnt! Der Song kommt an die Stelle seines Jahres.",
         "wrong": "Falsche Stelle. Der Song ist raus.",
         "void": "Dieser Song zählt nicht. Im selben Zug kommt ein anderer.",
         "next_for": "Nächster Song für {{name}}",
@@ -754,6 +760,7 @@
           "Wer zuerst die gewählte Zahl an Songs hat, gewinnt. Die Runde wird zu Ende gespielt, daher ist ein Gleichstand möglich.",
           "In Teams teilen sich alle im Team einen Zeitstrahl und einigen sich auf die Stelle. Das Gerät geht von Team zu Team.",
           "Bei „Gemeinsam“ habt ihr einen Zeitstrahl für alle und ordnet reihum ein. Eine falsche Stelle kostet eines von drei Leben, mit dem letzten endet das Spiel. Das beste Ergebnis jeder Playlist bleibt auf diesem Gerät.",
+          "Vor dem Start kannst du festlegen, wem das Jahrzehnt reicht: Dann stimmt auch eine Stelle neben einem Song aus demselben Jahrzehnt, und der Song kommt an die Stelle seines Jahres.",
           "Die Songs kommen von YouTube, dafür braucht ihr Internet.",
           "Der Stift neben einer Playlist öffnet alle ihre Karten, um Songs zu korrigieren, hinzuzufügen oder zu entfernen."
         ]
