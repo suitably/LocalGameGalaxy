@@ -3,7 +3,7 @@
  * [ID: GAME-TUNETRACE-TIMELINE-ROUND]
  */
 import React, { useState } from 'react';
-import { Alert, Button, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import CheckIcon from '@mui/icons-material/CheckRounded';
 import SkipNextIcon from '@mui/icons-material/SkipNextRounded';
 import { useTranslation } from 'react-i18next';
@@ -56,9 +56,12 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
   const before = songsOfTurn(turn);
   const gapLabel = useGapLabel(before);
   const players = revealed ? playersAfter(turn) : turn.players;
-  const name = players.find(({ id }) => id === playerId)?.name ?? '';
+  const current = players.find(({ id }) => id === playerId);
+  const members = current?.members;
   const nextId = revealed ? upNext(turn, deck) : null;
   const nextName = players.find(({ id }) => id === nextId)?.name;
+
+  const placeHint = t(`games.tunetrace.timeline.${members ? 'place_hint_team' : 'place_hint'}`);
 
   const openCorrection = () => {
     onGiveAway();
@@ -73,11 +76,14 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
 
   return (
     <Stack spacing={2} sx={{ py: 2 }}>
-      <Typography variant="h5" component="h2" align="center" sx={{ overflowWrap: 'anywhere' }}>
-        {players.length > 1
-          ? t('games.tunetrace.timeline.turn', { name })
-          : t('games.tunetrace.play.question')}
-      </Typography>
+      <Box sx={{ textAlign: 'center', overflowWrap: 'anywhere' }}>
+        <Typography variant="h5" component="h2">
+          {players.length > 1
+            ? t('games.tunetrace.timeline.turn', { name: current?.name })
+            : t('games.tunetrace.play.question')}
+        </Typography>
+        {members && <Typography color="text.secondary">{members.join(', ')}</Typography>}
+      </Box>
       {verdict && (
         <Alert severity={SEVERITY[verdict]}>{t(`games.tunetrace.timeline.${verdict}`)}</Alert>
       )}
@@ -105,7 +111,7 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
         </Button>
       )}
       <TimelineView
-        songs={players.find(({ id }) => id === playerId)?.songs ?? []}
+        songs={current?.songs ?? []}
         gap={gap}
         onGap={revealed ? undefined : setGap}
         newest={verdict === 'right' ? gap : null}
@@ -125,7 +131,7 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
           label={t('games.tunetrace.timeline.place')}
           icon={<CheckIcon />}
           disabled={gap === null}
-          hint={gap === null ? t('games.tunetrace.timeline.place_hint') : gapLabel(gap)}
+          hint={gap === null ? placeHint : gapLabel(gap)}
           onClick={() => gap !== null && onPlace(gap)}
         />
       )}

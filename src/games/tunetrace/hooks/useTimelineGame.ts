@@ -4,7 +4,7 @@ import { randomInt } from '../../../lib/secureRandom';
 import { keepCorrection } from '../logic/library';
 import { replaceSong } from '../logic/round';
 import { nextTurn, placeSong, skipSong, startTimelineGame, verdictOf } from '../logic/timeline';
-import type { Deck, Song, TimelineGame } from '../logic/types';
+import type { Deck, Song, TimelineGame, TimelineSide } from '../logic/types';
 
 const RIGHT = 60;
 const WRONG = [60, 80, 60];
@@ -16,8 +16,7 @@ export function useTimelineGame(deck: Deck) {
   const [gameNumber, setGameNumber] = useState(0);
 
   const start = useCallback(
-    (names: readonly string[], target: number) => {
-      const players = names.map((name, index) => ({ id: String(index), name }));
+    (players: readonly TimelineSide[], target: number) => {
       setGame(startTimelineGame(deck, players, target, randomInt));
       setGameNumber((now) => now + 1);
     },
@@ -55,12 +54,12 @@ export function useTimelineGame(deck: Deck) {
     [game],
   );
   const rename = useCallback(
-    (names: readonly string[]) =>
+    (sides: readonly TimelineSide[]) =>
       setGame(
         (now) =>
           now && {
             ...now,
-            players: now.players.map((p, i) => ({ ...p, name: names[i] ?? p.name })),
+            players: now.players.map((p, i) => ({ ...p, ...sides[i] })),
           },
       ),
     [],

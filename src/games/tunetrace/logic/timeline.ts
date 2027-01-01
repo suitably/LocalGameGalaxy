@@ -1,5 +1,5 @@
 /**
- * The game with timelines: every player puts songs between the years they already have
+ * The game with timelines: every player or team puts songs between the years they have
  * [ID: GAME-TUNETRACE-TIMELINE-LOGIC]
  */
 import { nextPlayerId } from '../../../modules/pass-and-play';
@@ -12,6 +12,7 @@ import type {
   Song,
   TimelineGame,
   TimelinePlayer,
+  TimelineSide,
 } from './types';
 
 export const TARGETS = [5, 7, 10, 15] as const;
@@ -45,7 +46,7 @@ function draw(deck: Deck, played: readonly string[], pick: Pick) {
 /** Everybody gets a first song, then the first player's turn begins; null with too few songs. */
 export function startTimelineGame(
   deck: Deck,
-  players: readonly Omit<TimelinePlayer, 'songs'>[],
+  players: readonly TimelineSide[],
   target: number,
   pick: Pick,
 ): PlacingTurn | null {

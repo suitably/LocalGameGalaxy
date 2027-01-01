@@ -145,9 +145,14 @@ export type Round =
 /** A song that can stand on a timeline. */
 export type DatedSong = Song & { year: string };
 
-export interface TimelinePlayer {
+/** Who shares one timeline: a player, or a team with its `members`. */
+export interface TimelineSide {
   id: string;
   name: string;
+  members?: readonly string[];
+}
+
+export interface TimelinePlayer extends TimelineSide {
   /** In year order. */
   songs: readonly DatedSong[];
 }
