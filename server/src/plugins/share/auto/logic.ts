@@ -62,6 +62,16 @@ export function addItems(items: AutoItem[], added: AutoItem[]): AutoItem[] {
   return [...items, ...fresh];
 }
 
+/** The songs the queue has not judged yet: neither in it nor taken out of it. */
+export function unqueued<T extends { id: string }>(
+  songs: T[],
+  items: AutoItem[],
+  excluded: string[],
+): T[] {
+  const known = new Set([...items.map((item) => item.songId), ...excluded]);
+  return songs.filter((song) => !known.has(song.id));
+}
+
 const RANK: Record<AutoSource, number> = { asked: 0, download: 1, backlog: 2 };
 
 /**

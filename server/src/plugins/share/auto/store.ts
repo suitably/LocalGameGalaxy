@@ -11,6 +11,8 @@ export interface AutoState {
   /** The chosen device; null: the only one that can separate. */
   hostId: string | null;
   items: AutoItem[];
+  /** Songs the owner or their download took out: not queued again until somebody asks. */
+  excluded: string[];
 }
 
 const isItem = (value: unknown): value is AutoItem => {
@@ -32,6 +34,9 @@ export class AutoStore {
       paused: raw.paused === true,
       hostId: typeof raw.hostId === 'string' ? raw.hostId : null,
       items: Array.isArray(raw.items) ? raw.items.filter(isItem) : [],
+      excluded: Array.isArray(raw.excluded)
+        ? raw.excluded.filter((id): id is string => typeof id === 'string')
+        : [],
     };
   }
 

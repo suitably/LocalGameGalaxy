@@ -30,6 +30,21 @@ let SONG_CACHE: Song[] = [];
 
 export const getSongCache = (): Song[] => SONG_CACHE;
 
+const changeListeners = new Set<() => void>();
+
+/**
+ * Called after songs were added or read again, however they arrived: a scan, or one folder or file.
+ * A removed song is not announced. The listener looks in `getSongCache` for what is new to it.
+ */
+export function onLibraryChanged(listener: () => void): () => void {
+  changeListeners.add(listener);
+  return () => changeListeners.delete(listener);
+}
+
+const announceChange = () => {
+  for (const listener of changeListeners) listener();
+};
+
 /**
  * Parses a single UltraStar .txt file into a song object. `folderAudio` saves reading the other
  * `.txt` files of the folder again for each of them.
@@ -324,6 +339,7 @@ export async function refreshSongFolder(dir: string): Promise<Song[]> {
   for (const song of songs) keepIdDistinct(song, rest);
   SONG_CACHE = [...rest, ...songs];
   scan.noteChange(folder);
+  announceChange();
   return songs;
 }
 
@@ -353,6 +369,7 @@ export async function addOrUpdateSongInCache(txtPath: string): Promise<Song | nu
     );
     SONG_CACHE.push(song);
     scan.noteChange(path.resolve(song.folder));
+    announceChange();
     console.log(
       `[Scanner] Instantly indexed song: ${song.artist} - ${song.title} (${SONG_CACHE.length} songs in cache)`,
     );
@@ -437,6 +454,7 @@ const scan = createLibraryScan<Song>({
       console.warn('[Scanner] Could not update song ids in the song library:', errorText(e));
     }
     console.log(`[Scanner] Finished. Cached ${songs.length} songs.`);
+    announceChange();
   },
 });
 

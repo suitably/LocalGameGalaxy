@@ -165,9 +165,11 @@ test('automatic separation on another server', async (t) => {
       body: body && JSON.stringify(body),
     });
   const songOf = (title) => scanner.getSongCache().find((s) => s.title === title);
+  /** A song that arrives in the library, and with the setting on in the queue. */
   const addSong = async (title) => {
     writeSong(title);
     await scanner.refreshSongFolder(folderOf(title));
+    if (store.read().enabled) await waitFor(() => itemOf(title), `${title} queued`);
   };
   const itemOf = (title) => auto.view().items.find((i) => i.title === title);
   const separated = (title) =>
@@ -178,7 +180,8 @@ test('automatic separation on another server', async (t) => {
   const allow = (process) => owner(`/api/share/grants/${grant.id}`, 'PUT', { process });
 
   await t.test('off: a download is not queued', async () => {
-    await auto.downloaded(songOf('One').id);
+    await scanner.refreshSongFolder(folderOf('One'));
+    await pause(100);
     assert.deepStrictEqual(auto.view().items, []);
     assert.strictEqual((await (await a('/backlog')).json()).count, 2);
   });
@@ -206,7 +209,6 @@ test('automatic separation on another server', async (t) => {
   await t.test('B away, then back', async () => {
     await stopB();
     await addSong('Two');
-    await auto.downloaded(songOf('Two').id);
     await blocked('unreachable');
     assert.strictEqual(itemOf('Two').state, 'waiting');
     await startB();
@@ -217,13 +219,16 @@ test('automatic separation on another server', async (t) => {
     const [host] = hosts.list();
     const share = await openPairedShare(hosts, host.id);
     const others = [];
+    // the songs that fill B are kept out of the queue
+    await auto.configure({ paused: true });
     for (const title of ['F1', 'F2', 'F3']) {
       await addSong(title);
+      auto.remove(songOf(title).id);
       const { song, recording } = await separableSong(songOf(title).id);
       others.push(await createRequest(share, (await songUpload(song, recording)).body));
     }
     await addSong('Full');
-    await auto.downloaded(songOf('Full').id);
+    await auto.configure({ paused: false });
     await blocked('busy');
     await pause(500);
     assert.strictEqual(itemOf('Full').state, 'waiting');
@@ -237,10 +242,10 @@ test('automatic separation on another server', async (t) => {
     fake.setMode('wait');
     await addSong('Twice');
     const { id } = songOf('Twice');
-    await Promise.all([auto.downloaded(id), auto.downloaded(id), auto.downloaded(id)]);
+    for (let i = 0; i < 3; i++) auto.downloaded(id, true);
     auto.prioritize([id, id]);
     await waitFor(() => itemOf('Twice')?.state === 'running', 'Twice running');
-    await auto.downloaded(id);
+    auto.downloaded(id, true);
     await waitFor(async () => (await bJobs('Twice')).length > 0, 'the job on B');
     assert.strictEqual(auto.view().items.filter((i) => i.title === 'Twice').length, 1);
     assert.strictEqual((await bJobs('Twice')).length, 1);
@@ -265,7 +270,6 @@ test('automatic separation on another server', async (t) => {
   await t.test('a song deleted while it waits leaves the queue', async () => {
     await auto.configure({ paused: true });
     await addSong('Gone');
-    await auto.downloaded(songOf('Gone').id);
     assert.strictEqual(itemOf('Gone').state, 'waiting');
     const gone = songOf('Gone');
     fs.rmSync(folderOf('Gone'), { recursive: true });
@@ -278,7 +282,6 @@ test('automatic separation on another server', async (t) => {
   await t.test('permission removed mid-run: the song waits and loses no try', async () => {
     fake.setMode('wait');
     await addSong('Revoked');
-    await auto.downloaded(songOf('Revoked').id);
     await waitFor(
       () => tasks.list().find((x) => x.title === 'Revoked')?.state === 'running',
       'run',
@@ -296,7 +299,6 @@ test('automatic separation on another server', async (t) => {
   await t.test('remove and try again', async () => {
     await auto.configure({ paused: true });
     await addSong('Kept');
-    await auto.downloaded(songOf('Kept').id);
     const res = await a(`/items/${songOf('Kept').id}`, { method: 'DELETE' });
     assert.ok(!(await res.json()).items.some((i) => i.title === 'Kept'));
     const again = await a(`/items/${songOf('Broken').id}/retry`, { method: 'POST' });
@@ -315,8 +317,6 @@ test('automatic separation on another server', async (t) => {
     fake.setMode('wait');
     await addSong('Last');
     await addSong('Never');
-    await auto.downloaded(songOf('Last').id);
-    await auto.downloaded(songOf('Never').id);
     await waitFor(() => tasks.list().find((x) => x.title === 'Last')?.state === 'running', 'run');
     const view = await auto.configure({ enabled: false });
     assert.strictEqual(view.enabled, false);
