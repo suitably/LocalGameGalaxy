@@ -1,11 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import {
+  getHelperToken,
+  getHelperUrl,
+  isHelperActive,
+  setHelperActive,
+  setHelperServer,
+} from '../../../lib/companion/companionSettings';
+import {
   DEFAULT_SETTINGS,
   loadSettings,
   persistSettings,
   persistSingleSetting,
-  resetSettingsState,
   type SettingsState,
 } from './settingsStorage';
 
@@ -20,8 +26,6 @@ const CUSTOM: SettingsState = {
   songVolume: 0.25,
   masterVolume: 0.5,
   vocalsVolume: 0.1,
-  helperUrl: 'http://helper.local:1234',
-  enableHelper: true,
   goldenNoteMultiplier: 3.5,
   defaultViewMode: 'grid',
   autoplayNoPlayersDelay: 3,
@@ -81,12 +85,22 @@ describe('settingsStorage', () => {
     expect(loadSettings().showNoteLabels).toBe(false);
   });
 
-  it('keeps the helper connection when resetting to defaults', () => {
-    const next = resetSettingsState(CUSTOM);
-    expect(next).toEqual({
-      ...DEFAULT_SETTINGS,
-      helperUrl: CUSTOM.helperUrl,
-      enableHelper: CUSTOM.enableHelper,
-    });
+  // #2599: the address and the switch belong to the whole app, a reset of Melodiq leaves them alone
+  it('resets without touching the companion server of a device that has none yet', () => {
+    persistSettings(CUSTOM);
+    persistSettings(DEFAULT_SETTINGS);
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+    expect(isHelperActive()).toBe(true);
+    expect(storage.get(STORAGE_KEYS.HELPER_ACTIVE)).toBe('');
+    expect(storage.get(STORAGE_KEYS.HELPER_URL)).toBe('');
+  });
+
+  it.each([true, false])('resets without touching a paired server (switched on: %s)', (active) => {
+    setHelperServer('http://nas:3000', 'key');
+    setHelperActive(active);
+    persistSettings(DEFAULT_SETTINGS);
+    expect(getHelperUrl()).toBe('http://nas:3000');
+    expect(getHelperToken()).toBe('key');
+    expect(isHelperActive()).toBe(active);
   });
 });

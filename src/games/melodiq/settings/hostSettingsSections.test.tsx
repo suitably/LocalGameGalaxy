@@ -4,6 +4,12 @@ import { act } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { GameSettingsSections } from '../../../components/settings/GameSettingsSections';
+import { isHelperActive } from '../../../lib/companion/companionSettings';
+import {
+  concernsServerConnection,
+  onCompanionSettingsChanged,
+} from '../../../lib/companion/companionSettingsEvents';
+import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { mountForTests } from '../../../lib/testing/mountForTests';
 import { definition } from '../definition';
 import { SettingsProvider } from '../hooks/SettingsContext';
@@ -85,4 +91,28 @@ it('says what is in "Advanced" and keeps its parts closed', () => {
     ['melodiq.settings_panel.custom_layouts', 'false'],
     ['melodiq.settings_panel.dev_options', 'false'],
   ]);
+});
+
+it('resets the game settings and leaves the companion server alone (#2599)', async () => {
+  const press = async (root: Element) => {
+    const button = [...root.querySelectorAll('button')].find(
+      (b) => b.textContent === 'settings.reset.button' || b.textContent === 'common.confirm',
+    );
+    await act(async () => button!.click());
+  };
+  storage.set(STORAGE_KEYS.MELODIQ_SONG_VOLUME, '0.2');
+  const changed = vi.fn();
+  const stop = onCompanionSettingsChanged(changed);
+
+  await press(card('advanced')!);
+  await press(document.querySelector('[role="dialog"]')!);
+  stop();
+
+  expect(storage.get(STORAGE_KEYS.MELODIQ_SONG_VOLUME)).toBe('0.7');
+  expect(isHelperActive()).toBe(true);
+  expect(storage.get(STORAGE_KEYS.HELPER_ACTIVE)).toBe('');
+  expect(storage.get(STORAGE_KEYS.HELPER_URL)).toBe('');
+  // the TV gets the settings from this event (`useTVMode`); the song library need not load again
+  expect(changed).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ songVolume: 0.7 }));
+  expect(concernsServerConnection(changed.mock.calls[0][0])).toBe(false);
 });
