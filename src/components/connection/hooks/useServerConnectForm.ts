@@ -18,6 +18,7 @@ import {
   redeemPairingCode,
 } from '../../../lib/companion/serverPairing';
 import { probeServer } from '../../../lib/companion/serverProbe';
+import { normalizeServerUrl } from '../../../lib/url/safeUrl';
 import { probeMessage } from '../serverStatusText';
 import { savedConfigToken } from '../setup/setupToken';
 
@@ -27,6 +28,12 @@ const readStored = () => ({
   enabled: isHelperActive(),
 });
 
+/** An address other than the stored server's, however it is written, without a token of its own. */
+function namesNewServer(typed: string | null, storedUrl: string): boolean {
+  const input = parseServerInput(typed ?? '');
+  return input.kind === 'address' && !input.token && input.url !== normalizeServerUrl(storedUrl);
+}
+
 /**
  * Draft of the server connection. It is stored only once the server accepted it, so a typo never
  * replaces a connection that works. A field nobody typed in follows the stored value; what was
@@ -35,11 +42,11 @@ const readStored = () => ({
 export function useServerConnectForm(prefillAddress: boolean, onConnected: () => void) {
   const { t } = useTranslation();
   const [stored, setStored] = useState(readStored);
-  const [addressDraft, setAddressDraft] = useState<string | null>(null);
+  const [addressDraft, setAddress] = useState<string | null>(null);
   const [tokenDraft, setToken] = useState<string | null>(null);
   const address = addressDraft ?? (prefillAddress ? stored.url : '');
-  // The token of a config.json saved here belongs to a new server, not to the stored address.
-  const [configToken, setConfigToken] = useState('');
+  // Read on every render: the setup dialog on the same page may save another config.json.
+  const configToken = namesNewServer(addressDraft, stored.url) ? savedConfigToken() : '';
   const tokenFromConfig = tokenDraft === null && configToken !== '';
   const token = tokenDraft ?? (configToken || stored.token);
   const [busy, setBusy] = useState(false);
@@ -106,11 +113,6 @@ export function useServerConnectForm(prefillAddress: boolean, onConnected: () =>
     const message = await tryConnect();
     setBusy(false);
     setError(message);
-  };
-
-  const setAddress = (next: string) => {
-    setAddressDraft(next);
-    setConfigToken(next.trim() === stored.url ? '' : savedConfigToken());
   };
 
   const toggleEnabled = (next: boolean) => {
