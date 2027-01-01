@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import { VitePWA } from 'vite-plugin-pwa';
 import { cpSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { version } from './package.json';
 import { buildDate, buildVersion } from './scripts/lib/build-version.mjs';
 import { readFragments } from './scripts/lib/fragment-files.mjs';
@@ -104,13 +105,31 @@ const buildInfo = () => ({
 });
 
 /**
+ * Parts of Excalidraw that hardly anybody needs: its texts in languages `ExcalidrawLazy` never asks for, and the
+ * font subsetting (with its shared chunk EIO257PC), which only an export of a drawing with text uses. They go to
+ * `assets/on-demand/`, which the service worker keeps on first use and does not precache (#2597). After an update
+ * of Excalidraw `npm run check:precache-size` tells when one of them has a new name.
+ */
+const ON_DEMAND_MODULE =
+  /\/@excalidraw\/excalidraw\/dist\/prod\/(subset-(worker|shared)\.chunk|chunk-EIO257PC|locales\/(?!en-|de-DE-|percentages-)[\w-]+)\.js$/;
+
+/**
  * Chunks that change without a change of the app: the texts of What's New, by every changelog fragment
  * and release. Their names have no hash, or the entry chunk, which names them, would change as well
  * (#2593). Not in `assets/`: the service worker takes files there for hashed and would keep the old one.
  */
-const chunkFileNames = ({ facadeModuleId }: { facadeModuleId?: string | null }) => {
+const chunkFileNames = ({
+  facadeModuleId,
+  moduleIds,
+}: {
+  facadeModuleId?: string | null;
+  moduleIds: string[];
+}) => {
   if (facadeModuleId?.endsWith('virtual:unreleased-changes')) return 'whats-new/unreleased.js';
   if (facadeModuleId?.endsWith('/src/lib/whatsNew/releases.json')) return 'whats-new/releases.js';
+  if (moduleIds.length > 0 && moduleIds.every((id) => ON_DEMAND_MODULE.test(id))) {
+    return 'assets/on-demand/[name]-[hash].js';
+  }
   return 'assets/[name]-[hash].js';
 };
 
@@ -187,9 +206,11 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff,woff2,wasm}'],
-        // Cached on first use, not precached: Excalidraw's fonts (13 MB, mostly CJK) and Tesseract, which
-        // TuneTrace loads to read a card (its language data is not in `globPatterns`)
+        // Cached on first use, not precached: Excalidraw's fonts (13 MB, mostly CJK), its parts in
+        // `ON_DEMAND_MODULE` and Tesseract, which TuneTrace loads to read a card (its language data is not
+        // in `globPatterns`). Each is an exception to ADR-0016, which names them.
         globIgnores: [
+          '**/assets/on-demand/**',
           '**/excalidraw/fonts/**',
           '**/assets/tesseract-core-*.js',
           '**/assets/worker.min-*.js',
@@ -211,6 +232,15 @@ export default defineConfig({
             options: {
               cacheName: 'excalidraw-fonts',
               expiration: { maxEntries: 300 },
+            },
+          },
+          {
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && url.pathname.includes('/assets/on-demand/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'on-demand-code',
+              expiration: { maxEntries: 20 },
             },
           },
         ],
@@ -242,6 +272,11 @@ export default defineConfig({
     },
   ],
   resolve: {
+    alias: {
+      '@excalidraw/mermaid-to-excalidraw': fileURLToPath(
+        new URL('./src/modules/drawing/noMermaid.ts', import.meta.url),
+      ),
+    },
     dedupe: ['react', 'react-dom', '@emotion/react', '@emotion/styled', 'react-router-dom'],
   },
   build: {
