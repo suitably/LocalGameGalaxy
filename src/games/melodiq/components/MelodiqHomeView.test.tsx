@@ -2,6 +2,7 @@
 import React, { act, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
+import { VirtuosoMockContext } from 'react-virtuoso';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SongMeta } from '../db';
 import { useSearchFilters } from '../hooks/useSearchFilters';
@@ -35,6 +36,8 @@ const SONGS = [
   { id: 'q', title: 'Bohemian Rhapsody', artist: 'Queen', genre: 'Rock' },
   { id: 'r', title: 'Blitzkrieg Bop', artist: 'Ramones', genre: 'Punk' },
 ] as SongMeta[];
+/** The test page has no layout, without which Virtuoso draws no rows. */
+const LAYOUT = { viewportHeight: 600, itemHeight: 60 };
 const NO_MATCH = 'No songs match your search.';
 const EMPTY = 'Your library is empty';
 const PHONE_EMPTY = 'No songs available from host';
@@ -87,7 +90,9 @@ const open = async (props: HomeProps = {}) => {
   await act(async () =>
     root.render(
       <MemoryRouter>
-        <Home {...props} />
+        <VirtuosoMockContext.Provider value={LAYOUT}>
+          <Home {...props} />
+        </VirtuosoMockContext.Provider>
       </MemoryRouter>,
     ),
   );

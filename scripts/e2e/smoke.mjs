@@ -9,7 +9,8 @@
  * Then it imports a game file with hostile rules text (`importedRules.mjs`), opens the app with slow
  * and with missing texts (`firstVisit.mjs`), moves a finger over the sliders of a settings page
  * (`sliderTouch.mjs`), measures the row that adds a game folder, the tunnel chip and the lists of
- * game and song folders (`gameFolders.mjs`), plays with the keyboard only (`keyboardFocus.mjs`),
+ * game and song folders (`gameFolders.mjs`), scrolls and opens the artists of a large song library
+ * (`libraryRows.mjs`), plays with the keyboard only (`keyboardFocus.mjs`),
  * looks for the scores of four darts players on a phone (`dartsScores.mjs`), measures the boards of
  * Sudoku and Word Guess in windows of many sizes (`boardSize.mjs`), looks for the line that says
  * what to do in the card games (`cardTable.mjs`), looks for what is chosen in a contrast theme of
@@ -35,6 +36,7 @@ import { checkGameFonts } from './gameFonts.mjs';
 import { checkGitHubToken } from './githubToken.mjs';
 import { checkImportedRules } from './importedRules.mjs';
 import { checkKeyboardFocus } from './keyboardFocus.mjs';
+import { checkLibraryRows } from './libraryRows.mjs';
 import { checkPrintSheet } from './printSheet.mjs';
 import { checkScannerOnDemand } from './scannerOnDemand.mjs';
 import { checkSetupScreens } from './setupScreens.mjs';
@@ -141,6 +143,7 @@ async function main() {
     await checkFirstVisit(browser, URL_BASE, record);
     await checkSliderTouch(browser, URL_BASE, record);
     await checkGameFolders(browser, URL_BASE, record);
+    await checkLibraryRows(browser, URL_BASE, record);
     await checkKeyboardFocus(browser, URL_BASE, record);
     await checkDartsScores(browser, URL_BASE, record);
     await checkBoardSize(browser, URL_BASE, record);

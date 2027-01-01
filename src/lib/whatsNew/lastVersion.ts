@@ -1,6 +1,7 @@
 /**
  * The version this device ran last, for the notice after an update [ID: LIB-LAST-VERSION]
  */
+import { appVersion } from '../appVersion';
 import { storage, STORAGE_KEYS } from '../storage';
 import {
   compareVersions,
@@ -40,8 +41,8 @@ const write = (record: LastVersion) => storage.setJson(STORAGE_KEYS.APP_LAST_VER
  * without a language this is a first install, which gets no notice. Also covers a guest whose first
  * page is an invite link and who sees the hub weeks later.
  */
-export function rememberFirstVersion(appVersion = __APP_VERSION__): void {
-  const current = releaseVersion(appVersion);
+export function rememberFirstVersion(installed = appVersion()): void {
+  const current = releaseVersion(installed);
   if (!current || read()) return;
   const usedBefore = !!(
     storage.get(STORAGE_KEYS.LANGUAGE) || storage.get(STORAGE_KEYS.LANGUAGE_LEGACY)
@@ -55,10 +56,10 @@ export function rememberFirstVersion(appVersion = __APP_VERSION__): void {
  */
 export async function takeUpdate(
   isCurrent: () => boolean = () => true,
-  appVersion = __APP_VERSION__,
+  installed = appVersion(),
   load: () => Promise<Release[]> = loadReleases,
 ): Promise<string | null> {
-  const current = releaseVersion(appVersion);
+  const current = releaseVersion(installed);
   if (!current || read()?.version === current) return null;
   const releases = await load();
   const last = read();

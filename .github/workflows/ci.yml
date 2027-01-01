@@ -206,6 +206,10 @@ jobs:
           include-hidden-files: true # dist/.well-known/security.txt
           retention-days: 3
 
+      # Every renamed script is a download for every user (#2593)
+      - name: Check that a deploy without a change renames no script
+        run: npm run check:stable-build
+
   server-validate:
     name: Server Build & Tests
     needs: precheck

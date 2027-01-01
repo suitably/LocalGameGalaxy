@@ -64,6 +64,15 @@ Per-file ESLint warning ratchet; baseline `lint-warning-baselines.json`. Lower i
   npm run check:lint-budget
   ```
 
+### `check-stable-build.mjs`
+
+Builds the app twice, as two commits with different What's New texts would, and fails when a file changes that should not: every user would download it again after each deploy ([deployment](../docs/tech/deployment.md), #2593). CI job `build`; takes about 15 seconds.
+
+- **Execution**:
+  ```bash
+  npm run check:stable-build
+  ```
+
 ### `check-deadcode.mjs`
 
 knip dead-code ratchet; baseline `deadcode-baselines.json`. Lower it with `-- --update` ([pipeline quality gates](../docs/tech/pipeline-quality-gates.md#dead-code)).
