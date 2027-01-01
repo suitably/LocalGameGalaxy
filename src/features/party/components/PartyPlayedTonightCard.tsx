@@ -14,14 +14,24 @@ import {
   hasPairedServer,
   libraryActionOf,
   ownSongIds,
+  standbyHosts,
   startPlayedDownload,
+  useOwnShare,
   usePlayedDownloads,
   usePlayedTonight,
   type PlayedSong,
   type PlayedTabletopGame,
+  type PartyRoomState,
 } from '../../../modules/party';
+import { PartyLibraryOfferButtons } from './PartyLibraryOfferButtons';
 
-export const PartyPlayedTonightCard: React.FC<{ roomId: string }> = ({ roomId }) => {
+interface Props {
+  roomId: string;
+  /** The room while this device hosts it: offers the library to guests with a host of their own. */
+  hostRoom?: PartyRoomState | null;
+}
+
+export const PartyPlayedTonightCard: React.FC<Props> = ({ roomId, hostRoom }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   // followed on every device, so the list is kept and passed on even where it is not shown
@@ -44,6 +54,9 @@ export const PartyPlayedTonightCard: React.FC<{ roomId: string }> = ({ roomId })
       cancelled = true;
     };
   }, [paired, hasSongs, items.length]);
+
+  const { share } = useOwnShare(Boolean(hostRoom) && items.length > 0);
+  const guests = share && hostRoom ? standbyHosts(hostRoom) : [];
 
   if (!paired || items.length === 0) return null;
 
@@ -105,6 +118,7 @@ export const PartyPlayedTonightCard: React.FC<{ roomId: string }> = ({ roomId })
           );
         })}
       </List>
+      {guests.length > 0 && <PartyLibraryOfferButtons roomId={roomId} guests={guests} />}
     </Card>
   );
 };

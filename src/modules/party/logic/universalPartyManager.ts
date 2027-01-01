@@ -56,6 +56,11 @@ export interface PartyPlayer {
    * (ADR-0014 path A `wd` value). Makes it a standby host for a handover (ADR-0015).
    */
   hostJoin?: string;
+  /**
+   * With `hostJoin`: that host is a companion server, which has a library. Missing for the Android
+   * app's own listener, and from apps before library offers.
+   */
+  hostLibrary?: true;
 }
 
 /** `'all'`: every other player in the room may act for this player (`logic/partyHelp.ts`). */
@@ -150,6 +155,7 @@ class UniversalPartyManager {
   private readonly oldApps = new Map<string, { name: string; at: number }>();
   /** This device's own listener join data while it could host (`setHostJoin`). */
   private hostJoin: string | null = null;
+  private hostLibrary = false;
   /** This device's public key as its current player (`devicePublicKey`), once it is loaded. */
   private sealKey: { id: string; key: string } | null = null;
   /** Devices that are not the known one of the player they claim to be, and their last ping. */
@@ -448,7 +454,7 @@ class UniversalPartyManager {
       hostId: this.currentRoomState?.roomId === roomId ? this.currentRoomState.hostId : null,
       onState: (listener) => this.onPartyUpdate(listener),
       onHostPing: (listener) => this.onHostPing(listener),
-      setHostJoin: (join) => this.setHostJoin(join),
+      setHostJoin: (join, library) => this.setHostJoin(join, library),
     });
     this.directHandover = { roomId, stop };
   }
@@ -792,8 +798,10 @@ class UniversalPartyManager {
    * Announces (or withdraws, with `null`) that this device could host: the join data of its
    * host-app listener. Sent with the next presence ping.
    */
-  public setHostJoin(join: string | null): void {
+  /** `library`: whether that listener belongs to a companion server; unchanged when left out. */
+  public setHostJoin(join: string | null, library = this.hostLibrary): void {
     this.hostJoin = join && isHostJoin(join) ? join : null;
+    this.hostLibrary = this.hostJoin !== null && library;
   }
 
   /**
@@ -854,8 +862,11 @@ class UniversalPartyManager {
   /** The signed state also says whether its host uses a room listener (`rankHosts`). */
   private asHostStates(state: PartyRoomState): PartyRoomState {
     const hostJoin = this.hostJoin ?? undefined;
+    const hostLibrary = this.hostLibrary || undefined;
     const players = assignSlots(state.players).map((p) =>
-      p.id === state.hostId && p.hostJoin !== hostJoin ? { ...p, hostJoin } : p,
+      p.id === state.hostId && (p.hostJoin !== hostJoin || p.hostLibrary !== hostLibrary)
+        ? { ...p, hostJoin, hostLibrary }
+        : p,
     );
     return { ...state, players };
   }
@@ -887,7 +898,11 @@ class UniversalPartyManager {
     return {
       type: 'PARTY_PRESENCE',
       roomId,
-      player: { ...player, hostJoin: this.hostJoin ?? undefined },
+      player: {
+        ...player,
+        hostJoin: this.hostJoin ?? undefined,
+        hostLibrary: this.hostLibrary || undefined,
+      },
       host: state ? termOf(state) : { id: '', epoch: 0 },
       stammtisch: this.wantedName ?? undefined,
     };

@@ -763,14 +763,16 @@
         "title": "Your added cards",
         "unsent_one": "{{count}} card is only on this device. Submit it so that everyone can play it.",
         "unsent_other": "{{count}} cards are only on this device. Submit them so that everyone can play them.",
-        "all_sent": "All submitted. Once the collection has accepted them, everyone can load them.",
+        "all_sent": "All submitted. Once the collection has accepted them, everyone can load them. If your pull request was closed without being accepted, submit them again.",
         "submit": "Submit for everyone",
+        "again": "Submit again",
         "cards_one": "{{count}} new card",
         "cards_other": "{{count}} new cards",
         "hint": "A filled-in report with your cards opens on GitHub, and you only have to send it. You need a GitHub account for it, and the report is public.",
         "hint_key": "The app makes a copy of the collection in your GitHub account and opens a pull request with your cards. Both are public.",
         "sent": "Submitted. Once the pull request is accepted, everyone gets your cards.",
-        "nothing": "There is nothing to submit: the collection has these cards already, or their deck does not belong to it. Load the deck again."
+        "nothing": "There is nothing to submit: the collection has these cards already, or their deck does not belong to it. Load the deck again.",
+        "nothing_again": "There is nothing to submit again: your pull request is still open and has these cards, or the collection has accepted them already. In that case, load the deck again."
       },
       "edit": {
         "open": "Edit cards of {{name}}",
@@ -3666,6 +3668,37 @@
     "keyHint": "To submit, the app needs a GitHub key that is allowed for GuessArt words."
   },
   "party": {
+    "libraryOffer": {
+      "noLibrary": "Your library cannot be offered to {{name}}: their host has no library (for example the Android app), or their app is older.",
+      "endTitle": "{{device}} is connected",
+      "endText": "{{device}} may still be copying your library. A new offer ends that.",
+      "endConfirm": "End and offer",
+      "endKeep": "Keep it running",
+      "share": "Share my library with {{name}}",
+      "noKey": "Your library cannot be offered to {{name}}: their device has no key (a plain http page or an older app).",
+      "openElsewhere": "A share of your library is open. Offering it to a guest ends that share.",
+      "state": {
+        "sent": "Offer sent to {{name}}.",
+        "seen": "{{name}} has the offer.",
+        "opened": "{{name}} opened the offer.",
+        "joined": "{{name}} opened the offer and can read your library.",
+        "declined": "{{name}} said not now.",
+        "codeExpired": "The code ran out before {{name}} connected. Offer again if they still want it.",
+        "ended": "The share has ended."
+      },
+      "title": "{{name}} offers you their library",
+      "body": "Your own host connects, and you choose what to copy. Nothing is copied by itself.",
+      "look": "Look",
+      "retry": "Try again",
+      "connecting": "Connecting…",
+      "notNow": "Not now",
+      "ok": "OK",
+      "ownHostDown": "Your host is not running. Start it on this device and try again.",
+      "unreachable": "The two hosts cannot reach each other. Both devices must be in the same network.",
+      "codeExpired": "The code ran out. Ask for a new offer.",
+      "codeGone": "The code ran out. Ask for a new offer.",
+      "withdrawn": "The offer was withdrawn."
+    },
     "playedTonight": {
       "title": "Played tonight",
       "add": "Add to my library",

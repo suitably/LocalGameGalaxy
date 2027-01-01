@@ -33,8 +33,18 @@ interface ReceivedGrant {
   link: LinkOffer;
 }
 
+/** What the app tells apart without reading the message; a new one may be added, none renamed. */
+export type PullErrorCode = 'other_unreachable' | 'share_refused';
+
 /** An error whose message may be shown to the owner as it is. */
-export class PullError extends Error {}
+export class PullError extends Error {
+  constructor(
+    message: string,
+    readonly code?: PullErrorCode,
+  ) {
+    super(message);
+  }
+}
 
 /** The other server no longer accepts this one (revoked, or forgotten there). */
 export class ForgottenError extends PullError {}
@@ -43,7 +53,11 @@ export class ForgottenError extends PullError {}
 export class NotPairedError extends ForgottenError {}
 
 /** The other server cannot be reached right now; what was asked may work later. */
-export class UnreachableError extends PullError {}
+export class UnreachableError extends PullError {
+  constructor(message: string) {
+    super(message, 'other_unreachable');
+  }
+}
 
 const REQUEST_TIMEOUT_MS = 15_000;
 /** A whole library's list, and one item with all its files. */
@@ -67,10 +81,13 @@ export async function resolveShareUrl(input: string): Promise<string> {
   try {
     addresses = (await dns.promises.lookup(host, { all: true })).map((a) => a.address);
   } catch {
-    throw new PullError('The server address could not be found.');
+    throw new PullError('The server address could not be found.', 'other_unreachable');
   }
   if (addresses.length === 0 || !addresses.every(isLanAddress)) {
-    throw new PullError('Library sharing works only with a server on the local network.');
+    throw new PullError(
+      'Library sharing works only with a server on the local network.',
+      'other_unreachable',
+    );
   }
   return url.origin;
 }
@@ -88,7 +105,9 @@ async function request(url: string, init: RequestInit): Promise<Response> {
 }
 
 export const failure = async (res: Response): Promise<PullError> => {
-  if (res.status === 401) return new PullError('The share has ended or the code was wrong.');
+  if (res.status === 401) {
+    return new PullError('The share has ended or the code was wrong.', 'share_refused');
+  }
   if (res.status === 429) return new PullError('Too many attempts. Try again in a minute.');
   const body = (await readCappedJson(res)) as { error?: unknown; code?: unknown } | null;
   if (res.status === 403 && body?.code === NOT_PAIRED) {
