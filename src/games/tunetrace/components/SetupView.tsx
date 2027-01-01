@@ -17,6 +17,7 @@ interface SetupViewProps {
   onEdit: (deck: Deck) => void;
   onScan: () => void;
   onLoadMore: () => void;
+  onCreate: () => void;
 }
 
 export const SetupView: React.FC<SetupViewProps> = ({ onScan, ...playlists }) => {
