@@ -53,8 +53,12 @@ export interface LibraryOfferDeps {
 export interface LibraryOfferRoom {
   offers(): LibraryOffers;
   subscribe(listener: () => void): () => void;
-  /** Host: opens a share for this guest; an earlier offer ends. Throws what the server says. */
-  offer(guestId: string): Promise<void>;
+  /**
+   * Host: opens a share for this guest; an earlier offer ends. While a device has joined the open
+   * share (it may be copying) nothing happens and its name comes back, unless `endJoined`.
+   * Throws what the server says.
+   */
+  offer(guestId: string, endJoined?: boolean): Promise<{ joined: string } | undefined>;
   /** Host: closes the share and takes the offer back. */
   withdraw(): Promise<void>;
   /** Guest: connects the own server to the offered share; true when it is connected. */
@@ -188,8 +192,11 @@ export function createLibraryOfferRoom(roomId: string, deps: LibraryOfferDeps): 
       return () => listeners.delete(listener);
     },
 
-    async offer(guestId) {
+    async offer(guestId, endJoined = false) {
       if (!deps.keyOf(guestId)) return;
+      // Also a share opened in Settings or by an earlier page: a new one would cut its copy off.
+      const { peer } = await api.shareStatus();
+      if (peer && !endJoined) return { joined: peer.name };
       await withdraw();
       const opened = await api.openShare(false);
       const offer: SentOffer = {

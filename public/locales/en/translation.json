@@ -3617,6 +3617,11 @@
   },
   "party": {
     "libraryOffer": {
+      "noLibrary": "Your library cannot be offered to {{name}}: their host has no library (for example the Android app), or their app is older.",
+      "endTitle": "{{device}} is connected",
+      "endText": "{{device}} may still be copying your library. A new offer ends that.",
+      "endConfirm": "End and offer",
+      "endKeep": "Keep it running",
       "share": "Share my library with {{name}}",
       "noKey": "Your library cannot be offered to {{name}}: their device has no key (a plain http page or an older app).",
       "openElsewhere": "A share of your library is open. Offering it to a guest ends that share.",
@@ -3624,7 +3629,7 @@
         "sent": "Offer sent to {{name}}.",
         "seen": "{{name}} has the offer.",
         "opened": "{{name}} opened the offer.",
-        "joined": "{{name}} opened the offer and can read your library. A new offer ends this.",
+        "joined": "{{name}} opened the offer and can read your library.",
         "declined": "{{name}} said not now.",
         "codeExpired": "The code ran out before {{name}} connected. Offer again if they still want it.",
         "ended": "The share has ended."

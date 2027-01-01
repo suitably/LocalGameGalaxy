@@ -33,7 +33,8 @@ export function useLibraryOffer(roomId: string) {
   return {
     sent: sent && { ...sent, state: sentState(sent, now) },
     received: received && { ...received, state: receivedState(received, now) },
-    offer: (guestId: string) => followLibraryOffers(roomId).offer(guestId),
+    offer: (guestId: string, endJoined?: boolean) =>
+      followLibraryOffers(roomId).offer(guestId, endJoined),
     withdraw: () => followLibraryOffers(roomId).withdraw(),
     look: () => followLibraryOffers(roomId).look(),
     dismiss: () => followLibraryOffers(roomId).dismiss(),

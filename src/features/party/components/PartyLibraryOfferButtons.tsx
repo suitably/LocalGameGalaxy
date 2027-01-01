@@ -2,7 +2,8 @@
  * Host: "Share my library with <name>" for every guest with a host of their own
  * [ID: COMP-PARTY-LIBRARY-OFFER-BUTTONS]
  *
- * A guest whose device has no key gets one line that says why instead of the action.
+ * A guest without a library server or without a device key gets one line that says why instead. A
+ * share that a device has joined is only ended after the host says so.
  */
 import React, { useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
@@ -26,13 +27,16 @@ export const PartyLibraryOfferButtons: React.FC<Props> = ({ roomId, guests, onOf
   const note = useCopyrightNote();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  /** The guest to offer to, once the host agrees to end the share `device` has joined. */
+  const [asked, setAsked] = useState<{ guestId: string; device: string } | null>(null);
 
-  const share = async (guestId: string) => {
+  const share = async (guestId: string, endJoined = false) => {
     setBusy(true);
     setError('');
     try {
-      await offer(guestId);
-      onOffered?.();
+      const running = await offer(guestId, endJoined);
+      if (running) setAsked({ guestId, device: running.joined });
+      else onOffered?.();
     } catch (e: unknown) {
       setError(companionErrorText(t, e));
     } finally {
@@ -43,7 +47,7 @@ export const PartyLibraryOfferButtons: React.FC<Props> = ({ roomId, guests, onOf
   return (
     <Box display="flex" flexWrap="wrap" alignItems="center" gap={1}>
       {guests.map((guest) =>
-        canSealFor(guest.id) ? (
+        guest.hostLibrary && canSealFor(guest.id) ? (
           <Button
             key={guest.id}
             size="small"
@@ -56,7 +60,9 @@ export const PartyLibraryOfferButtons: React.FC<Props> = ({ roomId, guests, onOf
           </Button>
         ) : (
           <Typography key={guest.id} variant="caption" color="text.secondary" width="100%">
-            {t('party.libraryOffer.noKey', { name: guest.name })}
+            {t(guest.hostLibrary ? 'party.libraryOffer.noKey' : 'party.libraryOffer.noLibrary', {
+              name: guest.name,
+            })}
           </Typography>
         ),
       )}
@@ -73,6 +79,20 @@ export const PartyLibraryOfferButtons: React.FC<Props> = ({ roomId, guests, onOf
         cancelText={t('common.cancel')}
         onConfirm={note.confirm}
         onCancel={note.cancel}
+      />
+      <ConfirmDialog
+        open={asked !== null}
+        title={t('party.libraryOffer.endTitle', { device: asked?.device })}
+        message={t('party.libraryOffer.endText', { device: asked?.device })}
+        confirmText={t('party.libraryOffer.endConfirm')}
+        cancelText={t('party.libraryOffer.endKeep')}
+        // Destructive: "keep" has the focus.
+        confirmColor="error"
+        onConfirm={() => {
+          if (asked) void share(asked.guestId, true);
+          setAsked(null);
+        }}
+        onCancel={() => setAsked(null)}
       />
     </Box>
   );

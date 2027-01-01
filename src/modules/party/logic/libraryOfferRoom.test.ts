@@ -117,7 +117,7 @@ describe('a library offer in a room', () => {
     expect(await guest.look()).toBe(false);
     expect(guest.offers().received?.failure?.why).toBe('ownHostDown');
     api.connect.mockRejectedValueOnce(
-      new CompanionRequestError(400, 'The other server did not answer.'),
+      new CompanionRequestError(400, 'words', 'HTTP 400', 'other_unreachable'),
     );
     expect(await guest.look()).toBe(false);
     expect(guest.offers().received?.failure?.why).toBe('unreachable');
@@ -159,6 +159,18 @@ describe('a library offer in a room', () => {
     await vi.advanceTimersByTimeAsync(OFFER_REPEAT_MS);
     await settle();
     expect(guest.offers().received?.code).toBe(CODE);
+  });
+
+  it('keeps a share a device has joined until the host says to end it', async () => {
+    const { host, guest, api } = await party();
+    await host.offer('guest');
+    await settle();
+    await guest.look();
+    expect(await host.offer('other')).toEqual({ joined: 'n' });
+    expect(api.openShare).toHaveBeenCalledTimes(1);
+    expect(api.closeShare).not.toHaveBeenCalled();
+    await host.offer('other', true);
+    expect(api.openShare).toHaveBeenCalledTimes(2);
   });
 
   it('offers nothing to a device without a key', async () => {

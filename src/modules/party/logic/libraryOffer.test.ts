@@ -107,17 +107,16 @@ describe('what the guest sees', () => {
 });
 
 describe('why looking failed', () => {
-  const refused = (reason: string) => new CompanionRequestError(400, reason);
+  const refused = (code?: string) => new CompanionRequestError(400, 'words', 'HTTP 400', code);
 
-  // The texts of `server/src/plugins/share/pullClient.ts`.
+  // `PullErrorCode` in `server/src/plugins/share/pullClient.ts`.
   it.each([
-    ['The other server did not answer.', 'unreachable'],
-    ['Library sharing works only with a server on the local network.', 'unreachable'],
-    ['The server address could not be found.', 'unreachable'],
-    ['The share has ended or the code was wrong.', 'codeGone'],
-    ['A download is running.', 'other'],
-  ])('reads "%s"', (reason, why) => {
-    expect(lookFailure(refused(reason), 'connect').why).toBe(why);
+    ['other_unreachable', 'unreachable'],
+    ['share_refused', 'codeGone'],
+    [undefined, 'other'],
+    ['something_new', 'other'],
+  ])('reads the code %s', (code, why) => {
+    expect(lookFailure(refused(code), 'connect').why).toBe(why);
   });
 
   it('tells a silent own host from a silent other one', () => {

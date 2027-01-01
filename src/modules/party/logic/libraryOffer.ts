@@ -173,20 +173,15 @@ export function receivedState(offer: ReceivedOffer, now: number): ReceivedState 
   return 'offered';
 }
 
-/** The pull client's texts for "the other server cannot be reached" (`pullClient.ts`). */
-const UNREACHABLE = /did not answer|on the local network|address could not be found/;
-/** Its text for a code or share the other server does not accept. */
-const CODE_GONE = /share has ended or the code was wrong/;
-
 /**
  * A failed request to the guest's own server. `asked`: what was asked of it. No answer at all means
  * the own host does not run; a timeout of `connect` means it waited for the other one.
  */
 export function lookFailure(error: unknown, asked: 'status' | 'connect'): LookFailure {
   if (error instanceof CompanionRequestError) {
-    const reason = error.reason ?? '';
-    if (UNREACHABLE.test(reason)) return { why: 'unreachable' };
-    if (CODE_GONE.test(reason)) return { why: 'codeGone' };
+    // `PullErrorCode` of the server; one from before the codes shows its own words.
+    if (error.code === 'other_unreachable') return { why: 'unreachable' };
+    if (error.code === 'share_refused') return { why: 'codeGone' };
     return { why: 'other', error };
   }
   return { why: asked === 'connect' && isTimeout(error) ? 'unreachable' : 'ownHostDown' };

@@ -3617,6 +3617,11 @@
   },
   "party": {
     "libraryOffer": {
+      "noLibrary": "{{name}} kann die Bibliothek nicht angeboten werden: Der Host hat keine Bibliothek (zum Beispiel die Android-App), oder die App ist älter.",
+      "endTitle": "{{device}} ist verbunden",
+      "endText": "{{device}} kopiert vielleicht noch aus deiner Bibliothek. Ein neues Angebot beendet das.",
+      "endConfirm": "Beenden und anbieten",
+      "endKeep": "Weiterlaufen lassen",
       "share": "Meine Bibliothek mit {{name}} teilen",
       "noKey": "{{name}} kann die Bibliothek nicht angeboten werden: Das Gerät hat keinen Schlüssel (Seite ohne https oder ältere App).",
       "openElsewhere": "Eine Freigabe deiner Bibliothek ist offen. Ein Angebot an einen Gast beendet sie.",
@@ -3624,7 +3629,7 @@
         "sent": "Angebot an {{name}} gesendet.",
         "seen": "{{name}} hat das Angebot.",
         "opened": "{{name}} hat das Angebot geöffnet.",
-        "joined": "{{name}} hat das Angebot geöffnet und kann deine Bibliothek lesen. Ein neues Angebot beendet das.",
+        "joined": "{{name}} hat das Angebot geöffnet und kann deine Bibliothek lesen.",
         "declined": "{{name}} möchte gerade nicht.",
         "codeExpired": "Der Code ist abgelaufen, bevor sich {{name}} verbunden hat. Biete sie bei Bedarf erneut an.",
         "ended": "Die Freigabe ist beendet."
