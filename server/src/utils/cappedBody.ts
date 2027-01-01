@@ -4,7 +4,7 @@
  */
 
 /** The largest answer that is an error, a status or a token. */
-export const SMALL_ANSWER_BYTES = 64 * 1024;
+const SMALL_ANSWER_BYTES = 64 * 1024;
 
 /** The body as text; null when it is larger than `maxBytes`, cut off or not there. */
 export async function readCapped(res: Response, maxBytes: number): Promise<string | null> {
