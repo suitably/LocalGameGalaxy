@@ -59,7 +59,17 @@ export interface PullStatus {
   source: { url: string; expiresAt: number } | null;
   running: boolean;
   items: PullItemState[];
+  /** The answer to a connect: the remembered device did not answer at any address. */
+  away?: boolean;
+  /** The answer to a connect: not remembered, another key is already pinned for that device. */
+  clash?: boolean;
 }
+
+/**
+ * The key fingerprint of a paired device: `pending` waits until the user has compared `check` on
+ * both devices, `none` needs pairing again for the encrypted connection.
+ */
+export type HostLinkStatus = { state: 'confirmed' | 'none' } | { state: 'pending'; check: string };
 
 /** A song here without separated tracks that the other server has with them. */
 export interface StemOffer {
@@ -91,15 +101,21 @@ export interface ShareGrant {
   lastUsedAt: number | null;
   /** `process`: it may ask this server to separate vocals; an older server sends no list. */
   scopes?: string[];
+  /** Missing on an older server, or one without the port for paired devices. */
+  link?: HostLinkStatus;
 }
 
 /** A server that remembers this one. */
 export interface RememberedHost {
   id: string;
   name: string;
+  /** The address tried first. */
   url: string;
+  /** No address answered the last time. */
+  away?: boolean;
   createdAt: number;
   lastUsedAt: number;
+  link?: HostLinkStatus;
   /** Its songs appear in this device's library; an older server knows no such switch. */
   showSongs?: boolean;
 }
@@ -119,6 +135,12 @@ export const libraryShareApi = {
       `/api/share/grants/${encodeURIComponent(id)}`,
       jsonBody('PUT', { process }),
     ).then((body) => body.grants),
+  /** The same check code showed on both devices. */
+  confirmGrant: (id: string, check: string) =>
+    companionRequest<{ grants: ShareGrant[] }>(
+      `/api/share/grants/${encodeURIComponent(id)}/confirm`,
+      post({ check }),
+    ).then((body) => body.grants),
   revokeGrant: (id: string) =>
     companionRequest<{ grants: ShareGrant[] }>(`/api/share/grants/${encodeURIComponent(id)}`, {
       method: 'DELETE',
@@ -133,6 +155,12 @@ export const libraryShareApi = {
       `/api/share/pull/hosts/${encodeURIComponent(id)}`,
       { method: 'DELETE' },
     ).then((body) => body.hosts),
+  /** The user saw the same check code on both devices: only now is the host used. */
+  confirmHost: (id: string, check: string) =>
+    companionRequest<{ hosts: RememberedHost[] }>(
+      `/api/share/pull/hosts/${encodeURIComponent(id)}/confirm`,
+      post({ check }),
+    ).then((body) => body.hosts),
   showSongs: (id: string, showSongs: boolean) =>
     companionRequest<{ hosts: RememberedHost[] }>(
       `/api/share/pull/hosts/${encodeURIComponent(id)}`,
@@ -146,9 +174,10 @@ export const libraryShareApi = {
     }),
 
   pullStatus: () => companionRequest<PullStatus>('/api/share/pull/status'),
-  connect: (address: string, code: string) =>
+  /** `remember`: this user wants the other device as a paired host. */
+  connect: (address: string, code: string, remember = false) =>
     companionRequest<PullStatus>('/api/share/pull/connect', {
-      ...post({ address, code }),
+      ...post({ address, code, remember }),
       timeoutMs: RELAYED_LIMIT_MS,
     }),
   manifest: () =>

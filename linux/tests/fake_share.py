@@ -115,10 +115,23 @@ class Share:
             return self._process(path, body)
         if path == "/api/share/grants":
             return 200, {"grants": self.grants}
+        if path.startswith("/api/share/grants/") and path.endswith("/confirm"):
+            for grant in self.grants:
+                if path.endswith(f"/{grant['id']}/confirm"):
+                    grant["link"] = {"state": "confirmed"}
+            return 200, {"grants": self.grants}
         if path.startswith("/api/share/grants/"):
             self.grants = [g for g in self.grants if not path.endswith("/" + g["id"])]
             return 200, {"grants": self.grants}
         if path == "/api/share/pull/hosts":
+            return 200, {"hosts": self.hosts}
+        if path.startswith("/api/share/pull/hosts/") and path.endswith("/confirm"):
+            self.hosts = [
+                h | {"link": {"state": "confirmed"}}
+                if path.endswith(f"/{h['id']}/confirm")
+                else h
+                for h in self.hosts
+            ]
             return 200, {"hosts": self.hosts}
         if path.startswith("/api/share/pull/hosts/") and body and "showSongs" in body:
             self.hosts = [

@@ -1,11 +1,12 @@
 """The server's English sharing errors in plain words. The messages come
-from server/src/plugins/share/{pullClient,pullManager,pullPlan,stemPull}.ts; an
-unknown one is shown as it is."""
+from server/src/plugins/share/{pullClient,pairedShare,pullManager,
+pullPlan,stemPull}.ts; an unknown one is shown as it is."""
 import re
 
 from ludus.i18n import N_, _
 
 _KNOWN = {
+    "The stems are too large to copy.": N_("The separated tracks are too large to copy"),
     "That is not a server address.": N_("That is not an address"),
     "The server address could not be found.": N_("No device was found at that address"),
     "Library sharing works only with a server on the local network.": N_(
@@ -41,8 +42,21 @@ _KNOWN = {
     "The other device no longer remembers this one.": N_(
         "The other device no longer remembers this one. Connect with a code"
     ),
+    "Pair this device again for the encrypted connection.": N_(
+        "Pair the other device again for the encrypted connection"
+    ),
+    "Compare the check code and confirm it on this device first.": N_(
+        "Compare the check code and confirm it on this device first"
+    ),
+    "Confirm the check code on the other device first.": N_(
+        "Confirm the check code on the other device first"
+    ),
+    "The other device cannot be reached.": N_("The other device is away"),
     "This device is not remembered.": N_("This device is not remembered any more"),
     "Device not found": N_("This device was removed already"),
+    "This check code is no longer waiting. Pair the device again.": N_(
+        "This check code has expired. Pair the device again"
+    ),
     "This device may not ask for vocal separation here. Its owner can allow it under "
     '"My devices".': N_("The other device does not allow this phone to separate vocals there"),
     "The other device is busy: try again later.": N_(
@@ -64,6 +78,14 @@ _FILE = (
     (
         re.compile(r'"(.*)" was added here meanwhile\.'),
         N_("“{name}” was added here meanwhile and was not replaced"),
+    ),
+    (
+        re.compile(r'"(.*)" is too large to copy\.'),
+        N_("“{name}” is too large to copy"),
+    ),
+    (
+        re.compile(r'Not enough free space on this device for "(.*)"\.'),
+        N_("Not enough free space on this phone for “{name}”"),
     ),
     (
         re.compile(r'"(.*)" arrived damaged \(size or hash differs\)\.'),

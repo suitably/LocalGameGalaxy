@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { safeEqual } from '../../core/auth';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
 import { melodiqStateDir } from '../../plugins/melodiq/services/stateDir';
 import { readStateFile, writeStateFile } from './stateFile';
@@ -17,18 +16,15 @@ interface Grant {
   deviceId: string;
   name: string;
   scopes: GrantScope[];
-  secretHash: string;
   createdAt: number;
   lastUsedAt: number | null;
 }
 
-/** A grant as the owner sees it: nothing that opens anything. */
-export type GrantInfo = Omit<Grant, 'secretHash' | 'deviceId'>;
+/** A grant as the owner sees it. */
+export type GrantInfo = Omit<Grant, 'deviceId'>;
 
 export interface IssuedGrant {
   id: string;
-  /** Told once, to the other server; here only its hash is stored. */
-  secret: string;
   serverId: string;
   scopes: GrantScope[];
 }
@@ -38,14 +34,10 @@ interface GrantFile {
   grants: Grant[];
 }
 
-const hashSecret = (secret: string): string =>
-  crypto.createHash('sha256').update(secret).digest('hex');
-
 const isGrant = (value: unknown): value is Grant => {
   const g = value as Partial<Grant> | null;
   return (
     typeof g?.id === 'string' &&
-    typeof g.secretHash === 'string' &&
     typeof g.name === 'string' &&
     typeof g.createdAt === 'number' &&
     Array.isArray(g.scopes)
@@ -62,7 +54,8 @@ const info = ({ id, name, scopes, createdAt, lastUsedAt }: Grant): GrantInfo => 
 
 /**
  * The lasting grants this server gave to the owner's other devices (ADR-0015 decision 4,
- * amendment), in `share-grants.json`. No expiry; the owner revokes them one by one.
+ * amendment), in `share-grants.json`: what each may do. Who the device is, only the fingerprint
+ * of its key says (`core/hostLink/trustStore.ts`). No expiry; the owner revokes them one by one.
  */
 export class GrantStore {
   constructor(
@@ -76,10 +69,17 @@ export class GrantStore {
 
   private read(): GrantFile {
     const raw = readStateFile(this.file());
-    return {
+    const grants = Array.isArray(raw.grants) ? raw.grants.filter(isGrant) : [];
+    const state = {
       serverId: typeof raw.serverId === 'string' ? raw.serverId : crypto.randomUUID(),
-      grants: Array.isArray(raw.grants) ? raw.grants.filter(isGrant) : [],
+      grants,
     };
+    // an older version stored the hash of a bearer secret: it goes at once
+    if (grants.some((g) => 'secretHash' in g)) {
+      for (const grant of grants) delete (grant as { secretHash?: string }).secretHash;
+      writeStateFile(this.file(), state);
+    }
+    return state;
   }
 
   /** This server's stable id, so that a device can tell it from another one at the same address. */
@@ -92,36 +92,47 @@ export class GrantStore {
     return state.serverId;
   }
 
-  /** The grant the server `deviceId` holds, if it is remembered. */
+  /** The newest grant of the server `deviceId`, if it is remembered. */
   idOf(deviceId: string): string | null {
-    return this.read().grants.find((g) => g.deviceId === deviceId)?.id ?? null;
+    return (
+      this.read()
+        .grants.filter((g) => g.deviceId === deviceId)
+        .pop()?.id ?? null
+    );
   }
 
+  /** The other grants of the same device as `id`. */
+  siblings(id: string): string[] {
+    const { grants } = this.read();
+    const own = grants.find((g) => g.id === id);
+    return own
+      ? grants.filter((g) => g.id !== id && g.deviceId === own.deviceId).map((g) => g.id)
+      : [];
+  }
+
+  /** One grant as the owner sees it. */
+  get(id: string): GrantInfo | null {
+    const grant = this.read().grants.find((g) => g.id === id);
+    return grant ? info(grant) : null;
+  }
+
+  /**
+   * A new grant for `deviceId`, with `pull` only. One it already has stays until the new pairing is
+   * confirmed (`pairing.ts`): who sends an id at pairing has not proved to be that device.
+   */
   issue(name: string, deviceId: string): IssuedGrant {
     const state = this.read();
-    const secret = crypto.randomBytes(32).toString('hex');
     const grant: Grant = {
       id: crypto.randomUUID(),
       deviceId,
       name,
       scopes: ['pull'],
-      secretHash: hashSecret(secret),
       createdAt: this.now(),
       lastUsedAt: null,
     };
-    state.grants = [...state.grants.filter((g) => g.deviceId !== deviceId), grant];
+    state.grants = [...state.grants, grant];
     writeStateFile(this.file(), state);
-    return { id: grant.id, secret, serverId: state.serverId, scopes: grant.scopes };
-  }
-
-  /** The grant of `id` when `secret` is its secret; notes the use. */
-  use(id: string, secret: string): GrantInfo | null {
-    const state = this.read();
-    const grant = state.grants.find((g) => g.id === id);
-    if (!grant || !safeEqual(hashSecret(secret), grant.secretHash)) return null;
-    grant.lastUsedAt = this.now();
-    writeStateFile(this.file(), state);
-    return info(grant);
+    return { id: grant.id, serverId: state.serverId, scopes: grant.scopes };
   }
 
   /** True while the grant exists and carries `scope`. */

@@ -1,4 +1,6 @@
 /nexumia-listener
 /dist/
 *.pem
+# test fixtures: certificates only, no keys
+!/testdata/host-cert-*.pem
 /listener

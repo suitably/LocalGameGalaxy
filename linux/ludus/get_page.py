@@ -38,6 +38,15 @@ class GetPage(SessionPage):
             row.connect("changed", lambda *_: self._refresh_buttons())
             row.connect("entry-activated", lambda *_: self._on_connect())
             form.add(row)
+        self.remember = Adw.SwitchRow(
+            title=_("Remember This Device"),
+            subtitle=_(
+                "For your own devices: compare a check code, then connect without a code"
+            ),
+            title_lines=0,
+            subtitle_lines=0,
+        )
+        form.add(self.remember)
         self._last_copy = Adw.PreferencesGroup(title=_("Last Copy"))
         self._last_summary = _wrapped("body")
         self._last_copy.add(self._last_summary)
@@ -52,7 +61,9 @@ class GetPage(SessionPage):
             ),
             self.session.forget,
             self._on_host,
-            (_("Show its songs in my library"), self.session.show_songs),
+            confirmed=self.session.confirm_host,
+            songs=(_("Show its songs in my library"), self.session.show_songs),
+            pair_again=self._on_pair_again,
         )
         self.hosts.set_description(
             _("Tap to connect. If an address has changed, enter the new one above first")
@@ -72,6 +83,19 @@ class GetPage(SessionPage):
         for child in (self.source, self.bar, self.summary, self.search):
             box.append(child)
         top.add(box)
+        # The check code of a pairing made just now: the list of devices is
+        # not on screen while connected.
+        self.pairing = Adw.PreferencesGroup(visible=False)
+        self.pairing_row = Adw.ActionRow(
+            use_markup=False, title_lines=0, subtitle_lines=0, css_classes=["property"]
+        )
+        self.pairing_row.set_subtitle_selectable(True)
+        self.compare_button = Gtk.Button(
+            label=_("Compare"), valign=Gtk.Align.CENTER, css_classes=["suggested-action"]
+        )
+        self.compare_button.connect("clicked", lambda *_: self._compare_waiting())
+        self.pairing_row.add_suffix(self.compare_button)
+        self.pairing.add(self.pairing_row)
         self.items = ItemList(self.session.toggle)
         items = Adw.PreferencesGroup()
         items.add(self.items)
@@ -79,6 +103,7 @@ class GetPage(SessionPage):
         offers = Adw.PreferencesGroup()
         offers.add(self.stems)
         self.list_view = Adw.PreferencesPage()
+        self.list_view.add(self.pairing)
         self.list_view.add(offers)
         self.list_view.add(top)
         self.list_view.add(items)
@@ -100,10 +125,28 @@ class GetPage(SessionPage):
     def _on_connect(self):
         address, code = self.address.get_text().strip(), self.code.get_text().strip()
         if address and code:
-            self.session.connect_to(address, code)
+            self.session.connect_to(address, code, self.remember.get_active())
 
     def _on_host(self, host_id):
-        self.session.connect_remembered(host_id, self.address.get_text())
+        host = next((h for h in self.session.hosts if h.device_id == host_id), None)
+        if host and host.link == "none":
+            self._on_pair_again()
+        elif host and host.link == "pending":
+            self.hosts.compare(host)
+        else:
+            self.session.connect_remembered(host_id, self.address.get_text())
+
+    def _on_pair_again(self):
+        # a new code with "Remember this device" on the other one
+        self.code.grab_focus()
+
+    def _waiting(self):
+        return next((h for h in self.session.hosts if h.link == "pending"), None)
+
+    def _compare_waiting(self):
+        host = self._waiting()
+        if host:
+            self.hosts.compare(host)
 
     def _on_copy(self):
         share_note.guard(self, self.session.start)
@@ -142,6 +185,17 @@ class GetPage(SessionPage):
         self.all_button.set_sensitive(bool(self._listed()))
         self.disconnect_button.set_sensitive(not session.busy)
 
+    def _refresh_pairing(self):
+        host = self._waiting()
+        self.pairing.set_visible(host is not None)
+        if host:
+            self.pairing_row.set_title(
+                _("Compare this check code with the one on “{name}”").format(
+                    name=host.name
+                )
+            )
+            self.pairing_row.set_subtitle(host.check)
+
     def _refresh(self):
         session = self.session
         status = session.status
@@ -162,6 +216,9 @@ class GetPage(SessionPage):
             self.code.set_text("")  # a code works once
         if self.address.get_text():
             self.address.set_text("")  # else it replaced a remembered host's
+        self._refresh_pairing()
+        # asks once by itself, also while the list of devices is not on screen
+        self.hosts.show_devices(session.hosts, not session.busy)
         self.source.set_label(_("Connected to {url}").format(url=status.url))
         started = status.running or progress.finished
         self.bar.set_visible(started)

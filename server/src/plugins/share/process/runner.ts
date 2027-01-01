@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { hostStore, type HostStore } from '../hosts';
-import { openRememberedShare, PullError, UnreachableError, type RemoteShare } from '../pullClient';
+import { openPairedShare } from '../pairedShare';
+import { PullError, UnreachableError, type RemoteShare } from '../pullClient';
 import {
   Busy,
   cancelRequest,
@@ -184,8 +185,7 @@ export class ProcessRunner {
     if (run.share && run.share.expiresAt > Date.now()) return run.share;
     const host = this.hosts.get(run.task.hostId);
     if (!host) throw new PullError('This device is not remembered any more.');
-    run.share = await openRememberedShare(host.url, host);
-    this.hosts.used(host.id, host.url);
+    run.share = await openPairedShare(this.hosts, host.id);
     return run.share;
   }
 

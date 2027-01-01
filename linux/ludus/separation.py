@@ -23,7 +23,10 @@ _MISSING = {
     ),
     "not_installed": N_("Vocal separation is not installed on “{name}”."),
     "no_library": N_("“{name}” has no song folder."),
-    "unreachable": N_("“{name}” cannot be reached in the network."),
+    "unreachable": N_("“{name}” is away."),
+    "not_paired": N_(
+        "Pair again with “{name}” for the encrypted connection, or confirm the check code there."
+    ),
     "forgotten": N_("“{name}” no longer remembers this phone."),
     "unsupported": N_("“{name}” needs an update before it can do this."),
 }

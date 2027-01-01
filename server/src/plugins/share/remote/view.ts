@@ -15,7 +15,8 @@ export interface RemoteSong {
 
 /** `unknown`: not asked yet. `away`: it does not answer, or no longer remembers this server. */
 export type PeerState = 'unknown' | 'online' | 'away';
-export type AwayReason = 'unreachable' | 'revoked';
+/** `not_paired`: the pairing for the encrypted connection is missing or not confirmed. */
+export type AwayReason = 'unreachable' | 'revoked' | 'not_paired';
 
 export interface PeerSongs {
   hostId: string;

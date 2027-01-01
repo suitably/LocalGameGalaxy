@@ -22,7 +22,7 @@ def test_the_queue_is_told_in_one_line():
 
 
 def test_why_nothing_is_sent_is_only_said_while_songs_wait():
-    assert "cannot be reached" in auto_separation.blocked_text(
+    assert "is away" in auto_separation.blocked_text(
         status(waiting=1, blocked="unreachable")
     )
     assert auto_separation.blocked_text(status(blocked="unreachable")) == ""

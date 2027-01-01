@@ -3281,6 +3281,15 @@
       "desc": "This link connects the app to the companion server at {{url}}. It replaces a server you set up before. Continue only if you trust whoever gave you the link."
     },
     "library_share": {
+      "link_confirmed": "Paired for the encrypted connection",
+      "link_pending": "Waiting for the check code",
+      "link_none": "Needs pairing again for the encrypted connection (new code with “Remember this device”)",
+      "check_compare": "Compare check code",
+      "check_title": "Compare the check code",
+      "check_text": "“{{name}}” now shows a check code. Choose “Matches” only if all twelve characters are the same there.",
+      "check_match": "Matches",
+      "check_mismatch": "Does not match",
+      "check_waiting": "Compare this check code with the one on “{{name}}”. Answer here and there: choose “Matches” only if all twelve characters are the same. Until then this device is not used.",
       "title": "Share library between two servers",
       "desc": "Two Nexumia servers on the same network can copy songs and own tabletop games from each other. Nothing is shared until you open a share, and the other device can only read.",
       "note_title": "Your responsibility",
@@ -3342,6 +3351,7 @@
       "forget_title": "Forget this device?",
       "forget_text": "You then need a new code to connect to “{{name}}”. To end the access there too, revoke it on that device.",
       "allow_processing": "This device may ask for vocal separation",
+      "show_songs": "Show its songs in my library",
       "auto": {
         "title": "Separate new songs automatically",
         "device": "Device that separates",
@@ -3367,15 +3377,19 @@
           "no_device": "First let a device remember this one (“Copy from another device”).",
           "choose_device": "Several devices can separate: choose one.",
           "busy": "The other device is busy. Waiting for room.",
-          "unreachable": "The other device cannot be reached. The songs wait.",
+          "unreachable": "The other device is away. The songs wait.",
           "not_allowed": "The other device has not allowed this one to ask for vocal separation: switch it on there under “My devices”.",
           "not_installed": "Vocal separation is not installed on the other device.",
           "no_library": "The other device has no library folder for songs.",
           "forgotten": "The other device no longer remembers this one.",
-          "unsupported": "The other device needs an update before it can separate vocals for others."
+          "unsupported": "The other device needs an update before it can separate vocals for others.",
+          "not_paired": "Not paired for the encrypted connection: confirm the check code on the other device, or pair again."
         }
       },
-      "show_songs": "Show its songs in my library",
+      "away": "Away",
+      "pair_again": "Pair again",
+      "remember_other_desc": "For your own devices: after comparing a check code, this server connects to the other one again without a code.",
+      "clash": "Not remembered: another key is already stored for this device. Forget the old entry under “Remembered devices” first, if you trust the new one.",
       "stems": {
         "title_one": "Separated versions of songs you have ({{count}})",
         "title_other": "Separated versions of songs you have ({{count}})",
@@ -5024,7 +5038,7 @@
     "remote_separation": {
       "title": "Separate vocals on {{name}}",
       "desc": "Sends the song there and brings the stems back here.",
-      "unreachable": "No connection to the other device; asking again later.",
+      "unreachable": "The other device is away; asking again later.",
       "failed": "Failed: {{reason}}",
       "state": {
         "sending": "Sending the song",
@@ -5041,9 +5055,10 @@
         "not_allowed": "“{{name}}” has not allowed this device to ask for vocal separation: switch it on there under “My devices”.",
         "not_installed": "Vocal separation is not installed on “{{name}}”.",
         "no_library": "“{{name}}” has no library folder for songs.",
-        "unreachable": "“{{name}}” cannot be reached on the network.",
+        "unreachable": "“{{name}}” is away.",
         "forgotten": "“{{name}}” no longer remembers this device.",
-        "unsupported": "“{{name}}” needs an update before it can separate vocals for others."
+        "unsupported": "“{{name}}” needs an update before it can separate vocals for others.",
+        "not_paired": "Pair again with “{{name}}” for the encrypted connection, or confirm the check code there."
       }
     },
     "remote_library": {

@@ -54,6 +54,7 @@ exports[`generateComposeYaml full output > melodiq=false tabletop=false notes=tr
     restart: unless-stopped
     ports:
       - "3000:3000"
+      - "47801:47801" # TLS port for your other paired hosts
     volumes:
       - "./config:/app/config" # config.json with token and API keys
       - "./notes:/app/notes" # old Melodiq Notes library (moved into song folders)
@@ -109,6 +110,7 @@ exports[`generateComposeYaml full output > melodiq=false tabletop=true notes=fal
     restart: unless-stopped
     ports:
       - "3000:3000"
+      - "47801:47801" # TLS port for your other paired hosts
     volumes:
       - "./config:/app/config" # config.json with token and API keys
       - "./tabletop:/app/tabletop" # Tabletop: games, saved ones in saved/
@@ -164,6 +166,7 @@ exports[`generateComposeYaml full output > melodiq=false tabletop=true notes=tru
     restart: unless-stopped
     ports:
       - "3000:3000"
+      - "47801:47801" # TLS port for your other paired hosts
     volumes:
       - "./config:/app/config" # config.json with token and API keys
       - "./tabletop:/app/tabletop" # Tabletop: games, saved ones in saved/
@@ -221,6 +224,7 @@ exports[`generateComposeYaml full output > melodiq=true tabletop=false notes=fal
     restart: unless-stopped
     ports:
       - "3000:3000"
+      - "47801:47801" # TLS port for your other paired hosts
     volumes:
       - "./config:/app/config" # config.json with token and API keys
       - "./music:/app/music" # Melodiq: UltraStar song library
@@ -277,6 +281,7 @@ exports[`generateComposeYaml full output > melodiq=true tabletop=false notes=tru
     restart: unless-stopped
     ports:
       - "3000:3000"
+      - "47801:47801" # TLS port for your other paired hosts
     volumes:
       - "./config:/app/config" # config.json with token and API keys
       - "./music:/app/music" # Melodiq: UltraStar song library
@@ -335,6 +340,7 @@ exports[`generateComposeYaml full output > melodiq=true tabletop=true notes=fals
     restart: unless-stopped
     ports:
       - "3000:3000"
+      - "47801:47801" # TLS port for your other paired hosts
     volumes:
       - "./config:/app/config" # config.json with token and API keys
       - "./music:/app/music" # Melodiq: UltraStar song library
@@ -393,6 +399,7 @@ exports[`generateComposeYaml full output > melodiq=true tabletop=true notes=true
     restart: unless-stopped
     ports:
       - "3000:3000"
+      - "47801:47801" # TLS port for your other paired hosts
     volumes:
       - "./config:/app/config" # config.json with token and API keys
       - "./music:/app/music" # Melodiq: UltraStar song library

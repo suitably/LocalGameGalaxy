@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { HonoEnv } from '../../../core/types';
 import { requireAuth, requireMasterToken } from '../../../core/auth';
 import { readJsonObject } from '../../../utils/body';
+import { scriptGuard } from '../../../utils/fileStream';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
 import { requireMediaAuth } from '../../../plugins/melodiq/middleware/mediaAuth';
 import { MIME_MAP } from '../../../plugins/melodiq/routes/media';
@@ -26,8 +27,11 @@ async function passThrough(c: Context<HonoEnv>, library: RemoteLibrary): Promise
     return c.text('The other device did not answer', 502);
   }
   if (!res) return c.text('File not found', 404);
+  const type = MIME_MAP[path.extname(name).toLowerCase()] || 'application/octet-stream';
   const headers: Record<string, string> = {
-    'Content-Type': MIME_MAP[path.extname(name).toLowerCase()] || 'application/octet-stream',
+    'Content-Type': type,
+    // an SVG of another library must not run scripts on this origin either
+    ...scriptGuard(type),
     // nothing of the other library stays here, also not in the browser's cache
     'Cache-Control': 'no-store',
     // a `.txt` or SVG opened by itself must not run anything on this origin

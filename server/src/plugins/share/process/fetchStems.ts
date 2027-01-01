@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { hashFile } from '../hash';
-import { fetchItem, PullError, stageFile, type RemoteShare } from '../pullClient';
+import { fetchItem, MAX_STEMS_BYTES, PullError, stageFile, type RemoteShare } from '../pullClient';
 import { applyMerge, planMerge, readPatchable, stemHeaders, type TxtPatch } from '../pullMerge';
 import { targetPath } from '../pullPlan';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
@@ -21,12 +21,17 @@ export async function fetchStems(
   signal: AbortSignal,
 ): Promise<void> {
   const { song, recording } = await separableSong(to.songId);
-  if ((await hashFile(recording.path)) !== to.recordingHash) {
+  if ((await hashFile(recording.path, signal)) !== to.recordingHash) {
     throw new PullError('The recording of this song was changed meanwhile.');
   }
   const detail = await fetchItem(share, 'song', from.songId, signal);
   const names = [from.stems.vocals, from.stems.instrumental];
-  const plan = await planMerge(song.folder, detail.files, true);
+  const large = detail.files.filter((f) => names.includes(f.name));
+  // stems are fetched by themselves: a host must not fill the disk with them
+  if (large.reduce((sum, f) => sum + f.size, 0) > MAX_STEMS_BYTES) {
+    throw new PullError('The stems are too large to copy.');
+  }
+  const plan = await planMerge(song.folder, detail.files, true, signal);
   if (plan.differs.some((f) => names.includes(f.name))) {
     // left out because another song of the folder is another cut, or a file with other content
     const there = names.some((name) => fs.existsSync(path.join(song.folder, name)));

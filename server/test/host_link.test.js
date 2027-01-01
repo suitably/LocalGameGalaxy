@@ -58,7 +58,7 @@ const call = (server, identity, route = '/api/host-link/whoami', options = {}) =
   get(https, server.linkPort, route, { ...asHost(server, identity), ...options });
 
 /** A real server process with its own state folder. */
-async function startServer(t, env = {}) {
+async function startOnce(t, env) {
   const dir = tempDir(t);
   fs.writeFileSync(path.join(dir, 'config.json'), '{}');
   const port = await freePort();
@@ -92,6 +92,24 @@ async function startServer(t, env = {}) {
     child.on('exit', () => reject(new Error(`server ended:\n${output}`)));
   });
   return { dir, port, linkPort, output: () => output };
+}
+
+/**
+ * A port found free can be taken again before the server opens it, by another test file running
+ * at the same time: then the start is repeated with other ports.
+ */
+async function startServer(t, env = {}) {
+  // a test that sets the port or switches it off takes what it gets
+  const own = !('HOST_LINK' in env) && !('HOST_LINK_PORT' in env);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const server = await startOnce(t, env);
+      if (!own || server.output().includes(`TCP ${server.linkPort} (TLS)`)) return server;
+      throw new Error(`port ${server.linkPort} was taken:\n${server.output()}`);
+    } catch (e) {
+      if (attempt === 3) throw e;
+    }
+  }
 }
 
 const trustOf = (server) => new TrustStore(() => server.dir);
