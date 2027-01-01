@@ -44,7 +44,7 @@ npm run e2e:offline-host
 ```
 
 1. **LAN page:** `http://<LAN-IP>` has no secure context, service worker, microphone or WebCrypto, but opens a data channel. Needs a non-loopback IPv4 address.
-2. **Web host gone:** after one visit the web host is stopped; the pairing link still opens, pairs with the companion server, games load from the precache, and GuessArt's canvas opens in German and English, takes a line and keeps pasted Mermaid text as text (`offlineDrawing.mjs`, #2597).
+2. **Web host gone:** after one visit the web host is stopped; the pairing link still opens, pairs with the companion server, games load from the precache, and GuessArt's canvas opens in German and English, takes a line, keeps pasted Mermaid text as text and copies it as SVG without a reload (`offlineDrawing.mjs`, #2597).
 
 The hosted origin is a `localhost` page here, so Local Network Access is not covered. `SHOTS=<folder>` saves screenshots, `CHROME` sets the browser.
 

@@ -21,7 +21,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { networkInterfaces, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkOfflineDrawing } from './offlineDrawing.mjs';
+import { cacheCanvasFont, checkOfflineDrawing } from './offlineDrawing.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -129,6 +129,7 @@ async function offlineScenario(browser, web) {
   await page.goto(WEB);
   // `ready` resolves with an active worker, so the precache is complete.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await cacheCanvasFont(page);
   await page.goto('about:blank');
 
   web.kill();

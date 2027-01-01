@@ -107,7 +107,8 @@ const buildInfo = () => ({
 /**
  * Parts of Excalidraw that hardly anybody needs: its texts in languages `ExcalidrawLazy` never asks for, and the
  * font subsetting (with its shared chunk EIO257PC), which only an export of a drawing with text uses. They go to
- * `assets/on-demand/`, which the service worker keeps on first use and does not precache (#2597). After an update
+ * `assets/on-demand/`, which the service worker keeps on first use and does not precache (#2597). Only what its
+ * importer can do without belongs there: `chunkReload.ts` does not reload the page for it. After an update
  * of Excalidraw `npm run check:precache-size` tells when one of them has a new name.
  */
 const ON_DEMAND_MODULE =

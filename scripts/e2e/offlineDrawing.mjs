@@ -3,8 +3,11 @@
  *
  * The service worker does not precache all of Excalidraw (`ON_DEMAND_MODULE` in `vite.config.ts`), so a
  * canvas that was never opened before must still open, take a line and speak the app's language. Mermaid is
- * not in the build: such text stays text when pasted, and no menu offers it.
+ * not in the build: such text stays text when pasted, and no menu offers it. Copying text as SVG asks for
+ * the font subsetting, which is not there: the SVG comes without its font, and the page is not reloaded.
  */
+import { readdirSync } from 'node:fs';
+
 const TIMEOUT = 10_000;
 /** What to tap to reach the canvas of GuessArt, and a text of Excalidraw itself in that language. */
 const LANGUAGES = {
@@ -12,6 +15,20 @@ const LANGUAGES = {
   en: { taps: ['Start game', 'Animals', 'Dog'], library: 'Library' },
 };
 const MERMAID = 'flowchart TD\n A[Dog] --> B[Cat]';
+
+/**
+ * Puts the font of the canvas into the service worker's cache, as writing a text online does. Only with the
+ * font does Excalidraw ask for the font subsetting. `page` shows the app, and the web host still runs.
+ */
+export async function cacheCanvasFont(page) {
+  const folder = 'excalidraw/fonts/Excalifont';
+  const files = readdirSync(new URL(`../../dist/${folder}/`, import.meta.url));
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await page.evaluate(
+    (urls) => Promise.all(urls.map((url) => fetch(url).then((response) => response.blob()))),
+    files.map((file) => `/${folder}/${file}`),
+  );
+}
 
 const picture = (page) => page.locator('canvas.static').evaluate((canvas) => canvas.toDataURL());
 
@@ -44,6 +61,21 @@ async function pasteMermaid(page, { x, y, width, height }) {
   return copied.elements.map(({ type }) => type);
 }
 
+/** Copies what is on the canvas as SVG; whether that worked and the page was not reloaded (`chunkReload.ts`). */
+async function copiesSvg(page, { x, y, width, height }) {
+  await page.evaluate(async () => {
+    window.notReloaded = true;
+    await navigator.clipboard.writeText('');
+  });
+  await page.mouse.click(x + width / 2, y + height / 2, { button: 'right' });
+  await page.locator('.context-menu').getByText('SVG').click();
+  const copied = await page
+    .waitForFunction(async () => (await navigator.clipboard.readText()).includes('<text'))
+    .then(() => true)
+    .catch(() => false);
+  return copied && (await page.evaluate(() => window.notReloaded === true));
+}
+
 /** The entries of the menu with further tools that a player sees. */
 async function furtherTools(page) {
   await page.locator('.App-toolbar__extra-tools-trigger').click();
@@ -74,6 +106,7 @@ export async function checkOfflineDrawing(context, web, record) {
       const types = await pasteMermaid(page, box);
       const onlyText = types.length > 0 && types.every((type) => type === 'text');
       record(`${name}: pasted Mermaid text stays text`, onlyText, types.join());
+      record(`${name}: text is copied as SVG, the page stays`, await copiesSvg(page, box));
       const tools = await furtherTools(page);
       record(
         `${name}: no menu offers Mermaid`,
