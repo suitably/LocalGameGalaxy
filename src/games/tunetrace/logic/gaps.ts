@@ -1,7 +1,7 @@
 /**
  * Gaps of a timeline and whether the chosen one is right [ID: GAME-TUNETRACE-GAPS-LOGIC]
  */
-import type { DatedSong, RevealedTurn, Song, TimelineTurn } from './types';
+import type { DatedSong, RevealedTurn, Song, TimelineTable } from './types';
 
 /** `void`: the song does not count, because nobody chose a gap or it has no year any more. */
 export type Verdict = 'right' | 'wrong' | 'void';
@@ -17,14 +17,17 @@ export function isRightGap(timeline: readonly DatedSong[], gap: number, year: st
   );
 }
 
-export const songsOfTurn = ({ players, playerId }: TimelineTurn): readonly DatedSong[] =>
-  players.find(({ id }) => id === playerId)?.songs ?? [];
+/** The timeline on which a song of this player belongs. */
+export const timelineOf = (table: TimelineTable, playerId: string): readonly DatedSong[] =>
+  table.mode === 'together'
+    ? table.songs
+    : (table.players.find(({ id }) => id === playerId)?.songs ?? []);
 
 /** Read from the song every time, so a year corrected after the solution counts. */
 export function verdictOf(turn: RevealedTurn): Verdict {
   const { song, gap } = turn;
   if (gap === null || !isDated(song)) return 'void';
-  return isRightGap(songsOfTurn(turn), gap, song.year) ? 'right' : 'wrong';
+  return isRightGap(timelineOf(turn, turn.playerId), gap, song.year) ? 'right' : 'wrong';
 }
 
 export const insertAt = (songs: readonly DatedSong[], song: DatedSong, gap: number) => [

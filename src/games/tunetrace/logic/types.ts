@@ -167,30 +167,57 @@ interface Veto {
   gap: number;
 }
 
-interface TimelineTable {
-  /** Songs on the timeline that end the game, the first one included. */
+/** What the setup decides: everybody for themselves up to a target, or all on one timeline. */
+export type TimelineRules =
+  | {
+      mode: 'versus';
+      /** Songs on the timeline that end the game, the first one included. */
+      target: number;
+      /** Chips everybody starts with; null for a game without chips. */
+      startChips: number | null;
+    }
+  | { mode: 'together' };
+
+interface VersusTable {
+  mode: 'versus';
   target: number;
   /** In turn order. */
   players: TimelinePlayer[];
-  /** Counts from 1; everybody has one turn per round. */
-  round: number;
-  /** YouTube ids of the songs drawn so far, for all players together. */
-  played: readonly string[];
   /** Null when the game is played without chips. */
   chips: ChipTable | null;
 }
 
+interface TogetherTable {
+  mode: 'together';
+  /** In turn order. */
+  players: Omit<TimelinePlayer, 'songs'>[];
+  /** The timeline of all, in year order. */
+  songs: readonly DatedSong[];
+  /** Wrong gaps left; the game ends with the last one. */
+  lives: number;
+}
+
+interface TableProgress {
+  /** Counts from 1; everybody has one turn per round. */
+  round: number;
+  /** YouTube ids of the songs drawn so far, for all players together. */
+  played: readonly string[];
+}
+
+export type TimelineTable = (VersusTable | TogetherTable) & TableProgress;
+
 export type PlacingTurn = TimelineTable & { phase: 'placing'; playerId: string; song: Song };
 /** The gap is chosen and the others can object; only in a game with chips. */
-export type VetoingTurn = TimelineTable & {
-  phase: 'vetoing';
-  chips: ChipTable;
-  playerId: string;
-  song: Song;
-  gap: number;
-  /** In the order they were called. */
-  vetoes: readonly Veto[];
-};
+export type VetoingTurn = VersusTable &
+  TableProgress & {
+    phase: 'vetoing';
+    chips: ChipTable;
+    playerId: string;
+    song: Song;
+    gap: number;
+    /** In the order they were called. */
+    vetoes: readonly Veto[];
+  };
 export type RevealedTurn = TimelineTable & {
   phase: 'revealed';
   playerId: string;
@@ -204,5 +231,7 @@ export type RevealedTurn = TimelineTable & {
 export type TimelineTurn = PlacingTurn | VetoingTurn | RevealedTurn;
 export type FinishedTimeline = TimelineTable & { phase: 'finished' };
 
-/** The game with timelines on one device. */
+/** The game with timelines on one device, each for themselves or together. */
 export type TimelineGame = TimelineTurn | FinishedTimeline;
+/** The same part of the game, but only against each other: chips are only there. */
+export type Versus<T extends TimelineGame> = Extract<T, { mode: 'versus' }>;

@@ -49,11 +49,15 @@ export const menu = (label: string) =>
     items.find((item) => item.label === label)!.action();
   });
 
-/** Opens the setup and starts with the two default players and five songs to win. */
-export async function startGame(withChips = false) {
+export async function openSetup() {
   const entry = document.querySelector<HTMLElement>(`[aria-label="${t('play_deck')} Long deck"]`)!;
   await act(async () => entry.click());
   await press('games.tunetrace.youtube.allow');
+}
+
+/** Opens the setup and starts with the two default players and five songs to win. */
+export async function startGame(withChips = false) {
+  await openSetup();
   await press('5');
   if (withChips)
     await act(async () => document.querySelector<HTMLElement>('[role="switch"]')!.click());

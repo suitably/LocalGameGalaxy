@@ -22,7 +22,7 @@ export const useChips = (setGame: Dispatch<SetStateAction<TimelineGame | null>>)
         setGame((now) => (now?.phase === 'vetoing' ? takeBackVeto(now, gap) : now)),
       takeSong: (youtubeId) =>
         setGame((now) =>
-          now?.phase === 'placing' || now?.phase === 'revealed'
+          now?.mode === 'versus' && (now.phase === 'placing' || now.phase === 'revealed')
             ? takeDiscarded(now, youtubeId)
             : now,
         ),

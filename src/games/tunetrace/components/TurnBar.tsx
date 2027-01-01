@@ -9,8 +9,8 @@ import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
 import { useTranslation } from 'react-i18next';
 import { StartGameBar } from '../../../components/games/StartGameBar';
 import { useGapLabel } from '../hooks/useGapLabel';
-import { songsOfTurn } from '../logic/gaps';
-import { playersAfter, upNext } from '../logic/timeline';
+import { timelineOf } from '../logic/gaps';
+import { upNext } from '../logic/timeline';
 import type { Deck, TimelineTurn } from '../logic/types';
 
 interface TurnBarProps {
@@ -36,10 +36,10 @@ export const TurnBar: React.FC<TurnBarProps> = ({
   onNext,
 }) => {
   const { t } = useTranslation();
-  const gapLabel = useGapLabel(songsOfTurn(turn));
+  const gapLabel = useGapLabel(timelineOf(turn, turn.playerId));
 
   if (turn.phase === 'revealed') {
-    const players = playersAfter(turn);
+    const players: readonly { id: string; name: string }[] = turn.players;
     const nextId = upNext(turn, deck);
     const name = players.find(({ id }) => id === nextId)?.name;
     const label =

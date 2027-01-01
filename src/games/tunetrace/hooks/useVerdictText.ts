@@ -1,14 +1,21 @@
 import { useTranslation } from 'react-i18next';
 import { resolveVetoes } from '../logic/chips';
 import { verdictOf } from '../logic/gaps';
+import { tableAfter } from '../logic/timeline';
 import type { TimelineTurn } from '../logic/types';
 
-/** Says after the solution who gets the song; null before it. */
+/** Says after the solution who gets the song, or how many shared lives are left; null before it. */
 export function useVerdictText(turn: TimelineTurn): string | null {
   const { t } = useTranslation();
   if (turn.phase !== 'revealed') return null;
   const verdict = verdictOf(turn);
-  const isPlain = verdict === 'right' || !turn.chips;
+  const after = tableAfter(turn);
+  if (after.mode === 'together' && verdict === 'wrong') {
+    return after.lives
+      ? t('games.tunetrace.together.wrong', { count: after.lives })
+      : t('games.tunetrace.together.wrong_last');
+  }
+  const isPlain = verdict === 'right' || turn.mode === 'together' || !turn.chips;
   if (isPlain || (verdict === 'void' && !turn.vetoes.length)) {
     return t(`games.tunetrace.timeline.${verdict}`);
   }

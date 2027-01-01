@@ -11,6 +11,7 @@ import type {
   RevealedTurn,
   Song,
   TimelineGame,
+  TimelineRules,
   VetoingTurn,
 } from '../logic/types';
 import { useChips } from './useChips';
@@ -30,9 +31,9 @@ export function useTimelineGame(deck: Deck) {
   const [gameNumber, setGameNumber] = useState(0);
 
   const start = useCallback(
-    (names: readonly string[], target: number, startChips: number | null) => {
+    (names: readonly string[], rules: TimelineRules) => {
       const players = names.map((name, index) => ({ id: String(index), name }));
-      setGame(startTimelineGame(deck, players, target, randomInt, startChips));
+      setGame(startTimelineGame(deck, players, rules, randomInt));
       setGameNumber((now) => now + 1);
     },
     [deck],
@@ -72,13 +73,16 @@ export function useTimelineGame(deck: Deck) {
   );
   const rename = useCallback(
     (names: readonly string[]) =>
-      setGame(
-        (now) =>
-          now && {
-            ...now,
-            players: now.players.map((p, i) => ({ ...p, name: names[i] ?? p.name })),
-          },
-      ),
+      setGame((now) => {
+        if (!now) return now;
+        const named = <T extends { name: string }>(p: T, i: number) => ({
+          ...p,
+          name: names[i] ?? p.name,
+        });
+        return now.mode === 'versus'
+          ? { ...now, players: now.players.map(named) }
+          : { ...now, players: now.players.map(named) };
+      }),
     [],
   );
   const leave = useCallback(() => setGame(null), []);

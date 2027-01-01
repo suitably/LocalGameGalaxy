@@ -11,7 +11,9 @@ import {
   gaps,
   next,
   openLongDeck,
+  openSetup,
   place,
+  startButton,
   startGame,
 } from './testing/timelineHarness';
 
@@ -39,6 +41,21 @@ it('shows nothing of the chips when they are off', async () => {
   await place(false);
   expect(text()).toContain(t('wrong'));
   expect(chipTexts()).toBe(false);
+});
+
+it('has no chips in a game together, whatever was chosen against each other', async () => {
+  await openSetup();
+  const chipSwitch = () => document.querySelector<HTMLElement>('[role="switch"]');
+  await act(async () => chipSwitch()!.click());
+  expect(text()).toContain(c('at_start'));
+  await press(t('mode_together'));
+  expect(chipSwitch()).toBeNull();
+  expect(text()).not.toContain(c('at_start'));
+  await act(async () => startButton().click());
+  // The solution follows the choice at once, without a veto.
+  await place(false);
+  expect(text()).toContain('games.tunetrace.together.wrong 2');
+  expect(document.body.innerHTML).not.toContain('games.tunetrace.chips');
 });
 
 it('awards the song to a veto on the right gap, and counts chips by hand', async () => {

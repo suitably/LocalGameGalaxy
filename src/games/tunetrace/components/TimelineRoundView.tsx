@@ -9,8 +9,8 @@ import { useTranslation } from 'react-i18next';
 import type { ChipPlay } from '../hooks/useChips';
 import { useVerdictText } from '../hooks/useVerdictText';
 import { gapMarks } from '../logic/gapMarks';
-import { verdictOf, type Verdict } from '../logic/gaps';
-import { playersAfter } from '../logic/timeline';
+import { timelineOf, verdictOf, type Verdict } from '../logic/gaps';
+import { tableAfter } from '../logic/timeline';
 import type { Deck, Song, TimelineTurn } from '../logic/types';
 import { ChipActions } from './ChipActions';
 import { ChipList } from './ChipList';
@@ -19,6 +19,7 @@ import { SolutionCard } from './SolutionCard';
 import { SongPlayer } from './SongPlayer';
 import { TimelineScores } from './TimelineScores';
 import { TimelineView } from './TimelineView';
+import { TogetherScore } from './TogetherScore';
 import { TurnBar } from './TurnBar';
 
 interface TimelineRoundViewProps {
@@ -54,13 +55,16 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
   chipPlay,
 }) => {
   const { t } = useTranslation();
-  const { song, playerId, target, chips } = turn;
+  const { song, playerId } = turn;
   const [gap, setGap] = useState<number | null>(null);
   const [vetoerId, setVetoerId] = useState<string | null>(null);
   const [correcting, setCorrecting] = useState(false);
   const revealed = turn.phase === 'revealed';
   const verdict = revealed ? verdictOf(turn) : null;
-  const players = revealed ? playersAfter(turn) : turn.players;
+  const table = revealed ? tableAfter(turn) : turn;
+  const { players } = table;
+  /** As they are now: `table` already has the chips of the next turn. */
+  const chips = turn.mode === 'versus' ? turn.chips : null;
   const name = players.find(({ id }) => id === playerId)?.name ?? '';
   const verdictText = useVerdictText(turn);
   const marks = gapMarks(turn, chipPlay.takeBack);
@@ -85,8 +89,12 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
           ? t('games.tunetrace.timeline.turn', { name })
           : t('games.tunetrace.play.question')}
       </Typography>
+      {/* Above the song: the shared timeline grows too long to look for the lives below it. */}
+      {table.mode === 'together' && (
+        <TogetherScore songs={table.songs.length} lives={table.lives} />
+      )}
       {verdict && <Alert severity={SEVERITY[verdict]}>{verdictText}</Alert>}
-      {chips && (
+      {turn.mode === 'versus' && chips && (
         <ChipActions
           turn={turn}
           chips={chips}
@@ -123,23 +131,24 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
         </Button>
       )}
       <TimelineView
-        songs={players.find(({ id }) => id === playerId)?.songs ?? []}
+        songs={timelineOf(table, playerId)}
         gap={gap}
         onGap={isChoosing ? setGap : undefined}
         marks={marks}
         newest={verdict === 'right' ? song.youtubeId : null}
       />
-      {chips ? (
-        <ChipList
-          players={players}
-          held={chips.held}
-          onChips={chipPlay.add}
-          target={target}
-          currentId={playerId}
-        />
-      ) : (
-        <TimelineScores players={players} target={target} currentId={playerId} />
-      )}
+      {table.mode === 'versus' &&
+        (chips ? (
+          <ChipList
+            players={table.players}
+            held={chips.held}
+            onChips={chipPlay.add}
+            target={table.target}
+            currentId={playerId}
+          />
+        ) : (
+          <TimelineScores players={table.players} target={table.target} currentId={playerId} />
+        ))}
       <TurnBar
         turn={turn}
         deck={deck}

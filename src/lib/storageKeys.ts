@@ -216,6 +216,8 @@ export const STORAGE_KEYS = {
 
   /** Names TuneTrace in the shared player list (`LOCAL_ROSTER`); nothing is stored under it. */
   TUNETRACE_PLAYERS: 'tunetrace_players',
+  /** Most songs of a TuneTrace game together, per deck id (`Record<string, number>` JSON, #2564). */
+  TUNETRACE_TOGETHER_BEST: 'tunetrace_together_best',
 
   // Universal Party
   PARTY_MY_PLAYER_ID: 'party_my_player_id',

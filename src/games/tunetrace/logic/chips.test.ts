@@ -8,13 +8,13 @@ import {
   takeBackVeto,
   takeDiscarded,
 } from './chips';
-import { songsOfTurn, verdictOf } from './gaps';
+import { timelineOf, verdictOf } from './gaps';
 import { replaceSong } from './round';
 import {
   nextTurn,
   placeSong,
   playersAfter,
-  showSolution,
+  showSolution as showAny,
   skipSong,
   startTimelineGame,
 } from './timeline';
@@ -24,6 +24,8 @@ import type {
   PlacingTurn,
   RevealedTurn,
   TimelineGame,
+  TimelineRules,
+  Versus,
   VetoingTurn,
 } from './types';
 
@@ -42,10 +44,22 @@ const deck: Deck = {
 const first = () => 0;
 const PLAYERS = ['a', 'b', 'c'].map((id) => ({ id, name: id.toUpperCase() }));
 
+const rules = (startChips: number | null): TimelineRules => ({
+  mode: 'versus',
+  target: 7,
+  startChips,
+});
+/** Chips are only in a game against each other. */
+function versus<T extends TimelineGame>(game: T | null): Versus<T> {
+  if (game?.mode !== 'versus') throw new Error('not against each other');
+  return game as Versus<T>;
+}
+const showSolution = (turn: VetoingTurn) => versus(showAny(turn));
+const chipsOf = (game: TimelineGame) => versus(game).chips;
+
 /** Anna's turn with the song of `year`; she has 1970, 1980 and 1990, Ben and Cleo one song each. */
-function turnWith(year: number, chips: number | null = 2): PlacingTurn {
-  const game = startTimelineGame(deck, PLAYERS, 7, first, chips);
-  if (!game) throw new Error('not started');
+function turnWith(year: number, chips: number | null = 2): Versus<PlacingTurn> {
+  const game = versus(startTimelineGame(deck, PLAYERS, rules(chips), first));
   const songs = [[song(1970), song(1980), song(1990)], [song(1960)], [song(1985)]];
   return {
     ...game,
@@ -58,28 +72,28 @@ const vetoing = (year: number, gap: number, chips = 2): VetoingTurn => {
   if (turn.phase !== 'vetoing') throw new Error(turn.phase);
   return turn;
 };
-const placing = (game: TimelineGame): PlacingTurn => {
+const placing = (game: TimelineGame): Versus<PlacingTurn> => {
   if (game.phase !== 'placing') throw new Error(game.phase);
-  return game;
+  return versus(game);
 };
-const yearsOf = (turn: RevealedTurn) =>
+const yearsOf = (turn: Versus<RevealedTurn>) =>
   playersAfter(turn).map(({ songs }) => songs.map(({ year }) => Number(year)));
-const pileYears = (turn: PlacingTurn | RevealedTurn) =>
+const pileYears = (turn: Versus<PlacingTurn | RevealedTurn>) =>
   discardPile(turn).map(({ year }) => Number(year));
 
 describe('the chip counter', () => {
   it('deals everybody the same and changes by hand, down to none', () => {
     const turn = turnWith(1985);
     expect(turn.chips?.held).toEqual({ a: 2, b: 2, c: 2 });
-    expect(addChips(turn, 'b', 1).chips?.held).toEqual({ a: 2, b: 3, c: 2 });
-    expect(addChips(turn, 'b', -3).chips?.held.b).toBe(0);
+    expect(chipsOf(addChips(turn, 'b', 1))?.held).toEqual({ a: 2, b: 3, c: 2 });
+    expect(chipsOf(addChips(turn, 'b', -3))?.held.b).toBe(0);
   });
 
   it('counts in every phase and not without chips', () => {
     const shown = showSolution(vetoing(1985, 2));
-    expect(addChips(shown, 'a', 1).chips?.held.a).toBe(3);
+    expect(chipsOf(addChips(shown, 'a', 1))?.held.a).toBe(3);
     const finished: TimelineGame = { ...turnWith(1985), phase: 'finished' };
-    expect(addChips(finished, 'a', 1).chips?.held.a).toBe(3);
+    expect(chipsOf(addChips(finished, 'a', 1))?.held.a).toBe(3);
     const plain = turnWith(1985, null);
     expect(addChips(plain, 'a', 1)).toBe(plain);
   });
@@ -89,7 +103,7 @@ describe('a veto', () => {
   it('follows the choice only with chips and somebody to object', () => {
     expect(placeSong(turnWith(1985, null), 0).phase).toBe('revealed');
     expect(placeSong(turnWith(1985, 0), 0).phase).toBe('vetoing');
-    const solo = startTimelineGame(deck, [PLAYERS[0]], 7, first, 2)!;
+    const solo = versus(startTimelineGame(deck, [PLAYERS[0]], rules(2), first));
     expect(placeSong(solo, 0).phase).toBe('revealed');
   });
 
@@ -117,7 +131,7 @@ describe('a veto', () => {
     const shown = showSolution(placeVeto(vetoing(1985, 2), 'b', 1));
     expect(resolveVetoes(shown)).toBe('a');
     expect(yearsOf(shown)).toEqual([[1970, 1980, 1985, 1990], [1960], [1985]]);
-    expect(nextTurn(shown, deck, first).chips).toEqual({
+    expect(chipsOf(nextTurn(shown, deck, first))).toEqual({
       held: { a: 2, b: 1, c: 2 },
       discarded: [],
     });
@@ -129,7 +143,7 @@ describe('a veto', () => {
     expect(resolveVetoes(shown)).toBe('b');
     expect(yearsOf(shown)).toEqual([[1970, 1980, 1990], [1960, 1985], [1985]]);
     expect(discardPile(shown)).toEqual([]);
-    expect(nextTurn(shown, deck, first).chips?.held).toEqual({ a: 2, b: 1, c: 1 });
+    expect(chipsOf(nextTurn(shown, deck, first))?.held).toEqual({ a: 2, b: 1, c: 1 });
   });
 
   it('goes to the first one when two gaps are right', () => {
@@ -151,7 +165,7 @@ describe('a veto', () => {
     expect(skipped.chips).toEqual({ held: { a: 2, b: 2, c: 2 }, discarded: [] });
     const undated = { ...song(1985, 'now'), year: undefined };
     const shown = replaceSong(showSolution(turn), undated);
-    expect(nextTurn(shown, deck, first).chips?.held.b).toBe(2);
+    expect(chipsOf(nextTurn(shown, deck, first))?.held.b).toBe(2);
   });
 });
 
@@ -169,15 +183,15 @@ describe('the discard pile', () => {
   });
 
   it('stays empty without chips', () => {
-    const shown = placeSong(turnWith(1985, null), 0) as RevealedTurn;
+    const shown = versus(placeSong(turnWith(1985, null), 0) as RevealedTurn);
     expect(discardPile(shown)).toEqual([]);
-    expect(nextTurn(shown, deck, first).chips).toBeNull();
+    expect(chipsOf(nextTurn(shown, deck, first))).toBeNull();
   });
 
   it('gives a song to the player on turn before they place theirs', () => {
     const ben = placing(nextTurn(missed(), deck, first));
     const taken = takeDiscarded(ben, 'now');
-    expect(songsOfTurn(taken).map(({ year }) => year)).toEqual(['1960', '1985']);
+    expect(timelineOf(taken, taken.playerId).map(({ year }) => year)).toEqual(['1960', '1985']);
     expect(discardPile(taken)).toEqual([]);
     expect(taken.chips?.held).toEqual(ben.chips?.held);
     expect(takeDiscarded(taken, 'now')).toBe(taken);
@@ -191,7 +205,7 @@ describe('the discard pile', () => {
     expect(verdictOf(taken)).toBe('right');
     expect(yearsOf(taken)[0]).toEqual([1970, 1972, 1980, 1985, 1990]);
     expect(pileYears(taken)).toEqual([1995]);
-    const next = nextTurn(taken, deck, first);
+    const next = versus(nextTurn(taken, deck, first));
     expect(next.players[0].songs).toHaveLength(5);
     expect(next.chips?.discarded).toEqual([song(1995)]);
   });

@@ -8,12 +8,12 @@ import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../../hooks/notifyContextCore';
 import type { ChipPlay } from '../hooks/useChips';
 import { discardPile, hasFreeGap } from '../logic/chips';
-import type { ChipTable, TimelineTurn } from '../logic/types';
+import type { ChipTable, TimelineTurn, Versus } from '../logic/types';
 import { DiscardPileDialog } from './DiscardPileDialog';
 import { PlayerChoiceDialog } from './PlayerChoiceDialog';
 
 interface ChipActionsProps {
-  turn: TimelineTurn;
+  turn: Versus<TimelineTurn>;
   chips: ChipTable;
   chipPlay: ChipPlay;
   /** Who is choosing a gap for a veto. */
