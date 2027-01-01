@@ -17,6 +17,7 @@ class GiveSession(Session):
         self.status = None
         self._opened = None
         self.devices = ()
+        self.network = None  # Network, once read
         self.remember = False
 
     def _wanted(self):
@@ -59,6 +60,13 @@ class GiveSession(Session):
 
         self._action(share_client.close_share, closed)
 
+    def set_announce(self, announce):
+        def answered(network):
+            self.network = network
+            self.refresh()  # `busy` is over by now
+
+        self._action(share_client.set_announce, answered, announce)
+
     def confirm(self, device_id, check):
         """Both devices showed `check`."""
 
@@ -80,7 +88,7 @@ class GiveSession(Session):
         def answered(overview, error):
             self._asking = False
             if error is None:
-                self.status, self.devices = overview
+                self.status, self.devices, self.network = overview
                 self.poll_error = ""
             else:
                 self.poll_error = describe(error)

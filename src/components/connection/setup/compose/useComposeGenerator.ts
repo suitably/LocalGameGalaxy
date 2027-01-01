@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useCopyToClipboard } from '../../../../hooks/useCopyToClipboard';
-import { downloadTextFile } from '../../../../lib/saveTextFile';
+import { useSaveTextFile } from '../../../../hooks/useSaveFile';
 import { storage, STORAGE_KEYS } from '../../../../lib/storage';
 import {
   getHelperToken,
@@ -34,6 +34,7 @@ export function useComposeGenerator(token: string) {
       ),
     ),
   );
+  const saveText = useSaveTextFile();
   const { copied, copy: copyToClipboard } = useCopyToClipboard();
   // the choices last applied to this device; changing any of them clears the confirmation
   const [appliedFor, setAppliedFor] = useState<ComposeGeneratorOptions | null>(null);
@@ -96,7 +97,7 @@ export function useComposeGenerator(token: string) {
     toggle,
     setPath,
     copy,
-    download: () => downloadTextFile('docker-compose.yml', yaml, 'text/yaml'),
+    download: () => saveText('docker-compose.yml', yaml, 'text/yaml'),
     applyToThisDevice,
     replace,
   };

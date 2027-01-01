@@ -13,5 +13,7 @@ if (process.env.NODE_TEST_CONTEXT) {
   fs.writeFileSync(process.env.CONFIG_PATH, '{}');
   // Servers started by tests open no port for paired hosts unless a test asks for it.
   process.env.HOST_LINK ??= 'off';
+  // and they neither announce themselves on the network nor listen there
+  process.env.HOST_DISCOVERY ??= 'off';
   process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
 }

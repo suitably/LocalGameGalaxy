@@ -3,6 +3,7 @@ import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
+  Alert,
   Button,
   IconButton,
   Tooltip,
@@ -18,6 +19,8 @@ interface SetupAdvancedProps {
   token: string;
   onRegenerate: () => void;
   onDownloadConfig: () => void;
+  /** Says how to connect to the computer the saved file is for. */
+  savedForComputer: boolean;
 }
 
 /** The master token and a ready config.json, for people who configure the server by hand. */
@@ -25,6 +28,7 @@ export const SetupAdvanced: React.FC<SetupAdvancedProps> = ({
   token,
   onRegenerate,
   onDownloadConfig,
+  savedForComputer,
 }) => {
   const { t } = useTranslation();
   const regenerate = t('server.setup.token_regenerate');
@@ -64,6 +68,11 @@ export const SetupAdvanced: React.FC<SetupAdvancedProps> = ({
         >
           {t('server.setup.download_config')}
         </Button>
+        {savedForComputer && (
+          <Alert severity="info" role="status" sx={{ borderRadius: 3 }}>
+            {t('server.setup.advanced.config_saved')}
+          </Alert>
+        )}
       </AccordionDetails>
     </Accordion>
   );

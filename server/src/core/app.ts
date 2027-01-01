@@ -18,6 +18,7 @@ import { HostPairing } from '../plugins/share/pairing';
 import { trustStore } from './hostLink/trustStore';
 import { shareStore } from '../plugins/share/store';
 import { registerSharePullRoutes } from '../plugins/share/pullRoutes';
+import { registerDiscoveryRoutes } from '../plugins/share/discoveryRoutes';
 import { pullManager } from '../plugins/share/pullManager';
 import { processService } from '../plugins/share/process/service';
 import { registerAskRoutes } from '../plugins/share/process/askRoutes';
@@ -149,6 +150,7 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
       pairing,
     );
     registerSharePullRoutes(app, config.pullManager ?? pullManager, pairing);
+    registerDiscoveryRoutes(app, config.hostDiscovery);
     const runner = config.processRunner ?? processRunner;
     const auto = config.autoSeparation ?? new AutoSeparation({ runner });
     registerAskRoutes(

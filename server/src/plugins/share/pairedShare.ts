@@ -3,6 +3,7 @@ import { linkFetch, type LinkTarget } from '../../core/hostLink/client';
 import { hostOf, linkAddress } from '../../core/hostLink/address';
 import { entryState } from '../../core/hostLink/entryState';
 import { loadHostIdentity } from '../../core/hostLink/identity';
+import { hostDiscovery, type HostDiscovery } from '../../core/discovery/discovery';
 import { readCappedJson } from '../../utils/cappedBody';
 import { TrustStore } from '../../core/hostLink/trustStore';
 import type { HostStore, RememberedHost } from './hosts';
@@ -38,8 +39,11 @@ async function ask(target: LinkTarget): Promise<Answer | null> {
   }
 }
 
-/** The addresses to try, a typed one also with the host's TLS port. */
-function candidates(host: RememberedHost, typed?: string): string[] {
+/**
+ * The addresses to try, a typed one also with the host's TLS port; then the last working one,
+ * where the network says the key is now, and the older ones.
+ */
+function candidates(host: RememberedHost, found: string[], typed?: string): string[] {
   const extra: string[] = [];
   if (typed) {
     const address = linkAddress(typed, host.linkPort);
@@ -47,7 +51,8 @@ function candidates(host: RememberedHost, typed?: string): string[] {
     // the owner may have typed the address of the plain port
     extra.push(address, `${hostOf(address)}:${host.linkPort}`);
   }
-  return [...new Set([...extra, ...host.addresses])];
+  const [last, ...older] = host.addresses;
+  return [...new Set([...extra, ...(last ? [last] : []), ...found, ...older])];
 }
 
 /** What ends the connections to a host at once when it is forgotten. */
@@ -74,12 +79,16 @@ const pinOf = (trust: TrustStore, id: string) =>
  * Whether the paired host itself, asked at its known addresses, no longer trusts this one. False
  * when it cannot be asked: only its own answer under the pinned key counts.
  */
-export async function forgottenThere(hosts: HostStore, id: string): Promise<boolean> {
+export async function forgottenThere(
+  hosts: HostStore,
+  id: string,
+  discovery: HostDiscovery = hostDiscovery,
+): Promise<boolean> {
   const host = hosts.get(id);
   const pin = pinOf(new TrustStore(() => hosts.stateDir()), id);
   if (!host || !pin) return true;
   const identity = loadHostIdentity(hosts.stateDir());
-  for (const address of host.addresses) {
+  for (const address of candidates(host, discovery.linkAddresses(pin.fingerprint))) {
     const answer = await ask({ address, fingerprint: pin.fingerprint, identity });
     if (answer !== null) return answer !== 'ok';
   }
@@ -88,7 +97,8 @@ export async function forgottenThere(hosts: HostStore, id: string): Promise<bool
 
 /**
  * Connects to a paired host over its TLS port (ADR-0015 decision 4): the last working address
- * first, then the others. Which of them answers does not matter, only the pinned fingerprint.
+ * first, then the others, also those found on the local network (a host with a new address is
+ * found without typing). Which of them answers does not matter, only the pinned fingerprint.
  * A pairing is usable only once the user of this host confirmed the check code; until then the
  * other host is only asked whether it refused, and nothing is read from it or sent to it.
  */
@@ -96,6 +106,7 @@ export async function openPairedShare(
   hosts: HostStore,
   id: string,
   typed?: string,
+  discovery: HostDiscovery = hostDiscovery,
 ): Promise<RemoteShare> {
   const host = hosts.get(id);
   if (!host) throw new ForgottenError('This device is not remembered.');
@@ -104,7 +115,20 @@ export async function openPairedShare(
   if (!pin) throw new NotPairedError(NOT_PAIRED_HERE);
   const identity = loadHostIdentity(hosts.stateDir());
 
-  for (const address of candidates(host, typed)) {
+  const tried = new Set<string>();
+  const untried = () =>
+    candidates(host, discovery.linkAddresses(pin.fingerprint), typed).filter((a) => !tried.has(a));
+  let addresses = untried();
+  // nothing answers: ask the network once where the host is now
+  for (let asked = false; addresses.length > 0 || !asked;) {
+    if (addresses.length === 0) {
+      asked = true;
+      await discovery.lookAgain();
+      addresses = untried();
+      continue;
+    }
+    const address = addresses.shift() as string;
+    tried.add(address);
     const target = { address, fingerprint: pin.fingerprint, identity };
     const answer = await ask(target);
     if (answer === null) continue;

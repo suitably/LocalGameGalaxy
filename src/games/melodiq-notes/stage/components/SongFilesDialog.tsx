@@ -7,11 +7,9 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import ZipIcon from '@mui/icons-material/FolderZipRounded';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
-import { songArchiveUrl } from '../../../../lib/companion/notesLibraryApi';
 import type { CompanionSong } from '../../../../lib/companion/songScoresApi';
 import type { ServerRights } from '../../../../lib/companion/useServerRights';
 import { NotesDialogFrame } from '../../components/NotesDialogFrame';
@@ -20,6 +18,7 @@ import { useFolderAlignment } from '../useFolderAlignment';
 import { useSongFilesManager } from '../useSongFilesManager';
 import { RecordingSearch } from './RecordingSearch';
 import { ScoreAlignmentLine } from './ScoreAlignmentLine';
+import { SongArchiveButton } from './SongArchiveButton';
 import { SongFileRowItem } from './SongFileRowItem';
 import { SongFilesAddBar } from './SongFilesAddBar';
 import { useIsPhone } from '../../../../hooks/useBreakpoint';
@@ -160,16 +159,7 @@ export function SongFilesDialog({ song: initial, rights, onClose }: SongFilesDia
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button
-          component="a"
-          href={songArchiveUrl(m.song.id)}
-          download
-          startIcon={<ZipIcon />}
-          title={k('files_zip_hint')}
-          sx={{ mr: 'auto' }}
-        >
-          {k('files_zip')}
-        </Button>
+        <SongArchiveButton song={m.song} />
         <Button onClick={close}>{t('common.close')}</Button>
         <Button
           variant="contained"

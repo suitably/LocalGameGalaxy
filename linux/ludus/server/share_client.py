@@ -7,7 +7,15 @@ import urllib.error
 from urllib.parse import quote
 import urllib.request
 
-from ludus import auto_separation, separation, share, share_devices, share_lyrics, share_stems
+from ludus import (
+    auto_separation,
+    separation,
+    share,
+    share_devices,
+    share_found,
+    share_lyrics,
+    share_stems,
+)
 from ludus.server import output
 from ludus.server.client import _opener, _url
 
@@ -51,6 +59,27 @@ def _reason(error, token):
     return output.redact(reason, token)
 
 
+def set_announce(port, token, announce):
+    """Whether this phone shows up in the other hosts' lists."""
+    return _call(
+        port,
+        token,
+        "/api/share/discovery",
+        {"announce": announce},
+        method="PUT",
+        parse=share_found.parse_network,
+    )
+
+
+def _network(port, token):
+    """The hosts on this network; none when they cannot be read, which must
+    not take the rest of a page with it."""
+    try:
+        return _call(port, token, "/api/share/discovery", parse=share_found.parse_network)
+    except ShareError:
+        return share_found.Network()
+
+
 def share_status(port, token):
     return _call(port, token, "/api/share/status", parse=share.parse_share_status)
 
@@ -63,9 +92,9 @@ def open_share(port, token, remember=False):
 
 
 def give_overview(port, token):
-    """The own share and the devices this phone remembers."""
+    """The own share, the devices this phone remembers and the network."""
     grants = _call(port, token, "/api/share/grants", parse=share_devices.parse_grants)
-    return share_status(port, token), grants
+    return share_status(port, token), grants, _network(port, token)
 
 
 def confirm_grant(port, token, grant_id, check):
@@ -90,9 +119,9 @@ def revoke_grant(port, token, grant_id):
 
 
 def take_overview(port, token):
-    """The copy side and the hosts that remember this phone."""
+    """The copy side, the hosts that remember this phone and the network."""
     hosts = _call(port, token, "/api/share/pull/hosts", parse=share_devices.parse_hosts)
-    return pull_status(port, token), hosts
+    return pull_status(port, token), hosts, _network(port, token)
 
 
 def forget_host(port, token, host_id):

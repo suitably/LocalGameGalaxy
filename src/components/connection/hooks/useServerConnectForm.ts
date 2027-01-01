@@ -18,13 +18,21 @@ import {
   redeemPairingCode,
 } from '../../../lib/companion/serverPairing';
 import { probeServer } from '../../../lib/companion/serverProbe';
+import { normalizeServerUrl } from '../../../lib/url/safeUrl';
 import { probeMessage } from '../serverStatusText';
+import { savedConfigToken } from '../setup/setupToken';
 
 const readStored = () => ({
   url: getHelperUrl(),
   token: getHelperToken(),
   enabled: isHelperActive(),
 });
+
+/** An address other than the stored server's, however it is written, without a token of its own. */
+function namesNewServer(typed: string | null, storedUrl: string): boolean {
+  const input = parseServerInput(typed ?? '');
+  return input.kind === 'address' && !input.token && input.url !== normalizeServerUrl(storedUrl);
+}
 
 /**
  * Draft of the server connection. It is stored only once the server accepted it, so a typo never
@@ -37,7 +45,10 @@ export function useServerConnectForm(prefillAddress: boolean, onConnected: () =>
   const [addressDraft, setAddress] = useState<string | null>(null);
   const [tokenDraft, setToken] = useState<string | null>(null);
   const address = addressDraft ?? (prefillAddress ? stored.url : '');
-  const token = tokenDraft ?? stored.token;
+  // Read on every render: the setup dialog on the same page may save another config.json.
+  const configToken = namesNewServer(addressDraft, stored.url) ? savedConfigToken() : '';
+  const tokenFromConfig = tokenDraft === null && configToken !== '';
+  const token = tokenDraft ?? (configToken || stored.token);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -114,6 +125,8 @@ export function useServerConnectForm(prefillAddress: boolean, onConnected: () =>
     setAddress,
     token,
     setToken,
+    /** The token field was filled from the saved `config.json`; the form says so. */
+    tokenFromConfig,
     enabled: stored.enabled,
     toggleEnabled,
     busy,

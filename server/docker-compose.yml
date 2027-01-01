@@ -36,6 +36,8 @@ services:
       # TLS port for your other paired hosts (host link). If it is taken, publish another number here
       # and set HOST_LINK_PORT to the same number; HOST_LINK=off opens no port.
       - '47801:47801'
+      # Other hosts find this one by multicast only with `network_mode: host`; with this bridge
+      # network, type its address.
     volumes:
       - ./config:/app/config
       - ./music:/app/music # melodiq: UltraStar song library
