@@ -9,6 +9,7 @@ import { PieceDot } from './PieceDot';
 import type { PlayerSheet, RowColor, RowState } from '../logic/types';
 import { getSheetDefinition, getSheetRows } from '../logic/sheetDefinitions';
 import { useIsShortLandscape } from '../../../hooks/useBreakpoint';
+import { scrollParent } from '../../../lib/utils/scrollParent';
 
 interface QwixxSheetProps {
   sheet: PlayerSheet;
@@ -28,13 +29,6 @@ interface QwixxSheetProps {
 const EMPTY_ROW: RowState = { crossed: [], isLocked: false };
 const GAP = { xs: 0.75, sm: 1.5 };
 const BOTTOM_PAD = 24; // GameLayout container bottom padding (sm: py 3)
-
-function scrollParent(el: HTMLElement | null): HTMLElement | null {
-  for (let node = el?.parentElement; node; node = node.parentElement) {
-    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node;
-  }
-  return null;
-}
 
 /** Height from the element's top edge to the bottom of its scroll parent (no page scroll). */
 function useHeightToViewportBottom(active: boolean) {

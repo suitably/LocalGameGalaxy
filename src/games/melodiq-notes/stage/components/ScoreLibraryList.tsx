@@ -1,7 +1,7 @@
 import { companionErrorText } from '../../../../lib/companion/companionErrorText';
 import { Button, Link, Stack } from '@mui/material';
 import BatchIcon from '@mui/icons-material/LibraryAddRounded';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import type { LibraryTab } from '../../../../modules/song-library';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
@@ -80,9 +80,11 @@ function ScoreLibrary({ catalog, reload, search, onPlay, onPlayKaraoke }: ScoreL
       ].join(' '),
     [t],
   );
+  // the list follows the search field, so that typing never waits for it (#2595)
+  const filters = useDeferredValue(search.filters);
   const matches: CatalogMatch[] = useMemo(
-    () => searchCatalog(catalog, search.filters, terms),
-    [catalog, search.filters, terms],
+    () => searchCatalog(catalog, filters, terms),
+    [catalog, filters, terms],
   );
 
   const remove = async (entry: CatalogEntry) => {

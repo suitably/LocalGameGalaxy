@@ -5,3 +5,4 @@ export * from './libraryGroups';
 export { songTags } from './songTags';
 export { useStoredLibrary } from './useStoredLibrary';
 export { LibraryGroupList, type LibraryGroup } from './LibraryGroupList';
+export { VirtualRows } from './VirtualRows';
