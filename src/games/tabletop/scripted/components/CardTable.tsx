@@ -5,16 +5,15 @@
  * table for the TV: everything public, larger, no hand.
  */
 import React, { useEffect } from 'react';
-import { alpha, Box, Button, Chip, Stack, Typography, type SxProps } from '@mui/material';
+import { Box, Button, Stack, Typography, type SxProps } from '@mui/material';
 import type { ScriptMove, ScriptView, SlotRef } from '../logic/scriptTypes';
 import { playableAlone } from '../logic/selection';
 import { useCardSelection } from '../hooks/useCardSelection';
 import { useScriptText } from '../hooks/useScriptText';
 import { HandFan } from './HandFan';
-import { RoundSummaryPanel } from './RoundSummaryPanel';
 import { SeatBadges } from './SeatBadges';
 import { SlotGrid } from './SlotGrid';
-import { TablePiles } from './TablePiles';
+import { TableFelt } from './TableFelt';
 import { currentTextScale } from '../../../../lib/textSize';
 import { useIsShortLandscape } from '../../../../hooks/useBreakpoint';
 import { vibrate } from '../../../../lib/haptics';
@@ -103,8 +102,10 @@ export const CardTable: React.FC<CardTableProps> = ({
       <Box
         sx={{
           p: 1,
-          flexShrink: 1,
-          minHeight: 0,
+          // The seats give way (and scroll) before the table between them and the own cards does,
+          // down to the names of one row.
+          flexShrink: 10000,
+          minHeight: sideBySide ? 0 : '3.25rem',
           maxHeight: sideBySide ? 'none' : '40%',
           overflowY: 'auto',
           gridRow: '1 / -1',
@@ -121,62 +122,16 @@ export const CardTable: React.FC<CardTableProps> = ({
         />
       </Box>
 
-      <Box
-        sx={(theme) => ({
-          flex: 1,
-          // The status line stays visible with large text; the seats scroll first.
-          minHeight: sideBySide ? 0 : 'min(11rem, 30dvh)',
-          mx: 1,
-          my: sideBySide ? 1 : 0,
-          borderRadius: 4,
-          bgcolor: alpha(theme.palette.success.main, 0.14),
-          border: '1px solid',
-          borderColor: 'divider',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'safe center',
-          gap: 1,
-          p: 1.5,
-          overflowY: 'auto',
-        })}
-      >
-        {view.info.length > 0 && (
-          <Stack direction="row" gap={0.75} flexWrap="wrap" justifyContent="center">
-            {view.info.map((item, i) => (
-              <Chip
-                key={i}
-                label={text(item)}
-                size={isTable ? 'medium' : 'small'}
-                color="primary"
-              />
-            ))}
-          </Stack>
-        )}
-        {view.summary ? (
-          <RoundSummaryPanel summary={view.summary} names={names} text={text} large={isTable} />
-        ) : (
-          <TablePiles
-            piles={view.piles}
-            names={names}
-            targets={view.targets}
-            target={selection.sel.target}
-            onTarget={selection.tapTarget}
-            text={text}
-            cardWidth={Math.round((isTable ? 104 : 64) * scale)}
-          />
-        )}
-        {myTurn && !view.summary && <Chip color="primary" label={text({ key: 'yourTurn' })} />}
-        <Typography
-          role="status"
-          aria-live="polite"
-          textAlign="center"
-          fontWeight={800}
-          sx={{ fontSize: isTable ? '1.6rem' : '1rem' }}
-        >
-          {text(view.status)}
-        </Typography>
-      </Box>
+      <TableFelt
+        view={view}
+        names={names}
+        text={text}
+        large={isTable}
+        sideBySide={sideBySide}
+        myTurn={myTurn}
+        target={selection.sel.target}
+        onTarget={selection.tapTarget}
+      />
 
       <Box
         sx={{
