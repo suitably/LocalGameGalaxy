@@ -3407,6 +3407,19 @@
         "take_label": "Seine Version von {{name}} übernehmen",
         "take_title": "Die andere Version übernehmen?",
         "take_text": "„{{name}}“: Deine Aufnahme und die dazu passenden Songtext-Zeiten werden durch die des anderen Geräts ersetzt, und die getrennten Spuren kommen dazu. Deine Aufnahme wird auf diesem Server gelöscht. Punktestände, Favoriten und Playlists bleiben."
+      },
+      "lyrics": {
+        "take": "Deren Text übernehmen",
+        "take_label": "Deren Text für {{name}} übernehmen",
+        "ai_theirs": "KI-synchronisiert auf {{device}}",
+        "ai_ours": "Deiner: KI-synchronisiert auf {{device}}",
+        "changed": "Textdatei geändert: dort {{theirs}}, hier {{ours}}",
+        "hint": "Bei einigen Songs, die du hast, ist der Text dort anders getimt. Deiner bleibt, solange du den anderen nicht übernimmst. Deine getrennten Spuren bleiben, und von jeder ersetzten Datei bleibt eine Kopie daneben.",
+        "checking": "Texte werden verglichen: {{checked}} von {{total}}…",
+        "failed_one": "{{count}} Song konnte nicht verglichen werden",
+        "failed_other": "{{count}} Songs konnten nicht verglichen werden",
+        "take_all_one": "KI-synchronisierten Text für {{count}} Song übernehmen",
+        "take_all_other": "KI-synchronisierte Texte für {{count}} Songs übernehmen"
       }
     },
     "setup_new": "Einrichten",

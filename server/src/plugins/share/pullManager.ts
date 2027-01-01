@@ -31,21 +31,19 @@ import { targetPath } from './pullPlan';
 import { indexItem, targetFolder } from './pullTargets';
 import {
   checkLyricsOffers,
-  copyLyrics,
-  lyricsCandidates,
   lyricsOffersState,
   type LyricsOffer,
   type LyricsOfferCheck,
 } from './lyricsPull';
 import type { OffersState } from './offerCheck';
-import { stemCandidates } from './stemMatch';
+import { copySongStems, takeSongLyrics } from './pullSongs';
 import {
   checkStemOffers,
   stemOffersState,
   type StemOfferCheck,
   type StemOffersState,
 } from './stemOffers';
-import { copyStems, type StemChoice } from './stemPull';
+import type { StemChoice } from './stemPull';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
 import { getSongCache } from '../../plugins/melodiq/services/scanner';
 
@@ -279,9 +277,9 @@ export class PullManager {
       }
       state.status = 'running';
       try {
-        if (item.takeLyrics) state.status = await this.takeSongLyrics(share, item, state, signal);
+        if (item.takeLyrics) state.status = await takeSongLyrics(share, item, state, signal);
         else if (item.choice) {
-          state.status = await this.copySongStems(share, item, item.choice, state, signal);
+          state.status = await copySongStems(share, item, item.choice, state, signal);
         } else state.status = await this.copyItem(share, item, state, signal);
       } catch (e: unknown) {
         if (signal.aborted) state.status = 'cancelled';
@@ -292,43 +290,6 @@ export class PullManager {
         }
       }
     }
-  }
-
-  private async copySongStems(
-    share: RemoteShare,
-    item: ShareItem,
-    choice: StemChoice,
-    state: PullItemState,
-    signal: AbortSignal,
-  ): Promise<PullItemStatus> {
-    const [candidate] = stemCandidates(getSongCache(), [item]);
-    if (!candidate) return 'present';
-    const result = await copyStems(share, candidate, choice, {
-      signal,
-      onProgress: (done, total) => {
-        state.bytesDone = done;
-        state.bytesTotal = total;
-      },
-    });
-    state.differs = result.differs;
-    if (result.status === 'done') await indexItem('song', candidate.song.folder);
-    return result.status;
-  }
-
-  private async takeSongLyrics(
-    share: RemoteShare,
-    item: ShareItem,
-    state: PullItemState,
-    signal: AbortSignal,
-  ): Promise<PullItemStatus> {
-    const [candidate] = lyricsCandidates(getSongCache(), [item]);
-    if (!candidate) return 'present';
-    // a text file: its size does not matter for the progress
-    state.bytesTotal = 0;
-    const result = await copyLyrics(share, candidate, signal);
-    state.differs = result.differs;
-    if (result.status === 'done') await indexItem('song', candidate.song.folder);
-    return result.status;
   }
 
   private async copyItem(

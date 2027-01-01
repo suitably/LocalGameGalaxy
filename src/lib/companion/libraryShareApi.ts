@@ -52,6 +52,8 @@ export interface PullItemState {
   error: string | null;
   /** Files left out because they are here with other content; an older server sends none. */
   differs?: string[];
+  /** This item takes only the song's lyrics. */
+  lyrics?: boolean;
 }
 
 export interface PullStatus {
@@ -90,8 +92,37 @@ export interface StemOffers {
   offers: StemOffer[];
 }
 
-/** One item to copy; `stems` fetches only a song's tracks, `replace` also their recording. */
-export type PullRequest = Pick<PullManifestItem, 'kind' | 'id'> & { stems?: 'add' | 'replace' };
+/** A song's `.txt` on one side: when it was changed, and which host AI-synced it, if known. */
+export interface LyricsSide {
+  changedAt: number;
+  aiSync: string | null;
+}
+
+/** A song both have with the same recording, whose lyrics are other ones on the other server. */
+export interface LyricsOffer {
+  id: string;
+  title: string;
+  artist: string;
+  theirs: LyricsSide;
+  ours: LyricsSide;
+}
+
+export interface LyricsOffers {
+  checking: boolean;
+  total: number;
+  checked: number;
+  failed: number;
+  offers: LyricsOffer[];
+}
+
+/**
+ * One item to copy; `stems` fetches only a song's tracks, `replace` also their recording,
+ * `lyrics` only their lyrics in place of ours.
+ */
+export type PullRequest = Pick<PullManifestItem, 'kind' | 'id'> & {
+  stems?: 'add' | 'replace';
+  lyrics?: true;
+};
 
 /** A device this server remembers: it may connect without a code until it is revoked. */
 export interface ShareGrant {
@@ -185,6 +216,7 @@ export const libraryShareApi = {
       timeoutMs: RELAYED_LIMIT_MS,
     }).then((body) => body.items),
   stemOffers: () => companionRequest<StemOffers>('/api/share/pull/stems'),
+  lyricsOffers: () => companionRequest<LyricsOffers>('/api/share/pull/lyrics'),
   start: (items: PullRequest[]) =>
     companionRequest<PullStatus>('/api/share/pull/start', {
       ...post({ items }),
