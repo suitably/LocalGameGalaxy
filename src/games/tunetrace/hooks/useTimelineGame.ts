@@ -12,11 +12,14 @@ const WRONG = [60, 80, 60];
 /** The running game with timelines (null in the setup). `deck` is the playlist as it is now. */
 export function useTimelineGame(deck: Deck) {
   const [game, setGame] = useState<TimelineGame | null>(null);
+  /** Tells a game from the one before it, which can be at the same song count. */
+  const [gameNumber, setGameNumber] = useState(0);
 
   const start = useCallback(
     (names: readonly string[], target: number) => {
       const players = names.map((name, index) => ({ id: String(index), name }));
       setGame(startTimelineGame(deck, players, target, randomInt));
+      setGameNumber((now) => now + 1);
     },
     [deck],
   );
@@ -64,5 +67,5 @@ export function useTimelineGame(deck: Deck) {
   );
   const leave = useCallback(() => setGame(null), []);
 
-  return { game, start, place, giveAway, skip, next, correct, rename, leave };
+  return { game, gameNumber, start, place, giveAway, skip, next, correct, rename, leave };
 }

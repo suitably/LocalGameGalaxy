@@ -41,13 +41,14 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
   });
   const { players: seats, setPlayers } = lobby;
   const [target, setTarget] = useState<number>(DEFAULT_TARGET);
-  const { game, start, rename, leave, ...play } = useTimelineGame(deck);
+  const { game, gameNumber, start, rename, leave, ...play } = useTimelineGame(deck);
   const [dialog, setDialog] = useState<'help' | 'players' | 'restart' | 'leave' | null>(null);
   const closeDialog = () => setDialog(null);
   const phase = game?.phase ?? 'setup';
   const isRunning = phase === 'placing' || phase === 'revealed';
   useWakeLock(isRunning);
-  useScreenFocus(`${phase}-${game?.played.length ?? 0}`);
+  const drawn = `${gameNumber}-${game?.played.length ?? 0}`;
+  useScreenFocus(`${phase}-${drawn}`);
 
   const startWith = (names: readonly string[]) => {
     // A longer list of players can need more songs than the playlist has; the setup says so.
@@ -93,7 +94,7 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
             <TimelineEnd game={game} onAgain={() => startWith(seatNames)} onSetup={leave} />
           ) : (
             <TimelineRoundView
-              key={game.played.length}
+              key={drawn}
               turn={game}
               deck={deck}
               decks={decks}

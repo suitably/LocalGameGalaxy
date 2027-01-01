@@ -167,3 +167,12 @@ it('asks before a running game is lost, and keeps it when players are only renam
   expect(text()).not.toContain(t('right'));
   expect(entries()).toHaveLength(1);
 });
+
+it('forgets the chosen gap when the game starts over in the first turn', async () => {
+  await startGame();
+  await act(async () => gaps()[0].click());
+  expect((button(t('place')) as HTMLButtonElement).disabled).toBe(false);
+  await menu(t('restart'));
+  await act(async () => dialogButton(t('restart')).click());
+  expect((button(t('place')) as HTMLButtonElement).disabled).toBe(true);
+});
