@@ -13,12 +13,15 @@ interface KnisterNumberBarProps {
   selectedNumber: number | null;
   onSelectNumber: (num: number | null) => void;
   disabled?: boolean;
+  /** Line above the numbers instead of the one for the local game. */
+  title?: string;
 }
 
 export const KnisterNumberBar: React.FC<KnisterNumberBarProps> = ({
   selectedNumber,
   onSelectNumber,
   disabled = false,
+  title,
 }) => {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
@@ -63,13 +66,15 @@ export const KnisterNumberBar: React.FC<KnisterNumberBarProps> = ({
               fontSize: { xs: '0.75rem', sm: '0.75rem' },
             }}
           >
-            {selectedNumber !== null
-              ? t('games.knister.selected_number_prompt', { num: selectedNumber })
-              : t('games.knister.select_number_bar_title')}
+            {title !== undefined
+              ? title
+              : selectedNumber !== null
+                ? t('games.knister.selected_number_prompt', { num: selectedNumber })
+                : t('games.knister.select_number_bar_title')}
           </Typography>
         </Box>
 
-        {selectedNumber !== null && (
+        {title === undefined && selectedNumber !== null && (
           <Tooltip title={t('games.knister.clear_selection')}>
             <IconButton
               size="small"

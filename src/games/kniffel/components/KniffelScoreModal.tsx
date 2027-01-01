@@ -10,6 +10,7 @@ interface Props {
   players: KniffelPlayer[];
   showDice: boolean;
   possibleScores: Record<KniffelCategory, number>;
+  bonusPoints?: number;
   onConfirm: (score: number) => void;
   onClose: () => void;
 }
@@ -19,6 +20,7 @@ export const KniffelScoreModal: React.FC<Props> = ({
   players,
   showDice,
   possibleScores,
+  bonusPoints,
   onConfirm,
   onClose,
 }) => {
@@ -37,6 +39,7 @@ export const KniffelScoreModal: React.FC<Props> = ({
             category={cell.category}
             showDice={showDice}
             calculatedScore={possibleScores[cell.category]}
+            bonusPoints={bonusPoints}
             onConfirm={onConfirm}
             onCancel={onClose}
           />

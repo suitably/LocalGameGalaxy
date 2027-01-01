@@ -44,6 +44,8 @@ export { PartyGameWait } from './components/PartyGameWait';
 export { SkipAwayPlayers } from './components/SkipAwayPlayers';
 export { PartyRoomConnecting, PartyRoomNotices } from './components/PartyRoomStatus';
 export { PartySheetPicker } from './components/PartySheetPicker';
+export { PartyDicePicker } from './components/PartyDicePicker';
+export { loadOwnDice } from './logic/ownDice';
 export { usePartyQrGuest, usePartyQrHost, usePartyQrRelay } from './hooks/usePartyQrJoin';
 export { usePartyDirectGuest, usePartyDirectHost } from './hooks/usePartyDirectJoin';
 export { expectsPartyStar } from './logic/partyDirectLinks';

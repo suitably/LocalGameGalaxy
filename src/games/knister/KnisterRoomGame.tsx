@@ -2,7 +2,7 @@
  * Knister in a party room: every phone shows its own sheet [ID: GAME-KNISTER-ROOM-VIEW]
  *
  * The party host runs `knisterRoomReducer`; everyone rolls the shared dice and places the same
- * sum on their own sheet (`modules/room-game`).
+ * sum on their own sheet (`modules/room-game`). With own dice the sum is entered, not rolled.
  */
 import React, { useMemo, useState } from 'react';
 import { Box, Typography } from '@mui/material';
@@ -17,7 +17,9 @@ import {
   PartyRoomScoreboard,
   PartyHelpNotice,
   PartySheetPicker,
+  PartyDicePicker,
   SkipAwayPlayers,
+  loadOwnDice,
 } from '../../modules/party';
 import {
   INITIAL_KNISTER_ROOM,
@@ -32,11 +34,13 @@ import { KnisterBoard } from './components/KnisterBoard';
 import { KnisterDiceRoller } from './components/KnisterDiceRoller';
 import { KnisterGameOverModal } from './components/KnisterGameOverModal';
 import { KnisterSpectatorView } from './components/KnisterSpectatorView';
+import { KnisterSumEntry } from './components/KnisterSumEntry';
 
 const start = (hostId: string, players: RoomPlayer[]): KnisterRoomAction => ({
   type: 'START',
   hostId,
   players,
+  ownDice: loadOwnDice(),
 });
 const needsStart = (state: KnisterRoomState) => state.players.length === 0;
 
@@ -79,6 +83,12 @@ export const KnisterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
 
   return (
     <GameLayout dense maxWidth="sm">
+      {room.isHost && synced && state.players.length > 0 && (
+        <PartyDicePicker
+          ownDice={!!state.ownDice}
+          onChange={(ownDice) => dispatch({ type: 'OWN_DICE', ownDice })}
+        />
+      )}
       {!synced || (!me && state.players.length === 0) ? (
         <PartyRoomConnecting label={t('games.knister.room_connecting')} />
       ) : !me ? (
@@ -112,15 +122,22 @@ export const KnisterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
             }))}
           />
 
-          <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1 }}>
-            <KnisterDiceRoller
-              currentRoll={roll}
-              rollCount={state.rollCount}
-              rollHistory={state.rollHistory}
-              onRoll={(die1, die2) => dispatch({ type: 'ROLL', die1, die2 })}
-              disabled={state.isGameOver || Boolean(roll)}
+          {state.ownDice ? (
+            <KnisterSumEntry
+              state={state}
+              onSum={(sum) => dispatch({ type: 'SUM', sum, rollCount: state.rollCount })}
             />
-          </Box>
+          ) : (
+            <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1 }}>
+              <KnisterDiceRoller
+                currentRoll={roll}
+                rollCount={state.rollCount}
+                rollHistory={state.rollHistory}
+                onRoll={(die1, die2) => dispatch({ type: 'ROLL', die1, die2 })}
+                disabled={state.isGameOver || Boolean(roll)}
+              />
+            </Box>
+          )}
 
           {status && (
             <Typography textAlign="center" fontWeight={700} color="primary.text">
@@ -140,6 +157,7 @@ export const KnisterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
                 col,
                 playerId: me.id,
                 rollCount: state.rollCount,
+                sum: roll.sum,
               })
             }
             disabled={state.isGameOver || !roll || iPlaced}
