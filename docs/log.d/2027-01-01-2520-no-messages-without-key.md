@@ -1,0 +1,3 @@
+## 2027-01-01 — Without a room key nothing is sent or taken (Claude Code)
+
+- [ADR-0009](../adr/0009-mqtt-end-to-end-encryption.md) decision 4, [sync-protocol](../tech/sync-protocol.md) §2, [privacy-notice](../tech/privacy-notice.md) and both privacy pages: the plaintext fallback is gone (#2520). Games over days without a key show `ShareAgainNotice`; only the host is led to the share dialog, since two players who share at the same time would swap keys. A Stammtisch saved without the key keeps the one an invite brings; for this device's own room one is made when it is opened. New point under #662 in [owner-checks](../owner-checks.md). Code outside `docs/` changed (`src/modules/sync`, `src/modules/sharing`, GuessArt, Storyteller, `src/features/party/hooks`).

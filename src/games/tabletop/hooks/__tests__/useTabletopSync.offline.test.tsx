@@ -4,7 +4,9 @@ import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decompressText } from '../../../../modules/sync/mailboxEnvelope';
+import { setRoomKey } from '../../../../modules/sync/roomKeys';
 import { fakeBroker } from '../../../../modules/sync/testing/fakeMqttBroker';
+import { readEnvelope, TEST_KEY } from '../../../../modules/sync/testing/readableCrypto';
 import { validateAndSanitizeGame } from '../../logic/gameValidator';
 import type { TabletopSyncAction, TabletopSyncEnvelope } from '../../logic/syncProtocol';
 import { useTabletopSync } from '../useTabletopSync';
@@ -12,6 +14,9 @@ import { useTabletopSync } from '../useTabletopSync';
 vi.mock(
   'mqtt',
   async () => (await import('../../../../modules/sync/testing/fakeMqttBroker')).fakeMqttModule,
+);
+vi.mock('../../../../modules/sync/roomCrypto', async (original) =>
+  (await import('../../../../modules/sync/testing/readableCrypto')).withReadableCrypto(original),
 );
 vi.mock('../../../../modules/party', () => ({
   universalPartyManager: { getMyPlayerId: () => 'me', getRoomState: () => null },
@@ -35,12 +40,14 @@ function Device({ roomId, isHost, name }: { roomId: string; isHost: boolean; nam
   });
   return null;
 }
-const show = (roomId: string, isHost: boolean, name = 'start') =>
-  act(async () => root.render(<Device {...{ roomId, isHost, name }} />));
+const show = (roomId: string, isHost: boolean, name = 'start') => {
+  setRoomKey(roomId, TEST_KEY, 'session');
+  return act(async () => root.render(<Device {...{ roomId, isHost, name }} />));
+};
 
 const sent = (roomId: string): TabletopSyncAction[] =>
   fakeBroker.on(`lgg/tabletop/${roomId}`).map(({ payload }) => {
-    const json = decompressText(payload);
+    const json = decompressText(readEnvelope(payload));
     return (JSON.parse(json) as { payload: TabletopSyncEnvelope }).payload.action;
   });
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
@@ -97,6 +104,7 @@ describe('useTabletopSync of a guest that missed a move (#1330)', () => {
     return null;
   }
   const open = async (roomId: string, isHost: boolean) => {
+    setRoomKey(roomId, TEST_KEY, 'session');
     const phone = createRoot(document.createElement('div'));
     roots.push(phone);
     const render = (name: string) =>

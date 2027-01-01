@@ -1,8 +1,9 @@
-/** A device with a game over days on two brokers, for tests [ID: MODULES-SYNC-DAYS-DEVICE] */
+/** A device with a game over days on two brokers, for tests that mock `roomCrypto` with `readableCrypto.ts` [ID: MODULES-SYNC-DAYS-DEVICE] */
 import { vi } from 'vitest';
 import { storage } from '../../../lib/storage';
 import { LastStatePublisher } from '../lastStatePublisher';
 import { MqttMailboxService } from '../MqttMailboxService';
+import { TEST_KEY } from './readableCrypto';
 import { A, B, net, type State } from './twoBrokers';
 
 /** Lets time pass; needs fake timers. */
@@ -15,7 +16,7 @@ export function device(turn = 0) {
     topicPrefix: 'lgg/days',
     brokerUrls: [A, B],
     useCompression: false,
-    keyFor: () => null,
+    keyFor: () => TEST_KEY,
     retain: () => true,
   });
   const publisher = new LastStatePublisher<State>({

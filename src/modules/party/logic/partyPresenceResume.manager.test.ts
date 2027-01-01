@@ -1,6 +1,7 @@
 /** A reloaded game page pings again without a visit to the party page (#1251). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_PREFIXES, storage } from '../../../lib/storage';
+import { ensureRoomKey } from '../../sync/roomKeys';
 import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import { universalPartyManager, type PartyPlayer } from './universalPartyManager';
 
@@ -19,7 +20,8 @@ const player = (id: string): PartyPlayer => ({
 });
 
 /** What the reload leaves behind: the stored room, and no running heartbeat. */
-const storeRoom = (id: string, room = roomId) =>
+const storeRoom = (id: string, room = roomId) => {
+  ensureRoomKey(room, 'session');
   storage.setJson(`${STORAGE_PREFIXES.PARTY_STATE}${room}`, {
     roomId: room,
     hostId: id,
@@ -30,6 +32,7 @@ const storeRoom = (id: string, room = roomId) =>
     players: [player(id)],
     updatedAt: 1,
   });
+};
 
 const pings = (room = roomId) => fakeBroker.on(`lgg/party/party_${room}`).length;
 

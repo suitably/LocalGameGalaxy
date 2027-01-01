@@ -59,8 +59,9 @@ export const WaitingForStoryTurnView: React.FC<WaitingForStoryTurnViewProps> = (
       display="flex"
       flexDirection="column"
       alignItems="center"
-      justifyContent="center"
       height="100%"
+      minHeight={0}
+      overflow="auto"
       p={2}
     >
       <Card
@@ -68,6 +69,8 @@ export const WaitingForStoryTurnView: React.FC<WaitingForStoryTurnViewProps> = (
         sx={{
           maxWidth: 440,
           width: '100%',
+          my: 'auto', // centred, but never above the top when it is taller than the screen
+          flexShrink: 0,
           bgcolor: (theme) => alpha(theme.palette.background.default, 0.7),
           borderColor: (theme) => alpha(theme.palette.text.primary, 0.1),
           borderRadius: 3,

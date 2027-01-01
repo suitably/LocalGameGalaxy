@@ -21,6 +21,7 @@ const loadApp = async () => ({
   ...(await import('./StorytellerGame')),
   ...(await import('./logic/engine')),
   ...(await import('../../modules/player-management')),
+  ...(await import('../../modules/sync/roomKeys')),
 });
 
 let phones: TestPhones;
@@ -81,12 +82,13 @@ it('once Ben opens the story again', async () => {
     return new Response('{}');
   });
   phones = new TestPhones();
-  const { LocalStoryEngine, inviteSeat } = await phones.open('ben', loadApp);
+  const { ensureRoomKey, LocalStoryEngine, inviteSeat } = await phones.open('ben', loadApp);
   const { id, players } = await LocalStoryEngine.createGame({
     name: 'Our story',
     players: ['Ben', 'Cleo'],
     language: 'en',
   });
+  ensureRoomKey(id, 'local');
   await LocalStoryEngine.updateGameDetails(id, {
     players: (stored) =>
       inviteSeat(stored, players[1].id).map((p, i) => (i ? { ...p, ntfyTopic: 'cleo' } : p)),

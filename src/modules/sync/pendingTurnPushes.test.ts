@@ -6,13 +6,18 @@ import { MqttMailboxService } from './MqttMailboxService';
 import { KEEP_WAITING_MS } from './offlineOutbox';
 import { PendingTurnPushes } from './pendingTurnPushes';
 import { fakeBroker } from './testing/fakeMqttBroker';
+import { TEST_KEY } from './testing/readableCrypto';
 
+vi.mock('./roomCrypto', async (original) =>
+  (await import('./testing/readableCrypto')).withReadableCrypto(original),
+);
 vi.mock('mqtt', async () => (await import('./testing/fakeMqttBroker')).fakeMqttModule);
 
 interface State {
   turn: number;
 }
 const GAME = 'game-1';
+let key: string | null;
 let mailbox: MqttMailboxService<State>;
 let stored: State;
 let request: ReturnType<typeof vi.fn<(gameId: string) => void>>;
@@ -22,7 +27,7 @@ let send: ReturnType<typeof vi.fn<(state: State, push: string) => Promise<boolea
 function startApp() {
   mailbox = new MqttMailboxService<State>({
     topicPrefix: 'test',
-    keyFor: () => null,
+    keyFor: () => key,
     retain: () => true,
   });
   request = vi.fn((gameId) => void mailbox.publish(gameId, stored));
@@ -43,6 +48,7 @@ function move(pushes: PendingTurnPushes<State, string>, turn: number, push: stri
 
 beforeEach(() => {
   vi.useFakeTimers();
+  key = TEST_KEY;
   storage.clear();
   fakeBroker.reset();
   fakeBroker.clients = [];
@@ -164,4 +170,19 @@ it('ignores a broken stored entry', async () => {
   await mailbox.publish(GAME, { turn: 3 });
   await settle();
   expect(send).not.toHaveBeenCalled();
+});
+
+it('waits without trying on while the game has no key, and follows the state once it has one', async () => {
+  key = null;
+  const pushes = startApp();
+  expect(await move(pushes, 2, 'Ben')).toBe(false);
+  await pushes.resume(GAME);
+  await vi.advanceTimersByTimeAsync(KEEP_WAITING_MS + 60_000);
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(fakeBroker.published).toEqual([]);
+  expect(send).not.toHaveBeenCalled();
+  key = TEST_KEY;
+  await mailbox.publish(GAME, stored); // as sharing the game does
+  await settle();
+  expect(send.mock.calls).toEqual([[{ turn: 2 }, 'Ben']]);
 });

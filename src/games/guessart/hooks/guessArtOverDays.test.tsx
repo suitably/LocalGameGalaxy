@@ -154,6 +154,38 @@ it('a phone that is ahead repairs the shared game also when it opens it from the
   expect((await keptState()).round?.status).toBe('guessing');
 }, 15_000);
 
+it('also when the game is opened while the list still reads the kept state (#2520)', async () => {
+  const old = await phones.open('old-version', loadApp);
+  old.setRoomKey(gameId, KEY, 'local');
+  await old.guessArtMailbox.publish(gameId, linked);
+  const before = fakeBroker.published.length;
+  const app = await phones.open('anna', loadApp);
+  const { LocalGameEngine, useGuessArtGame, useGuessArtLobby } = app;
+  const importSnapshot = LocalGameEngine.importSnapshot.bind(LocalGameEngine);
+  let opened = () => {};
+  const isOpen = new Promise<void>((done) => (opened = done));
+  const reads = vi.spyOn(LocalGameEngine, 'importSnapshot').mockImplementation(async (...args) => {
+    await isOpen;
+    return importSnapshot(...args);
+  });
+  let tapGame = () => {};
+  const App = () => {
+    const [openId, setOpenId] = useState<string | null>(null);
+    tapGame = () => setOpenId(gameId);
+    useGuessArtLobby();
+    useGuessArtGame(openId, 'en');
+    return null;
+  };
+  root = createRoot(document.createElement('div'));
+  await act(async () => root!.render(<App />));
+  await until(() => reads.mock.calls.length > 0);
+  await act(async () => tapGame());
+  await act(async () => opened());
+  await until(() => fakeBroker.published.length > before, 12_000);
+  closeApp();
+  expect((await keptState()).round?.status).toBe('guessing');
+}, 20_000);
+
 it("the round Ben guessed is finished in Anna's history too (#1388)", async () => {
   await openGame('ben');
   await until(() => shownStatus === 'guessing');
