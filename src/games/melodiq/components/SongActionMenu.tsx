@@ -18,12 +18,12 @@ import FavoriteIcon from '@mui/icons-material/FavoriteRounded';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorderRounded';
 import VideoLibraryIcon from '@mui/icons-material/VideoLibraryRounded';
 import DeleteIcon from '@mui/icons-material/DeleteRounded';
-import ZipIcon from '@mui/icons-material/FolderZipRounded';
 import { useTranslation } from 'react-i18next';
 import type { SongSource } from '../db';
 import { isOnThisDevice } from '../logic/localSongMeta';
 import { can } from '../logic/permissions';
 import { canQueueNext } from '../logic/queueRoom';
+import { SongArchiveEntry, type SongArchive } from './SongArchiveEntry';
 import { SongAiMenuEntries, type SongAiMenuEntriesProps } from './SongAiMenuEntries';
 
 interface SongActionMenuProps extends SongAiMenuEntriesProps {
@@ -50,7 +50,7 @@ interface SongActionMenuProps extends SongAiMenuEntriesProps {
   /** Set for a song of another device: it cannot be changed here, only copied (the entry). */
   download?: React.ReactNode;
   /** Link that downloads the song folder as a ZIP (#569); none hides the entry. */
-  archiveUrl?: string;
+  archive?: SongArchive;
 }
 
 /** The action list shown when a song is picked: queue, playlist and server-side song tools. */
@@ -168,17 +168,7 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
               )}
               <SongAiMenuEntries {...props} />
               {props.remoteSeparation}
-              {props.archiveUrl && (
-                <ListItemButton component="a" href={props.archiveUrl} download>
-                  <ListItemIcon>
-                    <ZipIcon />
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={t('melodiq.download_zip_title')}
-                    secondary={t('melodiq.download_zip_desc')}
-                  />
-                </ListItemButton>
-              )}
+              {props.archive && <SongArchiveEntry {...props.archive} />}
             </>
           )}
           {isAdmin && props.songSource !== 'local' && (

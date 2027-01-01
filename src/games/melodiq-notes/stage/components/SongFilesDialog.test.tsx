@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { CompanionSong } from '../../../../lib/companion/songScoresApi';
 import { ALL_SERVER_RIGHTS, type ServerRights } from '../../../../lib/companion/useServerRights';
+import * as saving from '../../../../lib/saveFile';
 import { spaceAboveLabel } from '../../../../lib/testing/spaceAboveLabel';
 import { SongFilesDialog } from './SongFilesDialog';
 
@@ -105,4 +106,19 @@ it('a song without a recording gets one with any key', async () => {
   cleanup();
   const recorded = { ...SONG, recordings: [{ file: 'take.mp3', url: '/take.mp3' }] };
   expect(await show({ allowSongEditing: false }, recorded)).toContain('replace_denied');
+});
+
+it('saves a file and the folder in the Android app, where links do nothing (#2558)', async () => {
+  const save = vi.spyOn(saving, 'saveFile').mockResolvedValue(true);
+  vi.spyOn(saving, 'lacksDownloads').mockReturnValue(true);
+  vi.stubGlobal('fetch', () => Promise.resolve(new Response('file')));
+  await show({});
+  for (const title of ['files_download', 'files_zip_hint']) {
+    const link = document.querySelector<HTMLElement>(`a[title="${title}"]`)!;
+    await act(async () => link.click());
+  }
+  await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+  expect(save.mock.calls.map(([name]) => name).sort()).toEqual(['Band - Song.zip', 'score.mxl']);
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });

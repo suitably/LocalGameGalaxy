@@ -81,6 +81,10 @@ export function songArchiveUrl(songId: string): string {
   return companionUrl(`${songPath(songId)}/archive${query}`);
 }
 
+/** A name for that ZIP where the server's own (the folder) is not known. */
+export const songArchiveName = ({ artist, title }: { artist?: string; title: string }): string =>
+  `${[artist, title].filter(Boolean).join(' - ')}.zip`;
+
 /**
  * Moves the scores and recordings of a song without `.txt` into another song, e.g. a Melodiq
  * song (#563); the source song is gone afterwards. `files`: new name of each moved score.
