@@ -12,6 +12,7 @@ import {
   type PullManifestItem,
   type PullStatus,
 } from '../../../../../lib/companion/libraryShareApi';
+import { CompanionRequestError } from '../../../../../lib/companion/companionRequest';
 import { typeInto } from '../../../../../lib/testing/typeInto';
 import { LibraryShareCard } from '../LibraryShareCard';
 
@@ -112,6 +113,19 @@ it('asks for a new code when the share has ended before the retry', async () => 
   await act(async () => button(RETRY)?.click());
   expect(container.textContent).toContain('server.library_share.take_desc');
   expect(container.textContent).not.toContain('The list broke.');
+});
+
+it('asks for a new code when the retry learns that the other server ended the share', async () => {
+  const ended = new CompanionRequestError(400, 'It has ended.', undefined, 'share_refused');
+  vi.mocked(libraryShareApi.pullStatus).mockResolvedValue(pull(OLD_SOURCE));
+  vi.mocked(libraryShareApi.manifest).mockRejectedValueOnce(ended).mockRejectedValueOnce(ended);
+  vi.mocked(libraryShareApi.disconnect).mockResolvedValue(pull());
+  await act(async () => root.render(<LibraryShareCard />));
+  expect(container.textContent).not.toContain('server.library_share.take_desc');
+
+  await act(async () => button(RETRY)?.click());
+  expect(container.textContent).toContain('server.library_share.take_desc');
+  expect(container.textContent).toContain('It has ended.');
 });
 
 it('does not call the library empty before the list has arrived', async () => {

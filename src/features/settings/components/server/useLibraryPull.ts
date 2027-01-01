@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { companionErrorText } from '../../../../lib/companion/companionErrorText';
+import { CompanionRequestError } from '../../../../lib/companion/companionRequest';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   libraryShareApi,
@@ -16,6 +17,10 @@ import {
 import { usePullItems, type PullListState } from './usePullItems';
 
 const POLL_MS = 1000;
+
+/** The other server closed the share or was restarted; this server notices only its expiry. */
+const isShareEnded = (error: unknown): boolean =>
+  error instanceof CompanionRequestError && error.code === 'share_refused';
 
 export interface LibraryPullState {
   status: PullStatus | null;
@@ -133,13 +138,17 @@ export function useLibraryPull(): LibraryPullState {
     try {
       const current = await libraryShareApi.pullStatus();
       setStatus(current);
-      if (current.connected) await loadItems();
+      const failure = current.connected ? await loadItems() : undefined;
+      if (isShareEnded(failure) && !current.running) {
+        setStatus(await libraryShareApi.disconnect());
+        setError(companionErrorText(t, failure));
+      }
     } catch (e: unknown) {
       failItems(e);
     } finally {
       setBusy(false);
     }
-  }, [loadItems, failItems]);
+  }, [t, loadItems, failItems]);
 
   const selection = useMemo(() => selectionOf(items, selected), [items, selected]);
   const toggle = useCallback(

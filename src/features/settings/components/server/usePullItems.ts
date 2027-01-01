@@ -12,8 +12,8 @@ interface PullItems {
   list: PullListState;
   /** Forgets the items; an answer still on its way is ignored. */
   clear: () => void;
-  /** Reads the list; a failure keeps the items read before. */
-  load: () => Promise<void>;
+  /** Reads the list; a failure keeps the items read before. Resolves to what went wrong. */
+  load: () => Promise<unknown>;
   fail: (error: unknown) => void;
 }
 
@@ -40,11 +40,14 @@ export function usePullItems(): PullItems {
     setList({ status: 'loading' });
     try {
       const next = await libraryShareApi.manifest();
-      if (request !== newest.current) return;
+      if (request !== newest.current) return undefined;
       setItems(next);
       setList({ status: 'ready' });
+      return undefined;
     } catch (e: unknown) {
-      if (request === newest.current) fail(e);
+      if (request !== newest.current) return undefined;
+      fail(e);
+      return e;
     }
   }, [fail]);
 
