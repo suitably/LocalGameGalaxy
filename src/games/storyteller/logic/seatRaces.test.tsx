@@ -1,34 +1,20 @@
 /** Players joining while the host shares or renames, on the stored story (#1302). */
+import 'fake-indexeddb/auto';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { inviteSeat, takeSeat } from '../../../modules/player-management';
 import { useSessionSharing } from '../../../modules/sharing';
 import type { StoryGameRecord, StoryGameSnapshot, StoryPlayer } from '../types';
+import { putItem, STORE_GAMES } from './db';
 import { LocalStoryEngine } from './engine';
-
-const rows = vi.hoisted(() => new Map<string, unknown>());
-vi.mock('./db', () => ({
-  STORE_GAMES: 'games',
-  STORE_ENTRIES: 'entries',
-  getByKey: async (_store: string, id: string) => rows.get(id) ?? null,
-  getAll: async () => [],
-  putItem: async (_store: string, row: { id: string }) => void rows.set(row.id, row),
-  updateItem: async (_store: string, id: string, change: (row: unknown) => unknown) => {
-    const next = change(rows.get(id) ?? null);
-    rows.set(id, next);
-    return next;
-  },
-}));
 
 let game: StoryGameRecord;
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
-  vi.stubGlobal('IDBKeyRange', { only: (value: unknown) => value });
   vi.stubGlobal('window', { location: { origin: 'https://localhost', pathname: '/' } });
-  rows.clear();
   const created = await LocalStoryEngine.createGame({ players: ['Anna', 'Ben', 'Cara'] });
   game = { ...created, players: inviteSeat(created.players, created.players[1].id) };
-  rows.set(game.id, game);
+  await putItem(STORE_GAMES, game);
   vi.setSystemTime(Date.now() + 1000); // seats are compared by time
 });
 afterEach(() => vi.useRealTimers());

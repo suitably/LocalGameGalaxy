@@ -21,6 +21,9 @@ _KNOWN = {
     "Too many attempts. Try again in a minute.": N_("Too many attempts. Try again in a minute"),
     "Not connected to a shared library.": N_("The connection has ended. Connect again"),
     "A download is running.": N_("A copy is already running"),
+    "The song is not available from another device right now.": N_(
+        "The other device does not offer this song right now"
+    ),
     "Nothing chosen that the other server shares.": N_(
         "The chosen items are not shared any more"
     ),

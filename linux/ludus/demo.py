@@ -13,6 +13,7 @@ _VALUE = "screenshots"
 ADDRESS = "http://192.168.1.20:3000"
 SONG_FOLDER = "~/Music/Party Games"
 FREE_SPACE = 24_000_000_000
+SONG_COUNT = 128
 JOBS = (
     Job("1", "Queen", "Bohemian Rhapsody", "running", 55, ""),
     Job("2", "ABBA", "Waterloo", "pending", 0, ""),
