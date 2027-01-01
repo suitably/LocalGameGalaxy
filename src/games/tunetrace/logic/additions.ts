@@ -2,12 +2,11 @@
  * Cards the lists do not have, entered by the user, and the report for everyone else
  * [ID: GAME-TUNETRACE-ADDITIONS]
  */
-import { publicAppLink } from '../../../lib/publicAppUrl';
 import { cardNumber } from './cards';
 import { youtubeUrl } from './corrections';
 import { appendCsvRow, csvRecords, editCsv, emptyCsv } from './csv';
 import { parseDeckCsv } from './deckFiles';
-import { DECK_SOURCE_URL } from './deckSource';
+import { issueUrls, reportedBy, type ReportText } from './issueUrls';
 import type { AddedCard, Deck, DeckAdditions, Song } from './types';
 
 export const songOfCard = ({ deck, number, region, song }: AddedCard): Song => ({
@@ -73,10 +72,11 @@ const songCells = ({ title, artist, year = '', youtubeId }: Song) => ({
   Title: title,
   Artist: artist,
   Year: year,
-  URL: youtubeUrl(youtubeId),
+  // The lists have cards without a video.
+  URL: youtubeId && youtubeUrl(youtubeId),
 });
 /** The lists write "12", not "00012". */
-const cardCell = ({ number }: AddedCard) => String(Number(number));
+const cardCell = ({ number }: Pick<AddedCard, 'number'>) => String(Number(number));
 
 const REPORT_COLUMNS = ['Card#', 'Title', 'Artist', 'Year', 'URL'];
 const NEW_FILE = emptyCsv([...REPORT_COLUMNS, 'Hashed Info', 'Youtube-Title']);
@@ -140,11 +140,20 @@ function reportTitle(additions: readonly DeckAdditions[]): string {
     : `Add card ${cardCell(cards[0])} to ${name}`;
 }
 
+/** Cards as a block of lines in a report, in the columns of the collection. */
+export const cardsAsCsv = (cards: ReadonlyArray<Pick<AddedCard, 'number' | 'song'>>): string[] => [
+  '```csv',
+  cards
+    .reduce(
+      (csv, card) => appendCsvRow(csv, { 'Card#': cardCell(card), ...songCells(card.song) }),
+      emptyCsv(REPORT_COLUMNS),
+    )
+    .trimEnd(),
+  '```',
+];
+
 /** The new cards, for the people who keep the collection; so in English. */
-export function additionsText(additions: readonly DeckAdditions[]): {
-  title: string;
-  body: string;
-} {
+export function additionsText(additions: readonly DeckAdditions[]): ReportText {
   const sections = additions.flatMap(({ deck, name, region, isNew, cards }) => [
     `### ${name} (\`${deck}\`)`,
     '',
@@ -154,43 +163,15 @@ export function additionsText(additions: readonly DeckAdditions[]): {
           '',
         ]
       : []),
-    '```csv',
-    cards
-      .reduce(
-        (csv, card) => appendCsvRow(csv, { 'Card#': cardCell(card), ...songCells(card.song) }),
-        emptyCsv(REPORT_COLUMNS),
-      )
-      .trimEnd(),
-    '```',
+    ...cardsAsCsv(cards),
     '',
   ]);
-  const by = `Added by a player in [TuneTrace](${publicAppLink('games/tunetrace')}).`;
-  return { title: reportTitle(additions), body: [...sections, by].join('\n') };
+  return { title: reportTitle(additions), body: [...sections, reportedBy('Added')].join('\n') };
 }
 
-/** GitHub refuses addresses of more than about 8000 characters. */
-const MAX_URL = 7500;
-
-const issueUrl = (additions: readonly DeckAdditions[]) =>
-  `${DECK_SOURCE_URL}/issues/new?${new URLSearchParams(additionsText(additions))}`;
-
-const withCard = (additions: readonly DeckAdditions[], deck: DeckAdditions, card: AddedCard) => {
-  const last = additions.at(-1);
-  return last?.deck === deck.deck
-    ? [...additions.slice(0, -1), { ...last, cards: [...last.cards, card] }]
-    : [...additions, { ...deck, cards: [card] }];
-};
-
-/** Filled-in GitHub issues that hold all cards together; several when one address is too short. */
-export function additionIssueUrls(additions: readonly DeckAdditions[]): string[] {
-  const reports: DeckAdditions[][] = [];
-  for (const deck of additions) {
-    for (const card of deck.cards) {
-      const longer = withCard(reports.at(-1) ?? [], deck, card);
-      if (reports.length && issueUrl(longer).length <= MAX_URL)
-        reports[reports.length - 1] = longer;
-      else reports.push(withCard([], deck, card));
-    }
-  }
-  return reports.map(issueUrl);
-}
+/** Filled-in GitHub issues that hold all cards together. */
+export const additionIssueUrls = (additions: readonly DeckAdditions[]): string[] =>
+  issueUrls(
+    additions.flatMap(({ cards }) => cards),
+    (some) => additionsText(filterCards(additions, (card) => some.includes(card))),
+  );

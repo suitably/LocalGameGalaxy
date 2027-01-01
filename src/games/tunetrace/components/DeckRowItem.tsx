@@ -17,20 +17,25 @@ import type { DeckRow } from '../logic/deckRows';
 
 interface DeckRowItemProps {
   row: DeckRow;
+  /** The change was submitted for everyone. */
+  isSent: boolean;
   onOpen: (row: DeckRow) => void;
   onUndo: (row: DeckRow) => void;
 }
 
 /** Every change reads all decks anew, so the same card comes as another object. */
 const isSame = (a: DeckRowItemProps, b: DeckRowItemProps) =>
-  a.onOpen === b.onOpen && a.onUndo === b.onUndo && JSON.stringify(a.row) === JSON.stringify(b.row);
+  a.onOpen === b.onOpen &&
+  a.onUndo === b.onUndo &&
+  a.isSent === b.isSent &&
+  JSON.stringify(a.row) === JSON.stringify(b.row);
 
-export const DeckRowItem = React.memo<DeckRowItemProps>(({ row, onOpen, onUndo }) => {
+export const DeckRowItem = React.memo<DeckRowItemProps>(({ row, isSent, onOpen, onUndo }) => {
   const { t } = useTranslation();
   const { song, change, problems } = row;
   const number = Number(row.number);
   const isRemoved = change === 'removed';
-  const marks = [...(change ? [change] : []), ...problems];
+  const marks = [...(change ? [change] : []), ...(isSent ? ['sent' as const] : []), ...problems];
 
   const content = (
     <>
@@ -55,7 +60,7 @@ export const DeckRowItem = React.memo<DeckRowItemProps>(({ row, onOpen, onUndo }
                 key={mark}
                 size="small"
                 variant="outlined"
-                color={mark === change ? 'primary' : 'warning'}
+                color={mark === 'sent' ? 'success' : mark === change ? 'primary' : 'warning'}
                 label={t(`games.tunetrace.edit.mark.${mark}`)}
               />
             ))}
