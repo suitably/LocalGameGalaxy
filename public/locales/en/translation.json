@@ -774,12 +774,28 @@
         "nothing": "There is nothing to submit: the collection has these cards already, or their deck does not belong to it. Load the deck again.",
         "nothing_again": "There is nothing to submit again: your pull request is still open and has these cards, or the collection has accepted them already. In that case, load the deck again."
       },
+      "submit": {
+        "unsent_one": "{{count}} change is only on this device. Submit it so that everyone gets it.",
+        "unsent_other": "{{count}} changes are only on this device. Submit them together so that everyone gets them.",
+        "all_sent": "All changes are submitted. Once the collection has accepted them, everyone gets them with the deck. If your pull request was closed without being accepted, submit them again.",
+        "view": "View pull request {{number}}",
+        "corrected_one": "{{count}} corrected song",
+        "corrected_other": "{{count}} corrected songs",
+        "removed_one": "{{count}} card taken out",
+        "removed_other": "{{count}} cards taken out",
+        "other_video": "other video",
+        "other_decks": "The corrections also change these decks: {{decks}}",
+        "hint": "A filled-in report with these changes opens on GitHub, and you only have to send it. You need a GitHub account for it, and the report is public.",
+        "hint_key": "The app makes a copy of the collection in your GitHub account and opens a pull request with these changes. Both are public.",
+        "sent": "Submitted. Once the pull request is accepted, everyone gets your changes.",
+        "nothing": "There is nothing to submit: the collection has changed these cards itself, or the deck does not belong to it. Load the deck again."
+      },
       "edit": {
         "open": "Edit cards of {{name}}",
         "spoiler_title": "Show all solutions?",
         "spoiler": "The editor shows title, artist and year of every card in this deck. Do not open it if you still want to guess these songs.",
         "spoiler_open": "Open editor",
-        "hint": "Your changes stay on this device, also when you load the deck again. You can submit added cards for everyone on the start screen.",
+        "hint": "Your changes stay on this device, also when you load the deck again. You can submit them for everyone from here.",
         "scan": "Scan cards one by one",
         "scan_next": "Card {{number}} is saved. Scan the next card.",
         "scan_known": "Card {{number}} is already in this deck. Scan another one.",
@@ -808,6 +824,7 @@
           "corrected": "Corrected",
           "added": "Added",
           "removed": "Removed",
+          "sent": "Submitted",
           "no_video": "No video",
           "unplayable": "Does not play",
           "no_year": "No year"

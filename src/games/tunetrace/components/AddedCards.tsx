@@ -29,7 +29,7 @@ const countOf = (additions: readonly DeckAdditions[]) =>
 const send = async (additions: readonly DeckAdditions[], token: string) => {
   const { url, cards } = await sendAdditions(additions, token);
   // They are submitted, also when the device cannot remember it.
-  await markSent(cards, url).catch(() => {});
+  await markSent({ cards }, url).catch(() => {});
   return url;
 };
 

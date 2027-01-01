@@ -91,6 +91,27 @@ it('adds to the pull request that is open', async () => {
   expect(await openForkPullRequest(request)).toBe(PULL);
 });
 
+it('goes on with an open pull request from a former branch', async () => {
+  const pull = { number: 1, html_url: PULL, body: '', head: { repo: { full_name: 'me/list' } } };
+  answers[`GET ${REPO}/pulls?state=open&head=me%3Aolder`] = [200, []];
+  answers[`GET ${REPO}/pulls?state=open&head=me%3Aold`] = [200, [pull]];
+  answers[`GET ${FORK}/contents/a.csv?ref=old`] = [200, { sha: 'A2', content: base64('ä') }];
+  answers[`GET ${FORK}/contents/b.csv?ref=old`] = [200, { sha: 'B', content: base64('b') }];
+  answers[`PATCH ${REPO}/pulls/1`] = [200, {}];
+  const again = { ...request, formerBranches: ['older', 'old'] };
+  expect(await openForkPullRequest(again)).toBe(PULL);
+  expect(bodyOf(`PUT ${FORK}/contents/a.csv`)).toMatchObject({ sha: 'A2', branch: 'old' });
+
+  // With nothing left to send, it says where the changes are.
+  answers[`GET ${FORK}/contents/a.csv?ref=old`] = [200, { sha: 'A3', content: base64('ö') }];
+  await expect(openForkPullRequest(again)).rejects.toMatchObject({ pull: PULL });
+
+  // Without an open one the new name is used.
+  answers[`GET ${REPO}/pulls?state=open&head=me%3Aold`] = [200, []];
+  await openForkPullRequest(again);
+  expect(bodyOf(`POST ${FORK}/git/refs`)).toMatchObject({ ref: 'refs/heads/fixes' });
+});
+
 it('shows the edit the text of the repository next to that of the open pull request', async () => {
   const pull = { number: 1, html_url: PULL, body: '', head: { repo: { full_name: 'me/list' } } };
   answers[`GET ${REPO}/pulls?state=open&head=me%3Afixes`] = [200, [pull]];
