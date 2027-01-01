@@ -86,6 +86,7 @@ The one-time code stays the default, and is the only way for other people's host
   - The ordinary separation queue runs the job; size and open requests are limited. A lost connection does not end it: the asking host asks again later.
   - The stems come back through the pull path, merged file by file; nothing is replaced.
   - A request has a `type`; only `separate` exists, AI lyrics sync can become the second one.
+  - The asking host can do this by itself (off by default): it keeps a queue and pushes one song at a time when the processing host is reachable and has room. The processing host never pulls, and its limits stay as they are.
 - **The puller can forget** a remembered host. That deletes its secret; the entry on the granting host stays until revoked there.
 - **Accepted limit:** the servers speak plain HTTP ([server-security](../tech/server-security.md)), so someone who can read the home network's traffic can copy the secret and read the library until the device is revoked. Before sending it, the puller asks the server for its id, which catches an address that now belongs to another device, not an attacker.
 

@@ -25,6 +25,8 @@ export interface ProcessTask {
   bytesDone: number;
   bytesTotal: number;
   error: string | null;
+  /** It failed because the other server had no room. */
+  busy?: boolean;
 }
 
 export const isEnded = (task: ProcessTask): boolean =>
@@ -48,6 +50,10 @@ export class TaskStore {
   list(): ProcessTask[] {
     const raw = readStateFile(this.file());
     return Array.isArray(raw.tasks) ? raw.tasks.filter(isTask) : [];
+  }
+
+  remove(songId: string): void {
+    writeStateFile(this.file(), { tasks: this.list().filter((t) => t.songId !== songId) });
   }
 
   /** One task per song. */

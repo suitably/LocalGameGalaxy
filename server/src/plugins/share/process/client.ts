@@ -17,6 +17,8 @@ import type {
 export class SessionEnded extends PullError {}
 /** The other server does not know the request any more. */
 export class RequestGone extends PullError {}
+/** The other server has no room for another request. */
+export class Busy extends PullError {}
 
 const CALL_TIMEOUT_MS = 60_000;
 
@@ -40,7 +42,8 @@ async function call(
   if (res.status === 404) throw new RequestGone('The other device does not know this request.');
   if (res.status === 429 || res.status === 403 || res.status === 409 || res.status === 413) {
     const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
-    if (typeof body?.error === 'string') throw new PullError(body.error.slice(0, 300));
+    const Refusal = res.status === 429 ? Busy : PullError;
+    if (typeof body?.error === 'string') throw new Refusal(body.error.slice(0, 300));
   }
   if (!res.ok) throw await failure(res);
   return res.json().catch(() => {
