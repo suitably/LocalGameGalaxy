@@ -33,6 +33,8 @@ vi.mock('../../../components/connection/QRScannerDialog', () => ({
 }));
 const youtube = vi.hoisted(() => ({
   videos: [] as string[],
+  /** Player parameters of each of them. */
+  vars: [] as YTPlayerOptions['playerVars'][],
   events: {} as YTPlayerOptions['events'],
   player: {
     playVideo: vi.fn(),
@@ -45,8 +47,9 @@ const youtube = vi.hoisted(() => ({
 vi.mock('../../../modules/youtube', async (original) => ({
   ...(await original<typeof import('../../../modules/youtube')>()),
   ensureYouTubeIframeApi: () => Promise.resolve(),
-  createYouTubePlayer: (_: unknown, { videoId, events }: YTPlayerOptions) => {
+  createYouTubePlayer: (_: unknown, { videoId, playerVars, events }: YTPlayerOptions) => {
     youtube.videos.push(videoId);
+    youtube.vars.push(playerVars);
     youtube.events = events;
     return youtube.player;
   },
@@ -85,6 +88,7 @@ export async function openGame() {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   localStorage.clear();
   youtube.videos = [];
+  youtube.vars = [];
   server.enabled = false;
   server.search.mockReset();
   device.host = false;
