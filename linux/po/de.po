@@ -969,3 +969,37 @@ msgid "{count} song"
 msgid_plural "{count} songs"
 msgstr[0] "{count} Song"
 msgstr[1] "{count} Songs"
+
+#: ludus/share_lyrics.py
+msgid "AI-synced on {device}"
+msgstr "KI-synchronisiert auf {device}"
+
+#: ludus/share_lyrics.py
+msgid "Yours: AI-synced on {device}"
+msgstr "Deiner: KI-synchronisiert auf {device}"
+
+#: ludus/share_lyrics.py
+msgid "Lyrics file changed: theirs {theirs}, yours {ours}"
+msgstr "Textdatei geändert: dort {theirs}, hier {ours}"
+
+#: ludus/share_lyrics_box.py
+msgid "Comparing lyrics: {checked} of {total}…"
+msgstr "Texte werden verglichen: {checked} von {total} …"
+
+#: ludus/share_lyrics_box.py
+msgid "Some songs you have are sung to other lyrics there. Yours stay unless you take theirs. Your separated tracks stay, and a copy of each replaced file is kept next to it"
+msgstr "Bei einigen Songs, die du hast, ist der Text dort anders getimt. Deiner bleibt, solange du den anderen nicht übernimmst. Deine getrennten Spuren bleiben, und von jeder ersetzten Datei bleibt eine Kopie daneben"
+
+#: ludus/share_items.py
+msgid "Take Lyrics"
+msgstr "Text nehmen"
+
+#: ludus/share_items.py
+msgid "Take their lyrics for {name}"
+msgstr "Deren Text für {name} übernehmen"
+
+#: ludus/share_lyrics_box.py
+msgid "Take AI-Synced Lyrics for {count} Song"
+msgid_plural "Take AI-Synced Lyrics for {count} Songs"
+msgstr[0] "KI-synchronisierten Text für {count} Song übernehmen"
+msgstr[1] "KI-synchronisierte Texte für {count} Songs übernehmen"

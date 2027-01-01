@@ -24,7 +24,7 @@ export const LibraryStemOffers: React.FC<LibraryStemOffersProps> = ({ pull, onSt
   if (!state || (!state.checking && state.offers.length === 0 && state.failed === 0)) return null;
 
   const { same, different, sameBytes } = splitStemOffers(state.offers);
-  const jobs = new Map((pull.status?.items ?? []).map((i) => [i.id, i]));
+  const jobs = new Map((pull.status?.items ?? []).filter((i) => !i.lyrics).map((i) => [i.id, i]));
   const disabled = running || pull.busy;
   const request = (offer: StemOffer, stems: 'add' | 'replace'): PullRequest => ({
     kind: 'song',

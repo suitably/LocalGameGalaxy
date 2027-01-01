@@ -29,9 +29,21 @@ import type { HostPairing } from './pairing';
 import { keepSongId } from './keepSongId';
 import { targetPath } from './pullPlan';
 import { indexItem, targetFolder } from './pullTargets';
-import { stemCandidates } from './stemMatch';
-import { StemOfferCheck, type StemOffersState } from './stemOffers';
-import { copyStems, type StemChoice } from './stemPull';
+import {
+  checkLyricsOffers,
+  lyricsOffersState,
+  type LyricsOffer,
+  type LyricsOfferCheck,
+} from './lyricsPull';
+import type { OffersState } from './offerCheck';
+import { copySongStems, takeSongLyrics } from './pullSongs';
+import {
+  checkStemOffers,
+  stemOffersState,
+  type StemOfferCheck,
+  type StemOffersState,
+} from './stemOffers';
+import type { StemChoice } from './stemPull';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
 import { getSongCache } from '../../plugins/melodiq/services/scanner';
 
@@ -52,6 +64,8 @@ export interface PullItemState {
   error: string | null;
   /** Files of the other side that were left out: what is here differs and stays. */
   differs: string[];
+  /** This item takes only the song's lyrics. */
+  lyrics?: true;
 }
 
 export interface PullStatus {
@@ -77,18 +91,21 @@ export interface PullSelection {
    * their version otherwise. Without it the item is copied as a whole and nothing is replaced.
    */
   stems?: StemChoice;
+  /** Only the lyrics of a song that is here with the same recording, in place of ours. */
+  lyrics?: true;
 }
 
 /** A larger karaoke `.txt` is none. */
 const MAX_TXT_BYTES = 2 * 1024 * 1024;
 
-type ChosenItem = ShareItem & { choice?: StemChoice };
+type ChosenItem = ShareItem & { choice?: StemChoice; takeLyrics?: true };
 
 /**
  * The pulling side of a library share (ADR-0015 decision 4, TWO-HOSTS slice 8), in memory: one
  * connection to a sharing server and one download job at a time. Items are copied one after
  * another; no file here is replaced, only a song's `.txt` may get the headers of added stems.
- * The one exception is asked for by name: `stems: 'replace'` takes their version of a song.
+ * The exceptions are asked for by name: `stems: 'replace'` takes their version of a song,
+ * `lyrics` takes their notes and timing.
  */
 export class PullManager {
   private share: RemoteShare | null = null;
@@ -96,6 +113,7 @@ export class PullManager {
   private abort: AbortController | null = null;
   private manifest: ShareItem[] = [];
   private stemCheck: StemOfferCheck | null = null;
+  private lyricsCheck: LyricsOfferCheck | null = null;
 
   constructor(readonly hosts: HostStore = hostStore) {}
 
@@ -152,15 +170,30 @@ export class PullManager {
   /** Songs here without stems that the other host has with stems; starts comparing once. */
   stemOffers(): StemOffersState {
     const share = this.require();
-    this.stemCheck ??= new StemOfferCheck(share, async () =>
-      this.manifest.length > 0 ? this.manifest : (this.manifest = await fetchManifest(share)),
-    );
-    return this.stemCheck.state();
+    this.stemCheck ??= checkStemOffers(share, () => this.knownManifest(share));
+    return stemOffersState(this.stemCheck);
+  }
+
+  /** Songs both have with the same recording and other lyrics; starts comparing once. */
+  lyricsOffers(): OffersState<LyricsOffer> {
+    const share = this.require();
+    this.lyricsCheck ??= checkLyricsOffers(share, () => this.knownManifest(share));
+    return lyricsOffersState(this.lyricsCheck, this.manifest);
+  }
+
+  private async knownManifest(share: RemoteShare): Promise<ShareItem[]> {
+    return this.manifest.length > 0 ? this.manifest : (this.manifest = await fetchManifest(share));
+  }
+
+  private stopChecks(): void {
+    this.stemCheck?.stop();
+    this.stemCheck = null;
+    this.lyricsCheck?.stop();
+    this.lyricsCheck = null;
   }
 
   private adopt(share: RemoteShare): PullStatus {
-    this.stemCheck?.stop();
-    this.stemCheck = null;
+    this.stopChecks();
     this.share = share;
     this.items = [];
     this.manifest = [];
@@ -174,8 +207,7 @@ export class PullManager {
 
   disconnect(): PullStatus {
     this.cancel();
-    this.stemCheck?.stop();
-    this.stemCheck = null;
+    this.stopChecks();
     this.share = null;
     this.manifest = [];
     return this.status();
@@ -189,7 +221,7 @@ export class PullManager {
 
   async list(): Promise<PullManifestItem[]> {
     this.manifest = await fetchManifest(this.require());
-    return this.manifest.map(({ song: _song, ...item }) => {
+    return this.manifest.map(({ song: _song, lyrics: _lyrics, ...item }) => {
       const folder = targetFolder(item);
       return { ...item, folderExists: folder !== null && fs.existsSync(folder) };
     });
@@ -200,10 +232,12 @@ export class PullManager {
     const share = this.require();
     if (this.abort) throw new PullError('A download is running.');
     if (this.manifest.length === 0) this.manifest = await fetchManifest(share);
-    const choices = new Map(selection.map((s) => [`${s.kind}:${s.id}`, s.stems]));
-    const chosen = this.manifest
-      .filter((item) => choices.has(`${item.kind}:${item.id}`))
-      .map((item) => ({ ...item, choice: choices.get(`${item.kind}:${item.id}`) }));
+    const choices = new Map(selection.map((s) => [`${s.kind}:${s.id}`, s]));
+    const chosen: ChosenItem[] = this.manifest.flatMap((item) => {
+      const asked = choices.get(`${item.kind}:${item.id}`);
+      if (!asked) return [];
+      return [{ ...item, choice: asked.stems, takeLyrics: asked.lyrics }];
+    });
     if (chosen.length === 0) throw new PullError('Nothing chosen that the other server shares.');
     this.items = chosen.map((item) => ({
       kind: item.kind,
@@ -214,6 +248,7 @@ export class PullManager {
       bytesTotal: item.bytes,
       error: null,
       differs: [],
+      ...(item.takeLyrics ? { lyrics: true as const } : {}),
     }));
     const abort = new AbortController();
     this.abort = abort;
@@ -242,9 +277,10 @@ export class PullManager {
       }
       state.status = 'running';
       try {
-        state.status = item.choice
-          ? await this.copySongStems(share, item, item.choice, state, signal)
-          : await this.copyItem(share, item, state, signal);
+        if (item.takeLyrics) state.status = await takeSongLyrics(share, item, state, signal);
+        else if (item.choice) {
+          state.status = await copySongStems(share, item, item.choice, state, signal);
+        } else state.status = await this.copyItem(share, item, state, signal);
       } catch (e: unknown) {
         if (signal.aborted) state.status = 'cancelled';
         else {
@@ -254,27 +290,6 @@ export class PullManager {
         }
       }
     }
-  }
-
-  private async copySongStems(
-    share: RemoteShare,
-    item: ShareItem,
-    choice: StemChoice,
-    state: PullItemState,
-    signal: AbortSignal,
-  ): Promise<PullItemStatus> {
-    const [candidate] = stemCandidates(getSongCache(), [item]);
-    if (!candidate) return 'present';
-    const result = await copyStems(share, candidate, choice, {
-      signal,
-      onProgress: (done, total) => {
-        state.bytesDone = done;
-        state.bytesTotal = total;
-      },
-    });
-    state.differs = result.differs;
-    if (result.status === 'done') await indexItem('song', candidate.song.folder);
-    return result.status;
   }
 
   private async copyItem(
