@@ -11,8 +11,6 @@ export interface SettingsState {
   songVolume: number;
   masterVolume: number;
   vocalsVolume: number;
-  helperUrl: string;
-  enableHelper: boolean;
   goldenNoteMultiplier: number;
   defaultViewMode: 'list' | 'grid';
   autoplayNoPlayersDelay: number;
@@ -75,7 +73,11 @@ const text = <T extends string>(storageKey: string, def: T): SettingDescriptor<T
 
 const DEFAULT_CUSTOM_LAYOUTS: Record<number, string> = { 1: '1', 2: '1.1', 3: '1.2', 4: '2.2' };
 
-/** The single list of settings: storage key, default and stored format of each. */
+/**
+ * The single list of settings: storage key, default and stored format of each. A reset writes all
+ * of them, so nothing of the whole app belongs here: the companion server's address and switch are
+ * in `lib/companion/companionSettings` (#2599).
+ */
 const DESCRIPTORS: SettingDescriptors = {
   showDebugOverlay: bool(STORAGE_KEYS.MELODIQ_SHOW_OVERLAY, false),
   showDevSlider: bool(STORAGE_KEYS.MELODIQ_SHOW_SLIDER, false),
@@ -101,8 +103,6 @@ const DESCRIPTORS: SettingDescriptors = {
   songVolume: float(STORAGE_KEYS.MELODIQ_SONG_VOLUME, 0.7),
   masterVolume: float(STORAGE_KEYS.MELODIQ_MASTER_VOLUME, 1.0),
   vocalsVolume: float(STORAGE_KEYS.MELODIQ_VOCALS_VOLUME, 1.0),
-  helperUrl: text<string>(STORAGE_KEYS.HELPER_URL, 'http://localhost:3000'),
-  enableHelper: bool(STORAGE_KEYS.HELPER_ACTIVE, false),
   goldenNoteMultiplier: float(STORAGE_KEYS.MELODIQ_GOLDEN_NOTE_MULTIPLIER, 2.0),
   defaultViewMode: text<SettingsState['defaultViewMode']>(
     STORAGE_KEYS.MELODIQ_DEFAULT_VIEW_MODE,
@@ -160,13 +160,6 @@ export const persistSingleSetting = <K extends keyof SettingsState>(
 export const persistSettings = (s: SettingsState) => {
   for (const key of SETTING_KEYS) persistSingleSetting(key, s[key]);
 };
-
-/** Factory defaults, except the companion helper connection, which a reset keeps. */
-export const resetSettingsState = (current: SettingsState): SettingsState => ({
-  ...DEFAULT_SETTINGS,
-  helperUrl: current.helperUrl,
-  enableHelper: current.enableHelper,
-});
 
 /**
  * The settings a TV shows or plays with. A cast TV has its own storage, so it only knows what the

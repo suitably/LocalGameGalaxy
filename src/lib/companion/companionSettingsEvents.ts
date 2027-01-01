@@ -21,6 +21,7 @@ export interface CompanionSettingsChange {
   helperToken?: unknown;
   forceReload?: unknown;
   signalingUrl?: unknown;
+  [otherSetting: string]: unknown;
 }
 
 /** Whether a change may concern the server's address, key or on/off switch, so its data is loaded again. */
