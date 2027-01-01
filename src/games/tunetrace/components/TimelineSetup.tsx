@@ -7,8 +7,12 @@ import { useTranslation } from 'react-i18next';
 import { StartGameBar } from '../../../components/games/StartGameBar';
 import { SettingToggleGroup } from '../../../components/settings/SettingControls';
 import {
+  addPlayerToLobby,
   PlayerManagerCard,
+  removePlayerFromLobby,
+  renamePlayerInLobby,
   SETUP_CARD_PADDING,
+  type LobbyPlayerItem,
   type UseLobbyPlayersResult,
 } from '../../../modules/player-management';
 import type { TimelineTeams } from '../hooks/useTimelineTeams';
@@ -41,6 +45,13 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
 }) => {
   const { t } = useTranslation();
   const { players } = lobby;
+  /** As many players as before are the same ones; a new name can take the seat of "Player 1". */
+  const changePlayers = (next: LobbyPlayerItem[]) => {
+    const names = next.map((player) => player.name);
+    if (next.length === players.length) teams.rename(names);
+    else teams.replace(names);
+    lobby.setPlayers(next);
+  };
   const songs = countFresh(deck);
   const needed = songsNeeded(teams.sides.length, rules);
   const emptyTeam = hasEmptyTeam(teams.sides);
@@ -95,12 +106,17 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
       </Card>
       <PlayerManagerCard
         players={players}
-        onAddPlayer={lobby.addPlayer}
-        onRemovePlayer={(player, index) => lobby.removePlayer(index ?? player)}
-        onRenamePlayer={(index, renamed) => {
-          if (lobby.renamePlayer(index, renamed))
-            teams.rename(players.map((p, i) => (i === index ? renamed.trim() : p.name)));
+        onAddPlayer={(added) => {
+          const result = addPlayerToLobby(players, added, { maxPlayers: MAX_TIMELINE_PLAYERS });
+          changePlayers(result.players);
+          return result.success;
         }}
+        onRemovePlayer={(player, index) =>
+          changePlayers(removePlayerFromLobby(players, index ?? player))
+        }
+        onRenamePlayer={(index, renamed) =>
+          changePlayers(renamePlayerInLobby(players, index, renamed).players)
+        }
         minPlayers={1}
         maxPlayers={MAX_TIMELINE_PLAYERS}
         description={t('games.tunetrace.timeline.players_hint', { max: MAX_TIMELINE_PLAYERS })}

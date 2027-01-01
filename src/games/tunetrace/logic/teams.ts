@@ -34,6 +34,24 @@ export function assignTeams(
 export const pinTeams = (names: readonly string[], teams: readonly number[]): TeamPicks =>
   Object.fromEntries(names.map((name, index) => [name, teams[index]]));
 
+/**
+ * The teams for other `players`: whoever stays keeps the team, new ones join the smallest. `before`
+ * holds the name each of them had in `names`, undefined for a new player.
+ */
+export function carryTeams(
+  names: readonly string[],
+  teams: readonly number[],
+  players: readonly string[],
+  before: readonly (string | undefined)[],
+  teamCount: number,
+): number[] {
+  const kept = players.flatMap((name, index) => {
+    const was = names.findIndex((old) => old === before[index]);
+    return was < 0 ? [] : [[name, teams[was]] as const];
+  });
+  return assignTeams(players, Object.fromEntries(kept), teamCount);
+}
+
 /** Who gets a timeline: every team with its members, or without teams every player. */
 export function sidesOf(
   names: readonly string[],

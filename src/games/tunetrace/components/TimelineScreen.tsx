@@ -131,9 +131,9 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
           rename(teams.rename(names));
           closeDialog();
         }}
-        onApply={(names) => {
+        onApply={(names, before) => {
           setPlayers((now) => names.map((name) => now.find((p) => p.name === name) ?? { name }));
-          startWith(teams.replace(names));
+          startWith(teams.replace(names, before));
           closeDialog();
         }}
         onClose={closeDialog}

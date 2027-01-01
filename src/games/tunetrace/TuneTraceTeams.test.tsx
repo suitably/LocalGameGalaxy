@@ -25,13 +25,25 @@ const moveTo = (player: string, team: number) =>
 const teamOf = (player: string) =>
   labelled(`${t('team_of')} ${player}`).querySelector('[aria-pressed="true"]')!.textContent;
 
+/** Takes a player off the list, in the dialog when it is open. */
+const remove = (name: string) =>
+  act(async () => {
+    const chip = [...document.querySelectorAll('.MuiChip-root')]
+      .filter((c) => c.textContent === name)
+      .at(-1)!;
+    chip
+      .querySelector('.MuiChip-deleteIcon')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+async function add(name: string) {
+  await type('lobby.playerName', name);
+  await press('common.add');
+}
+
 /** The setup with Anna and Clara in team 1 and Ben in team 2. */
 async function setUpTeams() {
   await openSetup();
-  for (const name of ['Anna', 'Ben', 'Clara']) {
-    await type('lobby.playerName', name);
-    await press('common.add');
-  }
+  for (const name of ['Anna', 'Ben', 'Clara']) await add(name);
   await press('2');
 }
 
@@ -86,15 +98,6 @@ it('keeps the teams when players are renamed in the setup or leave during the ga
   await moveTo('Nina', 1);
   await moveTo('Ben', 2);
   await act(async () => startButton().click());
-  const remove = (name: string) =>
-    act(async () => {
-      const chip = [...document.querySelectorAll('[role="dialog"] .MuiChip-root')].find(
-        (c) => c.textContent === name,
-      )!;
-      chip
-        .querySelector('.MuiChip-deleteIcon')!
-        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
   await menu('common.passAndPlay.players');
   await remove('Nina');
   await act(async () => dialogButton('common.passAndPlay.playersApply').click());
@@ -106,4 +109,41 @@ it('keeps the teams when players are renamed in the setup or leave during the ga
   await act(async () => dialogButton('common.passAndPlay.playersApply').click());
   expect(text()).toContain(t('empty_team'));
   expect(startButton().disabled).toBe(true);
+});
+
+it('moves nobody to another team when somebody joins or leaves in the setup', async () => {
+  await setUpTeams();
+  await remove('Ben');
+  expect(['Anna', 'Clara'].map(teamOf)).toEqual(['1', '1']);
+  await add('David');
+  expect(['Anna', 'Clara', 'David'].map(teamOf)).toEqual(['1', '1', '2']);
+});
+
+it('leaves a default player in the team when a real name takes the seat', async () => {
+  await openSetup();
+  await press('3');
+  await moveTo('Player 1', 3);
+  await add('Anna');
+  expect(['Anna', 'Player 2'].map(teamOf)).toEqual(['3', '2']);
+});
+
+it('knows a player who gets another name while somebody else leaves the game', async () => {
+  await setUpTeams();
+  await add('David');
+  await act(async () => startButton().click());
+  await menu('common.passAndPlay.players');
+  const chips = [...document.querySelectorAll<HTMLElement>('[role="dialog"] .MuiChip-root')];
+  await act(async () => chips.find((c) => c.textContent === 'Ben')!.click());
+  await type('lobby.playerName', 'Nina');
+  // The dialog of the name lies over the one of the players, which has the same button.
+  const saves = [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].filter(
+    (b) => b.textContent === 'common.save',
+  );
+  await act(async () => saves.at(-1)!.click());
+  await remove('Anna');
+  await act(async () => dialogButton('common.passAndPlay.playersApply').click());
+  expect(text()).toContain(`${t('turn')} ${t('team')} 1Clara`);
+  await place(true);
+  await next();
+  expect(text()).toContain(`${t('turn')} ${t('team')} 2Nina, David`);
 });

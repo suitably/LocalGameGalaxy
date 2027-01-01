@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { assignTeams, pinTeams, sidesOf, type TeamPicks } from '../logic/teams';
+import { assignTeams, carryTeams, pinTeams, sidesOf, type TeamPicks } from '../logic/teams';
 
 /**
  * The teams chosen in the setup (none with a `teamCount` of 0) and who is in which. Not `playing`
@@ -39,9 +39,12 @@ export function useTimelineTeams(names: readonly string[], playing: boolean) {
       setPicks(pinTeams(renamed, teams));
       return sidesFor(renamed, teams);
     },
-    /** Other players: whoever stays keeps the team, new ones join the smallest. */
-    replace: (players: readonly string[]) => {
-      const next = assignTeams(players, pinTeams(names, teams), teamCount);
+    /**
+     * Other players: whoever stays keeps the team, new ones join the smallest. `before` holds the
+     * old name of each, undefined for a new one.
+     */
+    replace: (players: readonly string[], before: readonly (string | undefined)[] = players) => {
+      const next = carryTeams(names, teams, players, before, teamCount);
       setPicks(pinTeams(players, next));
       return sidesFor(players, next);
     },

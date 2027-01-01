@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assignTeams, hasEmptyTeam, pinTeams, sidesOf } from './teams';
+import { assignTeams, carryTeams, hasEmptyTeam, pinTeams, sidesOf } from './teams';
 
 const NAMES = ['Anna', 'Ben', 'Clara', 'David', 'Eva'];
 const teamName = (team: number) => `Team ${team + 1}`;
@@ -27,6 +27,21 @@ describe('assignTeams', () => {
     const pinned = pinTeams(NAMES, assignTeams(NAMES, {}, 2));
     expect(assignTeams(['Anna', 'Clara', 'David', 'Eva'], pinned, 2)).toEqual([0, 0, 1, 0]);
     expect(assignTeams([...NAMES, 'Finn'], pinned, 2)).toEqual([0, 1, 0, 1, 0, 1]);
+  });
+});
+
+describe('carryTeams', () => {
+  const teams = [0, 1, 0, 1, 0];
+
+  it('moves nobody when a player leaves, and puts a new one into the smallest team', () => {
+    const players = ['Anna', 'Clara', 'David', 'Eva', 'Finn'];
+    expect(carryTeams(NAMES, teams, players, players, 2)).toEqual([0, 0, 1, 0, 1]);
+  });
+
+  it('knows a player by the old name, and a new one under a name that became free', () => {
+    const players = ['Nina', 'Clara', 'David', 'Eva', 'Ben'];
+    const before = ['Ben', 'Clara', 'David', 'Eva', undefined];
+    expect(carryTeams(NAMES, teams, players, before, 2)).toEqual([1, 0, 1, 0, 0]);
   });
 });
 
