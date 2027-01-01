@@ -16,6 +16,7 @@ import {
   type UseLobbyPlayersResult,
 } from '../../../modules/player-management';
 import type { DecadePlayers } from '../hooks/useDecadePlayers';
+import type { DeckMix } from '../hooks/useDeckMix';
 import type { TimelineTeams } from '../hooks/useTimelineTeams';
 import { DEFAULT_CHIPS, START_CHIPS } from '../logic/chips';
 import type { Pace } from '../logic/pace';
@@ -24,11 +25,14 @@ import { countFresh, LIVES, MAX_TIMELINE_PLAYERS, songsNeeded, TARGETS } from '.
 import { bestTogether } from '../logic/togetherBest';
 import type { Deck, TimelineRules } from '../logic/types';
 import { DecadeCard } from './DecadeCard';
+import { DeckMixChoice } from './DeckMixChoice';
 import { PaceSettings } from './PaceSettings';
 import { TeamCard } from './TeamCard';
 
 interface TimelineSetupProps {
-  deck: Deck;
+  mix: DeckMix;
+  /** Every playlist of this device. */
+  decks: readonly Deck[];
   lobby: UseLobbyPlayersResult;
   teams: TimelineTeams;
   decade: DecadePlayers;
@@ -45,7 +49,8 @@ interface TimelineSetupProps {
 const MODES = ['versus', 'together'] as const;
 
 export const TimelineSetup: React.FC<TimelineSetupProps> = ({
-  deck,
+  mix,
+  decks,
   lobby,
   teams,
   decade,
@@ -68,10 +73,10 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
     decade.follow(sides, nextNames, isSame ? names : nextNames);
     lobby.setPlayers(next);
   };
-  const songs = countFresh(deck);
+  const songs = countFresh(mix.deck);
   const needed = songsNeeded(teams.sides.length, rules);
   const emptyTeam = hasEmptyTeam(teams.sides);
-  const best = bestTogether(deck.id);
+  const best = bestTogether(mix.deck.id);
   const tooFew = () =>
     rules.mode === 'versus'
       ? t(`games.tunetrace.timeline.${teams.teamCount ? 'too_few_teams' : 'too_few'}`, {
@@ -80,7 +85,6 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
           target: rules.target,
         })
       : t('games.tunetrace.together.too_few', { count: songs, needed });
-  const name = deck.name ?? t('games.tunetrace.playlists.unnamed', { id: deck.id });
 
   return (
     <>
@@ -88,9 +92,7 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
         <Typography variant="h6" component="h2">
           {t('games.tunetrace.timeline.title')}
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
-          {t('games.tunetrace.timeline.deck', { name, count: songs })}
-        </Typography>
+        <DeckMixChoice mix={mix} decks={decks} songs={songs} />
         <SettingToggleGroup
           ariaLabel={t('games.tunetrace.timeline.mode')}
           value={rules.mode}

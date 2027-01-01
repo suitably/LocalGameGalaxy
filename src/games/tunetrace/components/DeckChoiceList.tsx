@@ -6,6 +6,7 @@ import { Checkbox, FormControlLabel, FormGroup, Stack, Typography } from '@mui/m
 import { useTranslation } from 'react-i18next';
 import { groupByRegion, toggleDecks } from '../logic/deckChoice';
 import type { DeckOffer } from '../logic/types';
+import { TickAllBox } from './TickAllBox';
 
 interface DeckChoiceListProps {
   offers: readonly DeckOffer[];
@@ -28,24 +29,9 @@ export const DeckChoiceList: React.FC<DeckChoiceListProps> = ({
       ? new Intl.DisplayNames(i18n.language, { type: 'region' }).of(region.toUpperCase())
       : t('games.tunetrace.load.nordics');
 
-  /** A box that ticks several decks; half ticked while only some of them are. */
-  const renderAllBox = (label: string | undefined, decks: readonly DeckOffer[]) => {
-    const ids = decks.map(({ id }) => id);
-    const count = ids.filter((id) => chosen.has(id)).length;
-    return (
-      <FormControlLabel
-        label={label}
-        slotProps={{ typography: { fontWeight: 700 } }}
-        control={
-          <Checkbox
-            checked={count === ids.length}
-            indeterminate={count > 0 && count < ids.length}
-            onChange={(_, on) => onChange(toggleDecks(chosen, ids, on))}
-          />
-        }
-      />
-    );
-  };
+  const renderAllBox = (label: string | undefined, decks: readonly DeckOffer[]) => (
+    <TickAllBox label={label} ids={decks.map(({ id }) => id)} chosen={chosen} onChange={onChange} />
+  );
 
   return (
     <Stack spacing={2}>

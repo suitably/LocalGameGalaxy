@@ -1,0 +1,4 @@
+en: **TuneTrace:** mix several playlists in one game with timelines; a song on more than one comes only once.
+de: **TuneTrace:** Mischt mehrere Playlists in einem Spiel mit Zeitstrahl; ein Song, der auf mehreren steht, kommt nur einmal.
+
+- **TuneTrace, several playlists** (#2568): with two or more playlists on the device, the setup of the game with timelines has "Choose playlists", where any number of them can be ticked, or all at once. The dialog and the setup say how many songs with a year there are together. Songs are drawn from all ticked playlists; a song on several of them comes once, also when the playlists link another video or word the title differently, and a song corrected on this device is used as corrected. The best result of a game together is kept for each selection of playlists.
