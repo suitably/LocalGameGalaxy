@@ -59,9 +59,42 @@ it('takes turns until one player has five songs, then shows the winner', async (
   expect(entries()).toHaveLength(1);
 });
 
+const skipButton = () => button(t('skip')) as HTMLButtonElement | undefined;
+
+it('skips a song nobody wants to guess, for the same player', async () => {
+  await startGame();
+  const unwanted = current();
+  await act(async () => gaps()[0].click());
+  await press(t('skip'));
+  expect(current()).not.toBe(unwanted);
+  expect(text()).toContain(`${t('turn')} Player 1`);
+  expect(text()).not.toContain(unwanted.title);
+  expect(entries()).toHaveLength(1);
+  // The gap was chosen for the other song.
+  expect((button(t('place')) as HTMLButtonElement).disabled).toBe(true);
+  await place(true);
+  expect(skipButton()).toBeUndefined();
+});
+
+it('skips only as long as the round has a song for everybody', async () => {
+  await startGame();
+  // Twelve songs: two first ones, this one, and the last one is for player 2.
+  for (let skipped = 0; skipped < 8; skipped++) {
+    expect(text()).not.toContain(t('skip_none'));
+    await press(t('skip'));
+  }
+  expect(skipButton()!.disabled).toBe(true);
+  expect(text()).toContain(t('skip_none'));
+  // A song that does not play can always go.
+  await event('onError', 150);
+  expect(skipButton()!.disabled).toBe(false);
+  expect(text()).not.toContain(t('skip_none'));
+  await press(t('skip'));
+  expect(text()).toContain(`${t('turn')} Player 1`);
+});
+
 it('offers another song for the same player when the video does not play', async () => {
   await startGame();
-  expect(button(t('skip'))).toBeUndefined();
   const blocked = current();
   await event('onError', 150);
   await press(t('skip'));
