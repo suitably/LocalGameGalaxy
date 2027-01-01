@@ -11,7 +11,7 @@ Run this in a **Sonnet** session. It only reads code and writes labels/comments 
 ## 1. Pick the issues
 
 - Numbers in the arguments → those issues.
-- No arguments → all open issues without any of the labels below (`gh api 'repos/suitably/LocalGameGalaxy/issues?state=open&per_page=100&page=1' --jq '.[]|select(.pull_request|not)|{number,title,body,labels:[.labels[].name],comments}'`, next pages until one is empty; comment texts from `…/issues/N/comments`). Cloud sessions refuse `gh issue`; use `gh api` (REST) throughout.
+- No arguments → all open issues without any of the labels below (`gh api 'repos/suitably/LocalGameGalaxy/issues?state=open&per_page=100&page=1' --jq '.[]|select(.pull_request|not)|{number,title,body,labels:[.labels[].name],comments}'`, next pages until one is empty; comment texts from `…/issues/N/comments?per_page=100`). Cloud sessions refuse `gh issue`; use `gh api` (REST) throughout.
 - **Skip already triaged issues** (another contributor's Claude may have done it): an issue that has a `model:*`, `manual` or `tracking` label or a `**Triage:**` comment is left alone. Re-triage only with `--force` in the arguments; then edit the existing triage comment instead of adding a second one.
 
 ## 2. Check the code (cheap)
