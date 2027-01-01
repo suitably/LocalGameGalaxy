@@ -40,6 +40,9 @@ _KNOWN = {
     "Pair this device again for the encrypted connection.": N_(
         "Pair the other device again for the encrypted connection"
     ),
+    "Compare the check code and confirm it on this device first.": N_(
+        "Compare the check code and confirm it on this device first"
+    ),
     "Confirm the check code on the other device first.": N_(
         "Confirm the check code on the other device first"
     ),

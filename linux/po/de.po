@@ -708,8 +708,8 @@ msgid "Needs pairing again for the encrypted connection"
 msgstr "Muss für die verschlüsselte Verbindung neu gekoppelt werden"
 
 #: ludus/share_device_rows.py
-msgid "Check code {code}: compare it and answer on that device"
-msgstr "Prüfcode {code}: vergleiche ihn und antworte auf jenem Gerät"
+msgid "Check code {code}: compare it and answer on both devices"
+msgstr "Prüfcode {code}: vergleiche ihn und antworte auf beiden Geräten"
 
 #: ludus/share_device_rows.py
 msgid "Waiting for the check code"
@@ -736,8 +736,8 @@ msgid "Does Not Match"
 msgstr "Stimmt nicht überein"
 
 #: ludus/get_page.py
-msgid "Compare this check code with the one on “{name}” and answer there"
-msgstr "Vergleiche diesen Prüfcode mit dem auf „{name}“ und antworte dort"
+msgid "Compare this check code with the one on “{name}”"
+msgstr "Vergleiche diesen Prüfcode mit dem auf „{name}“"
 
 msgid "First let a computer remember this phone under “Get Songs”"
 msgstr "Zuerst muss ein Computer sich dieses Telefon unter „Songs holen“ merken"
@@ -839,3 +839,15 @@ msgstr "Bestätige zuerst den Prüfcode auf dem anderen Gerät"
 #: ludus/share_errors.py
 msgid "The other device is away"
 msgstr "Das andere Gerät ist nicht da"
+
+#: ludus/get_page.py
+msgid "For your own devices: compare a check code, then connect without a code"
+msgstr "Für deine eigenen Geräte: Prüfcode vergleichen, dann ohne Code verbinden"
+
+#: ludus/share_take.py
+msgid "Not remembered: another key is already stored for this device. Forget the old entry first if you trust the new one"
+msgstr "Nicht gemerkt: Für dieses Gerät ist schon ein anderer Schlüssel gespeichert. Vergiss zuerst den alten Eintrag, wenn du dem neuen vertraust"
+
+#: ludus/share_errors.py
+msgid "Compare the check code and confirm it on this device first"
+msgstr "Vergleiche zuerst den Prüfcode und bestätige ihn auf diesem Gerät"

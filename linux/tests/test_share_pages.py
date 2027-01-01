@@ -188,6 +188,29 @@ def test_a_host_without_a_fingerprint_asks_to_be_paired_again(running):
     assert page.session.busy is False  # no attempt to connect
 
 
+def test_a_host_is_used_only_after_its_check_code_is_confirmed_here(running):
+    from ludus import share_devices
+
+    window, _supervisor, shown = running
+    window._share.get.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: len(page.hosts.rows) == 1)
+    assert not page.remember.get_active()  # remembering is a choice
+    waiting = share_devices.Device(
+        "h1", "Desktop", "192.168.1.30:47801", 0, 0, "pending", "AAAA-BBBB-CCCC"
+    )
+
+    page.session.hosts = (waiting,)
+    page.hosts.show_devices((waiting,))
+    assert shown[0].get_default_response() == "mismatch"
+    page.hosts.rows[0].emit("activated")
+    assert page.session.busy is False  # no attempt to connect
+    assert len(shown) == 2  # asked again instead
+
+    shown[1].emit("response::match", "match")
+    spin_until(lambda: not page.session.busy)
+
+
 def test_a_row_names_the_files_that_were_left_out(running):
     from ludus import share
     from ludus.share_items import ItemRow

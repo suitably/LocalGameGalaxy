@@ -18,8 +18,8 @@ def _link_text(device):
         return _("Needs pairing again for the encrypted connection")
     if device.link != "pending":
         return ""
-    if device.url:  # this phone entered the code; the other device confirms
-        return _("Check code {code}: compare it and answer on that device").format(
+    if device.url:  # this phone entered the code; both users answer
+        return _("Check code {code}: compare it and answer on both devices").format(
             code=device.check
         )
     return _("Waiting for the check code")
@@ -97,7 +97,7 @@ class DeviceGroup(Adw.PreferencesGroup):
         if self._confirmed and sensitive:
             for device in devices:
                 if device.link == "pending" and device.check not in self._shown_checks:
-                    self._compare(device)
+                    self.compare(device)
                     break  # one question at a time
 
     def _add_row(self, device):
@@ -118,7 +118,7 @@ class DeviceGroup(Adw.PreferencesGroup):
                 valign=Gtk.Align.CENTER,
                 css_classes=["suggested-action"],
             )
-            compare.connect("clicked", lambda *_: self._compare(device))
+            compare.connect("clicked", lambda *_: self.compare(device))
             row.add_suffix(compare)
         if self._pair_again and device.link == "none":
             again = Gtk.Button(label=_("Pair Again"), valign=Gtk.Align.CENTER)
@@ -148,7 +148,8 @@ class DeviceGroup(Adw.PreferencesGroup):
         self.add(row)
         self.switches[key] = row
 
-    def _compare(self, device):
+    def compare(self, device):
+        """Asks whether the other device shows the same check code."""
         self._shown_checks.add(device.check)
         dialog = Adw.AlertDialog(
             heading=_("Compare the Check Code"),

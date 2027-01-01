@@ -1,6 +1,7 @@
 """The taking side: the connection to another host's share, what it offers,
 what is chosen and the copy job."""
 from ludus import share
+from ludus.i18n import _
 from ludus.server import share_client
 from ludus.share_session import Session, describe
 
@@ -40,13 +41,20 @@ class TakeSession(Session):
     def running(self):
         return bool(self.status and self.status.running)
 
-    def connect_to(self, address, code):
+    def connect_to(self, address, code, remember=False):
         self._action(
             share_client.connect,
             self._connected,
             address.strip(),
             share.normalize_code(code),
+            remember,
         )
+
+    def confirm_host(self, host_id, check):
+        def confirmed(hosts):
+            self.hosts = hosts
+
+        self._action(share_client.confirm_host, confirmed, host_id, check)
 
     def connect_remembered(self, host_id, address):
         self._action(
@@ -57,8 +65,14 @@ class TakeSession(Session):
         self.status = status
         self.items = None
         self.selected = frozenset()
+        if status.clash:
+            self.error = _(
+                "Not remembered: another key is already stored for this device. "
+                "Forget the old entry first if you trust the new one"
+            )
         if status.connected:
             self.load_items()
+            self.refresh()  # a new pairing waits for its check code
         else:
             self.refresh()  # the host is away: its row says so
 
