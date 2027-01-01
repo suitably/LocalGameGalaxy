@@ -10,7 +10,7 @@ import { partyDeviceKeys } from '../../../modules/party';
 
 export interface StammtischRoom {
   roomId: string;
-  /** Room key (ADR 0009); `null` for a legacy plaintext room. */
+  /** Room key (ADR 0009); `null` when saved without it: kept as soon as an invite brings it. */
   roomKey: string | null;
   name: string;
   /** Player id this device uses in the room, so returning keeps the same roster entry. */

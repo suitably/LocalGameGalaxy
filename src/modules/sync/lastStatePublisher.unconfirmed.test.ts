@@ -4,6 +4,9 @@ import { SILENT_MS } from './lastStatePublisher';
 import { device, pass } from './testing/daysDevice';
 import { net, type Broker } from './testing/twoBrokers';
 
+vi.mock('./roomCrypto', async (original) =>
+  (await import('./testing/readableCrypto')).withReadableCrypto(original),
+);
 vi.mock('mqtt', async () => (await import('./testing/twoBrokers')).twoBrokersModule);
 
 let a: Broker;

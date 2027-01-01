@@ -54,14 +54,15 @@ export const useGuessArtLobby = () => {
   // Listen for background remote snapshots to keep active games list up to date
   useEffect(() => {
     const unsub = guessArtMailbox.subscribeGlobal(async (remoteSnapshot, gameId, timestamp) => {
+      // An open game answers by itself. Asked before the import: one that opens meanwhile, as after a
+      // tapped link, has not got this state.
+      const wasOpen = guessArtNotificationService.getActiveScreenGameId() === gameId;
       try {
         const language = remoteSnapshot.game?.options?.language || 'de';
         const importResult = await LocalGameEngine.importSnapshot(remoteSnapshot, language);
         guessArtPublisher.received(gameId); // the share dialog may be open for it
-        // The mailbox delivers a state only once: sent when the game is opened (#1381). The open
-        // game answers by itself.
-        const isOpen = guessArtNotificationService.getActiveScreenGameId() === gameId;
-        if (importResult.ahead && !isOpen) guessArtPublisher.request(gameId);
+        // The mailbox delivers a state only once: sent when the game is opened (#1381).
+        if (importResult.ahead && !wasOpen) guessArtPublisher.request(gameId);
         if (importResult.updated) {
           // Not awaited: without a service worker it may never end, and the next state waits (#1489).
           guessArtNotificationService

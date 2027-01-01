@@ -46,8 +46,9 @@ export const WaitingForDrawerView: React.FC<WaitingForDrawerViewProps> = ({
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
         height: '100%',
+        minHeight: 0,
+        overflowY: 'auto',
         p: { xs: 2, sm: 3 },
       }}
     >
@@ -55,6 +56,8 @@ export const WaitingForDrawerView: React.FC<WaitingForDrawerViewProps> = ({
         elevation={0}
         sx={{
           p: { xs: 3, sm: 4 },
+          my: 'auto', // centred, but never above the top when it is taller than the screen
+          flexShrink: 0,
           borderRadius: 3,
           maxWidth: 480,
           width: '100%',

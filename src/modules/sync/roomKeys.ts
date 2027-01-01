@@ -4,7 +4,7 @@
  * One key per party room (session storage: the party lives for a session, a reload keeps it)
  * or per "play over days" game id (local storage: the game spans days). The key is read only
  * from the URL `#fragment` (`key=`), never from the query string, which reaches the web server.
- * A room without a key is a legacy plaintext room (transition, ADR 0009).
+ * Without the key a device exchanges nothing with the brokers (ADR 0009, #2520).
  */
 import { sessionStorageSafe, storage, STORAGE_PREFIXES } from '../../lib/storage';
 import { generateRoomKey, isRoomKey } from './roomCrypto';
@@ -13,7 +13,7 @@ export type RoomKeyStore = 'session' | 'local';
 
 const storageKey = (scopeId: string) => `${STORAGE_PREFIXES.ROOM_KEY}${scopeId}`;
 
-/** The key of a party room or async game, or `null` (legacy plaintext room). */
+/** The key of a party room or async game, or `null`: this device cannot read or write it. */
 export function getRoomKey(scopeId: string | null | undefined): string | null {
   if (!scopeId) return null;
   const key = sessionStorageSafe.get(storageKey(scopeId)) || storage.get(storageKey(scopeId));
@@ -22,8 +22,18 @@ export function getRoomKey(scopeId: string | null | undefined): string | null {
 
 export function setRoomKey(scopeId: string, key: string, store: RoomKeyStore): void {
   if (!scopeId || !isRoomKey(key)) return;
+  const before = getRoomKey(scopeId);
   if (store === 'session') sessionStorageSafe.set(storageKey(scopeId), key);
   else storage.set(storageKey(scopeId), key);
+  if (getRoomKey(scopeId) !== before) for (const listener of [...keyListeners]) listener();
+}
+
+const keyListeners = new Set<() => void>();
+
+/** Called when this device got the key of a room or game, or another one. Returns the end. */
+export function onRoomKeyChange(listener: () => void): () => void {
+  keyListeners.add(listener);
+  return () => void keyListeners.delete(listener);
 }
 
 /** Host / creator: the existing key of the room, or a new one. New rooms are always encrypted. */

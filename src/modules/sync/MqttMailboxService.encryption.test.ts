@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MqttMailboxService } from './MqttMailboxService';
 import { decryptPayload, generateRoomKey } from './roomCrypto';
+import { setRoomKey } from './roomKeys';
 import { fakeBroker, isCiphertextOnly } from './testing/fakeMqttBroker';
 
 vi.mock('mqtt', async () => (await import('./testing/fakeMqttBroker')).fakeMqttModule);
@@ -15,6 +16,16 @@ function device(key: string | null) {
     retain: (m) => m.kind === 'state',
   });
 }
+
+/** What an app from before ADR 0009, or anybody who knows the topic, can send. */
+const plaintext = (secret: string) =>
+  JSON.stringify({
+    version: 1,
+    channelId: 'ch1',
+    senderClientId: 'somebody',
+    timestamp: 1,
+    payload: { kind: 'state', secret },
+  });
 
 describe('MqttMailboxService end-to-end encryption (ADR 0009)', () => {
   beforeEach(() => fakeBroker.reset());
@@ -67,41 +78,66 @@ describe('MqttMailboxService end-to-end encryption (ADR 0009)', () => {
     const listener = vi.fn();
     guest.subscribe('ch1', listener);
 
-    const plain = device(null);
-    await plain.publish('ch1', { kind: 'state', secret: 'injected' });
-    fakeBroker.deliver(TOPIC, fakeBroker.on(TOPIC)[0].payload);
+    fakeBroker.deliver(TOPIC, plaintext('injected'));
     const wrongKey = device(generateRoomKey());
     await wrongKey.publish('ch1', { kind: 'state', secret: 'forged' });
-    fakeBroker.deliver(TOPIC, fakeBroker.on(TOPIC)[1].payload);
+    fakeBroker.deliver(TOPIC, fakeBroker.on(TOPIC)[0].payload);
     // A genuine message afterwards: once it arrived, the two before it were handled too.
     const host = device(key);
     await host.publish('ch1', { kind: 'state', secret: 'genuine' });
-    fakeBroker.deliver(TOPIC, fakeBroker.on(TOPIC)[2].payload);
+    fakeBroker.deliver(TOPIC, fakeBroker.on(TOPIC)[1].payload);
 
     await vi.waitFor(() => expect(listener).toHaveBeenCalled());
     expect(listener).toHaveBeenCalledTimes(1);
     expect(listener.mock.calls[0][0]).toEqual({ kind: 'state', secret: 'genuine' });
-    [guest, plain, wrongKey, host].forEach((d) => d.disconnect());
+    [guest, wrongKey, host].forEach((d) => d.disconnect());
   });
 
-  it('keeps legacy rooms without a key working in plaintext (one-release transition)', async () => {
-    const oldHost = device(null);
-    const guest = device(null);
+  it('sends and takes nothing without a key (#2520)', async () => {
+    const keyless = device(null);
     const listener = vi.fn();
+    const onLocked = vi.fn();
+    const onSent = vi.fn();
+    keyless.subscribe('ch1', listener);
+    keyless.onLockedChannel(onLocked);
+    keyless.onSent(onSent);
+
+    await expect(keyless.publish('ch1', { kind: 'state', secret: 'mine' })).resolves.toBe(false);
+    await expect(keyless.publish('ch1', { kind: 'ping', secret: 'mine' })).resolves.toBe(false);
+    expect(fakeBroker.published).toEqual([]);
+    expect(onSent).not.toHaveBeenCalled();
+
+    fakeBroker.deliver(TOPIC, plaintext('injected'));
+    // An encrypted message afterwards: once it was handled, the one before was too.
+    const host = device(generateRoomKey());
+    await host.publish('ch1', { kind: 'state', secret: 'genuine' });
+    fakeBroker.deliver(TOPIC, fakeBroker.on(TOPIC)[0].payload);
+    await vi.waitFor(() => expect(onLocked).toHaveBeenCalledTimes(1));
+    expect(listener).not.toHaveBeenCalled();
+    [keyless, host].forEach((d) => d.disconnect());
+  });
+
+  it('reads what the broker keeps once the running app gets the key', async () => {
+    fakeBroker.live = true;
+    fakeBroker.latencyMs = 0;
+    const key = generateRoomKey();
+    const host = device(key);
+    await host.publish('ch1', { kind: 'state', secret: 'kept' });
+    const guest = new MqttMailboxService<Msg>({
+      topicPrefix: 'lgg/e2e',
+      retain: (m) => m.kind === 'state',
+    });
+    const listener = vi.fn();
+    const onLocked = vi.fn();
+    guest.onLockedChannel(onLocked);
     guest.subscribe('ch1', listener);
+    await vi.waitFor(() => expect(onLocked).toHaveBeenCalled());
+    expect(listener).not.toHaveBeenCalled();
 
-    await oldHost.publish('ch1', { kind: 'state', secret: 'legacy' });
-    const [wire] = fakeBroker.on(TOPIC);
-    expect(isCiphertextOnly(wire, [])).toBe(false);
-    fakeBroker.deliver(TOPIC, wire.payload);
-
-    await vi.waitFor(() =>
-      expect(listener).toHaveBeenCalledWith(
-        { kind: 'state', secret: 'legacy' },
-        'ch1',
-        expect.any(Number),
-      ),
-    );
-    [oldHost, guest].forEach((d) => d.disconnect());
+    setRoomKey('ch1', key, 'local'); // from the new link
+    await vi.waitFor(() => expect(listener).toHaveBeenCalledTimes(1));
+    expect(listener.mock.calls[0][0]).toEqual({ kind: 'state', secret: 'kept' });
+    [host, guest].forEach((d) => d.disconnect());
+    fakeBroker.live = false;
   });
 });

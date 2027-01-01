@@ -1,8 +1,12 @@
 /** Who takes the messages of a channel while a stand-in and screens come and go (#2313). */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MqttMailboxService } from './MqttMailboxService';
+import { TEST_KEY } from './testing/readableCrypto';
 import { A, B, net, type State } from './testing/twoBrokers';
 
+vi.mock('./roomCrypto', async (original) =>
+  (await import('./testing/readableCrypto')).withReadableCrypto(original),
+);
 vi.mock('mqtt', async () => (await import('./testing/twoBrokers')).twoBrokersModule);
 
 const newMailbox = () => {
@@ -10,7 +14,7 @@ const newMailbox = () => {
     topicPrefix: 'lgg/days',
     brokerUrls: [A, B],
     useCompression: false,
-    keyFor: () => null,
+    keyFor: () => TEST_KEY,
     retain: () => true,
   });
   mailbox.syncSubscribedChannels([]); // connects
