@@ -43,6 +43,9 @@ function parseDeckFileName(name: string): Pick<DeckOffer, 'id' | 'region' | 'fil
   return match && { id: deckId(match[3] ?? match[2]), region: match[2], file: `${match[1]}.csv` };
 }
 
+/** The region in the name of a deck file; undefined for any other file. */
+export const regionOfFile = (name: string): string | undefined => parseDeckFileName(name)?.region;
+
 type DeckCards = Pick<Deck, 'cards' | 'incomplete'>;
 
 /** Keeps the cards without a usable video apart, so that nothing tries to play them. */

@@ -115,7 +115,7 @@ describe('online collection', () => {
       'hitster-nl.csv': 'Card#\n',
     });
     const { decks, failed } = await fetchDecks(await fetchCatalogue());
-    const file = { name: 'hitster-de-aaaa0007.csv', text: `\uFEFF${DECK}` };
+    const file = { isList: true, name: 'hitster-de-aaaa0007.csv', text: `\uFEFF${DECK}` };
     expect(decks).toEqual([
       { id: 'aaaa0007', name: 'Schlager', cards: CARDS, incomplete: INCOMPLETE, file },
     ]);

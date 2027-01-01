@@ -1,0 +1,4 @@
+en: **TuneTrace:** a deck loaded from your saved file can be submitted: the game finds your changes in it.
+de: **TuneTrace:** Reiche auch ein Set aus einer gespeicherten Datei ein: Das Spiel findet deine Änderungen darin.
+
+- **TuneTrace, submit a restored deck** (#2557): the editor of a deck that was loaded from a file offers "Find changes". It compares the deck with all versions its list has had in the public collection, and marks corrected, new and removed cards as the user's changes again, on top of the newest list; then "Submit for everyone" works as on the device where they were made. What the collection changed itself is not offered, and a card both have changed stays as the collection has it. A deck the collection does not have becomes a new edition; the game asks for its name if the file with the name was not loaded. Loading an export on the device where the deck still is unchanged keeps its changes and what was submitted.
