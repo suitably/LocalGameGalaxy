@@ -49,6 +49,8 @@ Decisions: [ADR-0015](../adr/0015-two-host-devices.md). No GitHub issues exist f
     - Not tried between two devices.
 12. **Separated versions of songs both hosts have** (maintainer decisions 2026-12-31): after connecting to any share, offer the stems of songs that are here without them; `add` for the same recording, "Take their version" after a question for another one; nothing is fetched unasked. **Built** in the server, the web app (`LibraryStemOffers`) and Ludus: [server-security §3b](../tech/server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7). Not tried between two devices. Open: songs filed under another folder or file name are not matched.
 
+13. **Their lyrics for songs both hosts have** (maintainer request 2027-01-01): for the same recording and other notes or timing, "Take their lyrics" per song, off until chosen, and one action for all that are AI-synced there and not here. The AI sync records its host in `#AISYNC`. **Built** in the server, the web app and Ludus: [server-security §3b](../tech/server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7). Not tried between two devices or on a phone. Open: syncs made before the header existed are unknown; the hidden backups are not listed or cleaned up anywhere.
+
 ## D. Mutual TLS between paired hosts
 
 Decided by the maintainer on 2026-12-31 ([ADR-0015](../adr/0015-two-host-devices.md) decision 4, second amendment). One PR per slice. Wording in docs and texts: every install of the server program is a "host"; "AI tools" is a capability some hosts have; no separate "server" product in user-facing text.
