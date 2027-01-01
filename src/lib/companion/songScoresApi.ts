@@ -8,6 +8,7 @@
 import { getHelperUrl, isHelperActive } from './companionSettings';
 import { companionRequest as request, companionUrl } from './companionHttp';
 import { CompanionRequestError, fetchWhole } from './companionRequest';
+import { allSongPages } from './songPages';
 
 export { companionUrl };
 
@@ -98,7 +99,8 @@ export interface StoredBarMarks {
 export const isCompanionEnabled = () => isHelperActive() && !!getHelperUrl();
 
 /** Every song folder, also those without `.txt`: the Melodiq Notes library. No `txtContent`. */
-export const listLibrarySongs = () => request<CompanionSong[]>('/api/songs?all=1&txt=0');
+export const listLibrarySongs = () =>
+  allSongPages('/api/songs?all=1&txt=0', request) as Promise<CompanionSong[]>;
 
 export const getCompanionSong = (id: string) =>
   request<CompanionSong>(`/api/songs/${encodeURIComponent(id)}`);

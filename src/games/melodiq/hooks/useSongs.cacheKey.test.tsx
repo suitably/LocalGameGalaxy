@@ -2,8 +2,9 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
-import { fetchServerSongs } from '../logic/serverSongsProvider';
+import { fetchServerSongs, getHelperConfig } from '../logic/serverSongsProvider';
+import { PHONE_LIST_KEY, readStoredSongs, serverListKey } from '../logic/storedServerSongs';
+import { fakeCaches } from './testing/fakeCaches';
 import { SongsProvider } from './useSongs';
 
 vi.mock('../logic/serverSongsProvider', async (importOriginal) => ({
@@ -15,13 +16,16 @@ vi.mock('./SongLibraryProvider', () => ({
 }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-afterEach(() => window.history.replaceState({}, '', '/'));
+afterEach(() => {
+  window.history.replaceState({}, '', '/');
+  vi.unstubAllGlobals();
+});
 
 describe('song list cache of a phone (#1241)', () => {
   it('keeps the host list under the phone key, also when the page changed before the answer', async () => {
     let answer: (songs: Record<string, unknown>[]) => void = () => {};
     vi.mocked(fetchServerSongs).mockReturnValue(new Promise((resolve) => (answer = resolve)));
-    storage.setJson(STORAGE_KEYS.MELODIQ_META_CACHE_LEGACY, [{ id: 'old' }]);
+    vi.stubGlobal('caches', fakeCaches());
     window.history.replaceState({}, '', '/games/melodiq?role=client&party=ABCD');
     const root = createRoot(document.createElement('div'));
     await act(async () => root.render(<SongsProvider>x</SongsProvider>));
@@ -30,11 +34,10 @@ describe('song list cache of a phone (#1241)', () => {
     window.history.replaceState({}, '', '/games/melodiq?room=ABCD');
     await act(async () => answer([{ id: 'h1', title: 'Host song', artist: 'A' }]));
 
-    await vi.waitFor(() =>
-      expect(storage.get(STORAGE_KEYS.MELODIQ_PHONE_META_CACHE)).toContain('Host song'),
+    await vi.waitFor(async () =>
+      expect(await readStoredSongs(PHONE_LIST_KEY)).toMatchObject([{ title: 'Host song' }]),
     );
-    expect(storage.get(STORAGE_KEYS.MELODIQ_META_CACHE)).toBeFalsy();
-    expect(storage.get(STORAGE_KEYS.MELODIQ_META_CACHE_LEGACY)).toBeFalsy();
+    expect(await readStoredSongs(serverListKey(getHelperConfig().url))).toBeNull();
     act(() => root.unmount());
   });
 });
