@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { localeT } from '../../lib/testing/localeT';
 import { ServerSetupWizard } from './ServerSetupWizard';
+import { savedConfigToken } from './setup/setupToken';
 
 const en = localeT('en');
 
@@ -28,7 +29,11 @@ describe('ServerSetupWizard', () => {
   afterEach(() => {
     act(() => root.unmount());
     document.body.innerHTML = '';
-    storage.remove(STORAGE_KEYS.HELPER_TOKEN);
+    [
+      STORAGE_KEYS.HELPER_TOKEN,
+      STORAGE_KEYS.SETUP_TOKEN_DRAFT,
+      STORAGE_KEYS.COMPOSE_GENERATOR,
+    ].forEach((key) => storage.remove(key));
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -103,5 +108,96 @@ describe('ServerSetupWizard', () => {
     expect(text().includes(en('server.setup.advanced.config_saved'))).toBe(hint);
     expect(storage.get(STORAGE_KEYS.HELPER_URL)).toBe(hint ? '' : 'http://localhost:3000');
     storage.remove(STORAGE_KEYS.HELPER_URL);
+  });
+
+  describe('always-on server set up from a phone (#2582)', () => {
+    const openAlwaysOn = async (userAgent: string, compose?: Record<string, unknown>) => {
+      if (compose) storage.setJson(STORAGE_KEYS.COMPOSE_GENERATOR, compose);
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+      await render(userAgent);
+      await click(radios()[2]);
+    };
+    const pairStep = () => document.querySelectorAll('ol > li')[2].textContent;
+    const elsewhere = (port: number) => en('server.setup.pair_elsewhere', { port });
+    const copyButton = () =>
+      document.querySelector<HTMLElement>(
+        `code + button[aria-label="${en('server.setup.copy')}"]`,
+      )!;
+    const roomsOnly = { melodiq: false, notes: false, tabletop: false, signaling: true };
+
+    it('Docker: a computer can be connected to localhost, a phone asks for the address', async () => {
+      await openAlwaysOn(WINDOWS);
+      expect(button(en('settings.compose_apply'))).toBeDefined();
+      expect(text()).toContain(en('server.setup.other_device'));
+      act(() => root.unmount());
+      root = createRoot(document.body.appendChild(document.createElement('div')));
+
+      await openAlwaysOn(ANDROID, { port: 3100 });
+      expect(button(en('settings.compose_apply'))).toBeUndefined();
+      expect(pairStep()).toContain(elsewhere(3100));
+      expect(text()).not.toContain(en('server.setup.other_device'));
+    });
+
+    it('terminal: a phone asks for the address instead of pointing at a search', async () => {
+      await openAlwaysOn(ANDROID);
+      await click(button(en('server.setup.names.terminal')));
+      expect(pairStep()).toContain(elsewhere(3000));
+      expect(pairStep()).not.toContain(en('server.setup.terminal.pair'));
+    });
+
+    it.each([
+      ['8000, which the app derives from the server', { signalingPort: 8000 }, false],
+      ['another port', { signalingPort: 8100 }, true],
+      ['no server next to it', { ...roomsOnly, signalingPort: 8000 }, true],
+    ])('names the connection service address for %s', async (_, compose, named) => {
+      await openAlwaysOn(ANDROID, { signaling: true, ...compose });
+      const port = compose.signalingPort;
+      expect(pairStep()!.includes(en('server.setup.docker.signaling_elsewhere', { port }))).toBe(
+        named,
+      );
+    });
+
+    it.each([
+      ['saved compose file', ANDROID, 'master-token-1234'],
+      ['saved compose file on a computer', WINDOWS, ''],
+    ])('token for the connect form: %s', async (_, userAgent, kept) => {
+      await openAlwaysOn(userAgent);
+      expect(savedConfigToken()).toBe('');
+      await click(button(en('settings.compose_download')));
+      expect(savedConfigToken()).toBe(kept);
+    });
+
+    it.each([
+      ['compose file', 'docker', 'master-token-1234'],
+      ['terminal command', 'terminal', 'master-token-1234'],
+    ])('keeps the token of the copied %s', async (_, tool, kept) => {
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+      await openAlwaysOn(ANDROID);
+      if (tool === 'terminal') await click(button(en('server.setup.names.terminal')));
+      const press = () =>
+        click(tool === 'terminal' ? copyButton() : button(en('server.setup.copy')));
+      writeText.mockRejectedValueOnce(new Error('blocked'));
+      await press();
+      expect(savedConfigToken()).toBe('');
+      await press();
+      expect(writeText.mock.lastCall![0]).toContain(kept);
+      expect(savedConfigToken()).toBe(kept);
+    });
+
+    it('keeps the token when the text is copied by hand', async () => {
+      await openAlwaysOn(ANDROID);
+      const copy = new Event('copy', { bubbles: true });
+      act(
+        () => void document.querySelector('[aria-label="docker-compose.yml"]')!.dispatchEvent(copy),
+      );
+      expect(savedConfigToken()).toBe('master-token-1234');
+    });
+
+    it('keeps no token for a compose file without the server', async () => {
+      await openAlwaysOn(ANDROID, roomsOnly);
+      expect(pairStep()).not.toContain(elsewhere(3000));
+      await click(button(en('settings.compose_download')));
+      expect(savedConfigToken()).toBe('');
+    });
   });
 });

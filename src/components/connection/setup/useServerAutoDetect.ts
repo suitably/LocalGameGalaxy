@@ -137,8 +137,15 @@ export function useServerAutoDetect(canHostHere: boolean) {
     else apply();
   }, [token, guard, saveText, canHostHere]);
 
+  const keepToken = useCallback(() => void keepConfigToken(token), [token]);
+
   return {
     token,
+    /**
+     * Call once the token left this device in a compose file or command: the connect form then
+     * offers it (#2582). Undefined on a device that can run the server itself.
+     */
+    keepToken: canHostHere ? undefined : keepToken,
     regenerateToken,
     scanStatus,
     songCount,
