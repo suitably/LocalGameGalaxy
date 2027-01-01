@@ -693,6 +693,7 @@
         "skip": "Take another song",
         "right": "Right! The song goes into the timeline.",
         "wrong": "Wrong place. The song is out.",
+        "late": "Time is up. The song is out.",
         "void": "This song does not count. There is another one for the same turn.",
         "next_for": "Next song for {{name}}",
         "show_result": "Show result",
@@ -720,6 +721,9 @@
         "wrong_one": "Wrong place. You have {{count}} life left.",
         "wrong_other": "Wrong place. You have {{count}} lives left.",
         "wrong_last": "Wrong place. That was your last life.",
+        "late_one": "Time is up. You have {{count}} life left.",
+        "late_other": "Time is up. You have {{count}} lives left.",
+        "late_last": "Time is up. That was your last life.",
         "done_one": "{{count}} song on your timeline",
         "done_other": "{{count}} songs on your timeline",
         "best_one": "Best result with this playlist: {{count}} song",
@@ -729,6 +733,15 @@
         "no_lives": "All lives are used up.",
         "ran_out": "You have played every song of the playlist.",
         "lost": "The timeline of this game is lost."
+      },
+      "pace": {
+        "clip": "Play time per song",
+        "whole_song": "Whole song",
+        "clip_note": "Only the first {{seconds}} seconds play. You can listen to them again.",
+        "limit": "Time limit per turn",
+        "no_limit": "None",
+        "limit_hint": "The clock starts with the song. Running out of time counts as a wrong place.",
+        "left": "Time left"
       },
       "youtube": {
         "title": "Load songs from YouTube?",
@@ -744,6 +757,7 @@
           "With “Play with timeline”, everyone starts with one song and takes turns. Listen to the song and choose where it belongs between your years. If it is right, you keep it; the same year as a neighbour is right on both sides.",
           "The first to reach the chosen number of songs wins. Everyone finishes the round, so a tie is possible.",
           "With “Together”, everyone shares one timeline and takes turns placing. A wrong place costs one of three lives; the last one ends the game. The best result of each playlist stays on this device.",
+          "Before the start you can make it harder: only the start of a song plays, or every turn has a time limit. When the time is up, the song is out; with “Together” that costs a life.",
           "The songs come from YouTube, so you need internet.",
           "The pencil next to a playlist opens all of its cards, to correct, add or remove songs."
         ]

@@ -1,5 +1,5 @@
 /**
- * Who plays with timelines and whether against each other or together [ID: GAME-TUNETRACE-TIMELINE-SETUP]
+ * Who plays with timelines, against each other or together, and how fast [ID: GAME-TUNETRACE-TIMELINE-SETUP]
  */
 import React from 'react';
 import { Card, Typography } from '@mui/material';
@@ -13,7 +13,9 @@ import {
 } from '../../../modules/player-management';
 import { countFresh, LIVES, MAX_TIMELINE_PLAYERS, songsNeeded, TARGETS } from '../logic/timeline';
 import { bestTogether } from '../logic/togetherBest';
+import type { Pace } from '../logic/pace';
 import type { Deck, TimelineRules } from '../logic/types';
+import { PaceSettings } from './PaceSettings';
 
 interface TimelineSetupProps {
   deck: Deck;
@@ -21,6 +23,8 @@ interface TimelineSetupProps {
   rules: TimelineRules;
   onMode: (mode: TimelineRules['mode']) => void;
   onTarget: (target: number) => void;
+  pace: Pace;
+  onPace: (pace: Pace) => void;
   onStart: () => void;
 }
 
@@ -32,6 +36,8 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
   rules,
   onMode,
   onTarget,
+  pace,
+  onPace,
   onStart,
 }) => {
   const { t } = useTranslation();
@@ -77,6 +83,7 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
             description={t('games.tunetrace.timeline.target_hint')}
           />
         )}
+        <PaceSettings pace={pace} onPace={onPace} />
         {rules.mode === 'together' && best > 0 && (
           <Typography variant="body2" sx={{ mt: 1 }}>
             {t('games.tunetrace.together.best', { count: best })}

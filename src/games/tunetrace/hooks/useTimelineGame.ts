@@ -4,7 +4,7 @@ import { randomInt } from '../../../lib/secureRandom';
 import { keepCorrection } from '../logic/library';
 import { replaceSong } from '../logic/round';
 import { nextTurn, placeSong, skipSong, startTimelineGame, verdictOf } from '../logic/timeline';
-import type { Deck, Song, TimelineGame, TimelineRules } from '../logic/types';
+import type { Deck, GapChoice, Song, TimelineGame, TimelineRules } from '../logic/types';
 
 const RIGHT = 60;
 const WRONG = [60, 80, 60];
@@ -24,7 +24,7 @@ export function useTimelineGame(deck: Deck) {
     [deck],
   );
   const place = useCallback(
-    (gap: number) => {
+    (gap: GapChoice) => {
       if (game?.phase !== 'placing') return;
       const placed = placeSong(game, gap);
       vibrate(verdictOf(placed) === 'right' ? RIGHT : WRONG);

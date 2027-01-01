@@ -194,6 +194,17 @@ describe('the end', () => {
   });
 });
 
+it('discards the song when the time ran out, whatever its year', () => {
+  const deck = years(20);
+  const late = placeSong(start(deck), 'late');
+  expect(verdictOf(late)).toBe('wrong');
+  expect(verdictOf({ ...late, song: { ...late.song, year: undefined } })).toBe('wrong');
+  expect(songCounts(tableAfter(late))).toEqual([1, 1]);
+  expect(nextTurn(late, deck, first)).toMatchObject({ phase: 'placing', playerId: 'b' });
+  const together = placeSong(start(deck, [ANNA, BEN], TOGETHER), 'late');
+  expect(tableAfter(together)).toMatchObject({ songs: [song(2000)], lives: LIVES - 1 });
+});
+
 describe('together', () => {
   const together = (deck: Deck, players = [ANNA, BEN]) => start(deck, players, TOGETHER);
   const score = (table: TimelineTable) =>

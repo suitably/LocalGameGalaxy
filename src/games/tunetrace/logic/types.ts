@@ -185,13 +185,16 @@ export type TimelineTable = (VersusTable | TogetherTable) & {
   played: readonly string[];
 };
 
+/** Number of songs left of the chosen gap; `late` when the time ran out before a choice. */
+export type GapChoice = number | 'late';
+
 export type PlacingTurn = TimelineTable & { phase: 'placing'; playerId: string; song: Song };
 export type RevealedTurn = TimelineTable & {
   phase: 'revealed';
   playerId: string;
   song: Song;
-  /** Number of songs left of the chosen gap; null when the solution came before a choice. */
-  gap: number | null;
+  /** Null when the solution was asked for before a choice. */
+  gap: GapChoice | null;
 };
 export type FinishedTimeline = TimelineTable & { phase: 'finished' };
 

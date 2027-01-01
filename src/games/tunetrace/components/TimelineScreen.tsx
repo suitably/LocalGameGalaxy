@@ -17,6 +17,7 @@ import { STORAGE_KEYS } from '../../../lib/storage';
 import { LocalPlayersDialog } from '../../../modules/pass-and-play';
 import { useLobbyPlayers } from '../../../modules/player-management';
 import { useTimelineGame } from '../hooks/useTimelineGame';
+import { UNHURRIED, type Pace } from '../logic/pace';
 import { countFresh, DEFAULT_TARGET, MAX_TIMELINE_PLAYERS, songsNeeded } from '../logic/timeline';
 import type { Deck, TimelineRules } from '../logic/types';
 import { TimelineEnd } from './TimelineEnd';
@@ -42,6 +43,7 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
   const { players: seats, setPlayers } = lobby;
   const [target, setTarget] = useState<number>(DEFAULT_TARGET);
   const [mode, setMode] = useState<TimelineRules['mode']>('versus');
+  const [pace, setPace] = useState<Pace>(UNHURRIED);
   const rules: TimelineRules = mode === 'versus' ? { mode, target } : { mode };
   const { game, gameNumber, start, rename, leave, ...play } = useTimelineGame(deck);
   const [dialog, setDialog] = useState<'help' | 'players' | 'restart' | 'leave' | null>(null);
@@ -87,6 +89,8 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
             rules={rules}
             onMode={setMode}
             onTarget={setTarget}
+            pace={pace}
+            onPace={setPace}
             onStart={() => startWith(seatNames)}
           />
         </SetupLayout>
@@ -106,6 +110,7 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
               turn={game}
               deck={deck}
               decks={decks}
+              pace={pace}
               onPlace={play.place}
               onGiveAway={play.giveAway}
               onSkip={play.skip}

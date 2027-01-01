@@ -11,14 +11,17 @@ export type PlayerStatus = 'loading' | 'paused' | 'playing' | 'unavailable' | 'o
 /** Player states of the IFrame API. */
 const PLAYING = 1;
 const BUFFERING = 3;
+/** How often to look whether the allowed part of the song is over. */
+const CLIP_CHECK_MS = 200;
 /** Errors about the video itself: bad id, gone, not embeddable. Others can pass by themselves. */
 const REFUSED = new Set<unknown>([2, 100, 101, 150]);
 
 /**
  * Plays one YouTube video inside the element of `containerRef`, starting by itself where allowed.
- * `onUnavailable` is called when YouTube does not play this video here.
+ * `onUnavailable` is called when YouTube does not play this video here. With `clipSeconds` only so
+ * much of the start plays, as often as the player likes.
  */
-export function useSongPlayer(videoId: string, onUnavailable?: () => void) {
+export function useSongPlayer(videoId: string, onUnavailable?: () => void, clipSeconds = 0) {
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayerInstance | null>(null);
   const [status, setStatus] = useState<PlayerStatus>('loading');
@@ -72,6 +75,18 @@ export function useSongPlayer(videoId: string, onUnavailable?: () => void) {
       container.replaceChildren();
     };
   }, [videoId]);
+
+  useEffect(() => {
+    if (!clipSeconds || status !== 'playing') return;
+    const timer = setInterval(() => {
+      const player = playerRef.current;
+      if (!player || player.getCurrentTime() < clipSeconds) return;
+      // Back to the start at once: right after a jump the player still tells the old time.
+      player.pauseVideo();
+      player.seekTo(0, true);
+    }, CLIP_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [clipSeconds, status]);
 
   const toggle = useCallback(() => {
     if (status === 'playing') playerRef.current?.pauseVideo();

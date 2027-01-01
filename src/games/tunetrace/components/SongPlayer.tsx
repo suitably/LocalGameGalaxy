@@ -1,13 +1,14 @@
 /**
  * The song's video, covered until the solution is shown, and its play button [ID: GAME-TUNETRACE-PLAYER]
  */
-import React from 'react';
-import { Alert, Box, Button, Link, Paper } from '@mui/material';
+import React, { useEffect } from 'react';
+import { Alert, Box, Button, Link, Paper, Typography } from '@mui/material';
 import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 import PauseIcon from '@mui/icons-material/PauseRounded';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import { useTranslation } from 'react-i18next';
 import { useSongVideo } from '../hooks/useSongVideo';
+import type { PlayerStatus } from '../hooks/useSongPlayer';
 import type { Deck, Song } from '../logic/types';
 
 interface SongPlayerProps {
@@ -18,6 +19,9 @@ interface SongPlayerProps {
   onCorrect: () => void;
   /** Below the notice that the song cannot be played here. */
   fallback?: React.ReactNode;
+  /** Until the solution is shown, only so many seconds from the start play; 0 for the whole song. */
+  clipSeconds?: number;
+  onStatus?: (status: PlayerStatus) => void;
 }
 
 export const SongPlayer: React.FC<SongPlayerProps> = ({
@@ -26,9 +30,13 @@ export const SongPlayer: React.FC<SongPlayerProps> = ({
   revealed,
   onCorrect,
   fallback,
+  clipSeconds = 0,
+  onStatus,
 }) => {
   const { t } = useTranslation();
-  const { containerRef, status, toggle } = useSongVideo(song, decks);
+  const clip = revealed ? 0 : clipSeconds;
+  const { containerRef, status, toggle } = useSongVideo(song, decks, clip);
+  useEffect(() => onStatus?.(status), [status, onStatus]);
   const playing = status === 'playing';
   const isSilent = status === 'offline' || status === 'unavailable';
 
@@ -85,6 +93,11 @@ export const SongPlayer: React.FC<SongPlayerProps> = ({
         >
           {t(playing ? 'games.tunetrace.play.pause' : 'games.tunetrace.play.play')}
         </Button>
+      )}
+      {!isSilent && clip > 0 && (
+        <Typography variant="body2" color="text.secondary" align="center">
+          {t('games.tunetrace.pace.clip_note', { seconds: clip })}
+        </Typography>
       )}
     </>
   );

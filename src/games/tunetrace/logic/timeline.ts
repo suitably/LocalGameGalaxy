@@ -8,6 +8,7 @@ import { drawFromPlaylist, songsOf, type Pick } from './round';
 import type {
   DatedSong,
   Deck,
+  GapChoice,
   PlacingTurn,
   RevealedTurn,
   Song,
@@ -94,8 +95,8 @@ export const timelineOf = (table: TimelineTable, playerId: string): readonly Dat
     ? table.songs
     : (table.players.find(({ id }) => id === playerId)?.songs ?? []);
 
-/** Shows the solution; `gap` is null when the player sees it without having chosen. */
-export const placeSong = (turn: PlacingTurn, gap: number | null): RevealedTurn => ({
+/** Shows the solution; `gap` is null when the player asks for it without having chosen. */
+export const placeSong = (turn: PlacingTurn, gap: GapChoice | null): RevealedTurn => ({
   ...turn,
   phase: 'revealed',
   gap,
@@ -104,6 +105,8 @@ export const placeSong = (turn: PlacingTurn, gap: number | null): RevealedTurn =
 /** Read from the song every time, so a year corrected after the solution counts. */
 export function verdictOf(turn: RevealedTurn): Verdict {
   const { song, gap } = turn;
+  // Out of time is a wrong place, whatever the year turns out to be.
+  if (gap === 'late') return 'wrong';
   if (gap === null || !isDated(song)) return 'void';
   return isRightGap(timelineOf(turn, turn.playerId), gap, song.year) ? 'right' : 'wrong';
 }
@@ -113,7 +116,7 @@ export function tableAfter(turn: RevealedTurn): TimelineTable {
   const { song, gap, round, played } = turn;
   const verdict = verdictOf(turn);
   const withSong = (songs: readonly DatedSong[]) =>
-    verdict === 'right' && gap !== null && isDated(song)
+    verdict === 'right' && typeof gap === 'number' && isDated(song)
       ? [...songs.slice(0, gap), song, ...songs.slice(gap)]
       : songs;
   if (turn.mode === 'together') {
