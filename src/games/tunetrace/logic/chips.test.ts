@@ -169,6 +169,36 @@ describe('a veto', () => {
   });
 });
 
+describe('a veto with the decade enough', () => {
+  /** Anna chose `gap` for 1989 between 1970, 1980 and 1990; the right one is 2. */
+  const marked = (ids: string[], gap: number): VetoingTurn => {
+    const turn = vetoing(1989, gap);
+    const players = turn.players.map((p) => ({ ...p, decadeIsEnough: ids.includes(p.id) }));
+    return { ...turn, players };
+  };
+
+  it('is judged by the mark of whoever calls it', () => {
+    const ben = (ids: string[]) => showSolution(placeVeto(marked(ids, 0), 'b', 1));
+    expect(resolveVetoes(ben([]))).toBeNull();
+    expect(resolveVetoes(ben(['a', 'c']))).toBeNull();
+    expect(resolveVetoes(ben(['b']))).toBe('b');
+    expect(yearsOf(ben(['b']))).toEqual([[1970, 1980, 1990], [1960, 1989], [1985]]);
+    expect(discardPile(ben(['b']))).toEqual([]);
+  });
+
+  it('wins when called first, also before one on the very year', () => {
+    const shown = showSolution(placeVeto(placeVeto(marked(['b'], 0), 'b', 1), 'c', 2));
+    expect(resolveVetoes(shown)).toBe('b');
+  });
+
+  it('is spent when the decade is enough for the player on turn', () => {
+    const shown = showSolution(placeVeto(marked(['a'], 1), 'b', 2));
+    expect(resolveVetoes(shown)).toBe('a');
+    expect(yearsOf(shown)).toEqual([[1970, 1980, 1989, 1990], [1960], [1985]]);
+    expect(chipsOf(nextTurn(shown, deck, first))?.held.b).toBe(1);
+  });
+});
+
 describe('the discard pile', () => {
   /** Anna was wrong with 1985 and nobody else was right. */
   const missed = () => showSolution(placeVeto(vetoing(1985, 0), 'b', 1));

@@ -37,6 +37,7 @@ export const ChipActions: React.FC<ChipActionsProps> = ({
   const close = () => setDialog(null);
   const { players, playerId } = turn;
   const nameOf = (wanted: string | null) => players.find(({ id }) => id === wanted)?.name ?? '';
+  const vetoer = players.find(({ id }) => id === vetoerId);
   const pile = turn.phase === 'vetoing' ? [] : discardPile(turn);
 
   return (
@@ -47,6 +48,8 @@ export const ChipActions: React.FC<ChipActionsProps> = ({
             {vetoerId === null
               ? t('games.tunetrace.chips.veto_hint')
               : t('games.tunetrace.chips.veto_place_hint', { name: nameOf(vetoerId) })}
+            {vetoer?.decadeIsEnough &&
+              ` ${t(`games.tunetrace.timeline.${vetoer.members ? 'decade_turn_team' : 'decade_turn'}`)}`}
           </Typography>
           {/* One button for both, so that the focus comes back to it from the dialog. */}
           <Button

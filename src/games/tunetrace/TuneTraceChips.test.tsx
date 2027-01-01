@@ -155,3 +155,20 @@ it('lets the player on turn take a discarded song and pay by hand', async () => 
   expect((button(t('place')) as HTMLButtonElement).disabled).toBe(true);
   expect((button(c('pile_count')) as HTMLButtonElement).disabled).toBe(true);
 });
+
+it('tells a player for whom the decade is enough so when they call a veto', async () => {
+  await openSetup();
+  const marks = [...document.querySelectorAll<HTMLElement>('[aria-pressed]')];
+  await act(async () => marks.find((chip) => chip.textContent === 'Player 2')!.click());
+  await turnChipsOn();
+  await act(async () => startButton().click());
+  await place(false);
+  // Player 1 is on turn and has no easier rule.
+  expect(text()).not.toContain(t('decade_turn'));
+  await press(c('veto'));
+  await choose('Player 2');
+  await dialogGone();
+  expect(text()).toContain(`${c('veto_place_hint')} Player 2 ${t('decade_turn')}`);
+  await press('common.cancel');
+  expect(text()).not.toContain(t('decade_turn'));
+});

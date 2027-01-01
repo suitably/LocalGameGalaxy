@@ -2,7 +2,7 @@
  * Chips in the game with timelines: counter, veto and discard pile. The app keeps count, the
  * players keep the rules; only a veto needs a chip [ID: GAME-TUNETRACE-CHIPS-LOGIC]
  */
-import { insertByYear, isDated, isRightGap, timelineOf, verdictOf } from './gaps';
+import { insertByYear, isDated, isRightFor, timelineOf, verdictOf } from './gaps';
 import type {
   ChipTable,
   DatedSong,
@@ -65,16 +65,14 @@ export function takeBackVeto(turn: VetoingTurn, gap: number): VetoingTurn {
 }
 
 /**
- * Who gets the song: the player on turn when right, else whoever has a chip on a right gap; null
- * when nobody was right. Next to a song of the same year two gaps are right: the first veto wins.
+ * Who gets the song: the player on turn when right, else whoever has a chip on a gap that is right
+ * for them; null when nobody was right. Of several right vetoes the first one wins.
  */
 export function resolveVetoes(turn: Versus<RevealedTurn>): string | null {
-  const { song, playerId, vetoes } = turn;
   const verdict = verdictOf(turn);
-  if (verdict === 'right') return playerId;
-  if (verdict === 'void' || !isDated(song)) return null;
-  const timeline = timelineOf(turn, playerId);
-  return vetoes.find(({ gap }) => isRightGap(timeline, gap, song.year))?.playerId ?? null;
+  if (verdict === 'right') return turn.playerId;
+  if (verdict === 'void') return null;
+  return turn.vetoes.find((veto) => isRightFor(turn, veto.playerId, veto.gap))?.playerId ?? null;
 }
 
 /** The pile before anything was taken since the solution; the song of this turn is on top. */

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { resolveVetoes } from '../logic/chips';
-import { verdictOf } from '../logic/gaps';
+import { positionOf, verdictOf } from '../logic/gaps';
 import { tableAfter } from '../logic/timeline';
 import type { TimelineTurn } from '../logic/types';
 
@@ -9,6 +9,8 @@ export function useVerdictText(turn: TimelineTurn): string | null {
   const { t } = useTranslation();
   if (turn.phase !== 'revealed') return null;
   const verdict = verdictOf(turn);
+  const position = positionOf(turn);
+  if (position !== null && position !== turn.gap) return t('games.tunetrace.timeline.right_decade');
   const after = tableAfter(turn);
   if (after.mode === 'together' && verdict === 'wrong') {
     return after.lives

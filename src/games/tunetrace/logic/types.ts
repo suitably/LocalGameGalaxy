@@ -150,6 +150,8 @@ export interface TimelineSide {
   id: string;
   name: string;
   members?: readonly string[];
+  /** Handicap: a gap next to a song of the same decade is right too. */
+  decadeIsEnough?: boolean;
 }
 
 export interface TimelinePlayer extends TimelineSide {

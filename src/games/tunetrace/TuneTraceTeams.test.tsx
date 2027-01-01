@@ -3,6 +3,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { press, text, type } from './testing/gameHarness';
 import {
+  addPlayer as add,
   closeLongDeck,
   dialogButton,
   menu,
@@ -10,6 +11,8 @@ import {
   openSetup,
   openWithLongDeck,
   place,
+  removePlayer as remove,
+  renameInDialog,
   startButton,
   t,
 } from './testing/timelineHarness';
@@ -24,21 +27,6 @@ const moveTo = (player: string, team: number) =>
   act(async () => labelled(`${t('team')} ${team}`, labelled(`${t('team_of')} ${player}`)).click());
 const teamOf = (player: string) =>
   labelled(`${t('team_of')} ${player}`).querySelector('[aria-pressed="true"]')!.textContent;
-
-/** Takes a player off the list, in the dialog when it is open. */
-const remove = (name: string) =>
-  act(async () => {
-    const chip = [...document.querySelectorAll('.MuiChip-root')]
-      .filter((c) => c.textContent === name)
-      .at(-1)!;
-    chip
-      .querySelector('.MuiChip-deleteIcon')!
-      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
-  });
-async function add(name: string) {
-  await type('lobby.playerName', name);
-  await press('common.add');
-}
 
 /** The setup with Anna and Clara in team 1 and Ben in team 2. */
 async function setUpTeams() {
@@ -132,14 +120,7 @@ it('knows a player who gets another name while somebody else leaves the game', a
   await add('David');
   await act(async () => startButton().click());
   await menu('common.passAndPlay.players');
-  const chips = [...document.querySelectorAll<HTMLElement>('[role="dialog"] .MuiChip-root')];
-  await act(async () => chips.find((c) => c.textContent === 'Ben')!.click());
-  await type('lobby.playerName', 'Nina');
-  // The dialog of the name lies over the one of the players, which has the same button.
-  const saves = [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].filter(
-    (b) => b.textContent === 'common.save',
-  );
-  await act(async () => saves.at(-1)!.click());
+  await renameInDialog('Ben', 'Nina');
   await remove('Anna');
   await act(async () => dialogButton('common.passAndPlay.playersApply').click());
   expect(text()).toContain(`${t('turn')} ${t('team')} 1Clara`);

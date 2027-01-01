@@ -5,7 +5,7 @@
  */
 import { nextPlayerId } from '../../../modules/pass-and-play';
 import { chipsAfter, dealChips, resolveVetoes, withTaken } from './chips';
-import { insertAt, insertByYear, isDated, verdictOf } from './gaps';
+import { insertAt, insertByYear, isDated, positionOf, verdictOf } from './gaps';
 import { drawFromPlaylist, songsOf, type Pick } from './round';
 import type {
   DatedSong,
@@ -103,34 +103,34 @@ export const showSolution = (turn: PlacingTurn | VetoingTurn): RevealedTurn => (
 
 /** The players with the song of this turn on the timeline of whoever placed it right. */
 export function playersAfter(turn: Versus<RevealedTurn>): TimelinePlayer[] {
-  const { song, gap, playerId } = turn;
+  const { song, playerId } = turn;
   const winner = resolveVetoes(turn);
   const players = withTaken(turn);
-  if (winner === null || gap === null || !isDated(song)) return players;
+  if (winner === null || !isDated(song)) return players;
+  // Without other songs taken, the song stays in the very gap the player chose.
+  const position = winner === playerId && !turn.taken.length ? positionOf(turn) : null;
   return players.map((player) => {
     if (player.id !== winner) return player;
-    // Without other songs taken, the song stays in the very gap the player chose.
-    const isOwnGap = winner === playerId && !turn.taken.length;
-    const songs = isOwnGap ? insertAt(player.songs, song, gap) : insertByYear(player.songs, song);
+    const songs =
+      position === null ? insertByYear(player.songs, song) : insertAt(player.songs, song, position);
     return { ...player, songs };
   });
 }
 
 /** The table after this turn: a right song is on a timeline, a wrong one costs a shared life. */
 export function tableAfter(turn: RevealedTurn): TimelineTable {
-  const { song, gap, round, played } = turn;
+  const { song, round, played } = turn;
   if (turn.mode === 'versus') {
     const { mode, target } = turn;
     return { mode, target, players: playersAfter(turn), chips: chipsAfter(turn), round, played };
   }
   const { mode, players, songs, lives } = turn;
-  const verdict = verdictOf(turn);
-  const isPlaced = verdict === 'right' && gap !== null && isDated(song);
+  const position = positionOf(turn);
   return {
     mode,
     players,
-    songs: isPlaced ? insertAt(songs, song, gap) : songs,
-    lives: verdict === 'wrong' ? lives - 1 : lives,
+    songs: position !== null && isDated(song) ? insertAt(songs, song, position) : songs,
+    lives: verdictOf(turn) === 'wrong' ? lives - 1 : lives,
     round,
     played,
   };

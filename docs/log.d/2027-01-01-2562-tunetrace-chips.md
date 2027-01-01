@@ -6,3 +6,5 @@
 - Decision: the discard pile opens before the gap is confirmed and after the solution, not while vetoes are called, because a song taken then would move the gaps the chips lie on.
 - Decision: a game for one player skips the veto step.
 - Decision: chips are only in the mode `versus`. Together (#2564) nobody has an interest in a veto against the shared timeline, so the setup hides the switch there. In teams (#2563) a team has chips as a player has. Code outside `docs/` changed.
+- Decision: with "decade is enough" (#2566) a veto is judged by the mark of the player who calls it, not of the player on turn. Of several right vetoes the first one still wins.
+- `isSameDecade` and `positionOf` of #2566 moved to `logic/gaps.ts` with the verdict.

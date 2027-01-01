@@ -7,8 +7,8 @@ android {
         applicationId "com.localgamegalaxy.melodiq"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 9
-        versionName "1.7.0"
+        versionCode 10
+        versionName "1.8.0"
         ndk {
             // The room listener's ABIs; youtubedl-android has a fourth one (about 15 MB) for old emulators
             abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'

@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import type { ChipPlay } from '../hooks/useChips';
 import { useVerdictText } from '../hooks/useVerdictText';
 import { gapMarks } from '../logic/gapMarks';
-import { timelineOf, verdictOf, type Verdict } from '../logic/gaps';
+import { isDecadeEnough, timelineOf, verdictOf, type Verdict } from '../logic/gaps';
 import { tableAfter } from '../logic/timeline';
 import type { Deck, Song, TimelineTurn } from '../logic/types';
 import { ChipActions } from './ChipActions';
@@ -92,6 +92,11 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
             : t('games.tunetrace.play.question')}
         </Typography>
         {members && <Typography color="text.secondary">{members.join(', ')}</Typography>}
+        {turn.phase === 'placing' && isDecadeEnough(turn, playerId) && (
+          <Typography variant="body2" color="text.secondary">
+            {t(`games.tunetrace.timeline.${members ? 'decade_turn_team' : 'decade_turn'}`)}
+          </Typography>
+        )}
       </Box>
       {/* Above the song: the shared timeline grows too long to look for the lives below it. */}
       {table.mode === 'together' && (
