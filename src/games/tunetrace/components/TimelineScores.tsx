@@ -1,5 +1,5 @@
 /**
- * How many songs every player has on the timeline [ID: GAME-TUNETRACE-TIMELINE-SCORES]
+ * How many songs every player or team has on the timeline [ID: GAME-TUNETRACE-TIMELINE-SCORES]
  */
 import React from 'react';
 import { Chip, Stack } from '@mui/material';
@@ -16,12 +16,12 @@ interface TimelineScoresProps {
 
 export const TimelineScores: React.FC<TimelineScoresProps> = ({ players, target, currentId }) => (
   <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', justifyContent: 'center' }}>
-    {players.map(({ id, name, songs }, index) => (
+    {players.map(({ id, name, members, songs }, index) => (
       <Chip
         key={id}
         icon={
           <PlayerAvatar
-            name={name}
+            name={members ? String(index + 1) : name}
             color={pieceColorForSlot(index)}
             size={24}
             sx={{ fontSize: '0.75rem' }}

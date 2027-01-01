@@ -1,5 +1,5 @@
 /**
- * One player's songs in year order, with a button for every gap while they place a song
+ * The songs of one player or team in year order, with a button for every gap while they place a song
  * [ID: GAME-TUNETRACE-TIMELINE]
  */
 import React, { Fragment } from 'react';

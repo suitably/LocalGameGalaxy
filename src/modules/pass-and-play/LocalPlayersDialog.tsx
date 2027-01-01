@@ -20,8 +20,11 @@ interface LocalPlayersDialogProps {
   open: boolean;
   names: string[];
   maxPlayers?: number;
-  /** Somebody was added or removed: these players start over. */
-  onApply: (names: string[]) => void;
+  /**
+   * Somebody was added or removed: these players start over. `before` holds the name each of them
+   * had in `names`, undefined for a new player.
+   */
+  onApply: (names: string[], before: (string | undefined)[]) => void;
   /** The same players in the same order, maybe with other names. */
   onRename: (names: string[]) => void;
   onClose: () => void;
@@ -40,6 +43,15 @@ const LocalPlayersForm: React.FC<Omit<LocalPlayersDialogProps, 'open'>> = ({
   );
   const samePlayers =
     players.length === names.length && players.every((p, index) => p.id === String(index));
+  const save = () => {
+    const now = players.map((p) => p.name);
+    if (samePlayers) onRename(now);
+    else
+      onApply(
+        now,
+        players.map((p) => (p.id === undefined ? undefined : names[Number(p.id)])),
+      );
+  };
   return (
     <>
       <DialogContent sx={{ p: 1 }}>
@@ -70,7 +82,7 @@ const LocalPlayersForm: React.FC<Omit<LocalPlayersDialogProps, 'open'>> = ({
         <Button
           variant="contained"
           disabled={players.length === 0}
-          onClick={() => (samePlayers ? onRename : onApply)(players.map((p) => p.name))}
+          onClick={save}
           sx={{ minHeight: 44, fontWeight: 800 }}
         >
           {t(samePlayers ? 'common.save' : 'common.passAndPlay.playersApply')}
