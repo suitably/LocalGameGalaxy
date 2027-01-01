@@ -13,6 +13,7 @@ import { shareMove } from '../logic/shareMove';
 import { turnErrorCode, turnErrorText } from '../logic/turnError';
 import { guessArtTurnPushes } from '../logic/turnPushes';
 import { useGuessArtSeats } from './useGuessArtSeats';
+import { useRoomKey } from '../../../modules/sync';
 import type {
   GameSnapshot,
   GuessArtGameRecord,
@@ -84,6 +85,9 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
   );
   const { noteJoined } = useGuessArtSeats(game, language, applySnapshot);
 
+  // With a new key the kept state comes again, and the publisher has to wait for it again.
+  const roomKey = useRoomKey(gameId);
+
   // Subscribe to ephemeral mailbox and track active screen game
   useEffect(() => {
     if (!gameId) {
@@ -137,7 +141,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
       stopResuming();
       guessArtNotificationService.setActiveScreenGameId(null);
     };
-  }, [gameId, language, loadSnapshot, setSnapshot]);
+  }, [gameId, language, loadSnapshot, roomKey, setSnapshot]);
 
   /**
    * Keeps why an action failed. When the turn was already played elsewhere, the state as it is now

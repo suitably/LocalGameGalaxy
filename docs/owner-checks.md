@@ -111,6 +111,7 @@ Envelope, keys, retain policy and link handling are in code with fake-broker tes
 
 - [ ] Run `npm run e2e:multiplayer` once against the public brokers (blocked from the cloud sessions).
 - [ ] On real phones: the invite link / QR carries `#…key=…`, a guest joins and plays a room game; `/party?room=<CODE>` without the key shows the encrypted-room hint; a Melodiq phone QR from the lobby still connects; a GuessArt/Storyteller "play over days" link (full and short QR) loads the game.
+- [ ] If a GuessArt or Storyteller game from before 2026-11-22 is still open on two phones (#2520): both say that it has to be shared once more; after the host sent the new link, both go on with the same moves.
 - [ ] Review the new privacy text in `public/datenschutz.html` / `public/privacy.html`.
 
 ## #557 — view requests and card offers between hands

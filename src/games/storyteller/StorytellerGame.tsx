@@ -1,5 +1,5 @@
 import { NotificationChoiceDialog } from '../../components/push/NotificationChoiceDialog';
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { SetupLayout } from '../../components/Layout/SetupLayout';
@@ -23,7 +23,8 @@ import type { StoryEntry, StoryGameRecord, StoryGameSnapshot, StoryTurnOptions }
 import { useStoryJoinLink } from './hooks/useStoryJoinLink';
 import { GameHelp } from '../../components/common/GameHelp';
 import { useStorySeats } from './hooks/useStorySeats';
-import { notifyAfterOwnTurn, notifyIncomingTurn, storyTurnPushes } from './logic/storyTurnNotify';
+import { useStoryWatch } from './hooks/useStoryWatch';
+import { notifyAfterOwnTurn, notifyIncomingTurn } from './logic/storyTurnNotify';
 
 const StorytellerLocalGame: React.FC = () => {
   const { t } = useTranslation();
@@ -112,11 +113,7 @@ const StorytellerLocalGame: React.FC = () => {
     },
   });
 
-  useEffect(() => {
-    if (!activeGameId) return;
-    const ends = [storyPublisher.watch(activeGameId), storyTurnPushes.watch(activeGameId)];
-    return () => ends.forEach((end) => end());
-  }, [activeGameId]);
+  useStoryWatch(activeGameId);
 
   /** A new story or turn: published at once over BroadcastChannel & MQTT Mailbox. */
   const broadcastSnapshot = useCallback(

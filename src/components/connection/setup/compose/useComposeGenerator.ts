@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useCopyToClipboard } from '../../../../hooks/useCopyToClipboard';
+import { downloadTextFile } from '../../../../lib/saveTextFile';
 import { storage, STORAGE_KEYS } from '../../../../lib/storage';
 import {
   getHelperToken,
@@ -19,15 +20,6 @@ import {
 import { notifyServerConnectionChanged } from '../../../../lib/companion/companionSettingsEvents';
 
 export type ComposeToggle = 'melodiq' | 'tabletop' | 'notes' | 'aiImage' | 'signaling' | 'tunnel';
-
-function downloadFile(name: string, content: string): void {
-  const url = URL.createObjectURL(new Blob([content], { type: 'text/yaml' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 /**
  * Compose generator choices (kept on this device), the YAML they produce and its actions.
@@ -104,7 +96,7 @@ export function useComposeGenerator(token: string) {
     toggle,
     setPath,
     copy,
-    download: () => downloadFile('docker-compose.yml', yaml),
+    download: () => downloadTextFile('docker-compose.yml', yaml, 'text/yaml'),
     applyToThisDevice,
     replace,
   };

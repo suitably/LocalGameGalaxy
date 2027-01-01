@@ -13,6 +13,7 @@ import {
   ListItemText,
   Typography,
 } from '@mui/material';
+import AddIcon from '@mui/icons-material/AddRounded';
 import DeleteIcon from '@mui/icons-material/DeleteRounded';
 import DownloadIcon from '@mui/icons-material/DownloadRounded';
 import EditIcon from '@mui/icons-material/EditRounded';
@@ -30,6 +31,7 @@ interface PlaylistCardProps {
   /** The player knows that the editor shows the solutions. */
   onEdit: (deck: Deck) => void;
   onLoadMore: () => void;
+  onCreate: () => void;
 }
 
 export const PlaylistCard: React.FC<PlaylistCardProps> = ({
@@ -38,6 +40,7 @@ export const PlaylistCard: React.FC<PlaylistCardProps> = ({
   onPlay,
   onEdit,
   onLoadMore,
+  onCreate,
 }) => {
   const { t } = useTranslation();
   const [deleting, setDeleting] = useState<Deck | null>(null);
@@ -106,6 +109,9 @@ export const PlaylistCard: React.FC<PlaylistCardProps> = ({
       <Typography variant="body2" color="text.secondary" align="center" sx={{ mt: 1 }}>
         {t('games.tunetrace.load.privacy')}
       </Typography>
+      <Button fullWidth startIcon={<AddIcon />} sx={{ mt: 1 }} onClick={onCreate}>
+        {t('games.tunetrace.create.title')}
+      </Button>
       <ConfirmDialog
         open={opening !== null}
         title={t('games.tunetrace.edit.spoiler_title')}

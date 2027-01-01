@@ -5,7 +5,7 @@ import { gameRelayStorage } from '../../lib/push/gameRelayStorage';
 import { inviteSeat, reclaimSeat, type SeatedPlayer } from '../player-management';
 import type { SessionPlayerItem } from './ShareSessionLinksDialog';
 import { buildSessionLink, pickQrLink } from './sessionLink';
-import { ensureRoomKey } from '../sync/roomKeys';
+import { ensureRoomKey, getRoomKey } from '../sync/roomKeys';
 
 export interface UseSessionSharingOptions<TGame, TSnapshot, TPlayer extends SeatedPlayer> {
   game: (TGame & { id: string; players: TPlayer[] }) | null;
@@ -53,7 +53,7 @@ export function useSessionSharing<TGame, TSnapshot, TPlayer extends SeatedPlayer
             )
           : undefined,
         relay: gameRelayStorage.getEffectiveRelay(game.id, playerObj?.relayUrl),
-        // Games created before ADR 0009 get their key when they are shared again.
+        // A game from before ADR 0009 got its key when the player was marked as remote.
         roomKey: ensureRoomKey(game.id, 'local'),
       });
     },
@@ -69,17 +69,20 @@ export function useSessionSharing<TGame, TSnapshot, TPlayer extends SeatedPlayer
   const updateAndSyncPlayer = useCallback(
     async (playerId: string, isRemote: boolean, isHost: boolean) => {
       if (!game) return;
-      if (isRemote && isHost) return;
+      // A game from before ADR 0009: its first key. Here and not with the link, which is also built
+      // while rendering. What the brokers keep is of no use with it, so the state goes out again.
+      const isFirstKey = isRemote && !getRoomKey(game.id);
+      if (isFirstKey) ensureRoomKey(game.id, 'local');
+      const staysSeated = isRemote && isHost;
+      if (staysSeated && !isFirstKey) return;
 
-      if (isRemote) {
-        removeLocalPlayerId?.(game.id, playerId);
-      } else {
-        addLocalPlayerId?.(game.id, playerId);
-      }
+      if (!isRemote) addLocalPlayerId?.(game.id, playerId);
+      else if (!staysSeated) removeLocalPlayerId?.(game.id, playerId);
 
       // Sharing invites the player; "play here" takes the seat back on this device.
       let changed = false;
       const changeSeat = (stored: TPlayer[]) => {
+        if (staysSeated) return stored;
         const players = isRemote ? inviteSeat(stored, playerId) : reclaimSeat(stored, playerId);
         changed = players.some((p, i) => p !== stored[i]);
         return players;
@@ -88,7 +91,7 @@ export function useSessionSharing<TGame, TSnapshot, TPlayer extends SeatedPlayer
       try {
         const snapshot = await updateGameDetails(game.id, { players: changeSeat });
         // Sharing an already invited or joined player again (copy after QR) changes nothing.
-        if (!changed) return;
+        if (!changed && !isFirstKey) return;
         // Not awaited: without a reachable broker the publish waits, the dialog must not.
         Promise.resolve(publishSync(game.id, snapshot)).catch(() => {});
       } catch (e) {
