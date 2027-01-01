@@ -175,6 +175,16 @@ A second companion server on the same network can copy chosen items from this se
   - **Asking side** (owner routes): `GET /api/share/pull/process/hosts` (which remembered server takes requests, and why not), `GET /api/share/pull/process`, `POST /api/share/pull/process` `{ songId, hostId }`, `DELETE /api/share/pull/process/:songId`. One follow-up per song in `share-tasks.json`: it survives a restart and a lost connection (asked again every 30 s). The stems are fetched with the pull merge (`fetchStems.ts`): nothing is replaced, the `.txt` gets the stem headers, a failure leaves the song as it was.
   - Cancelled while the other server cannot be reached: the request stays `cancelling` and is sent when it answers.
   - Tests: `server/test/library_share_process.test.js`, `library_share_process_pull.test.js` (stand-in `audio-separator`). **Unverified:** a run with the real ML stack, and two machines of a real LAN.
+- **Automatic separation** (asking side, `server/src/plugins/share/auto/`). Off by default. The server that asks keeps the queue and sends one song at a time through the follow-up above; nothing on the processing side is new.
+  - **Owner routes:** `GET /api/share/pull/auto` (setting, queue, why nothing is sent), `PUT /api/share/pull/auto` `{ enabled?, paused?, hostId? }`, `GET …/auto/backlog` `{ count }`, `PUT …/auto/priority` `{ songIds }` (the play queue, sent by the host page), `DELETE …/auto/items/:songId`, `POST …/auto/items/:songId/retry`. State: `share-auto.json`.
+  - **What is queued:** a finished download (not one that opted out of separation), and the whole library when the setting is turned on; only songs with a `.txt`, a recording and no stems. A song added in another way (upload, copy from a host) waits for the next turning on.
+  - **Order:** songs of the play queue, then "Try again", then new downloads, then the backlog.
+  - **Device:** the chosen one, else the only remembered one that can separate.
+  - **Waiting:** a device that is away, full (`429`), or does not permit it costs a song no try. It is asked again every 60 s, only while songs wait, and at once when this server's addresses change or a download ends. A device that moved to a new address is not found (no discovery).
+  - **Failures:** 3 tries, 1 and 10 minutes apart, then the song stays listed with its reason until "Try again".
+  - **Pause** sends nothing new. **Off** also cancels an upload under way; a job the other server already has ends and its stems are fetched.
+  - Cancelling a request in the song menu takes the song out of the queue.
+  - Tests: `server/test/library_share_auto.test.js`, `library_share_auto_logic.test.js`.
 - Not tested: two servers on two machines of a real LAN (IPv6 link-local, NAT, firewalls). Tests: `server/test/library_share.test.js` (socket addresses injected) and `server/test/library_share_pull.test.js` (a second server process on loopback: copy, skip, resume, damaged partial file, conflict, stems added to a song that is already there, stems of another recording, ids, a game with another definition, ended share).
 
 For clients and guests that should not have unrestricted master access, the server supports granular API keys:

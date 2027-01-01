@@ -19,6 +19,9 @@ import { pullManager } from '../plugins/share/pullManager';
 import { processService } from '../plugins/share/process/service';
 import { registerAskRoutes } from '../plugins/share/process/askRoutes';
 import { processRunner } from '../plugins/share/process/runner';
+import { AutoSeparation } from '../plugins/share/auto/service';
+import { registerAutoRoutes } from '../plugins/share/auto/routes';
+import { onSongDownloaded } from '../plugins/melodiq/services/downloadEvents';
 import { registerRemoteLibrary } from '../plugins/share/remote/routes';
 import { remoteLibrary } from '../plugins/share/remote/library';
 import { SongDownload } from '../plugins/share/remote/download';
@@ -139,10 +142,16 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
     );
     registerSharePullRoutes(app, config.pullManager ?? pullManager);
     const runner = config.processRunner ?? processRunner;
-    registerAskRoutes(app, runner);
+    const auto = config.autoSeparation ?? new AutoSeparation({ runner });
+    registerAskRoutes(app, runner, (songId) => auto.cancelled(songId));
+    registerAutoRoutes(app, auto);
+    onSongDownloaded((songId) => void auto.downloaded(songId));
     // requests that were open when the server stopped go on, once the library is read
     if (config.activePlugins.some((p) => p.trim().toLowerCase() === 'melodiq')) {
-      void initialScan().then(() => runner.resume());
+      void initialScan().then(() => {
+        runner.resume();
+        auto.start();
+      });
     }
   }
 
