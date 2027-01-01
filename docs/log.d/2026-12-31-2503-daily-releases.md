@@ -1,3 +1,0 @@
-## 2026-12-31 — Daily releases, unreleased changes in What's New (Claude Code)
-
-- [ci-cd-pipelines §2.6](../workflows/ci-cd-pipelines.md), [deployment §2](../tech/deployment.md), [i18n-strategy](../tech/i18n-strategy.md): the release workflow runs daily and only for changes users notice; it leaves a release pull request with commits of its own alone; web builds list the changes since their release (#2503). The app keeps 60 releases instead of 30, because they now come daily. `RELEASE_TOKEN` is configured (the workflow opened #2295), the note that it is missing is gone. Code outside `docs/` changed.
