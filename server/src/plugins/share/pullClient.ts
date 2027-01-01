@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import dns from 'node:dns';
-import { Readable } from 'node:stream';
+import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ShareFileWithHash, ShareItem, ShareItemDetail, ShareItemKind } from './manifest';
 import { hashFile } from './hash';
@@ -11,12 +11,15 @@ import type { LinkOffer } from './pairing';
 import { FINGERPRINT } from '../../core/hostLink/trustStore';
 import { NOT_PAIRED } from '../../core/hostLink/app';
 import type { LinkRequest } from '../../core/hostLink/client';
+import { readCappedJson } from '../../utils/cappedBody';
 
 /** A connection to the library of another server: by one-time code, or to a paired host. */
 export interface RemoteShare {
   /** Origin of the sharing server, e.g. `http://192.168.1.20:3000`. */
   url: string;
   expiresAt: number;
+  /** The paired host it leads to; a one-time share has none. */
+  hostId?: string;
   /** A request to one of its share routes, with what proves this server's right. */
   fetch(path: string, init?: LinkRequest): Promise<Response>;
 }
@@ -43,6 +46,9 @@ export class NotPairedError extends ForgottenError {}
 export class UnreachableError extends PullError {}
 
 const REQUEST_TIMEOUT_MS = 15_000;
+/** A whole library's list, and one item with all its files. */
+const MAX_MANIFEST_BYTES = 64 * 1024 * 1024;
+const MAX_ITEM_BYTES = 8 * 1024 * 1024;
 
 /**
  * The origin of a sharing server from what the owner typed; the host must be on the local
@@ -84,7 +90,7 @@ async function request(url: string, init: RequestInit): Promise<Response> {
 export const failure = async (res: Response): Promise<PullError> => {
   if (res.status === 401) return new PullError('The share has ended or the code was wrong.');
   if (res.status === 429) return new PullError('Too many attempts. Try again in a minute.');
-  const body = (await res.json().catch(() => null)) as { error?: unknown; code?: unknown } | null;
+  const body = (await readCappedJson(res)) as { error?: unknown; code?: unknown } | null;
   if (res.status === 403 && body?.code === NOT_PAIRED) {
     return new ForgottenError('The other device no longer remembers this one.');
   }
@@ -133,7 +139,7 @@ const tokenShare = (url: string, token: string, expiresAt: number): RemoteShare 
 });
 
 const shareAnswer = async (url: string, res: Response) => {
-  const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  const body = (await readCappedJson(res)) as Record<string, unknown> | null;
   if (typeof body?.token !== 'string' || typeof body.expiresAt !== 'number') {
     throw new PullError('The other server sent an unreadable answer.');
   }
@@ -173,7 +179,7 @@ export async function fetchManifest(share: RemoteShare): Promise<ShareItem[]> {
       throw new UnreachableError('The other server did not answer.');
     });
   if (!res.ok) throw await failure(res);
-  return parseManifest(await res.json().catch(() => null));
+  return parseManifest(await readCappedJson(res, MAX_MANIFEST_BYTES));
 }
 
 export const itemPath = (kind: ShareItemKind, id: string): string =>
@@ -191,7 +197,7 @@ export async function fetchItem(
     throw new UnreachableError('The other server did not answer.');
   });
   if (!res.ok) throw await failure(res);
-  const detail = parseItemDetail(await res.json().catch(() => null));
+  const detail = parseItemDetail(await readCappedJson(res, MAX_ITEM_BYTES));
   if (typeof detail === 'string') throw new PullError(detail);
   return detail;
 }
@@ -247,12 +253,21 @@ export async function stageFile(
       const append = offset > 0 && res.status === 206;
       let written = append ? offset : 0;
       const body = Readable.fromWeb(res.body as Parameters<typeof Readable.fromWeb>[0]);
-      body.on('data', (chunk: Buffer) => {
-        written += chunk.length;
-        onProgress?.(Math.min(written, file.size));
+      // not a byte more than announced reaches the disk
+      const limit = new Transform({
+        transform(chunk: Buffer, _encoding, done) {
+          written += chunk.length;
+          if (written > file.size) {
+            done(new PullError(`"${file.name}" is larger than announced.`));
+            return;
+          }
+          onProgress?.(written);
+          done(null, chunk);
+        },
       });
-      await pipeline(body, fs.createWriteStream(part, { flags: append ? 'a' : 'w' })).catch(
-        (e: unknown) => {
+      await pipeline(body, limit, fs.createWriteStream(part, { flags: append ? 'a' : 'w' })).catch(
+        async (e: unknown) => {
+          if (e instanceof PullError) await fs.promises.rm(part, { force: true });
           // `fetch` and `linkFetch` report a connection lost in the middle as a TypeError; a full disk is none
           if (signal?.aborted || !(e instanceof TypeError)) throw e;
           throw new UnreachableError('The other server did not answer.');

@@ -5,6 +5,7 @@ import { readStateFile } from '../../plugins/share/stateFile';
 import { writeFileAtomic } from '../../utils/atomicWrite';
 import { withKeyLock } from '../../utils/keyedLock';
 import { entryState, type PendingPairing } from './entryState';
+import { dropPeer } from './peers';
 
 /**
  * `caller`: the other host may call this one with `scopes`. `host`: this host calls the other one
@@ -70,8 +71,11 @@ export class TrustStore {
 
   /** The confirmed entry of a host that may call this one. */
   find(fingerprint: string): TrustedHost | null {
-    const entry = this.list().find((h) => h.fingerprint === fingerprint && h.role === 'caller');
-    return entry && !entry.pending ? entry : null;
+    // a new pairing that waits stands next to the confirmed one it may replace
+    const entry = this.list().find(
+      (h) => h.fingerprint === fingerprint && h.role === 'caller' && !h.pending,
+    );
+    return entry ?? null;
   }
 
   /** Whether this caller's pairing waits for the owner's confirmation. */
@@ -100,7 +104,11 @@ export class TrustStore {
     });
   }
 
-  /** Trusts a host; an entry with the same fingerprint or `ref` in the same role is replaced. */
+  /**
+   * Trusts a host; an entry with the same fingerprint or `ref` in the same role is replaced. A
+   * caller that still waits replaces no confirmed entry: whoever sends a fingerprint at pairing has
+   * not proved to hold its key.
+   */
   async add(host: NewTrustedHost): Promise<TrustedHost> {
     const { fingerprint, name, scopes, role = 'caller', ref, pending } = host;
     if (!FINGERPRINT.test(fingerprint)) throw new Error('Not a key fingerprint.');
@@ -114,20 +122,26 @@ export class TrustStore {
       ref,
       pending,
     };
-    await this.update((hosts) => [
-      ...hosts.filter(
-        (h) => h.role !== role || (h.fingerprint !== fingerprint && !(ref && h.ref === ref)),
-      ),
-      entry,
-    ]);
+    const replaced = (h: TrustedHost) =>
+      h.role === role &&
+      ((ref && h.ref === ref) ||
+        (h.fingerprint === fingerprint && !(role === 'caller' && pending)));
+    await this.update((hosts) => [...hosts.filter((h) => !replaced(h)), entry]);
     return entry;
   }
 
-  private remove(match: (h: TrustedHost) => boolean): Promise<boolean> {
-    return this.update((hosts) => {
+  private async remove(match: (h: TrustedHost) => boolean): Promise<boolean> {
+    const gone = new Set<string>();
+    const removed = await this.update((hosts) => {
       const kept = hosts.filter((h) => !match(h));
-      return kept.length === hosts.length ? null : kept;
+      if (kept.length === hosts.length) return null;
+      for (const h of hosts) if (h.role === 'caller' && match(h)) gone.add(h.fingerprint);
+      for (const h of kept) if (h.role === 'caller' && !h.pending) gone.delete(h.fingerprint);
+      return kept;
     });
+    // what it is sending or receiving right now ends too
+    gone.forEach(dropPeer);
+    return removed;
   }
 
   /** False when the host was not trusted. */
@@ -167,7 +181,9 @@ export class TrustStore {
   /** Notes that the host was here; never brings back a revoked one. */
   async touch(fingerprint: string): Promise<void> {
     await this.update((hosts) => {
-      const host = hosts.find((h) => h.fingerprint === fingerprint && h.role === 'caller');
+      const host = hosts.find(
+        (h) => h.fingerprint === fingerprint && h.role === 'caller' && !h.pending,
+      );
       const now = this.now();
       if (!host || (host.lastUsedAt !== null && now - host.lastUsedAt < TOUCH_EVERY_MS)) {
         return null;

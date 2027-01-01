@@ -27,8 +27,13 @@ export function registerGrantRoutes(
   app.post('/api/share/grants/:id/confirm', requireAuth, requireMasterToken, async (c) => {
     const id = c.req.param('id');
     const { check } = await readJsonObject<{ check: unknown }>(c);
-    if (typeof check !== 'string' || !(await pairing.confirm(id, check))) {
+    const replaced = typeof check === 'string' ? await pairing.confirm(id, check) : null;
+    if (!replaced) {
       return c.json({ error: 'This check code is no longer waiting. Pair the device again.' }, 409);
+    }
+    for (const old of replaced) {
+      store.closeShareOf(old);
+      await endProcessing(old);
     }
     audit('share.link_confirmed', c, { grant: id });
     return c.json(devices());

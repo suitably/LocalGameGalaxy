@@ -130,7 +130,11 @@ const whoami = (server, caller) =>
 /** `b` enters the code `a` shows, remembered; `at` is where `b` finds `a`. */
 async function pair(a, b, at = a.url) {
   const { body } = await a.owner('/api/share/open', { remember: true });
-  const connected = await b.owner('/api/share/pull/connect', { address: at, code: body.code });
+  const connected = await b.owner('/api/share/pull/connect', {
+    address: at,
+    code: body.code,
+    remember: true,
+  });
   assert.equal(connected.status, 200, JSON.stringify(connected.body));
 }
 
@@ -169,6 +173,15 @@ test('pairing: the same check code on both, trusted only once it is confirmed', 
     scopes: ['pull'],
   });
   assert.equal((await a.devices())[0].link.state, 'confirmed');
+  // the other side never confirms by itself: its user compares the code too
+  assert.equal((await b.hosts())[0].link.state, 'pending');
+  // and until then it is not used: nothing is read from it
+  const early = await b.owner('/api/share/pull/connect', { hostId: host.id });
+  assert.equal(early.status, 400);
+  assert.match(early.body.error, /confirm it on this device/);
+  const route = `/api/share/pull/hosts/${host.id}/confirm`;
+  assert.equal((await b.owner(route, { check: 'AAAA-AAAA-AAAA' })).status, 409);
+  assert.equal((await b.owner(route, { check: host.link.check })).status, 200);
   assert.equal((await b.hosts())[0].link.state, 'confirmed');
   // the pin gives the granting host no right on the other one
   assert.equal((await whoami(b, a)).status, 403);
@@ -269,6 +282,49 @@ test('pairing: a fingerprint swapped on the way shows as two different codes', a
   assert.match(device.link.check, CODE);
   assert.match(host.link.check, CODE);
   assert.notEqual(device.link.check, host.link.check);
+});
+
+/** A share whose answer carries `grant`, whatever the code was opened with. */
+async function forger(t, grant) {
+  const server = http.createServer(async (req, res) => {
+    await req.toArray();
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ token: 't', expiresAt: Date.now() + 60_000, grant }));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  return `127.0.0.1:${server.address().port}`;
+}
+
+test('pairing: a share alone never makes a paired host, and never replaces a pin', async (t) => {
+  const [a, b] = [await startServer(t), await startServer(t)];
+  const grant = {
+    serverId: 'friend',
+    name: 'Friend',
+    scopes: ['pull'],
+    link: { fingerprint: 'f'.repeat(64), nonce: '0'.repeat(32), port: 47801 },
+  };
+  const connect = (address, remember) =>
+    b.owner('/api/share/pull/connect', { address, code: 'x', remember });
+
+  // this user did not ask to remember the other device
+  assert.equal((await connect(await forger(t, grant), false)).status, 200);
+  assert.deepEqual(await b.hosts(), []);
+  assert.deepEqual(trustOf(b).list(), []);
+
+  await pair(a, b);
+  const [host] = await b.hosts();
+  const before = trustOf(b).list();
+  for (const clash of [
+    // the id of a pinned host with another key, and a pinned key under another id
+    { ...grant, serverId: host.id },
+    { ...grant, link: { ...grant.link, fingerprint: identityOf(a).fingerprint } },
+  ]) {
+    const answer = await connect(await forger(t, clash), true);
+    assert.equal(answer.body.clash, true);
+    assert.deepEqual(trustOf(b).list(), before);
+    assert.deepEqual(await b.hosts().then((list) => list.map((h) => h.url)), [host.url]);
+  }
 });
 
 test('the check code', async () => {

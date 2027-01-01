@@ -3,6 +3,7 @@ import { linkFetch, type LinkTarget } from '../../core/hostLink/client';
 import { hostOf, linkAddress } from '../../core/hostLink/address';
 import { entryState } from '../../core/hostLink/entryState';
 import { loadHostIdentity } from '../../core/hostLink/identity';
+import { readCappedJson } from '../../utils/cappedBody';
 import { TrustStore } from '../../core/hostLink/trustStore';
 import type { HostStore, RememberedHost } from './hosts';
 import {
@@ -28,10 +29,10 @@ async function ask(target: LinkTarget): Promise<Answer | null> {
     const res = await linkFetch(target, '/api/host-link/whoami', {
       signal: AbortSignal.timeout(ANSWER_MS),
     });
-    const body = (await res.json()) as { code?: unknown };
+    const body = (await readCappedJson(res)) as { code?: unknown } | null;
     if (res.status === 200) return 'ok';
-    if (body.code === NOT_CONFIRMED) return 'not_confirmed';
-    return body.code === NOT_PAIRED ? 'not_paired' : null;
+    if (body?.code === NOT_CONFIRMED) return 'not_confirmed';
+    return body?.code === NOT_PAIRED ? 'not_paired' : null;
   } catch {
     return null;
   }
@@ -49,10 +50,31 @@ function candidates(host: RememberedHost, typed?: string): string[] {
   return [...new Set([...extra, ...host.addresses])];
 }
 
+/** What ends the connections to a host at once when it is forgotten. */
+const forgotten = new Map<string, AbortController>();
+const keyOf = (hosts: HostStore, id: string) => `${hosts.stateDir()}\n${id}`;
+
+function forgetSignal(key: string): AbortSignal {
+  const controller = forgotten.get(key) ?? new AbortController();
+  forgotten.set(key, controller);
+  return controller.signal;
+}
+
+/** Cuts what runs to this host right now: uploads, copies and streams. */
+export function cutPairedShares(hosts: HostStore, id: string): void {
+  const key = keyOf(hosts, id);
+  forgotten.get(key)?.abort(new ForgottenError('This device is not remembered any more.'));
+  forgotten.delete(key);
+}
+
+const pinOf = (trust: TrustStore, id: string) =>
+  trust.list().find((h) => h.role === 'host' && h.ref === id);
+
 /**
  * Connects to a paired host over its TLS port (ADR-0015 decision 4): the last working address
  * first, then the others. Which of them answers does not matter, only the pinned fingerprint.
- * A pairing that waited is settled here: confirmed, or dropped when the other owner refused it.
+ * A pairing is usable only once the user of this host confirmed the check code; until then the
+ * other host is only asked whether it refused, and nothing is read from it or sent to it.
  */
 export async function openPairedShare(
   hosts: HostStore,
@@ -62,7 +84,7 @@ export async function openPairedShare(
   const host = hosts.get(id);
   if (!host) throw new ForgottenError('This device is not remembered.');
   const trust = new TrustStore(() => hosts.stateDir());
-  const pin = trust.list().find((h) => h.role === 'host' && h.ref === id);
+  const pin = pinOf(trust, id);
   if (!pin) throw new NotPairedError(NOT_PAIRED_HERE);
   const identity = loadHostIdentity(hosts.stateDir());
 
@@ -70,21 +92,32 @@ export async function openPairedShare(
     const target = { address, fingerprint: pin.fingerprint, identity };
     const answer = await ask(target);
     if (answer === null) continue;
-    if (answer === 'not_confirmed') {
-      hosts.used(id, address);
-      throw new NotPairedError('Confirm the check code on the other device first.');
-    }
     if (answer === 'not_paired') {
       // a waiting pairing that was refused there, or lapsed
       if (entryState(pin, Date.now()) !== 'confirmed') await trust.removeByRef('host', id);
       throw new ForgottenError('The other device no longer remembers this one.');
     }
-    if (pin.pending) await trust.confirm('host', id, pin.pending.check);
     hosts.used(id, address);
+    if (pin.pending) {
+      throw new NotPairedError('Compare the check code and confirm it on this device first.');
+    }
+    if (answer === 'not_confirmed') {
+      throw new NotPairedError('Confirm the check code on the other device first.');
+    }
+    const gone = forgetSignal(keyOf(hosts, id));
     return {
       url: `https://${address}`,
+      hostId: id,
       expiresAt: Date.now() + SHARE_MS,
-      fetch: (path, init) => linkFetch(target, path, init),
+      fetch: async (path, init = {}) => {
+        // asked at every request: the host may have been forgotten or paired anew meanwhile
+        const now = pinOf(trust, id);
+        if (!hosts.get(id) || now?.fingerprint !== pin.fingerprint || now.pending) {
+          throw new ForgottenError('This device is not remembered any more.');
+        }
+        const signal = init.signal ? AbortSignal.any([init.signal, gone]) : gone;
+        return linkFetch(target, path, { ...init, signal });
+      },
     };
   }
   hosts.away(id);

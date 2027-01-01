@@ -120,9 +120,56 @@ export class HostPairing {
     });
   }
 
-  /** The user saw the same code on both devices. False when that code no longer waits. */
-  confirm(grantId: string, check: string): Promise<boolean> {
-    return this.trust.confirm('caller', grantId, check);
+  private callerEntry(grantId: string): TrustedHost | undefined {
+    return this.trust.list().find((h) => h.role === 'caller' && h.ref === grantId);
+  }
+
+  /**
+   * The user saw the same code on both devices; null when that code no longer waits. Only now does
+   * the new grant replace the device's earlier one: with the same key, the owner's choice of rights
+   * goes over to it. Answers the replaced grants.
+   */
+  async confirm(grantId: string, check: string): Promise<string[] | null> {
+    if (!(await this.trust.confirm('caller', grantId, check))) return null;
+    const own = this.callerEntry(grantId)?.fingerprint;
+    // also a grant this key holds under another id, e.g. after its device lost its id
+    const sameKey = this.trust
+      .list()
+      .filter((h) => h.role === 'caller' && h.fingerprint === own && h.ref !== grantId);
+    const older = [
+      ...new Set([...this.grants.siblings(grantId), ...sameKey.flatMap((h) => h.ref ?? [])]),
+    ];
+    for (const id of older) {
+      if (own && this.callerEntry(id)?.fingerprint === own) {
+        for (const scope of this.grants.get(id)?.scopes ?? []) {
+          await this.setScope(grantId, scope, true);
+        }
+      }
+      await this.revoke(id);
+    }
+    return older;
+  }
+
+  /** Drops earlier attempts of the same device that nobody confirmed. */
+  async dropUnconfirmed(grantId: string): Promise<void> {
+    for (const id of this.grants.siblings(grantId)) {
+      if (this.callerEntry(id)?.pending) await this.revoke(id);
+    }
+  }
+
+  /**
+   * Receiving side: whether a grant of this host would take the place of one that is pinned to
+   * another key, be it under the same id or the same key under another id.
+   */
+  clashes(hostId: string, fingerprint: string): boolean {
+    return this.trust
+      .list()
+      .some((h) => h.role === 'host' && (h.ref === hostId) !== (h.fingerprint === fingerprint));
+  }
+
+  /** Receiving side: the user saw the same code. False when that code no longer waits. */
+  confirmHost(hostId: string, check: string): Promise<boolean> {
+    return this.trust.confirm('host', hostId, check);
   }
 
   /** Changes the scope on the grant and on the fingerprint; false without such a device. */
@@ -138,11 +185,6 @@ export class HostPairing {
   async revoke(grantId: string): Promise<boolean> {
     await this.trust.removeByRef('caller', grantId);
     return this.grants.revoke(grantId);
-  }
-
-  /** Forgets the fingerprint of a grant that another one replaced. */
-  async dropCaller(grantId: string): Promise<void> {
-    await this.trust.removeByRef('caller', grantId);
   }
 
   async forgetHost(hostId: string): Promise<void> {

@@ -32,6 +32,16 @@ export interface LinkRequest {
 const HANDSHAKE_TIMEOUT_MS = 10_000;
 
 /** One connection per request: a full handshake, so the other key is checked every time. */
+/** The fingerprint of the certificate the other side sent; null when it cannot be read. */
+function peerFingerprint(socket: tls.TLSSocket): string | null {
+  try {
+    const certificate = socket.getPeerX509Certificate();
+    return certificate ? keyFingerprint(certificate.publicKey) : null;
+  } catch {
+    return null;
+  }
+}
+
 class PinnedAgent extends https.Agent {
   constructor(private readonly target: LinkTarget) {
     super({ keepAlive: false });
@@ -51,6 +61,8 @@ class PinnedAgent extends https.Agent {
       rejectUnauthorized: false,
     });
     const fail = (error: Error) => {
+      // a late error of a socket nobody uses must not end the process
+      socket.on('error', () => undefined);
       socket.destroy();
       done(error);
     };
@@ -65,8 +77,7 @@ class PinnedAgent extends https.Agent {
     socket.once('secureConnect', () => {
       clearTimeout(timer);
       socket.removeAllListeners('error');
-      const certificate = socket.getPeerX509Certificate();
-      if (!certificate || keyFingerprint(certificate.publicKey) !== this.target.fingerprint) {
+      if (peerFingerprint(socket) !== this.target.fingerprint) {
         fail(new WrongHostError('Another device answers at this address.'));
         return;
       }
@@ -119,6 +130,21 @@ function bodyOf(res: http.IncomingMessage): ReadableStream<Uint8Array> {
   );
 }
 
+/** Statuses whose answer has no body (`Response` refuses one). */
+const NO_BODY = [204, 205, 304];
+
+/** Throws for a status outside 200–599 and for headers `Headers` refuses. */
+function answerOf(res: http.IncomingMessage, method: string): Response {
+  const status = res.statusCode ?? 502;
+  const empty = method === 'HEAD' || NO_BODY.includes(status);
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(res.headers)) {
+    if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value);
+  }
+  if (empty) res.resume();
+  return new Response(empty ? null : bodyOf(res), { status, headers });
+}
+
 export function linkFetch(
   target: LinkTarget,
   path: string,
@@ -138,14 +164,13 @@ export function linkFetch(
         ? undefined
         : Readable.fromWeb(body as Parameters<typeof Readable.fromWeb>[0]);
     req.once('response', (res) => {
-      const status = res.statusCode ?? 502;
-      const empty = method === 'HEAD' || status === 204 || status === 304;
-      if (empty) res.resume();
-      const answer = new Headers();
-      for (const [name, value] of Object.entries(res.headers)) {
-        if (value !== undefined) answer.set(name, Array.isArray(value) ? value.join(', ') : value);
+      // what the other host sends may be anything; a throw here would end the process
+      try {
+        resolve(answerOf(res, method));
+      } catch (e: unknown) {
+        req.destroy();
+        reject(new TypeError('The other host sent an unusable answer.', { cause: e }));
       }
-      resolve(new Response(empty ? null : bodyOf(res), { status, headers: answer }));
     });
     req.on('error', (error) => {
       source?.destroy();
@@ -155,7 +180,7 @@ export function linkFetch(
       req.end(body as string | undefined);
       return;
     }
-    source.once('error', (error) => req.destroy(error));
+    source.on('error', (error) => req.destroy(error));
     source.pipe(req);
   });
 }

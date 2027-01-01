@@ -1,12 +1,17 @@
 import type { TLSSocket } from 'node:tls';
 import type { HttpBindings } from '@hono/node-server';
 import { Hono, type MiddlewareHandler } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { keyFingerprint } from './certificate';
 import type { TrustStore, TrustedHost } from './trustStore';
 
 export type HostLinkEnv = {
   Bindings: HttpBindings;
-  Variables: { peer: TrustedHost };
+  Variables: {
+    peer: TrustedHost;
+    /** Whether the caller may still do this: pairing and rights can end while a request runs. */
+    stillAllowed: (scope: string) => boolean;
+  };
 };
 
 /** What this host can do for another one. */
@@ -54,12 +59,21 @@ const requireTrustedHost =
     }
     const peer = { ...entry, name: grant.name, scopes: grant.scopes };
     c.set('peer', peer);
+    c.set('stillAllowed', (scope) => {
+      const now = trust.find(fingerprint);
+      const held = now?.ref ? grantOf(now.ref) : now;
+      return now?.ref === entry.ref && !!held?.scopes.includes(scope);
+    });
     // a full disk must not lock a paired host out
     await trust.touch(peer.fingerprint).catch((e: unknown) => {
       console.warn('[HostLink] Could not note the last use:', e);
     });
     await next();
   };
+
+/** As on the plain port (`core/bodyLimits.ts`). */
+const MAX_BODY_BYTES = 5 * 1024 * 1024;
+const UPLOAD = /^\/api\/share\/process\/requests\/[^/]+\/files$/;
 
 /** The routes of the host link port. Every one of them needs a paired host. */
 export function createHostLinkApp(
@@ -71,6 +85,12 @@ export function createHostLinkApp(
 ): Hono<HostLinkEnv> {
   const app = new Hono<HostLinkEnv>();
   app.use('*', requireTrustedHost(trust, grantOf));
+  const limit = bodyLimit({
+    maxSize: MAX_BODY_BYTES,
+    onError: (c) => c.json({ error: 'Request body too large' }, 413),
+  });
+  // a file to process is limited to what was announced for it, while it arrives
+  app.use('*', (c, next) => (UPLOAD.test(c.req.path) ? next() : limit(c, next)));
   app.get('/api/host-link/whoami', async (c) => {
     const { fingerprint, name, scopes } = c.get('peer');
     return c.json({ caller: { fingerprint, name, scopes }, host: await facts() });

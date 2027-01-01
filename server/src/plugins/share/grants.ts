@@ -92,9 +92,22 @@ export class GrantStore {
     return state.serverId;
   }
 
-  /** The grant the server `deviceId` holds, if it is remembered. */
+  /** The newest grant of the server `deviceId`, if it is remembered. */
   idOf(deviceId: string): string | null {
-    return this.read().grants.find((g) => g.deviceId === deviceId)?.id ?? null;
+    return (
+      this.read()
+        .grants.filter((g) => g.deviceId === deviceId)
+        .pop()?.id ?? null
+    );
+  }
+
+  /** The other grants of the same device as `id`. */
+  siblings(id: string): string[] {
+    const { grants } = this.read();
+    const own = grants.find((g) => g.id === id);
+    return own
+      ? grants.filter((g) => g.id !== id && g.deviceId === own.deviceId).map((g) => g.id)
+      : [];
   }
 
   /** One grant as the owner sees it. */
@@ -103,19 +116,21 @@ export class GrantStore {
     return grant ? info(grant) : null;
   }
 
-  /** A grant for `deviceId`; one it already has is replaced and its scopes are kept. */
+  /**
+   * A new grant for `deviceId`, with `pull` only. One it already has stays until the new pairing is
+   * confirmed (`pairing.ts`): who sends an id at pairing has not proved to be that device.
+   */
   issue(name: string, deviceId: string): IssuedGrant {
     const state = this.read();
-    const before = state.grants.find((g) => g.deviceId === deviceId);
     const grant: Grant = {
       id: crypto.randomUUID(),
       deviceId,
       name,
-      scopes: before ? [...new Set(['pull', ...before.scopes])] : ['pull'],
+      scopes: ['pull'],
       createdAt: this.now(),
       lastUsedAt: null,
     };
-    state.grants = [...state.grants.filter((g) => g.deviceId !== deviceId), grant];
+    state.grants = [...state.grants, grant];
     writeStateFile(this.file(), state);
     return { id: grant.id, serverId: state.serverId, scopes: grant.scopes };
   }

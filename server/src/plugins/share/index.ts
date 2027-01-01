@@ -102,14 +102,14 @@ export function registerShareRoutes(
     const deviceId = sanitizeDeviceLabel(body.deviceId);
     const before = deviceId ? grants.idOf(deviceId) : null;
     const pairable = result.remember && deviceId && pairing.canPair(body.fingerprint);
+    // an earlier grant stays until the new pairing is confirmed
     const issued = pairable ? grants.issue(device, deviceId) : undefined;
     // also a device remembered earlier: revoking it ends this share too
     const held = issued?.id ?? before;
     if (held) store.notePeerGrant(held);
     let grant;
     if (issued) {
-      // a new grant replaces the device's old one, with its fingerprint
-      if (before) await pairing.dropCaller(before);
+      await pairing.dropUnconfirmed(issued.id);
       // the code is used up: a fingerprint that cannot be stored costs only the pairing
       const link = await pairing
         .offer({ id: issued.id, name: device, scopes: issued.scopes }, body.fingerprint)

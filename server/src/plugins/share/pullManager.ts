@@ -61,6 +61,8 @@ export interface PullStatus {
   source: { url: string; expiresAt: number } | null;
   running: boolean;
   items: PullItemState[];
+  /** Only in the answer to `connect`: not remembered, another key is pinned for that host. */
+  clash?: boolean;
 }
 
 export type PullManifestItem = ShareItem & {
@@ -72,6 +74,9 @@ export interface PullSelection {
   kind: ShareItemKind;
   id: string;
 }
+
+/** A larger karaoke `.txt` is none. */
+const MAX_TXT_BYTES = 2 * 1024 * 1024;
 
 /** Where an item's files go; null when this server has no place for that kind. */
 function targetRoot(kind: ShareItemKind): string | null {
@@ -146,7 +151,16 @@ export class PullManager {
     };
   }
 
-  async connect(address: string, code: string, pairing?: HostPairing): Promise<PullStatus> {
+  /**
+   * Connects with a one-time code. The other host is remembered only when `remember` says so: its
+   * answer alone never makes it a paired host.
+   */
+  async connect(
+    address: string,
+    code: string,
+    pairing?: HostPairing,
+    remember = false,
+  ): Promise<PullStatus> {
     if (this.abort) throw new PullError('A download is running.');
     const url = await resolveShareUrl(address);
     const name = os.hostname().slice(0, 60);
@@ -154,10 +168,14 @@ export class PullManager {
       url,
       code,
       name,
-      orUnremembered(() => this.hosts.deviceId()),
-      pairing?.ownFingerprint(),
+      remember ? orUnremembered(() => this.hosts.deviceId()) : undefined,
+      remember ? pairing?.ownFingerprint() : undefined,
     );
-    if (grant) {
+    if (remember && grant && pairing?.clashes(grant.serverId, grant.link.fingerprint)) {
+      // the code is used up: the connection stays, only nothing is remembered
+      return { ...this.adopt(share), clash: true };
+    }
+    if (remember && grant) {
       const { serverId: id, link, scopes } = grant;
       const { hostname, host } = new URL(url);
       const name = grant.name || host;
@@ -185,6 +203,11 @@ export class PullManager {
     this.items = [];
     this.manifest = [];
     return this.status();
+  }
+
+  /** The host was forgotten: a connection to it ends, with what it is copying. */
+  forgot(hostId: string): void {
+    if (this.share?.hostId === hostId) this.disconnect();
   }
 
   disconnect(): PullStatus {
@@ -302,7 +325,8 @@ export class PullManager {
 
     const patches: TxtPatch[] = [];
     const usable = new Set([...plan.same, ...plan.missing].map((f) => f.name));
-    for (const file of plan.stemsFit ? plan.differs.filter((f) => isSongTxt(f.name)) : []) {
+    const texts = plan.differs.filter((f) => isSongTxt(f.name) && f.size <= MAX_TXT_BYTES);
+    for (const file of plan.stemsFit ? texts : []) {
       const target = targetPath(folder, file.name);
       const ours = await readPatchable(target);
       if (ours === null) continue;

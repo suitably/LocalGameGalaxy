@@ -14,6 +14,7 @@ const { createHostLinkApp } = require('../dist/core/hostLink/app.js');
 const { loadHostIdentity } = require('../dist/core/hostLink/identity.js');
 const { TrustStore } = require('../dist/core/hostLink/trustStore.js');
 const { registerShareLinkRoutes } = require('../dist/plugins/share/linkRoutes.js');
+const { cutPairedShares, openPairedShare } = require('../dist/plugins/share/pairedShare.js');
 
 const waitFor = async (check, what, timeoutMs = 20000) => {
   const end = Date.now() + timeoutMs;
@@ -197,6 +198,18 @@ test('copying from a paired host over its TLS port', async (t) => {
     fs.writeFileSync(file, before);
     await new PullManager(away).connectRemembered(host.id);
     assert.strictEqual(away.list()[0].away, false);
+  });
+
+  await t.test('forgetting a host stops what already runs to it', async () => {
+    const share = await openPairedShare(hosts, id);
+    assert.strictEqual((await share.fetch('/api/share/ping')).status, 200);
+    const file = fs.readFileSync(path.join(dirs.aState, 'share-hosts.json'), 'utf-8');
+    const running = await share.fetch('/api/share/manifest');
+    cutPairedShares(hosts, id);
+    await running.text().catch(() => undefined);
+    hosts.forget(id);
+    await assert.rejects(share.fetch('/api/share/ping'), /not remembered/);
+    fs.writeFileSync(path.join(dirs.aState, 'share-hosts.json'), file);
   });
 
   await t.test('a pin of another key counts as not there; a revoked host is told so', async () => {

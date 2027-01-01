@@ -29,12 +29,18 @@ function pairingOf(stateDir) {
  */
 async function pairHosts({ manager, stateDir, owner, port }) {
   const { code } = await owner('/api/share/open', 'POST', { remember: true });
-  await manager.connect(`127.0.0.1:${port}`, code, pairingOf(stateDir));
+  const pairing = pairingOf(stateDir);
+  await manager.connect(`127.0.0.1:${port}`, code, pairing, true);
   manager.disconnect();
   const { grants } = await owner('/api/share/grants');
   const grant = grants.find((g) => g.link?.state === 'pending');
   if (!grant) throw new Error(`no pairing waits: ${JSON.stringify(grants)}`);
   await owner(`/api/share/grants/${grant.id}/confirm`, 'POST', { check: grant.link.check });
+  // the same code stands on this side, and its user confirms it here too
+  for (const host of manager.hosts.list()) {
+    const link = pairing.status('host', host.id);
+    if (link.state === 'pending') await pairing.confirmHost(host.id, link.check);
+  }
   return grant;
 }
 

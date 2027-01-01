@@ -46,7 +46,7 @@ export function registerProcessRoutes(app: Hono<HostLinkEnv>, service: ProcessSe
     answer(c, true, async (grant) => {
       const body = parseProcessRequest(await readJsonObject<Record<string, unknown>>(c));
       if (typeof body === 'string') throw new ProcessRefusal(body, 400);
-      const view = await service.create(grant, body);
+      const view = await service.create(grant, body, () => c.get('stillAllowed')('process'));
       audit('share.process_requested', c as unknown as Context<HonoEnv>, {
         grant,
         request: view.id,
@@ -58,7 +58,9 @@ export function registerProcessRoutes(app: Hono<HostLinkEnv>, service: ProcessSe
   app.put('/api/share/process/requests/:id/files', (c) =>
     answer(c, true, async (grant) => {
       const name = c.req.query('name') ?? '';
-      const result = await service.receive(grant, c.req.param('id'), name, c.req.raw.body);
+      const result = await service.receive(grant, c.req.param('id'), name, c.req.raw.body, () =>
+        c.get('stillAllowed')('process'),
+      );
       if (result === 'too_large')
         throw new ProcessRefusal('The file is larger than announced.', 413);
       if (result === 'damaged') throw new ProcessRefusal('The file arrived damaged.', 400);
@@ -67,7 +69,9 @@ export function registerProcessRoutes(app: Hono<HostLinkEnv>, service: ProcessSe
   );
 
   app.post('/api/share/process/requests/:id/start', (c) =>
-    answer(c, true, (grant) => service.start(grant, c.req.param('id'))),
+    answer(c, true, (grant) =>
+      service.start(grant, c.req.param('id'), () => c.get('stillAllowed')('process')),
+    ),
   );
 
   app.get('/api/share/process/requests/:id', (c) =>

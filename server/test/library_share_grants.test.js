@@ -17,7 +17,7 @@ const tempDir = (t, prefix) => {
   return dir;
 };
 
-test('grant store: no secret, one grant per device, its scopes kept', (t) => {
+test('grant store: no secret, a new grant starts at pull beside the earlier one', (t) => {
   const dir = tempDir(t, 'grants-');
   let now = 1000;
   const grants = new GrantStore(
@@ -34,12 +34,14 @@ test('grant store: no secret, one grant per device, its scopes kept', (t) => {
   grants.setScope(first.id, 'process', true);
   now = 2000;
   const second = grants.issue('Phone again', 'device-1');
+  // the earlier one stays until the new pairing is confirmed
   assert.deepStrictEqual(
     grants.list().map((g) => g.id),
-    [second.id],
+    [first.id, second.id],
   );
-  // pairing again keeps what the owner had allowed
-  assert.deepStrictEqual(second.scopes, ['pull', 'process']);
+  assert.deepStrictEqual(grants.siblings(second.id), [first.id]);
+  assert.strictEqual(grants.idOf('device-1'), second.id);
+  assert.deepStrictEqual(second.scopes, ['pull']);
   assert.strictEqual(second.serverId, first.serverId);
   assert.strictEqual(grants.revoke(second.id), true);
   assert.strictEqual(grants.revoke(second.id), false);
@@ -230,7 +232,7 @@ test('remembered devices: routes', async (t) => {
     const unable = new PullManager(new HostStore(() => blocked));
     const { code } = store.open(true);
     const address = `127.0.0.1:${server.address().port}`;
-    assert.strictEqual((await unable.connect(address, code)).connected, true);
+    assert.strictEqual((await unable.connect(address, code, undefined, true)).connected, true);
     assert.ok(warnings.mock.callCount() > 0);
   });
 

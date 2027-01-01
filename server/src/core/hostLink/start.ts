@@ -44,7 +44,10 @@ export async function startConfiguredHostLink(activePlugins: string[]): Promise<
       (id) => grantStore.get(id),
       sharing ? registerShareLinkRoutes : undefined,
     );
-    return await startHostLink(app, identity, port);
+    // a pairing that waits for its confirmation asks briefly, like a stranger
+    return await startHostLink(app, identity, port, {
+      isKnown: (fingerprint) => trustStore.find(fingerprint) !== null,
+    });
   } catch (e: unknown) {
     console.warn(
       `[HostLink] Port ${port} for paired hosts is not open: ${e instanceof Error ? e.message : String(e)}`,
