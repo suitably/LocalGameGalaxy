@@ -1,13 +1,29 @@
 import { useCallback, useState } from 'react';
 import { vibrate } from '../../../lib/haptics';
 import { randomInt } from '../../../lib/secureRandom';
+import { verdictOf } from '../logic/gaps';
 import { keepCorrection } from '../logic/library';
 import { replaceSong } from '../logic/round';
-import { nextTurn, placeSong, skipSong, startTimelineGame, verdictOf } from '../logic/timeline';
-import type { Deck, Song, TimelineGame, TimelineRules, TimelineSide } from '../logic/types';
+import { nextTurn, placeSong, showSolution, skipSong, startTimelineGame } from '../logic/timeline';
+import type {
+  Deck,
+  PlacingTurn,
+  RevealedTurn,
+  Song,
+  TimelineGame,
+  TimelineRules,
+  TimelineSide,
+  VetoingTurn,
+} from '../logic/types';
+import { useChips } from './useChips';
 
 const RIGHT = 60;
 const WRONG = [60, 80, 60];
+const feelVerdict = (turn: RevealedTurn) => vibrate(verdictOf(turn) === 'right' ? RIGHT : WRONG);
+
+/** Whether the solution is still hidden. */
+const isOpen = (game: TimelineGame): game is PlacingTurn | VetoingTurn =>
+  game.phase === 'placing' || game.phase === 'vetoing';
 
 /** The running game with timelines (null in the setup). `deck` is the playlist as it is now. */
 export function useTimelineGame(deck: Deck) {
@@ -26,18 +42,20 @@ export function useTimelineGame(deck: Deck) {
     (gap: number) => {
       if (game?.phase !== 'placing') return;
       const placed = placeSong(game, gap);
-      vibrate(verdictOf(placed) === 'right' ? RIGHT : WRONG);
+      if (placed.phase === 'revealed') feelVerdict(placed);
       setGame(placed);
     },
     [game],
   );
-  /** Shows the solution before a gap was chosen; the song does not count then. */
-  const giveAway = useCallback(
-    () => setGame((now) => (now?.phase === 'placing' ? placeSong(now, null) : now)),
-    [],
-  );
+  /** Shows the solution. Before a gap was chosen that gives the song away: it does not count. */
+  const show = useCallback(() => {
+    if (!game || !isOpen(game)) return;
+    const shown = showSolution(game);
+    if (game.phase === 'vetoing') feelVerdict(shown);
+    setGame(shown);
+  }, [game]);
   const skip = useCallback(
-    () => setGame((now) => (now?.phase === 'placing' ? skipSong(now, deck, randomInt) : now)),
+    () => setGame((now) => (now && isOpen(now) ? skipSong(now, deck, randomInt) : now)),
     [deck],
   );
   const next = useCallback(
@@ -65,6 +83,7 @@ export function useTimelineGame(deck: Deck) {
     [],
   );
   const leave = useCallback(() => setGame(null), []);
+  const chips = useChips(setGame);
 
-  return { game, gameNumber, start, place, giveAway, skip, next, correct, rename, leave };
+  return { game, gameNumber, start, place, show, skip, next, correct, rename, leave, chips };
 }

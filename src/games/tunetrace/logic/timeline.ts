@@ -4,18 +4,21 @@
  * [ID: GAME-TUNETRACE-TIMELINE-LOGIC]
  */
 import { nextPlayerId } from '../../../modules/pass-and-play';
+import { chipsAfter, dealChips, resolveVetoes, withTaken } from './chips';
+import { insertAt, insertByYear, isDated, positionOf, verdictOf } from './gaps';
 import { drawFromPlaylist, songsOf, type Pick } from './round';
 import type {
   DatedSong,
   Deck,
   PlacingTurn,
   RevealedTurn,
-  Song,
   TimelineGame,
   TimelinePlayer,
   TimelineRules,
   TimelineSide,
   TimelineTable,
+  Versus,
+  VetoingTurn,
 } from './types';
 
 export const TARGETS = [5, 7, 10, 15] as const;
@@ -23,11 +26,6 @@ export const DEFAULT_TARGET = 10;
 export const MAX_TIMELINE_PLAYERS = 8;
 /** Wrong gaps that end a game together; a starting value (#2564). */
 export const LIVES = 3;
-
-/** `void`: the song does not count, because nobody chose a gap or it has no year any more. */
-export type Verdict = 'right' | 'wrong' | 'void';
-
-const isDated = (song: Song): song is DatedSong => song.year !== undefined;
 
 const datedDeck = (deck: Deck): Deck => ({
   ...deck,
@@ -75,86 +73,67 @@ export function startTimelineGame(
   const turn = draw(deck, played, pick);
   if (!turn) return null;
   const begin = { phase: 'placing', round: 1, playerId: players[0].id, ...turn } as const;
-  return rules.mode === 'versus'
-    ? { ...begin, ...rules, players: players.map((p, i) => ({ ...p, songs: firsts[i] })) }
-    : { ...begin, ...rules, players: [...players], songs: firsts[0], lives: LIVES };
+  if (rules.mode === 'together')
+    return { ...begin, mode: rules.mode, players: [...players], songs: firsts[0], lives: LIVES };
+  const { mode, target, startChips } = rules;
+  return {
+    ...begin,
+    mode,
+    target,
+    players: players.map((player, i) => ({ ...player, songs: firsts[i] })),
+    chips: startChips === null ? null : dealChips(players, startChips),
+  };
 }
 
-/** `gap` is the number of songs left of it. The year of a neighbour is right on both its sides. */
-export function isRightGap(timeline: readonly DatedSong[], gap: number, year: string): boolean {
-  const wanted = Number(year);
-  return (
-    timeline.slice(0, gap).every((song) => Number(song.year) <= wanted) &&
-    timeline.slice(gap).every((song) => wanted <= Number(song.year))
-  );
-}
+/** The choice of the player on turn; with chips the others can object before the solution. */
+export const placeSong = (turn: PlacingTurn, gap: number): VetoingTurn | RevealedTurn => {
+  if (turn.mode === 'versus' && turn.chips && turn.players.length > 1)
+    return { ...turn, chips: turn.chips, phase: 'vetoing', gap, vetoes: [] };
+  return { ...turn, phase: 'revealed', gap, vetoes: [], taken: [] };
+};
 
-const decadeOf = (year: string) => Math.floor(Number(year) / 10);
-
-/** Whether a song next to the gap is from the same decade, like 1980 to 1989. */
-const isSameDecade = (timeline: readonly DatedSong[], gap: number, year: string): boolean =>
-  [timeline[gap - 1], timeline[gap]].some(
-    (neighbour) => neighbour && decadeOf(neighbour.year) === decadeOf(year),
-  );
-
-/** The timeline on which the song of this turn belongs. */
-export const timelineOf = (table: TimelineTable, playerId: string): readonly DatedSong[] =>
-  table.mode === 'together'
-    ? table.songs
-    : (table.players.find(({ id }) => id === playerId)?.songs ?? []);
-
-/** Whether the player on turn has the handicap, also on the shared timeline. */
-export const isDecadeEnough = ({ players, playerId }: PlacingTurn | RevealedTurn): boolean =>
-  !!players.find(({ id }) => id === playerId)?.decadeIsEnough;
-
-/** Shows the solution; `gap` is null when the player sees it without having chosen. */
-export const placeSong = (turn: PlacingTurn, gap: number | null): RevealedTurn => ({
+/** Shows the solution; without a chosen gap the song does not count. */
+export const showSolution = (turn: PlacingTurn | VetoingTurn): RevealedTurn => ({
   ...turn,
   phase: 'revealed',
-  gap,
+  gap: turn.phase === 'vetoing' ? turn.gap : null,
+  vetoes: turn.phase === 'vetoing' ? turn.vetoes : [],
+  taken: [],
 });
 
-/** Read from the song every time, so a year corrected after the solution counts. */
-export function verdictOf(turn: RevealedTurn): Verdict {
-  const { song, gap } = turn;
-  if (gap === null || !isDated(song)) return 'void';
-  const songs = timelineOf(turn, turn.playerId);
-  const isRight =
-    isRightGap(songs, gap, song.year) ||
-    (isDecadeEnough(turn) && isSameDecade(songs, gap, song.year));
-  return isRight ? 'right' : 'wrong';
+/** The players with the song of this turn on the timeline of whoever placed it right. */
+export function playersAfter(turn: Versus<RevealedTurn>): TimelinePlayer[] {
+  const { song, playerId } = turn;
+  const winner = resolveVetoes(turn);
+  const players = withTaken(turn);
+  if (winner === null || !isDated(song)) return players;
+  // Without other songs taken, the song stays in the very gap the player chose.
+  const position = winner === playerId && !turn.taken.length ? positionOf(turn) : null;
+  return players.map((player) => {
+    if (player.id !== winner) return player;
+    const songs =
+      position === null ? insertByYear(player.songs, song) : insertAt(player.songs, song, position);
+    return { ...player, songs };
+  });
 }
 
-/**
- * How many songs of the timeline are left of the song once it is placed right; null when it is not.
- * With only the decade right that is not the chosen gap, so that the timeline stays in year order.
- */
-export function positionOf(turn: RevealedTurn): number | null {
-  const { song, gap } = turn;
-  if (gap === null || !isDated(song) || verdictOf(turn) !== 'right') return null;
-  const songs = timelineOf(turn, turn.playerId);
-  if (isRightGap(songs, gap, song.year)) return gap;
-  return songs.filter(({ year }) => Number(year) <= Number(song.year)).length;
-}
-
-/** The table after this turn: a right song is on the timeline, a wrong one costs a shared life. */
+/** The table after this turn: a right song is on a timeline, a wrong one costs a shared life. */
 export function tableAfter(turn: RevealedTurn): TimelineTable {
   const { song, round, played } = turn;
-  const position = positionOf(turn);
-  const withSong = (songs: readonly DatedSong[]) =>
-    position !== null && isDated(song)
-      ? [...songs.slice(0, position), song, ...songs.slice(position)]
-      : songs;
-  if (turn.mode === 'together') {
-    const { mode, players, songs, lives } = turn;
-    const left = verdictOf(turn) === 'wrong' ? lives - 1 : lives;
-    return { mode, players, songs: withSong(songs), lives: left, round, played };
+  if (turn.mode === 'versus') {
+    const { mode, target } = turn;
+    return { mode, target, players: playersAfter(turn), chips: chipsAfter(turn), round, played };
   }
-  const { mode, target, playerId } = turn;
-  const players = turn.players.map((player) =>
-    player.id === playerId ? { ...player, songs: withSong(player.songs) } : player,
-  );
-  return { mode, target, players, round, played };
+  const { mode, players, songs, lives } = turn;
+  const position = positionOf(turn);
+  return {
+    mode,
+    players,
+    songs: position !== null && isDated(song) ? insertAt(songs, song, position) : songs,
+    lives: verdictOf(turn) === 'wrong' ? lives - 1 : lives,
+    round,
+    played,
+  };
 }
 
 export const isTargetReached = ({
@@ -191,9 +170,9 @@ export function nextTurn(turn: RevealedTurn, deck: Deck, pick: Pick): TimelineGa
   return { ...table, phase: 'placing', round, playerId, ...drawn };
 }
 
-/** Another song for the same player, for a video that does not play. */
-export const skipSong = (turn: PlacingTurn, deck: Deck, pick: Pick): TimelineGame =>
-  nextTurn(placeSong(turn, null), deck, pick);
+/** Another song for the same player, for a video that does not play; chips on gaps go back. */
+export const skipSong = (turn: PlacingTurn | VetoingTurn, deck: Deck, pick: Pick): TimelineGame =>
+  nextTurn({ ...showSolution(turn), gap: null }, deck, pick);
 
 /** Whoever has the most songs; several with a tie. */
 export function winners(players: readonly TimelinePlayer[]): TimelinePlayer[] {
