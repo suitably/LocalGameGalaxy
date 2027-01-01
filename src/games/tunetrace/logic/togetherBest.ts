@@ -1,10 +1,10 @@
 /**
- * Most songs on the timeline of a game together, per playlist, kept on this device
+ * Most songs on the timeline of a game together, per selection of playlists, kept on this device
  * [ID: GAME-TUNETRACE-TOGETHER-BEST]
  */
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 
-/** Deck id → number of songs. */
+/** Deck id → number of songs; `mixDecks` names the id of several playlists. */
 type Bests = Record<string, number>;
 
 const isBests = (value: unknown): value is Bests =>

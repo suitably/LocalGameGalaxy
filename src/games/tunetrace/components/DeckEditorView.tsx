@@ -13,6 +13,7 @@ import { EmptyState } from '../../../components/common/EmptyState';
 import { useNotify } from '../../../hooks/notifyContextCore';
 import { useDeckChanges } from '../hooks/useDeckChanges';
 import { useDeckEditor } from '../hooks/useDeckEditor';
+import { useDeckName } from '../hooks/useDeckName';
 import type { DeckRow } from '../logic/deckRows';
 import { loadDeckFile } from '../logic/library';
 import type { Deck, SongCard } from '../logic/types';
@@ -34,6 +35,7 @@ interface DeckEditorViewProps {
 
 export const DeckEditorView: React.FC<DeckEditorViewProps> = ({ deck, decks, firstCard }) => {
   const { t } = useTranslation();
+  const nameOf = useDeckName();
   const notify = useNotify();
   const editor = useDeckEditor(deck, firstCard);
   const { changes, sent } = useDeckChanges(deck);
@@ -65,7 +67,7 @@ export const DeckEditorView: React.FC<DeckEditorViewProps> = ({ deck, decks, fir
   return (
     <Stack spacing={2}>
       <Typography variant="h5" component="h2" sx={{ overflowWrap: 'anywhere' }}>
-        {deck.name ?? t('games.tunetrace.playlists.unnamed', { id: deck.id })}
+        {nameOf(deck)}
       </Typography>
       <Typography variant="body2" color="text.secondary">
         {t('games.tunetrace.edit.hint')}
