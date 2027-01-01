@@ -3,7 +3,7 @@ import { lowerBound, type Judgement, type StageNote } from '../logic/charts';
 import { recordJudgement, type BeatRange } from '../logic/judging';
 import { buildSections, sectionIndexAt, type Section } from '../logic/sections';
 import { advancePlayer, learnWait, resetRange } from './advance';
-import { focused, playLane, playPitch } from './input';
+import { focused, playLane, playPitch, showVoice } from './input';
 import {
   attachRecording,
   introBeat,
@@ -18,6 +18,7 @@ import {
   stageBandEvents,
   syncRecording,
 } from './transport';
+import { StageSignals } from './StageSignals';
 import { defaultSeats, nextSeat, playersFor, switchToDrums } from './players';
 import type { TxtLyrics } from '../logic/vocalLane';
 import {
@@ -37,7 +38,7 @@ const LOOP_LEAD_BEATS = 2;
 const SYNC_SNAP_BEATS = 0.5;
 
 /** The stage: song, players, clock, band and judging. Framework-free; React subscribes via `subscribe`. */
-export class StageEngine {
+export class StageEngine extends StageSignals {
   song: ScoreSong | null = null;
   sections: Section[] = [];
   seats: PlayerSeat[] = [];
@@ -74,14 +75,11 @@ export class StageEngine {
   lyrics: TxtLyrics | null = null;
   private bandEvents: BandEvent[] = [];
   private bandIdx = 0;
-  private listeners = new Set<() => void>();
-  private version = 0;
-  private liveListeners = new Set<() => void>();
-  private liveVersion = 0;
 
   sound: StageSound;
 
   constructor(sound: StageSound = SILENT) {
+    super();
     this.sound = sound;
   }
 
@@ -89,33 +87,6 @@ export class StageEngine {
   attachSound(sound: StageSound | null) {
     this.sound.stopAll();
     this.sound = sound ?? SILENT;
-  }
-
-  subscribe = (fn: () => void) => {
-    this.listeners.add(fn);
-    return () => this.listeners.delete(fn);
-  };
-  getVersion = () => this.version;
-
-  /**
-   * Progress while playing (position, section results, what learn mode waits for).
-   * Only the small views that show it subscribe, so the page itself re-renders on
-   * real changes (start, pause, song, players) and not several times per second.
-   */
-  subscribeLive = (fn: () => void) => {
-    this.liveListeners.add(fn);
-    return () => this.liveListeners.delete(fn);
-  };
-  getLiveVersion = () => this.liveVersion;
-  notifyLive() {
-    this.liveVersion++;
-    this.liveListeners.forEach((fn) => fn());
-  }
-
-  emit() {
-    this.version++;
-    this.listeners.forEach((fn) => fn());
-    this.notifyLive();
   }
 
   loadSong(song: ScoreSong, seats?: PlayerSeat[]) {
@@ -226,6 +197,7 @@ export class StageEngine {
 
   setLyrics(lyrics: TxtLyrics | null) {
     this.lyrics = lyrics;
+    this.pictureChanged();
   }
 
   setRecording(recording: StageRecording | null) {
@@ -368,7 +340,7 @@ export class StageEngine {
   /** The focused player's sung pitch (MIDI, fractional) and whether they are singing. */
   setVoice(pitch: number, singing: boolean) {
     if (singing && this.focus && !this.focus.voice.singing) this.onTap?.(performance.now());
-    if (this.focus) this.focus.voice = { pitch, singing };
+    if (this.focus) showVoice(this, this.focus, pitch, singing);
   }
 
   /** Input latency (calibrated), a listener for every hit or sung onset (tap-along), loop passes. */

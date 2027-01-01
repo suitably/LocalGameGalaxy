@@ -34,6 +34,10 @@ export interface PlayerEffects {
 
 export const newEffects = (): PlayerEffects => ({ rings: [], sparks: [], labels: [] });
 
+/** Whether the next frame still shows an effect. */
+export const effectsRunning = (fx: PlayerEffects) =>
+  fx.rings.length + fx.sparks.length + fx.labels.length > 0;
+
 const SPARKS_PER_HIT = 3;
 
 /** Turns the player's new judgements into a ring, a few sparks (only for clean hits) and a word. */

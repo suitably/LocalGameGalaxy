@@ -13,7 +13,7 @@ import type {
 } from '../../pult/logic/protocol';
 import { lowerBound } from '../logic/charts';
 import { pendingNotes } from '../logic/judging';
-import { flashLane } from './input';
+import { flashLane, showVoice } from './input';
 import { createPlayers, MAX_PLAYERS } from './players';
 import type { StageEngine } from './StageEngine';
 import type { PlayerSeat, StagePlayer } from './types';
@@ -96,10 +96,10 @@ export function showRemoteInput(e: StageEngine, remoteId: string, input: PultInp
   const p = e.players.find((x) => x.remoteId === remoteId);
   if (!p) return;
   if (input.kind === 'voice') {
-    p.voice = { pitch: input.pitch ?? p.voice.pitch, singing: input.pitch !== null };
+    showVoice(e, p, input.pitch ?? p.voice.pitch, input.pitch !== null);
     return;
   }
-  flashLane(p, input.lane);
+  flashLane(e, p, input.lane);
 }
 
 /** The transport a pult follows; `rate` is 0 while the beat stands (paused, learn mode waiting). */

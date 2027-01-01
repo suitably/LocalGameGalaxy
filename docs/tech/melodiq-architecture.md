@@ -62,6 +62,7 @@ Melodiq follows a strict separation of concerns, divided into domains:
 - YouTube backgrounds: `disableYouTubeCaptions` (`src/modules/youtube/youtubeApi.ts`) unloads the player's caption module on `onReady` and `onApiChange`; no player parameter can turn the video's own subtitles off.
   - _Logic Hooks_: `usePlaybackControls.ts` (Play/Pause), `usePassiveSync.ts` (TV/Client sync), `useSessionEnd.ts` (stores the scores, scoreboard transition), `useSessionNext.ts` ("Next": end the song or pause for the scores).
   - _Presentational Components_: `LyricsDisplay.tsx` (lanes in `lyrics/`), `PitchVisualizer.tsx` (canvas drawing in `pitch/`), `ScoreBoard.tsx` (parts in `scoreboard/`).
+  - _Drawing at rest_ (#2596): while the session is hidden behind the library (`isMinimised`), `SessionStage` passes `hidden` on, and the pitch lanes (`pitch/usePitchCanvas.ts`) and lyrics ask for no frames. While the song is paused, a lane draws only when the song position or the sung segments changed or sparks still fly. It compares these each frame instead of waiting for media events, because a phone's `virtualTimeRef` and a TV's segments change without any. Scoring and the states for TV and phones (`useScoringEngine`) go on in both cases.
 
 ### 2.3 Network & Synchronization
 
