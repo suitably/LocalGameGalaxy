@@ -52,6 +52,7 @@ export type { ScanResult } from './logic/partyQrLinks';
 export { standbyHosts } from './logic/hostHandover';
 export { chosenStandbyId } from './logic/hostJoin';
 export { usePlayedTonight } from './hooks/usePlayedTonight';
+export { useLibraryOffer, useOwnShare } from './hooks/useLibraryOffer';
 export { recordPlayedSong, recordPlayedTabletop } from './logic/playedTonightCollect';
 export { hasPairedServer, libraryActionOf, ownSongIds } from './logic/playedTonightAcquire';
 export { startPlayedDownload } from './logic/playedTonightDownloads';

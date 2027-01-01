@@ -3314,7 +3314,8 @@
       "forget": "Vergessen",
       "forget_title": "Gerät vergessen?",
       "forget_text": "Zum Verbinden mit „{{name}}“ brauchst du dann einen neuen Code. Um den Zugriff auch dort zu beenden, entziehe ihn auf diesem Gerät.",
-      "allow_processing": "Dieses Gerät darf um Gesangstrennung bitten"
+      "allow_processing": "Dieses Gerät darf um Gesangstrennung bitten",
+      "show_songs": "Seine Songs in meiner Bibliothek anzeigen"
     },
     "setup_new": "Einrichten",
     "connect": {
@@ -3637,6 +3638,37 @@
     "keyHint": "Zum Einreichen braucht die App einen GitHub-Schlüssel, der für GuessArt-Wörter erlaubt ist."
   },
   "party": {
+    "libraryOffer": {
+      "noLibrary": "{{name}} kann die Bibliothek nicht angeboten werden: Der Host hat keine Bibliothek (zum Beispiel die Android-App), oder die App ist älter.",
+      "endTitle": "{{device}} ist verbunden",
+      "endText": "{{device}} kopiert vielleicht noch aus deiner Bibliothek. Ein neues Angebot beendet das.",
+      "endConfirm": "Beenden und anbieten",
+      "endKeep": "Weiterlaufen lassen",
+      "share": "Meine Bibliothek mit {{name}} teilen",
+      "noKey": "{{name}} kann die Bibliothek nicht angeboten werden: Das Gerät hat keinen Schlüssel (Seite ohne https oder ältere App).",
+      "openElsewhere": "Eine Freigabe deiner Bibliothek ist offen. Ein Angebot an einen Gast beendet sie.",
+      "state": {
+        "sent": "Angebot an {{name}} gesendet.",
+        "seen": "{{name}} hat das Angebot.",
+        "opened": "{{name}} hat das Angebot geöffnet.",
+        "joined": "{{name}} hat das Angebot geöffnet und kann deine Bibliothek lesen.",
+        "declined": "{{name}} möchte gerade nicht.",
+        "codeExpired": "Der Code ist abgelaufen, bevor sich {{name}} verbunden hat. Biete sie bei Bedarf erneut an.",
+        "ended": "Die Freigabe ist beendet."
+      },
+      "title": "{{name}} bietet dir die eigene Bibliothek an",
+      "body": "Dein eigener Host verbindet sich, und du wählst, was kopiert wird. Von selbst wird nichts kopiert.",
+      "look": "Ansehen",
+      "retry": "Erneut versuchen",
+      "connecting": "Verbinde …",
+      "notNow": "Nicht jetzt",
+      "ok": "OK",
+      "ownHostDown": "Dein Host läuft nicht. Starte ihn auf diesem Gerät und versuche es erneut.",
+      "unreachable": "Die beiden Hosts erreichen sich nicht. Beide Geräte müssen im selben Netzwerk sein.",
+      "codeExpired": "Der Code ist abgelaufen. Bitte um ein neues Angebot.",
+      "codeGone": "Der Code ist abgelaufen. Bitte um ein neues Angebot.",
+      "withdrawn": "Das Angebot wurde zurückgezogen."
+    },
     "playedTonight": {
       "title": "Heute Abend gespielt",
       "add": "Zu meiner Bibliothek",
@@ -4935,6 +4967,16 @@
         "forgotten": "„{{name}}“ kennt dieses Gerät nicht mehr.",
         "unsupported": "„{{name}}“ braucht ein Update, um für andere den Gesang zu trennen."
       }
+    },
+    "remote_library": {
+      "on_device": "Auf {{name}}",
+      "away": "Die Songs von {{name}} sind gerade nicht verfügbar.",
+      "song_ended": "{{name}} ist nicht mehr erreichbar, deshalb wurde der Song beendet.",
+      "download_title": "Auf dieses Gerät herunterladen",
+      "download_desc": "Behält den Song hier, auch wenn {{name}} aus ist",
+      "downloading": "Wird heruntergeladen… {{percent}} %",
+      "downloaded": "Der Song ist jetzt auf diesem Gerät",
+      "download_failed": "Download fehlgeschlagen: {{reason}}"
     }
   },
   "localNetwork": {

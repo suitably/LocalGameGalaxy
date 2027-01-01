@@ -3314,7 +3314,8 @@
       "forget": "Forget",
       "forget_title": "Forget this device?",
       "forget_text": "You then need a new code to connect to “{{name}}”. To end the access there too, revoke it on that device.",
-      "allow_processing": "This device may ask for vocal separation"
+      "allow_processing": "This device may ask for vocal separation",
+      "show_songs": "Show its songs in my library"
     },
     "setup_new": "Set up",
     "connect": {
@@ -3637,6 +3638,37 @@
     "keyHint": "To submit, the app needs a GitHub key that is allowed for GuessArt words."
   },
   "party": {
+    "libraryOffer": {
+      "noLibrary": "Your library cannot be offered to {{name}}: their host has no library (for example the Android app), or their app is older.",
+      "endTitle": "{{device}} is connected",
+      "endText": "{{device}} may still be copying your library. A new offer ends that.",
+      "endConfirm": "End and offer",
+      "endKeep": "Keep it running",
+      "share": "Share my library with {{name}}",
+      "noKey": "Your library cannot be offered to {{name}}: their device has no key (a plain http page or an older app).",
+      "openElsewhere": "A share of your library is open. Offering it to a guest ends that share.",
+      "state": {
+        "sent": "Offer sent to {{name}}.",
+        "seen": "{{name}} has the offer.",
+        "opened": "{{name}} opened the offer.",
+        "joined": "{{name}} opened the offer and can read your library.",
+        "declined": "{{name}} said not now.",
+        "codeExpired": "The code ran out before {{name}} connected. Offer again if they still want it.",
+        "ended": "The share has ended."
+      },
+      "title": "{{name}} offers you their library",
+      "body": "Your own host connects, and you choose what to copy. Nothing is copied by itself.",
+      "look": "Look",
+      "retry": "Try again",
+      "connecting": "Connecting…",
+      "notNow": "Not now",
+      "ok": "OK",
+      "ownHostDown": "Your host is not running. Start it on this device and try again.",
+      "unreachable": "The two hosts cannot reach each other. Both devices must be in the same network.",
+      "codeExpired": "The code ran out. Ask for a new offer.",
+      "codeGone": "The code ran out. Ask for a new offer.",
+      "withdrawn": "The offer was withdrawn."
+    },
     "playedTonight": {
       "title": "Played tonight",
       "add": "Add to my library",
@@ -4935,6 +4967,16 @@
         "forgotten": "“{{name}}” no longer remembers this device.",
         "unsupported": "“{{name}}” needs an update before it can separate vocals for others."
       }
+    },
+    "remote_library": {
+      "on_device": "On {{name}}",
+      "away": "Songs from {{name}} are not available right now.",
+      "song_ended": "{{name}} cannot be reached any more, so the song ended.",
+      "download_title": "Download to this device",
+      "download_desc": "Keeps the song here, also while {{name}} is off",
+      "downloading": "Downloading… {{percent}}%",
+      "downloaded": "The song is on this device now",
+      "download_failed": "Download failed: {{reason}}"
     }
   },
   "localNetwork": {

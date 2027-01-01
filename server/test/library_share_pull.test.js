@@ -235,7 +235,12 @@ test('Library share pull between two server processes on localhost', async (t) =
   await t.test('connect needs a LAN address and the right code', async () => {
     const outside = await b('connect', { address: '8.8.8.8:3000', code: 'x' });
     assert.strictEqual(outside.status, 400);
-    assert.match((await outside.json()).error, /local network/);
+    const refusedOutside = await outside.json();
+    assert.match(refusedOutside.error, /local network/);
+    assert.strictEqual(refusedOutside.code, 'other_unreachable');
+    // nothing listens there
+    const silent = await b('connect', { address: '127.0.0.1:1', code: 'x' });
+    assert.strictEqual((await silent.json()).code, 'other_unreachable');
     assert.strictEqual(
       (await b('connect', { address: 'http://user:pw@127.0.0.1', code: 'x' })).status,
       400,
@@ -244,6 +249,7 @@ test('Library share pull between two server processes on localhost', async (t) =
     await aShare();
     const wrong = await b('connect', { address: `127.0.0.1:${port}`, code: 'wrong' });
     assert.strictEqual(wrong.status, 400);
+    assert.strictEqual((await wrong.json()).code, 'share_refused');
     assert.strictEqual((await b('manifest')).status, 400);
     assert.strictEqual((await b('start', { items: [] })).status, 400);
     assert.strictEqual((await (await b('status')).json()).connected, false);

@@ -14,6 +14,8 @@ import { PartyStartBar } from './components/PartyStartBar';
 import { PartyShareCard } from './components/PartyShareCard';
 import { PartyHostHandover } from './components/PartyHostHandover';
 import { PartyDirectLinkCard } from './components/PartyDirectLinkCard';
+import { PartyLibraryOfferCard } from './components/PartyLibraryOfferCard';
+import { PartyLibraryOfferNotice } from './components/PartyLibraryOfferNotice';
 import { PartyPlayedTonightCard } from './components/PartyPlayedTonightCard';
 import { PartyPlayerRoster } from './components/PartyPlayerRoster';
 import { usePartyLobbyController } from './hooks/usePartyLobbyController';
@@ -89,7 +91,16 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({ initialRoomId }) => {
               <PartyPlayerRoster lobby={lobby} />
               {!lobby.amIHost && invitation}
               <PartyHostHandover lobby={lobby} />
-              <PartyPlayedTonightCard roomId={lobby.roomId} />
+              {lobby.roomState &&
+                (lobby.amIHost ? (
+                  <PartyLibraryOfferCard room={lobby.roomState} />
+                ) : (
+                  <PartyLibraryOfferNotice room={lobby.roomState} />
+                ))}
+              <PartyPlayedTonightCard
+                roomId={lobby.roomId}
+                hostRoom={lobby.amIHost ? lobby.roomState : null}
+              />
               <PartyRoomOptions lobby={lobby} />
             </>
           )}
