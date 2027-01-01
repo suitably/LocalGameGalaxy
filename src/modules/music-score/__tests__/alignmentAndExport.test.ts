@@ -142,6 +142,7 @@ describe('applyBarMarksToMusicXml', () => {
 describe('instruments', () => {
   it('guesses families from names, programs and lyrics', () => {
     expect(guessInstrument('Alto Flute', 73, false, false)).toBe('melody');
+    expect(guessInstrument('Flöte', 0, false, false)).toBe('melody');
     expect(guessInstrument('Bass', null, false, false)).toBe('bass');
     expect(guessInstrument('Track 1', 26, false, false)).toBe('guitar');
     expect(guessInstrument('Track 2', null, false, true)).toBe('vocals');
