@@ -39,15 +39,18 @@ export function drawFromPlaylist(
 export const cardRound = (song: Song): Round => ({ source: 'card', song, revealed: false });
 
 /** The round, or the turn on a timeline, goes on with the corrected song. */
-export const replaceSong = <T extends { song: Song; played?: readonly string[] }>(
-  round: T,
-  song: Song,
-): T => ({
-  ...round,
-  song,
-  ...(round.played && {
-    played: round.played.map((id) => (id === round.song.youtubeId ? song.youtubeId : id)),
-  }),
-});
+export function replaceSong<
+  T extends { song: Song; played?: readonly string[]; taken?: readonly string[] },
+>(round: T, song: Song): T {
+  const { played, taken } = round;
+  const corrected = (ids: readonly string[]) =>
+    ids.map((id) => (id === round.song.youtubeId ? song.youtubeId : id));
+  return {
+    ...round,
+    song,
+    ...(played && { played: corrected(played) }),
+    ...(taken && { taken: corrected(taken) }),
+  };
+}
 
 export const reveal = (round: Round): Round => ({ ...round, revealed: true });

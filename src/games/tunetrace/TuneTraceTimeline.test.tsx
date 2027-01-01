@@ -1,82 +1,24 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import type { MenuItem } from '../../context/headerMenuItems';
+import { button, event, header, press, shows, text, type } from './testing/gameHarness';
 import {
-  button,
-  closeGame,
-  event,
-  header,
-  openGame,
-  press,
-  shows,
-  text,
-  type,
-  youtube,
-} from './testing/gameHarness';
-import { deleteDeck, saveCorrection, saveDecks } from './logic/library';
-import type { Song } from './logic/types';
+  t,
+  closeLongDeck,
+  current,
+  dialogButton,
+  entries,
+  gaps,
+  menu,
+  next,
+  openLongDeck,
+  place,
+  startButton,
+  startGame,
+} from './testing/timelineHarness';
 
-const t = (key: string) => `games.tunetrace.timeline.${key}`;
-const SONGS: Song[] = Array.from({ length: 12 }, (_, i) => ({
-  title: `Hit ${'ABCDEFGHIJKL'[i]}`,
-  artist: 'Band',
-  year: String(1980 + i),
-  youtubeId: `video-${String(i).padStart(5, '0')}`,
-}));
-
-beforeEach(async () => {
-  await openGame();
-  await act(async () =>
-    saveDecks([
-      {
-        id: 'long',
-        name: 'Long deck',
-        cards: Object.fromEntries(SONGS.map((s, i) => [String(i + 1).padStart(5, '0'), s])),
-      },
-    ]),
-  );
-  await shows('Long deck');
-});
-afterEach(async () => {
-  await closeGame();
-  await deleteDeck('long');
-  // A year corrected in one test would make `current()` wrong in the next.
-  for (const song of SONGS) await saveCorrection(song, null);
-});
-
-const dialogButton = (label: string) =>
-  [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find(
-    (b) => b.textContent === label,
-  )!;
-const entries = () =>
-  [...document.querySelectorAll('ol > li')].filter((li) => !li.querySelector('button'));
-const gaps = () => [...document.querySelectorAll<HTMLElement>('ol button')];
-const current = () => SONGS.find(({ youtubeId }) => youtubeId === youtube.videos.at(-1))!;
-const startButton = () => button('common.start') as HTMLButtonElement;
-const menu = (label: string) =>
-  act(async () => {
-    const items = header.setMenuItems.mock.lastCall?.[0] as MenuItem[];
-    items.find((item) => item.label === label)!.action();
-  });
-
-/** Opens the setup and starts with the two default players and five songs to win. */
-async function startGame() {
-  const entry = document.querySelector<HTMLElement>(`[aria-label="${t('play_deck')} Long deck"]`)!;
-  await act(async () => entry.click());
-  await press('games.tunetrace.youtube.allow');
-  await press('5');
-  await act(async () => startButton().click());
-}
-
-/** Taps the right gap, or a wrong one, and confirms it. */
-async function place(right: boolean) {
-  const years = entries().map((li) => Number(li.querySelector('span')!.textContent));
-  const at = years.filter((year) => year < Number(current().year)).length;
-  await act(async () => gaps()[right ? at : (at + 1) % (years.length + 1)].click());
-  await press(t('place'));
-}
-const next = () => act(async () => (button(t('next_for')) ?? button(t('show_result')))!.click());
+beforeEach(openLongDeck);
+afterEach(closeLongDeck);
 
 it('starts only with enough songs for players and target', async () => {
   await startGame();

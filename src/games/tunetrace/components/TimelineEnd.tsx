@@ -7,16 +7,18 @@ import { useTranslation } from 'react-i18next';
 import { FinalRanking } from '../../../components/games/FinalRanking';
 import { isTargetReached, winners } from '../logic/timeline';
 import type { FinishedTimeline } from '../logic/types';
+import { ChipList } from './ChipList';
 
 interface TimelineEndProps {
   game: FinishedTimeline;
+  onChips: (playerId: string, by: number) => void;
   onAgain: () => void;
   onSetup: () => void;
 }
 
-export const TimelineEnd: React.FC<TimelineEndProps> = ({ game, onAgain, onSetup }) => {
+export const TimelineEnd: React.FC<TimelineEndProps> = ({ game, onChips, onAgain, onSetup }) => {
   const { t, i18n } = useTranslation();
-  const { players, round } = game;
+  const { players, round, chips } = game;
   const best = winners(players);
   const names = new Intl.ListFormat(i18n.language).format(best.map(({ name }) => name));
   const title =
@@ -35,6 +37,7 @@ export const TimelineEnd: React.FC<TimelineEndProps> = ({ game, onAgain, onSetup
             {t('games.tunetrace.timeline.ran_out')}
           </Typography>
         )}
+        {chips && <ChipList players={players} held={chips.held} onChips={onChips} />}
         <Stack spacing={1} sx={{ mt: 2 }}>
           <Button variant="contained" size="large" onClick={onAgain}>
             {t('games.tunetrace.timeline.again')}

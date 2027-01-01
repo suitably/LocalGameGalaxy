@@ -1,0 +1,7 @@
+## 2027-01-01 — TuneTrace: chips, veto and discard pile, #2562 (Claude Code)
+
+- [architecture](../tech/architecture.md), [game-catalog](../tech/game-catalog.md), [data-models](../tech/data-models.md): `logic/chips.ts` and the phase `vetoing` of the game with timelines; the verdict moved from `logic/timeline.ts` to `logic/gaps.ts`, which both use.
+- Decision: next to a song of the same year two gaps are right. When two vetoes mark them, the one called first gets the song.
+- Decision: a song that does not count (skipped, or without a year) gives the chips on the gaps back with the next song.
+- Decision: the discard pile opens before the gap is confirmed and after the solution, not while vetoes are called, because a song taken then would move the gaps the chips lie on.
+- Decision: a game for one player skips the veto step. Code outside `docs/` changed.

@@ -41,11 +41,13 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
   });
   const { players: seats, setPlayers } = lobby;
   const [target, setTarget] = useState<number>(DEFAULT_TARGET);
+  /** Null for a game without chips. */
+  const [startChips, setStartChips] = useState<number | null>(null);
   const { game, gameNumber, start, rename, leave, ...play } = useTimelineGame(deck);
   const [dialog, setDialog] = useState<'help' | 'players' | 'restart' | 'leave' | null>(null);
   const closeDialog = () => setDialog(null);
   const phase = game?.phase ?? 'setup';
-  const isRunning = phase === 'placing' || phase === 'revealed';
+  const isRunning = phase !== 'setup' && phase !== 'finished';
   useWakeLock(isRunning);
   const drawn = `${gameNumber}-${game?.played.length ?? 0}`;
   useScreenFocus(`${phase}-${drawn}`);
@@ -53,7 +55,7 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
   const startWith = (names: readonly string[]) => {
     // A longer list of players can need more songs than the playlist has; the setup says so.
     if (countFresh(deck) < songsNeeded(names.length, target)) leave();
-    else start(names, target);
+    else start(names, target, startChips);
   };
   const seatNames = seats.map(({ name }) => name);
 
@@ -84,6 +86,8 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
             lobby={lobby}
             target={target}
             onTarget={setTarget}
+            startChips={startChips}
+            onStartChips={setStartChips}
             onStart={() => startWith(seatNames)}
           />
         </SetupLayout>
@@ -91,7 +95,12 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
       {game && (
         <GameLayout maxWidth="sm">
           {game.phase === 'finished' ? (
-            <TimelineEnd game={game} onAgain={() => startWith(seatNames)} onSetup={leave} />
+            <TimelineEnd
+              game={game}
+              onChips={play.chips.add}
+              onAgain={() => startWith(seatNames)}
+              onSetup={leave}
+            />
           ) : (
             <TimelineRoundView
               key={drawn}
@@ -99,10 +108,11 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
               deck={deck}
               decks={decks}
               onPlace={play.place}
-              onGiveAway={play.giveAway}
+              onShow={play.show}
               onSkip={play.skip}
               onNext={play.next}
               onCorrect={play.correct}
+              chipPlay={play.chips}
             />
           )}
         </GameLayout>

@@ -152,6 +152,21 @@ export interface TimelinePlayer {
   songs: readonly DatedSong[];
 }
 
+/** The chips of a game with timelines; the players agree aloud on what they are worth. */
+export interface ChipTable {
+  /** Chips by player id. */
+  held: Readonly<Record<string, number>>;
+  /** Songs of earlier turns that nobody placed right, the newest first. */
+  discarded: readonly DatedSong[];
+}
+
+/** A chip another player put on a gap of the timeline of the player on turn. */
+interface Veto {
+  playerId: string;
+  /** Number of songs left of the gap. */
+  gap: number;
+}
+
 interface TimelineTable {
   /** Songs on the timeline that end the game, the first one included. */
   target: number;
@@ -161,17 +176,33 @@ interface TimelineTable {
   round: number;
   /** YouTube ids of the songs drawn so far, for all players together. */
   played: readonly string[];
+  /** Null when the game is played without chips. */
+  chips: ChipTable | null;
 }
 
 export type PlacingTurn = TimelineTable & { phase: 'placing'; playerId: string; song: Song };
+/** The gap is chosen and the others can object; only in a game with chips. */
+export type VetoingTurn = TimelineTable & {
+  phase: 'vetoing';
+  chips: ChipTable;
+  playerId: string;
+  song: Song;
+  gap: number;
+  /** In the order they were called. */
+  vetoes: readonly Veto[];
+};
 export type RevealedTurn = TimelineTable & {
   phase: 'revealed';
   playerId: string;
   song: Song;
   /** Number of songs left of the chosen gap; null when the solution came before a choice. */
   gap: number | null;
+  vetoes: readonly Veto[];
+  /** YouTube ids of the discarded songs the player on turn took since the solution. */
+  taken: readonly string[];
 };
+export type TimelineTurn = PlacingTurn | VetoingTurn | RevealedTurn;
 export type FinishedTimeline = TimelineTable & { phase: 'finished' };
 
 /** The game with timelines on one device. */
-export type TimelineGame = PlacingTurn | RevealedTurn | FinishedTimeline;
+export type TimelineGame = TimelineTurn | FinishedTimeline;

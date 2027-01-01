@@ -4,30 +4,35 @@
  */
 import React, { useState } from 'react';
 import { Alert, Button, Stack, Typography } from '@mui/material';
-import CheckIcon from '@mui/icons-material/CheckRounded';
 import SkipNextIcon from '@mui/icons-material/SkipNextRounded';
 import { useTranslation } from 'react-i18next';
-import { StartGameBar } from '../../../components/games/StartGameBar';
-import { useGapLabel } from '../hooks/useGapLabel';
-import { playersAfter, songsOfTurn, upNext, verdictOf, type Verdict } from '../logic/timeline';
-import type { Deck, PlacingTurn, RevealedTurn, Song } from '../logic/types';
+import type { ChipPlay } from '../hooks/useChips';
+import { useVerdictText } from '../hooks/useVerdictText';
+import { gapMarks } from '../logic/gapMarks';
+import { verdictOf, type Verdict } from '../logic/gaps';
+import { playersAfter } from '../logic/timeline';
+import type { Deck, Song, TimelineTurn } from '../logic/types';
+import { ChipActions } from './ChipActions';
+import { ChipList } from './ChipList';
 import { CorrectionDialog } from './CorrectionDialog';
 import { SolutionCard } from './SolutionCard';
 import { SongPlayer } from './SongPlayer';
 import { TimelineScores } from './TimelineScores';
 import { TimelineView } from './TimelineView';
+import { TurnBar } from './TurnBar';
 
 interface TimelineRoundViewProps {
-  turn: PlacingTurn | RevealedTurn;
+  turn: TimelineTurn;
   deck: Deck;
   decks: readonly Deck[];
   onPlace: (gap: number) => void;
-  /** Shows the solution without a choice; the song does not count. */
-  onGiveAway: () => void;
+  /** Shows the solution; without a choice before, the song does not count. */
+  onShow: () => void;
   onSkip: () => void;
   onNext: () => void;
   /** Keeps the corrected song, or with null what the list says. */
   onCorrect: (song: Song | null) => Promise<void>;
+  chipPlay: ChipPlay;
 }
 
 const SEVERITY: Record<Verdict, 'success' | 'error' | 'info'> = {
@@ -42,33 +47,35 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
   deck,
   decks,
   onPlace,
-  onGiveAway,
+  onShow,
   onSkip,
   onNext,
   onCorrect,
+  chipPlay,
 }) => {
   const { t } = useTranslation();
-  const { song, playerId, target } = turn;
+  const { song, playerId, target, chips } = turn;
   const [gap, setGap] = useState<number | null>(null);
+  const [vetoerId, setVetoerId] = useState<string | null>(null);
   const [correcting, setCorrecting] = useState(false);
   const revealed = turn.phase === 'revealed';
   const verdict = revealed ? verdictOf(turn) : null;
-  const before = songsOfTurn(turn);
-  const gapLabel = useGapLabel(before);
   const players = revealed ? playersAfter(turn) : turn.players;
   const name = players.find(({ id }) => id === playerId)?.name ?? '';
-  const nextId = revealed ? upNext(turn, deck) : null;
-  const nextName = players.find(({ id }) => id === nextId)?.name;
+  const verdictText = useVerdictText(turn);
+  const marks = gapMarks(turn, chipPlay.takeBack);
+  const isChoosing = turn.phase === 'placing' || (turn.phase === 'vetoing' && vetoerId !== null);
 
-  const openCorrection = () => {
-    onGiveAway();
-    setCorrecting(true);
+  const confirm = () => {
+    if (gap === null) return;
+    if (vetoerId === null) onPlace(gap);
+    else chipPlay.veto(vetoerId, gap);
+    setVetoerId(null);
+    setGap(null);
   };
-  const nextLabel = () => {
-    if (!nextName) return t('games.tunetrace.timeline.show_result');
-    return players.length > 1
-      ? t('games.tunetrace.timeline.next_for', { name: nextName })
-      : t('games.tunetrace.play.next');
+  const openCorrection = () => {
+    onShow();
+    setCorrecting(true);
   };
 
   return (
@@ -78,8 +85,19 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
           ? t('games.tunetrace.timeline.turn', { name })
           : t('games.tunetrace.play.question')}
       </Typography>
-      {verdict && (
-        <Alert severity={SEVERITY[verdict]}>{t(`games.tunetrace.timeline.${verdict}`)}</Alert>
+      {verdict && <Alert severity={SEVERITY[verdict]}>{verdictText}</Alert>}
+      {chips && (
+        <ChipActions
+          turn={turn}
+          chips={chips}
+          chipPlay={chipPlay}
+          vetoerId={vetoerId}
+          onVetoer={(id) => {
+            setVetoerId(id);
+            setGap(null);
+          }}
+          onTaken={() => setGap(null)}
+        />
       )}
       {/* Silent while another video is tried in the dialog. */}
       {!correcting && (
@@ -107,28 +125,30 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
       <TimelineView
         songs={players.find(({ id }) => id === playerId)?.songs ?? []}
         gap={gap}
-        onGap={revealed ? undefined : setGap}
-        newest={verdict === 'right' ? gap : null}
+        onGap={isChoosing ? setGap : undefined}
+        marks={marks}
+        newest={verdict === 'right' ? song.youtubeId : null}
       />
-      <TimelineScores players={players} target={target} currentId={playerId} />
-      {/* Two keys: the pressed button is gone with the solution, so the focus moves to the top. */}
-      {revealed ? (
-        <StartGameBar
-          key="next"
-          label={nextLabel()}
-          icon={nextName ? <SkipNextIcon /> : <CheckIcon />}
-          onClick={onNext}
+      {chips ? (
+        <ChipList
+          players={players}
+          held={chips.held}
+          onChips={chipPlay.add}
+          target={target}
+          currentId={playerId}
         />
       ) : (
-        <StartGameBar
-          key="place"
-          label={t('games.tunetrace.timeline.place')}
-          icon={<CheckIcon />}
-          disabled={gap === null}
-          hint={gap === null ? t('games.tunetrace.timeline.place_hint') : gapLabel(gap)}
-          onClick={() => gap !== null && onPlace(gap)}
-        />
+        <TimelineScores players={players} target={target} currentId={playerId} />
       )}
+      <TurnBar
+        turn={turn}
+        deck={deck}
+        gap={gap}
+        isVeto={vetoerId !== null}
+        onConfirm={confirm}
+        onShow={onShow}
+        onNext={onNext}
+      />
       {correcting && (
         <CorrectionDialog
           song={song}

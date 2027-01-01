@@ -7,7 +7,9 @@ import { Box, Button, Paper, Typography } from '@mui/material';
 import CheckIcon from '@mui/icons-material/CheckRounded';
 import { useTranslation } from 'react-i18next';
 import { useGapLabel } from '../hooks/useGapLabel';
+import type { GapMark } from '../logic/gapMarks';
 import type { DatedSong } from '../logic/types';
+import { MarkedGap } from './MarkedGap';
 
 interface TimelineViewProps {
   songs: readonly DatedSong[];
@@ -15,29 +17,36 @@ interface TimelineViewProps {
   gap?: number | null;
   /** Without it the timeline is only shown. */
   onGap?: (gap: number) => void;
-  /** Position of the song that was just placed. */
-  newest?: number | null;
+  /** Gaps that are taken, with whose chip or choice it is; they cannot be chosen. */
+  marks?: ReadonlyMap<number, GapMark>;
+  /** YouTube id of the song that was just placed. */
+  newest?: string | null;
 }
 
-export const TimelineView: React.FC<TimelineViewProps> = ({ songs, gap, onGap, newest }) => {
+export const TimelineView: React.FC<TimelineViewProps> = ({ songs, gap, onGap, marks, newest }) => {
   const { t } = useTranslation();
   const gapLabel = useGapLabel(songs);
 
-  const gapItem = (index: number) =>
-    onGap && (
-      <li>
-        <Button
-          fullWidth
-          variant={gap === index ? 'contained' : 'outlined'}
-          aria-pressed={gap === index}
-          startIcon={gap === index ? <CheckIcon /> : undefined}
-          onClick={() => onGap(index)}
-          sx={{ minHeight: 44, ...(gap !== index && { borderStyle: 'dashed' }) }}
-        >
-          {gapLabel(index)}
-        </Button>
-      </li>
+  const gapItem = (index: number) => {
+    const mark = marks?.get(index);
+    if (mark) return <MarkedGap {...mark} label={gapLabel(index)} />;
+    return (
+      onGap && (
+        <li>
+          <Button
+            fullWidth
+            variant={gap === index ? 'contained' : 'outlined'}
+            aria-pressed={gap === index}
+            startIcon={gap === index ? <CheckIcon /> : undefined}
+            onClick={() => onGap(index)}
+            sx={{ minHeight: 44, ...(gap !== index && { borderStyle: 'dashed' }) }}
+          >
+            {gapLabel(index)}
+          </Button>
+        </li>
+      )
     );
+  };
 
   return (
     <Box
@@ -57,7 +66,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({ songs, gap, onGap, n
               gap: 1.5,
               px: 1.5,
               py: 1,
-              ...(newest === index && { borderColor: 'success.main', borderWidth: 2 }),
+              ...(newest === song.youtubeId && { borderColor: 'success.main', borderWidth: 2 }),
             }}
           >
             <Typography variant="h6" component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>

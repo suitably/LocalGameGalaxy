@@ -1,0 +1,113 @@
+// @vitest-environment happy-dom
+import { act } from 'react';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { button, eventually, press, text } from './testing/gameHarness';
+import {
+  t,
+  closeLongDeck,
+  current,
+  dialogButton,
+  entries,
+  gaps,
+  next,
+  openLongDeck,
+  place,
+  startGame,
+} from './testing/timelineHarness';
+
+beforeEach(openLongDeck);
+afterEach(closeLongDeck);
+
+const c = (key: string) => `games.tunetrace.chips.${key}`;
+const labelled = (label: string) => document.querySelector<HTMLElement>(`[aria-label="${label}"]`)!;
+const tap = (label: string) => act(async () => labelled(label).click());
+const chipsOf = (player: number) =>
+  labelled(`${c('of')} Player ${player}`).querySelector('[role="status"]')!.textContent;
+const choose = (label: string) =>
+  act(async () =>
+    [...document.querySelectorAll<HTMLElement>('[role="dialog"] li [role="button"]')]
+      .find((row) => row.textContent?.includes(label))!
+      .click(),
+  );
+const dialogGone = () =>
+  eventually(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
+
+it('shows nothing of the chips when they are off', async () => {
+  await startGame();
+  const chipTexts = () => `${text()}${document.body.innerHTML}`.includes('games.tunetrace.chips');
+  expect(chipTexts()).toBe(false);
+  await place(false);
+  expect(text()).toContain(t('wrong'));
+  expect(chipTexts()).toBe(false);
+});
+
+it('awards the song to a veto on the right gap, and counts chips by hand', async () => {
+  await startGame(true);
+  expect([chipsOf(1), chipsOf(2)]).toEqual(['2', '2']);
+  await tap(`${c('more')} Player 1`);
+  await tap(`${c('less')} Player 1`);
+  expect(chipsOf(1)).toBe('2');
+
+  const { title, year } = current();
+  const own = Number(entries()[0].querySelector('span')!.textContent);
+  await place(false);
+  // Nothing is given away yet: the others can object.
+  expect(text()).not.toContain(title);
+  expect(gaps()).toHaveLength(0);
+  for (const round of ['taken back', 'kept']) {
+    await press(c('veto'));
+    expect(document.querySelector('[role="dialog"]')!.textContent).not.toContain('Player 1');
+    await choose('Player 2');
+    await dialogGone();
+    // The gap of player 1 is taken, so the right one is the only one left.
+    expect(gaps()).toHaveLength(1);
+    await act(async () => gaps()[0].click());
+    await press(c('place'));
+    expect(chipsOf(2)).toBe('1');
+    expect((button(c('veto')) as HTMLButtonElement).disabled).toBe(true);
+    if (round === 'kept') break;
+    await tap(`${c('take_back_of')} Player 2`);
+    expect(chipsOf(2)).toBe('2');
+  }
+  await press('games.tunetrace.play.reveal');
+  expect(text()).toContain(`${c('veto_won')} Player 2`);
+  expect(text()).toContain(title);
+  expect(entries()).toHaveLength(1);
+  expect((button(c('pile_count')) as HTMLButtonElement).disabled).toBe(true);
+
+  await press(c('give'));
+  await choose('Player 1');
+  await dialogGone();
+  expect(chipsOf(1)).toBe('3');
+  await next();
+  const years = entries().map((li) => li.querySelector('span')!.textContent);
+  expect(years).toHaveLength(2);
+  expect(years).toContain(year);
+  expect(years).not.toContain(String(own));
+});
+
+it('lets the player on turn take a discarded song and pay by hand', async () => {
+  await startGame(true);
+  const { title } = current();
+  await place(false);
+  await press('games.tunetrace.play.reveal');
+  expect(text()).toContain(c('discarded'));
+  await next();
+
+  // A gap chosen before no longer fits the longer timeline.
+  await act(async () => gaps()[0].click());
+  await press(`${c('pile_count')} 1`);
+  await choose(title);
+  await act(async () =>
+    document
+      .querySelector<HTMLElement>(`[role="dialog"] [aria-label="${c('less')} Player 2"]`)!
+      .click(),
+  );
+  await act(async () => dialogButton(c('take_song')).click());
+  await dialogGone();
+  expect(entries()).toHaveLength(2);
+  expect(text()).toContain(title);
+  expect(chipsOf(2)).toBe('1');
+  expect((button(t('place')) as HTMLButtonElement).disabled).toBe(true);
+  expect((button(c('pile_count')) as HTMLButtonElement).disabled).toBe(true);
+});

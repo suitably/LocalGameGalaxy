@@ -2,15 +2,16 @@
  * Who plays with timelines and how many songs win [ID: GAME-TUNETRACE-TIMELINE-SETUP]
  */
 import React from 'react';
-import { Card, Typography } from '@mui/material';
+import { Box, Card, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { StartGameBar } from '../../../components/games/StartGameBar';
-import { SettingToggleGroup } from '../../../components/settings/SettingControls';
+import { SettingSwitch, SettingToggleGroup } from '../../../components/settings/SettingControls';
 import {
   PlayerManagerCard,
   SETUP_CARD_PADDING,
   type UseLobbyPlayersResult,
 } from '../../../modules/player-management';
+import { DEFAULT_CHIPS, START_CHIPS } from '../logic/chips';
 import { countFresh, MAX_TIMELINE_PLAYERS, songsNeeded, TARGETS } from '../logic/timeline';
 import type { Deck } from '../logic/types';
 
@@ -19,6 +20,9 @@ interface TimelineSetupProps {
   lobby: UseLobbyPlayersResult;
   target: number;
   onTarget: (target: number) => void;
+  /** Chips everybody starts with; null for a game without chips. */
+  startChips: number | null;
+  onStartChips: (chips: number | null) => void;
   onStart: () => void;
 }
 
@@ -27,6 +31,8 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
   lobby,
   target,
   onTarget,
+  startChips,
+  onStartChips,
   onStart,
 }) => {
   const { t } = useTranslation();
@@ -51,6 +57,22 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
           onChange={onTarget}
           description={t('games.tunetrace.timeline.target_hint')}
         />
+        <Box sx={{ mt: 2 }}>
+          <SettingSwitch
+            checked={startChips !== null}
+            onChange={(isOn) => onStartChips(isOn ? DEFAULT_CHIPS : null)}
+            label={t('games.tunetrace.chips.title')}
+            description={t('games.tunetrace.chips.setting_hint')}
+          />
+        </Box>
+        {startChips !== null && (
+          <SettingToggleGroup
+            title={t('games.tunetrace.chips.at_start')}
+            value={startChips}
+            options={START_CHIPS.map((value) => ({ value, label: String(value) }))}
+            onChange={onStartChips}
+          />
+        )}
       </Card>
       <PlayerManagerCard
         players={players}
