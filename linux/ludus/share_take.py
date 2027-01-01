@@ -18,12 +18,15 @@ class TakeSession(Session):
         self.items = None
         self.selected = frozenset()
         self.hosts = ()
+        self.stems = None  # StemOffers of this connection
+        self._comparing = False
         self.items_error = ""  # until the manifest is read
         self._loading = False
 
     def _dropped(self):
         self.items_error = ""
         self._loading = False
+        self._comparing = False
 
     @property
     def message(self):
@@ -64,6 +67,7 @@ class TakeSession(Session):
     def _connected(self, status):
         self.status = status
         self.items = None
+        self.stems = None
         self.selected = frozenset()
         if status.clash:
             self.error = _(
@@ -72,6 +76,7 @@ class TakeSession(Session):
             )
         if status.connected:
             self.load_items()
+            self.load_stems()
             self.refresh()  # a new pairing waits for its check code
         else:
             self.refresh()  # the host is away: its row says so
@@ -107,6 +112,24 @@ class TakeSession(Session):
         if chosen:
             self._action(share_client.start, self._apply, [item.key for item in chosen])
 
+    def start_stems(self, song_ids, choice):
+        if song_ids:
+            self._action(share_client.start_stems, self._apply, list(song_ids), choice)
+
+    def load_stems(self):
+        if not self.connected or self._comparing:
+            return
+        self._comparing = True
+
+        def answered(stems, error):
+            self._comparing = False
+            # After a failure the next poll asks again.
+            if error is None:
+                self.stems = stems
+                self.emit("changed")
+
+        self._call(share_client.stem_offers, answered)
+
     def cancel(self):
         self._action(share_client.cancel, self._apply)
 
@@ -114,6 +137,7 @@ class TakeSession(Session):
         def disconnected(status):
             self.status = status
             self.items = None
+            self.stems = None
             self.selected = frozenset()
 
         self._action(share_client.disconnect, disconnected)
@@ -151,12 +175,17 @@ class TakeSession(Session):
             self.poll_error = ""
             status, self.hosts = overview
             before, self.status = self.status, status
+            ended = bool(before and before.running and not status.running)
             if not status.connected:
                 self.items_error = ""
                 self.items = None
+                self.stems = None
                 self.selected = frozenset()
-            elif self.items is None or (before and before.running and not status.running):
-                self.load_items()  # also says which folders exist now
+            else:
+                if self.items is None or ended:
+                    self.load_items()  # also says which folders exist now
+                if self.stems is None or self.stems.checking or ended:
+                    self.load_stems()
             self._update_timer()
             self.emit("changed")
 

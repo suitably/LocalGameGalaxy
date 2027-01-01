@@ -168,3 +168,21 @@ def test_the_state_of_a_pairing_is_read_with_each_device():
         ("", ""),
         ("", ""),
     ]
+
+
+def test_separated_versions_are_read_and_split_by_recording():
+    from ludus import share_stems
+
+    body = {"checking": True, "total": 3, "checked": 2, "failed": -1, "offers": [
+        {"id": "b", "title": "B", "artist": "", "recording": "same", "bytes": 5},
+        {"id": "a", "title": "A", "artist": "Band", "recording": "different", "bytes": 7},
+        {"id": "x", "recording": "unknown"},
+        {"title": "no id", "recording": "same"},
+    ]}
+    state = share_stems.parse_stem_offers(body)
+    assert (state.checking, state.total, state.checked, state.failed) == (True, 3, 2, 0)
+    same, different = share_stems.split(state.offers)
+    assert [offer.name for offer in same] == ["B"]
+    assert [offer.name for offer in different] == ["Band – A"]
+    with pytest.raises(ValueError):
+        share_stems.parse_stem_offers({})

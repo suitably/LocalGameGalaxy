@@ -12,6 +12,7 @@ import { useSettingsHighlight } from '../../hooks/useSettingsHighlight';
 import { LibraryShareGive } from './LibraryShareGive';
 import { LibraryPullConnect } from './LibraryPullConnect';
 import { LibraryPullList } from './LibraryPullList';
+import { LibraryStemOffers } from './LibraryStemOffers';
 import { MyDevices } from './MyDevices';
 import { PairingNotice } from './PairingNotice';
 import { AutoSeparationSection } from './AutoSeparationSection';
@@ -62,7 +63,13 @@ const LibraryShareContent: React.FC<{ highlighted?: boolean }> = ({ highlighted 
       {pull.status && <PairingNotice connected={pull.status.connected} />}
       {pull.status &&
         (pull.status.connected ? (
-          <LibraryPullList pull={pull} onStart={() => note.guard(() => void pull.start())} />
+          <>
+            <LibraryStemOffers
+              pull={pull}
+              onStart={(requests) => note.guard(() => void pull.startStems(requests))}
+            />
+            <LibraryPullList pull={pull} onStart={() => note.guard(() => void pull.start())} />
+          </>
         ) : (
           <LibraryPullConnect
             busy={pull.busy}

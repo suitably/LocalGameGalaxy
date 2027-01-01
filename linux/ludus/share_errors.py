@@ -1,6 +1,6 @@
 """The server's English sharing errors in plain words. The messages come
 from server/src/plugins/share/{pullClient,pairedShare,pullManager,
-pullPlan}.ts; an unknown one is shown as it is."""
+pullPlan,stemPull}.ts; an unknown one is shown as it is."""
 import re
 
 from ludus.i18n import N_, _
@@ -31,6 +31,10 @@ _KNOWN = {
     "The other server sent an unreadable item.": N_(
         "The other device sent an answer that could not be read"
     ),
+    "The other host has no separated tracks for this song.": N_(
+        "The other device has no separated tracks for this song any more"
+    ),
+    "The song was changed here meanwhile.": N_("This song was changed here meanwhile"),
     "The copy failed.": N_("The copy failed. The server log may say why"),
     "Another device answers at this address.": N_(
         "Another device answers at this address. Enter the new address above"

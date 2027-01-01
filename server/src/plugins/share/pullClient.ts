@@ -240,6 +240,8 @@ const matches = async (
 
 /** The largest file that is copied: a long video in high quality stays well below it. */
 const MAX_FILE_BYTES = 8 * 1024 * 1024 * 1024;
+/** Both stems of one song; real ones are some ten MiB. */
+export const MAX_STEMS_BYTES = 1024 * 1024 * 1024;
 /** What stays free on the disk after a copy. */
 const SPARE_BYTES = 200 * 1024 * 1024;
 

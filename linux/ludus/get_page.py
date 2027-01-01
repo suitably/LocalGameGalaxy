@@ -10,6 +10,7 @@ from ludus.i18n import _, ngettext
 from ludus.share_errors import plain
 from ludus.share_frame import SessionPage, flat, pill
 from ludus.share_items import ItemList
+from ludus.share_stem_groups import StemGroups
 
 
 def _wrapped(css_class):
@@ -98,8 +99,12 @@ class GetPage(SessionPage):
         self.items = ItemList(self.session.toggle)
         items = Adw.PreferencesGroup()
         items.add(self.items)
+        self.stems = StemGroups(self.session.start_stems)
+        offers = Adw.PreferencesGroup()
+        offers.add(self.stems)
         self.list_view = Adw.PreferencesPage()
         self.list_view.add(self.pairing)
+        self.list_view.add(offers)
         self.list_view.add(top)
         self.list_view.add(items)
         self.stack.add_child(self.list_view)
@@ -223,6 +228,7 @@ class GetPage(SessionPage):
         listed = self._listed()
         by_key = {job.key: _with_plain_error(job) for job in jobs}
         self.items.show_items(listed, session.selected, by_key, status.running)
+        self.stems.show_offers(session.stems, by_key, not (status.running or session.busy))
         self.search.set_visible(bool(session.items))
         if session.items is None:
             empty = "" if session.items_error else _("Loading…")

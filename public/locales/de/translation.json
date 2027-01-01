@@ -3362,7 +3362,25 @@
       "away": "Nicht da",
       "pair_again": "Neu koppeln",
       "remember_other_desc": "Für deine eigenen Geräte: Nach dem Vergleich eines Prüfcodes verbindet sich dieser Server später ohne Code wieder.",
-      "clash": "Nicht gemerkt: Für dieses Gerät ist schon ein anderer Schlüssel gespeichert. Vergiss zuerst den alten Eintrag unter „Gemerkte Geräte“, wenn du dem neuen vertraust."
+      "clash": "Nicht gemerkt: Für dieses Gerät ist schon ein anderer Schlüssel gespeichert. Vergiss zuerst den alten Eintrag unter „Gemerkte Geräte“, wenn du dem neuen vertraust.",
+      "stems": {
+        "title_one": "Getrennte Versionen deiner Songs ({{count}})",
+        "title_other": "Getrennte Versionen deiner Songs ({{count}})",
+        "checking": "Deine Songs werden verglichen: {{checked}} von {{total}} …",
+        "failed_one": "{{count}} Song konnte nicht verglichen werden.",
+        "failed_other": "{{count}} Songs konnten nicht verglichen werden.",
+        "same": "Aus deiner Aufnahme erzeugt. Es kommen nur die getrennten Spuren (Gesang und Instrumental) dazu.",
+        "different": "Andere Aufnahme",
+        "different_desc": "Das andere Gerät hat von diesen Songs eine andere Aufnahme. Du kannst seine Version statt deiner übernehmen.",
+        "add": "Hinzufügen",
+        "add_label": "Getrennte Spuren von {{name}} hinzufügen",
+        "add_all_one": "Zu {{count}} Song hinzufügen ({{size}})",
+        "add_all_other": "Zu allen {{count}} Songs hinzufügen ({{size}})",
+        "take": "Seine Version übernehmen",
+        "take_label": "Seine Version von {{name}} übernehmen",
+        "take_title": "Die andere Version übernehmen?",
+        "take_text": "„{{name}}“: Deine Aufnahme und die dazu passenden Songtext-Zeiten werden durch die des anderen Geräts ersetzt, und die getrennten Spuren kommen dazu. Deine Aufnahme wird auf diesem Server gelöscht. Punktestände, Favoriten und Playlists bleiben."
+      }
     },
     "setup_new": "Einrichten",
     "connect": {

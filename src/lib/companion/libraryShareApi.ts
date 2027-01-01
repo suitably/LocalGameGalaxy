@@ -71,6 +71,28 @@ export interface PullStatus {
  */
 export type HostLinkStatus = { state: 'confirmed' | 'none' } | { state: 'pending'; check: string };
 
+/** A song here without separated tracks that the other server has with them. */
+export interface StemOffer {
+  id: string;
+  title: string;
+  artist: string;
+  /** `same`: the tracks can be added. `different`: only their whole version can be taken. */
+  recording: 'same' | 'different';
+  bytes: number;
+}
+
+export interface StemOffers {
+  /** The server still compares; `checked` of `total` songs are done. */
+  checking: boolean;
+  total: number;
+  checked: number;
+  failed: number;
+  offers: StemOffer[];
+}
+
+/** One item to copy; `stems` fetches only a song's tracks, `replace` also their recording. */
+export type PullRequest = Pick<PullManifestItem, 'kind' | 'id'> & { stems?: 'add' | 'replace' };
+
 /** A device this server remembers: it may connect without a code until it is revoked. */
 export interface ShareGrant {
   id: string;
@@ -162,7 +184,8 @@ export const libraryShareApi = {
     companionRequest<{ items: PullManifestItem[] }>('/api/share/pull/manifest', {
       timeoutMs: RELAYED_LIMIT_MS,
     }).then((body) => body.items),
-  start: (items: Pick<PullManifestItem, 'kind' | 'id'>[]) =>
+  stemOffers: () => companionRequest<StemOffers>('/api/share/pull/stems'),
+  start: (items: PullRequest[]) =>
     companionRequest<PullStatus>('/api/share/pull/start', {
       ...post({ items }),
       timeoutMs: RELAYED_LIMIT_MS,

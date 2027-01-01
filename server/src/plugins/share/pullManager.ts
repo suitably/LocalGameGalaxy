@@ -22,20 +22,18 @@ import {
   type TxtPatch,
 } from './pullMerge';
 import { hostStore, type HostStore } from './hosts';
-import { forgottenThere, openPairedShare } from './pairedShare';
+import { openPairedShare } from './pairedShare';
+import { orUnremembered, rememberGrant } from './rememberGrant';
 import { fileNamesOnlyOwnFiles } from './process/songPaths';
 import type { HostPairing } from './pairing';
 import { keepSongId } from './keepSongId';
-import { targetFolderName, targetPath } from './pullPlan';
+import { targetPath } from './pullPlan';
+import { indexItem, targetFolder } from './pullTargets';
+import { stemCandidates } from './stemMatch';
+import { StemOfferCheck, type StemOffersState } from './stemOffers';
+import { copyStems, type StemChoice } from './stemPull';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
-import { getSongCache, refreshSongFolder } from '../../plugins/melodiq/services/scanner';
-import { songCreationRoot } from '../../plugins/melodiq/services/songFolder';
-import { ensureScanned } from '../../plugins/tabletop/routes/library';
-import {
-  parseGameFile,
-  savedGamesRoot,
-  upsertGameInCache,
-} from '../../plugins/tabletop/services/scanner';
+import { getSongCache } from '../../plugins/melodiq/services/scanner';
 
 export type PullItemStatus =
   'pending' | 'running' | 'done' | 'present' | 'differs' | 'error' | 'cancelled';
@@ -74,66 +72,30 @@ export type PullManifestItem = ShareItem & {
 export interface PullSelection {
   kind: ShareItemKind;
   id: string;
+  /**
+   * Only the stems of a song that is here: `add` when they fit its recording, `replace` to take
+   * their version otherwise. Without it the item is copied as a whole and nothing is replaced.
+   */
+  stems?: StemChoice;
 }
 
 /** A larger karaoke `.txt` is none. */
 const MAX_TXT_BYTES = 2 * 1024 * 1024;
 
-/** Where an item's files go; null when this server has no place for that kind. */
-function targetRoot(kind: ShareItemKind): string | null {
-  if (kind === 'song') return songCreationRoot();
-  ensureScanned();
-  return savedGamesRoot();
-}
-
-/**
- * The folder an item goes to: that of the song with the same id, else one named like the other
- * side's. Null when this server has no place for that kind. Only the exact id counts: different
- * songs can share a former one (`findSongById`), and files would be added to the wrong song.
- */
-function targetFolder(item: ShareItem): string | null {
-  const song = item.kind === 'song' ? getSongCache().find((s) => s.id === item.id) : undefined;
-  if (song && fs.existsSync(song.folder)) return song.folder;
-  const root = targetRoot(item.kind);
-  return root ? path.join(root, targetFolderName(item)) : null;
-}
-
-async function indexItem(kind: ShareItemKind, folder: string): Promise<void> {
-  if (kind === 'song') {
-    await refreshSongFolder(folder);
-    return;
-  }
-  for (const name of await fs.promises.readdir(folder)) {
-    if (!name.toLowerCase().endsWith('.json')) continue;
-    const entry = await parseGameFile(path.join(folder, name));
-    if (entry) upsertGameInCache(entry);
-  }
-}
-
-/**
- * Runs `work` on the file of remembered hosts. A folder that cannot be written costs only the
- * remembering: a connection works without it, and its one-time code would be used up.
- */
-function orUnremembered<T>(work: () => T): T | undefined {
-  try {
-    return work();
-  } catch (e: unknown) {
-    const reason = (e as NodeJS.ErrnoException).code ?? 'unknown error';
-    console.warn(`[Share] The remembered devices could not be stored (${reason}).`);
-    return undefined;
-  }
-}
+type ChosenItem = ShareItem & { choice?: StemChoice };
 
 /**
  * The pulling side of a library share (ADR-0015 decision 4, TWO-HOSTS slice 8), in memory: one
  * connection to a sharing server and one download job at a time. Items are copied one after
  * another; no file here is replaced, only a song's `.txt` may get the headers of added stems.
+ * The one exception is asked for by name: `stems: 'replace'` takes their version of a song.
  */
 export class PullManager {
   private share: RemoteShare | null = null;
   private items: PullItemState[] = [];
   private abort: AbortController | null = null;
   private manifest: ShareItem[] = [];
+  private stemCheck: StemOfferCheck | null = null;
 
   constructor(readonly hosts: HostStore = hostStore) {}
 
@@ -172,27 +134,9 @@ export class PullManager {
       remember ? orUnremembered(() => this.hosts.deviceId()) : undefined,
       remember ? pairing?.ownFingerprint() : undefined,
     );
-    if (remember && grant && pairing?.clashes(grant.serverId, grant.link.fingerprint)) {
+    if (remember && grant && (await rememberGrant(this.hosts, pairing, url, grant))) {
       // the code is used up: the connection stays, only nothing is remembered
       return { ...this.adopt(share), clash: true };
-    }
-    // a pairing that works is not touched by a code: whoever shares could name any paired host
-    const keep =
-      remember &&
-      !!grant &&
-      !!pairing?.confirmedHost(grant.serverId, grant.link.fingerprint) &&
-      !(await forgottenThere(this.hosts, grant.serverId));
-    if (remember && grant && !keep) {
-      const { serverId: id, link, scopes } = grant;
-      const { hostname, host } = new URL(url);
-      const name = grant.name || host;
-      orUnremembered(() =>
-        this.hosts.save({ id, name, scopes, linkPort: link.port }, `${hostname}:${link.port}`),
-      );
-      // like the grant itself, a pin that cannot be stored costs only the remembering
-      await pairing
-        ?.accept({ id, name, scopes }, link)
-        .catch(() => console.warn('[Share] The fingerprint could not be stored.'));
     }
     return this.adopt(share);
   }
@@ -205,7 +149,18 @@ export class PullManager {
     return this.adopt(share);
   }
 
+  /** Songs here without stems that the other host has with stems; starts comparing once. */
+  stemOffers(): StemOffersState {
+    const share = this.require();
+    this.stemCheck ??= new StemOfferCheck(share, async () =>
+      this.manifest.length > 0 ? this.manifest : (this.manifest = await fetchManifest(share)),
+    );
+    return this.stemCheck.state();
+  }
+
   private adopt(share: RemoteShare): PullStatus {
+    this.stemCheck?.stop();
+    this.stemCheck = null;
     this.share = share;
     this.items = [];
     this.manifest = [];
@@ -219,6 +174,8 @@ export class PullManager {
 
   disconnect(): PullStatus {
     this.cancel();
+    this.stemCheck?.stop();
+    this.stemCheck = null;
     this.share = null;
     this.manifest = [];
     return this.status();
@@ -243,9 +200,10 @@ export class PullManager {
     const share = this.require();
     if (this.abort) throw new PullError('A download is running.');
     if (this.manifest.length === 0) this.manifest = await fetchManifest(share);
-    const chosen = this.manifest.filter((item) =>
-      selection.some((s) => s.kind === item.kind && s.id === item.id),
-    );
+    const choices = new Map(selection.map((s) => [`${s.kind}:${s.id}`, s.stems]));
+    const chosen = this.manifest
+      .filter((item) => choices.has(`${item.kind}:${item.id}`))
+      .map((item) => ({ ...item, choice: choices.get(`${item.kind}:${item.id}`) }));
     if (chosen.length === 0) throw new PullError('Nothing chosen that the other server shares.');
     this.items = chosen.map((item) => ({
       kind: item.kind,
@@ -272,7 +230,7 @@ export class PullManager {
 
   private async run(
     share: RemoteShare,
-    chosen: ShareItem[],
+    chosen: ChosenItem[],
     states: PullItemState[],
     signal: AbortSignal,
   ): Promise<void> {
@@ -284,7 +242,9 @@ export class PullManager {
       }
       state.status = 'running';
       try {
-        state.status = await this.copyItem(share, item, state, signal);
+        state.status = item.choice
+          ? await this.copySongStems(share, item, item.choice, state, signal)
+          : await this.copyItem(share, item, state, signal);
       } catch (e: unknown) {
         if (signal.aborted) state.status = 'cancelled';
         else {
@@ -294,6 +254,27 @@ export class PullManager {
         }
       }
     }
+  }
+
+  private async copySongStems(
+    share: RemoteShare,
+    item: ShareItem,
+    choice: StemChoice,
+    state: PullItemState,
+    signal: AbortSignal,
+  ): Promise<PullItemStatus> {
+    const [candidate] = stemCandidates(getSongCache(), [item]);
+    if (!candidate) return 'present';
+    const result = await copyStems(share, candidate, choice, {
+      signal,
+      onProgress: (done, total) => {
+        state.bytesDone = done;
+        state.bytesTotal = total;
+      },
+    });
+    state.differs = result.differs;
+    if (result.status === 'done') await indexItem('song', candidate.song.folder);
+    return result.status;
   }
 
   private async copyItem(

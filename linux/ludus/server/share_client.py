@@ -7,7 +7,7 @@ import urllib.error
 from urllib.parse import quote
 import urllib.request
 
-from ludus import auto_separation, separation, share, share_devices
+from ludus import auto_separation, separation, share, share_devices, share_stems
 from ludus.server import output
 from ludus.server.client import _opener, _url
 
@@ -181,6 +181,31 @@ def start(port, token, keys):
         token,
         "/api/share/pull/start",
         {"items": [{"kind": kind, "id": item_id} for kind, item_id in keys]},
+        timeout=_RELAYED_TIMEOUT,
+        parse=share.parse_pull_status,
+    )
+
+
+def stem_offers(port, token):
+    """The songs on this phone whose separated tracks the other host has."""
+    return _call(
+        port,
+        token,
+        "/api/share/pull/stems",
+        timeout=_RELAYED_TIMEOUT,
+        parse=share_stems.parse_stem_offers,
+    )
+
+
+def start_stems(port, token, song_ids, choice):
+    """Fetch the separated tracks of songs this phone has; `choice` is "add",
+    or "replace" to take the other host's recording with them."""
+    items = [{"kind": "song", "id": song_id, "stems": choice} for song_id in song_ids]
+    return _call(
+        port,
+        token,
+        "/api/share/pull/start",
+        {"items": items},
         timeout=_RELAYED_TIMEOUT,
         parse=share.parse_pull_status,
     )

@@ -14,6 +14,7 @@ const { hashFile } = require('../dist/plugins/share/hash');
 const { stageFile } = require('../dist/plugins/share/pullClient');
 const { PullManager } = require('../dist/plugins/share/pullManager');
 const { planMerge } = require('../dist/plugins/share/pullMerge');
+const { copyStems } = require('../dist/plugins/share/stemPull');
 const { namesOnlyOwnFiles } = require('../dist/plugins/share/process/songPaths');
 const { findVocalsFile } = require('../dist/plugins/melodiq/services/vocalsFile');
 const { insideFolder } = require('../dist/plugins/melodiq/services/insideFolder');
@@ -140,4 +141,38 @@ test('F: a file that is too large or does not fit the disk is not asked for', as
   await assert.rejects(stage(9 * 1024 ** 3), /too large/);
   await assert.rejects(stage(1024, { freeBytes: async () => 1024 }), /Not enough free space/);
   assert.equal(asked, 0);
+});
+
+test('A: their .txt is not taken over with a version when it names another place', async (t) => {
+  const folder = tempDir(t);
+  const txtPath = path.join(folder, 'a.txt');
+  const own = '#TITLE:A\n#ARTIST:Band\n#MP3:a.mp3\n';
+  fs.writeFileSync(txtPath, own);
+  fs.writeFileSync(path.join(folder, 'a.mp3'), 'mine');
+  const files = {
+    'a.txt':
+      '#MP3:b.mp3\n#VOCALS:v-vocals.mp3\n#INSTRUMENTAL:v-instrumental.mp3\n#VIDEO://evil/s/v\n',
+    'b.mp3': 'theirs',
+    'v-vocals.mp3': 'v',
+    'v-instrumental.mp3': 'i',
+  };
+  const listed = Object.entries(files).map(([name, data]) => ({
+    name,
+    size: Buffer.byteLength(data),
+    mtimeMs: 1,
+    sha256: sha(data),
+  }));
+  const item = { kind: 'song', id: 'x', title: 'A', creator: 'Band', folder: 'F', bytes: 1 };
+  const share = {
+    fetch: async (route) => {
+      const name = new URL(route, 'http://x').searchParams.get('name');
+      return name ? new Response(files[name]) : Response.json({ ...item, hash: '', files: listed });
+    },
+  };
+  const song = { id: 'x', title: 'A', artist: 'Band', folder, txtPath };
+  const options = { signal: new AbortController().signal, onProgress: () => {} };
+  const result = await copyStems(share, { item, song }, 'replace', options);
+  assert.deepEqual(result, { status: 'differs', differs: ['a.txt'] });
+  assert.equal(fs.readFileSync(txtPath, 'utf-8'), own);
+  assert.deepEqual(fs.readdirSync(folder).sort(), ['a.mp3', 'a.txt']);
 });

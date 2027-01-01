@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { hashFile } from '../hash';
-import { fetchItem, PullError, stageFile, type RemoteShare } from '../pullClient';
+import { fetchItem, MAX_STEMS_BYTES, PullError, stageFile, type RemoteShare } from '../pullClient';
 import { applyMerge, planMerge, readPatchable, stemHeaders, type TxtPatch } from '../pullMerge';
 import { targetPath } from '../pullPlan';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
@@ -9,9 +9,6 @@ import { refreshSongFolder } from '../../../plugins/melodiq/services/scanner';
 import { clearSeparationFailure } from '../../../plugins/melodiq/services/separationFailure';
 import { localRecording } from './recording';
 import { separableSong } from './localSong';
-
-/** Both stems of one song; real ones are some ten MiB. */
-const MAX_STEMS_BYTES = 1024 * 1024 * 1024;
 
 /**
  * Copies the two stems of the other server's song into this one with the per-file merge of a pull:
