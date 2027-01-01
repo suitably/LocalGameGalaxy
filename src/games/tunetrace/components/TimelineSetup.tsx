@@ -7,17 +7,25 @@ import { useTranslation } from 'react-i18next';
 import { StartGameBar } from '../../../components/games/StartGameBar';
 import { SettingToggleGroup } from '../../../components/settings/SettingControls';
 import {
+  addPlayerToLobby,
   PlayerManagerCard,
+  removePlayerFromLobby,
+  renamePlayerInLobby,
   SETUP_CARD_PADDING,
+  type LobbyPlayerItem,
   type UseLobbyPlayersResult,
 } from '../../../modules/player-management';
+import type { TimelineTeams } from '../hooks/useTimelineTeams';
+import { hasEmptyTeam } from '../logic/teams';
 import { countFresh, LIVES, MAX_TIMELINE_PLAYERS, songsNeeded, TARGETS } from '../logic/timeline';
 import { bestTogether } from '../logic/togetherBest';
 import type { Deck, TimelineRules } from '../logic/types';
+import { TeamCard } from './TeamCard';
 
 interface TimelineSetupProps {
   deck: Deck;
   lobby: UseLobbyPlayersResult;
+  teams: TimelineTeams;
   rules: TimelineRules;
   onMode: (mode: TimelineRules['mode']) => void;
   onTarget: (target: number) => void;
@@ -29,6 +37,7 @@ const MODES = ['versus', 'together'] as const;
 export const TimelineSetup: React.FC<TimelineSetupProps> = ({
   deck,
   lobby,
+  teams,
   rules,
   onMode,
   onTarget,
@@ -36,12 +45,24 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
 }) => {
   const { t } = useTranslation();
   const { players } = lobby;
+  /** As many players as before are the same ones; a new name can take the seat of "Player 1". */
+  const changePlayers = (next: LobbyPlayerItem[]) => {
+    const names = next.map((player) => player.name);
+    if (next.length === players.length) teams.rename(names);
+    else teams.replace(names);
+    lobby.setPlayers(next);
+  };
   const songs = countFresh(deck);
-  const needed = songsNeeded(players.length, rules);
+  const needed = songsNeeded(teams.sides.length, rules);
+  const emptyTeam = hasEmptyTeam(teams.sides);
   const best = bestTogether(deck.id);
   const tooFew = () =>
     rules.mode === 'versus'
-      ? t('games.tunetrace.timeline.too_few', { count: songs, needed, target: rules.target })
+      ? t(`games.tunetrace.timeline.${teams.teamCount ? 'too_few_teams' : 'too_few'}`, {
+          count: songs,
+          needed,
+          target: rules.target,
+        })
       : t('games.tunetrace.together.too_few', { count: songs, needed });
   const name = deck.name ?? t('games.tunetrace.playlists.unnamed', { id: deck.id });
 
@@ -85,17 +106,28 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
       </Card>
       <PlayerManagerCard
         players={players}
-        onAddPlayer={lobby.addPlayer}
-        onRemovePlayer={(player, index) => lobby.removePlayer(index ?? player)}
-        onRenamePlayer={lobby.renamePlayer}
+        onAddPlayer={(added) => {
+          const result = addPlayerToLobby(players, added, { maxPlayers: MAX_TIMELINE_PLAYERS });
+          changePlayers(result.players);
+          return result.success;
+        }}
+        onRemovePlayer={(player, index) =>
+          changePlayers(removePlayerFromLobby(players, index ?? player))
+        }
+        onRenamePlayer={(index, renamed) =>
+          changePlayers(renamePlayerInLobby(players, index, renamed).players)
+        }
         minPlayers={1}
         maxPlayers={MAX_TIMELINE_PLAYERS}
         description={t('games.tunetrace.timeline.players_hint', { max: MAX_TIMELINE_PLAYERS })}
       />
+      {rules.mode === 'versus' && (
+        <TeamCard names={players.map((player) => player.name)} teams={teams} />
+      )}
       <StartGameBar
         label={t('common.start')}
-        disabled={!players.length || songs < needed}
-        hint={songs < needed && tooFew()}
+        disabled={!players.length || emptyTeam || songs < needed}
+        hint={emptyTeam ? t('games.tunetrace.timeline.empty_team') : songs < needed && tooFew()}
         onClick={onStart}
       />
     </>
