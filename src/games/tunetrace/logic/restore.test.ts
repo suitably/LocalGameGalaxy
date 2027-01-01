@@ -180,6 +180,50 @@ it('keeps what was corrected on this device over what the file says', async () =
   ]);
 });
 
+it('keeps a removal on this device that makes the deck look like an older list', async () => {
+  // Card 3 came in a version of its own, so that the deck without it is the first version.
+  inCollection(list(A, B), list(A, B, C));
+  await storeDecks(parseDeckFiles([{ name: FILE, text: list(A, B, C) }]));
+  await removeCard({ deck: ID, number: '00003' }, C);
+  await markSent({ removals: (await changes()).removals }, PULL);
+  expect(await compareDeck(await deck())).toBe(1);
+  expect(await changes()).toMatchObject({ removals: [{ number: '00003', sent: PULL }] });
+  expect((await deck()).cards).not.toHaveProperty('00003');
+});
+
+it('keeps what is changed while the collection is read', async () => {
+  inCollection(list(A, B, C));
+  await storeDecks(parseDeckFiles([{ name: FILE, text: list(A, B, C) }]));
+  await saveCard(card('00004', D));
+  const before = await deck();
+  let isChanged = false;
+  vi.stubGlobal('fetch', async (address: string) => {
+    if (!isChanged) {
+      isChanged = true;
+      await saveCard(card('00004', { ...D, year: '1999' }));
+      await removeCard({ deck: ID, number: '00002' }, B);
+    }
+    return answer(address);
+  });
+  expect(await compareDeck(before)).toBe(2);
+  expect(await changes()).toMatchObject({
+    cards: [{ number: '00004', song: { year: '1999' } }],
+    removals: [{ number: '00002' }],
+  });
+});
+
+it('does not bring back a deck that is deleted while the collection is read', async () => {
+  inCollection(list(A));
+  await storeDecks(parseDeckFiles([{ name: FILE, text: list(A) }]));
+  const before = await deck();
+  vi.stubGlobal('fetch', async (address: string) => {
+    await deleteDeck(ID);
+    return answer(address);
+  });
+  await expect(compareDeck(before)).rejects.toThrow('no file to compare');
+  expect(await deck()).toBeUndefined();
+});
+
 it('changes nothing when the collection cannot be read', async () => {
   await storeDecks(parseDeckFiles([{ name: FILE, text: list(A) }]));
   inCollection(list(B), list(A));

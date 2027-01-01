@@ -4,7 +4,7 @@
  */
 import { addToDeckCsv } from './additions';
 import { cardNumber } from './cards';
-import { changedFields, correct, isOtherSong } from './corrections';
+import { changedFields, correct, correctionId, isOtherSong } from './corrections';
 import { csvRecords } from './csv';
 import { parseDeckCards } from './deckFiles';
 import type { AddedCard, Deck, Song } from './types';
@@ -56,10 +56,15 @@ const rowsOf = (text: string) =>
     ]),
   );
 
-/** Whether most cards that both have are others: somebody else entered the edition too. */
+/**
+ * Whether most cards that both have are others, or the deck lacks most cards of the list: somebody
+ * else entered the edition too. Nobody takes that many cards out.
+ */
 function isUnrelated(deck: Cards, list: Cards): boolean {
-  const both = Object.keys(deck).filter((number) => list[number]);
-  return both.filter((number) => isSame(deck[number], list[number])).length * 2 < both.length;
+  const listed = Object.keys(list);
+  const both = listed.filter((number) => deck[number]);
+  const same = both.filter((number) => isSame(deck[number], list[number]));
+  return same.length * 2 < both.length || both.length * 2 < listed.length;
 }
 
 /**
@@ -128,6 +133,13 @@ export function findChanges(deck: Deck, file: string, history: readonly string[]
       if (listed.youtubeId) found.corrections.push({ listed, song: fixed });
       else found.added.push({ number, song: fixed });
     }
+  }
+  // Taken out on this device, which needs no guess; like `applyRemovals` while the song is listed.
+  const known = new Set(found.removed.map(({ number }) => number));
+  for (const [number, song] of Object.entries(deck.removed ?? {})) {
+    const listed = list[number];
+    if (listed && !known.has(number) && correctionId(listed) === correctionId(song))
+      found.removed.push({ number, song: listed });
   }
   if (withoutVideo.length)
     found.text = addToDeckCsv(

@@ -103,6 +103,18 @@ it('does not compare with an edition somebody else entered on their own', () => 
   });
 });
 
+it('does not take the cards a partly entered edition lacks for removed', () => {
+  const list = csv('1 A', '2 B', '3 C', '4 D', '5 E');
+  // The only cards both have are the same, or there are none.
+  expect(find(csv('1 A', '2 B'), list)).toEqual({ ...NOTHING, text: list });
+  expect(find(csv('1 A', '6 F'), list)).toEqual({
+    ...NOTHING,
+    text: list,
+    added: [{ number: '00006', song: song('F') }],
+  });
+  expect(find(csv('6 F'), list)).toMatchObject({ removed: [], added: [{ number: '00006' }] });
+});
+
 it('tells versions with the same songs apart by their other columns', () => {
   const old = csv('1 A 1990 old', '2 B');
   const file = csv('1 A 1990 new', '2 B 1985');

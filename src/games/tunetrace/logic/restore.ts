@@ -32,14 +32,16 @@ export async function storeDecks(loaded: readonly LoadedDeck[]): Promise<void> {
  * top of the collection's newest list. Returns how many there are; null when nothing names the
  * deck, which a new edition needs.
  */
-export async function compareDeck(deck: Deck, typedName?: string): Promise<number | null> {
-  const file = await loadDeckFile(deck.id);
+export async function compareDeck({ id }: Deck, typedName?: string): Promise<number | null> {
+  const { offer, texts } = await fetchHistory(id);
+  // Only now: the user can change or delete the deck while the collection is read.
+  const [decks, file] = await Promise.all([loadDecks(), loadDeckFile(id)]);
+  const deck = decks.find((other) => other.id === id);
   const region = file && regionOfFile(file.name);
-  if (!region) throw new Error(`${deck.id}: no file to compare`);
-  const { offer, texts } = await fetchHistory(deck.id);
+  if (!deck || !region) throw new Error(`${id}: no file to compare`);
   const name = deck.name ?? offer?.name ?? typedName;
   if (!name) return null;
   const found = findChanges(deck, file.text, texts);
-  await takeOverChanges({ id: deck.id, name, region, file: offer?.file ?? file.name }, found);
+  await takeOverChanges({ id, name, region, file: offer?.file ?? file.name }, found);
   return countChanges(found);
 }
