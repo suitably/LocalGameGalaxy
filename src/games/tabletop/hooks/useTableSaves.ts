@@ -34,7 +34,7 @@ import { useMissingImagesNotice } from './useMissingImagesNotice';
 import { supportsLocalTemplate, type TableOrigin } from '../logic/gameSource';
 import type { TabletopGameDefinition } from '../logic/types';
 import { generateUUID } from '../../../lib/uuid';
-import { isHelperActive } from '../../../lib/companion/companionSettings';
+import { companionConnection } from '../../../lib/companion/companionSettings';
 import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 
 export type SaveTarget = 'local' | 'server';
@@ -100,7 +100,7 @@ export function useTableSaves(
   const { t } = useTranslation();
   const tellMissing = useMissingImagesNotice();
   const { id: gameId, legacyId } = game;
-  const serverAvailable = isHelperActive();
+  const serverAvailable = companionConnection() !== null;
   const localTemplateAllowed = supportsLocalTemplate(origin);
   // a server game can have one from the time its offline copy counted as a device game (#1348)
   const templateKnown = origin !== null;

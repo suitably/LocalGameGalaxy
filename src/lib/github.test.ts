@@ -8,7 +8,7 @@ import {
   type GitHubConfig,
 } from './github';
 import { storage, STORAGE_KEYS } from './storage';
-import { setHelperActive } from './companion/companionSettings';
+import { setHelperActive, setHelperServer } from './companion/companionSettings';
 
 describe('GitHub Client Service (src/lib/github.ts)', () => {
   const dummyConfig: GitHubConfig = {
@@ -69,14 +69,19 @@ describe('GitHub Client Service (src/lib/github.ts)', () => {
       });
     });
 
-    it('returns server source when no local token and helper is active', () => {
-      setHelperActive(true);
+    it('returns server source when no local token and a server is set up', () => {
+      setHelperServer('http://server:3000', 'token');
       const resolved = resolveGitHubConfig();
       expect(resolved.source).toBe('server');
       expect(resolved.config).toBeNull();
     });
 
-    it('returns none source when no local token and helper is inactive', () => {
+    it('returns none source when no local token and no server is set up (#2598)', () => {
+      expect(resolveGitHubConfig()).toEqual({ config: null, source: 'none' });
+    });
+
+    it('returns none source when no local token and the server is switched off', () => {
+      setHelperServer('http://server:3000', 'token');
       setHelperActive(false);
       const resolved = resolveGitHubConfig();
       expect(resolved.source).toBe('none');

@@ -1,13 +1,11 @@
 import React from 'react';
 import { alpha, Box, Typography, Button, Alert, CircularProgress } from '@mui/material';
-import FolderOpenIcon from '@mui/icons-material/FolderOpenRounded';
 import PublicIcon from '@mui/icons-material/PublicRounded';
-import LockOpenIcon from '@mui/icons-material/LockOpenRounded';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useNavigate } from 'react-router-dom';
 import { useSongs } from '../hooks/useSongsCore';
 import { isDeviceSongHost } from '../../../lib/deviceSongs';
-import { settingsPath } from '../../../lib/settingsRoutes';
+import { companionConnection } from '../../../lib/companion/companionSettings';
+import { FolderButton, SetUpServerButton } from './LibrarySourceButtons';
 
 interface LibraryEmptyStateProps {
   hasConnectionError: boolean;
@@ -61,8 +59,6 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
 }) => {
   const { t } = useTranslation();
   const { localLibrary } = useSongs();
-  const navigate = useNavigate();
-  const location = useLocation();
 
   if (isLoading && songsLength === 0 && !hasConnectionError && !isOnlineSearch) {
     return (
@@ -127,25 +123,7 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
               {t('melodiq.local_folder_desc')}
             </Typography>
 
-            {localLibrary.hasFolder && localLibrary.permissionStatus === 'prompt' ? (
-              <Button
-                variant="contained"
-                color="warning"
-                startIcon={<LockOpenIcon />}
-                onClick={localLibrary.requestFolderPermission}
-              >
-                {t('melodiq.grant_folder_permission')}
-              </Button>
-            ) : (
-              <Button
-                variant="contained"
-                color="primary"
-                startIcon={<FolderOpenIcon />}
-                onClick={localLibrary.selectFolder}
-              >
-                {t('melodiq.open_local_folder')}
-              </Button>
-            )}
+            <FolderButton />
           </Box>
         ) : (
           <Alert severity="info" sx={{ mb: 3, textAlign: 'left' }}>
@@ -154,18 +132,7 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
         )}
 
         <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap' }}>
-          <Button
-            variant="outlined"
-            color="primary"
-            onClick={() =>
-              // Settings → Server opens the setup wizard (OS download + auto-pairing).
-              navigate(settingsPath({ kind: 'app', section: 'connectivity', highlight: 'setup' }), {
-                state: { from: location.pathname + location.search },
-              })
-            }
-          >
-            {t('melodiq.setup_server')}
-          </Button>
+          <SetUpServerButton label={t('melodiq.setup_server')} />
           <RetryButton onClick={refreshSongs} />
         </Box>
       </EmptyPanel>
@@ -189,27 +156,23 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
   }
 
   if (songsLength === 0 && !isOnlineSearch) {
+    const hasServer = companionConnection() !== null;
     return (
       <EmptyPanel wide={false}>
         <Typography variant="h5">{t('melodiq.empty_library_title')}</Typography>
         <Typography sx={{ mt: 1, mb: 3, color: 'text.secondary' }}>
-          {t('melodiq.empty_library_desc')}
+          {t(hasServer ? 'melodiq.empty_library_desc' : 'melodiq.empty_library_no_server')}
         </Typography>
 
-        {localLibrary.isSupported ? (
-          <Button
-            variant="contained"
-            color="primary"
-            startIcon={<FolderOpenIcon />}
-            onClick={localLibrary.selectFolder}
-          >
-            {t('melodiq.open_local_folder')}
-          </Button>
-        ) : (
-          <Alert severity="info" sx={{ textAlign: 'left' }}>
+        {!localLibrary.isSupported && (
+          <Alert severity="info" sx={{ mb: hasServer ? 0 : 3, textAlign: 'left' }}>
             {t('melodiq.browser_unsupported_fs')}
           </Alert>
         )}
+        <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap' }}>
+          {localLibrary.isSupported && <FolderButton />}
+          {!hasServer && <SetUpServerButton label={t('melodiq.empty_library_set_up_server')} />}
+        </Box>
       </EmptyPanel>
     );
   }

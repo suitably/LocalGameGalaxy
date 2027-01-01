@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
+import { setHelperServer } from '../../../lib/companion/companionSettings';
 import { remoteSeparationApi } from '../../../lib/companion/remoteSeparationApi';
 import { RemoteSeparationEntry } from './RemoteSeparationEntry';
 
@@ -18,6 +19,7 @@ afterEach(() => vi.useRealTimers());
 
 it('says that the stems arrived instead of offering the song again', async () => {
   vi.useFakeTimers();
+  setHelperServer('http://server:3000', 'token');
   const task = {
     songId: 's1',
     hostName: 'Computer',

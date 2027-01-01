@@ -1,4 +1,4 @@
-import { isHelperActive } from '../../lib/companion/companionSettings';
+import { companionConnection } from '../../lib/companion/companionSettings';
 import { companionRequest } from '../../lib/companion/companionHttp';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
 import type { DataFolder, DataFolderCheckResponse, DataFolderKind } from './serverConfigTypes';
@@ -21,6 +21,6 @@ const loadDataFolderCheck = (): Promise<DataFolderCheckResponse | null> =>
  * per mount (give the component a new `key` to check again). Empty without a server.
  */
 export function useUnmountedDataFolders(kinds: readonly DataFolderKind[] = []): DataFolder[] {
-  const { data } = useAsyncResource(isHelperActive() ? loadDataFolderCheck : null, null);
+  const { data } = useAsyncResource(companionConnection() ? loadDataFolderCheck : null, null);
   return pickUnmounted(data, kinds);
 }

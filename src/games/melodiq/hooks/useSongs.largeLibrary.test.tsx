@@ -2,6 +2,7 @@
 import React, { act, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setHelperServer } from '../../../lib/companion/companionSettings';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { hasStorageWriteFailed } from '../../../lib/storageWriteFailure';
 import { fakeCaches } from './testing/fakeCaches';
@@ -54,6 +55,7 @@ const settled = (songs: number) =>
 
 beforeEach(() => {
   storage.clear();
+  setHelperServer('http://localhost:3000', 'token');
   vi.stubGlobal('caches', fakeCaches());
   const write = Storage.prototype.setItem;
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {

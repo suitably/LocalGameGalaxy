@@ -1,6 +1,6 @@
 import { buildDeviceConnectionUrl } from '../../../components/connection/connectionUrl';
 import { useLobbyDirectJoin } from '../../../components/connection/useLobbyDirectJoin';
-import { getHelperUrl, isHelperActive } from '../../../lib/companion/companionSettings';
+import { companionConnection } from '../../../lib/companion/companionSettings';
 import { inviteOrigin } from '../../../lib/inviteOrigin';
 import { withDirectJoin } from '../../../lib/webrtc/logic/directJoin';
 import { canInviteToRoom } from '../../../modules/party/logic/partyRoom';
@@ -19,7 +19,7 @@ export function useMelodiqInvite() {
       partyId,
       trackerUrls: activeTrackerUrls,
       lobby,
-      relayUrl: isHelperActive() ? getHelperUrl() : null,
+      relayUrl: companionConnection()?.url ?? null,
     });
   return {
     room,

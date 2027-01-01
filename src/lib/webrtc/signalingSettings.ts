@@ -2,7 +2,7 @@
  * Signaling tracker settings on this device [ID: LIB-WEBRTC-SIGNALING-SETTINGS]
  */
 import { storage, STORAGE_KEYS } from '../storageCore';
-import { getHelperUrl, isHelperActive } from '../companion/companionSettings';
+import { companionConnection, getHelperUrl, isHelperActive } from '../companion/companionSettings';
 
 /** Port of the self-hosted tracker next to the companion server (`signaling/`). */
 export const SIGNALING_PORT = 8000;
@@ -45,7 +45,7 @@ const getDetectedSignalingUrl = (helperUrl: string): string | null => {
  * URL changed it returns true and fires `SIGNALING_DETECTED_EVENT`.
  */
 export async function detectHelperSignaling(fetchFn: typeof fetch = fetch): Promise<boolean> {
-  if (!isHelperActive() || storage.get(STORAGE_KEYS.SIGNALING_URL)) return false;
+  if (!companionConnection() || storage.get(STORAGE_KEYS.SIGNALING_URL)) return false;
   const helperUrl = getHelperUrl();
   let path: unknown;
   try {

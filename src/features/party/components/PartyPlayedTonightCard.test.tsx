@@ -3,7 +3,7 @@
 import { act } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { setHelperServer, setHelperToken } from '../../../lib/companion/companionSettings';
+import { setHelperServer } from '../../../lib/companion/companionSettings';
 import { mountForTests } from '../../../lib/testing/mountForTests';
 import { songRecipe } from '../../../modules/party/logic/playedTonight';
 import { PartyPlayedTonightCard } from './PartyPlayedTonightCard';
@@ -32,7 +32,7 @@ let status: object;
 
 beforeEach(() => {
   vi.useFakeTimers();
-  setHelperToken('token');
+  setHelperServer('http://localhost:3000', 'token');
   status = { status: 'running' };
   vi.stubGlobal(
     'fetch',

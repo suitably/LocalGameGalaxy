@@ -2,6 +2,6 @@
 export { openDeviceDirectory, storedFileAddress } from './deviceDirectory';
 export { onDeviceSongsChanged } from './deviceDownloads';
 export { answerOnDevice } from './deviceSongApi';
-export { isDeviceSongHost } from './deviceSongHost';
+export { hasSongBackend, isDeviceSongHost } from './deviceSongHost';
 export { hasSongStore } from './songStorePlugin';
 export { signInToUsdb, signOutOfUsdb, usdbUsername } from './usdbClient';

@@ -7,7 +7,7 @@
  * socket, and the guests need this device's addresses.
  */
 import { companionRequest } from './companionHttp';
-import { getHelperUrl, isHelperActive } from './companionSettings';
+import { companionConnection } from './companionSettings';
 import { fetchNativeRoomListener } from './nativeRoomListener';
 import { parseListenerJoin, type RoomListenerAccess } from './roomListenerJoin';
 
@@ -33,7 +33,8 @@ export function parseRoomListener(body: unknown): RoomListenerAccess | null {
 }
 
 async function fetchServerRoomListener(): Promise<RoomListenerAccess | null> {
-  if (!isHelperActive() || !isLoopbackUrl(getHelperUrl())) return null;
+  const connection = companionConnection();
+  if (!connection || !isLoopbackUrl(connection.url)) return null;
   try {
     return parseRoomListener(await companionRequest<unknown>('/api/room-listener'));
   } catch {

@@ -14,10 +14,10 @@ import { isShareableRelayUrl } from '../../../lib/shareableRelay';
 export const PartyServerInfoCard: React.FC<{ lobby: PartyLobbyController }> = ({ lobby }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { serverUrl, isServerActive, amIHost } = lobby;
-  // A localhost address is the untouched default (or a server guests cannot reach),
-  // so the room runs over the default relay and the card must say so.
-  const usesOwnServer = isServerActive && isShareableRelayUrl(serverUrl);
+  const { serverUrl, amIHost } = lobby;
+  // Without a server, or with one guests cannot reach (localhost), the room runs over the
+  // default relay and the card must say so.
+  const usesOwnServer = isShareableRelayUrl(serverUrl);
   return (
     <>
       {/* Backend / Server URL Connection Info Card (Host Only) */}

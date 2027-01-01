@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { autoSeparationApi } from '../../../lib/companion/autoSeparationApi';
-import { isHelperActive } from '../../../lib/companion/companionSettings';
+import { companionConnection } from '../../../lib/companion/companionSettings';
 import type { QueueItem } from './queueContext';
 
 /** Tells the server which songs of the play queue still lack stems: it separates them first. */
@@ -11,7 +11,7 @@ export function useSeparationPriority(queue: QueueItem[]): void {
 
   useEffect(() => {
     // an empty queue is only worth saying after a filled one
-    if (!isHelperActive() || key === (sent.current || '[]')) return;
+    if (!companionConnection() || key === (sent.current || '[]')) return;
     sent.current = key;
     // a server without the feature has nothing to reorder
     void autoSeparationApi.prioritize(JSON.parse(key) as string[]).catch(() => undefined);

@@ -11,7 +11,7 @@ import { rescanTabletopGames } from '../../../lib/companion/tabletopRescan';
 import { loadServerGame, type ServerGameEntry } from '../logic/tabletopServerApi';
 import { pickAndLoadGameFolder, supportsLocalFolderImport } from '../logic/localFolderImport';
 import type { TabletopGameDefinition, TabletopGameSummary } from '../logic/types';
-import { isHelperActive } from '../../../lib/companion/companionSettings';
+import { companionConnection } from '../../../lib/companion/companionSettings';
 import { onServerConnectionChanged } from '../../../lib/companion/companionSettingsEvents';
 
 const NO_GAMES: TabletopGameSummary[] = [];
@@ -39,7 +39,7 @@ export function useTabletopGames() {
   const { t } = useTranslation();
   const [supportsLocalFolder] = useState<boolean>(() => supportsLocalFolderImport());
   // Read on every render; `server_connection_updated` re-renders through `reload` (#846).
-  const helperActive = isHelperActive();
+  const hasServer = companionConnection() !== null;
 
   /** HTTP failures get a localised text; browser network errors stay raw (see isServerUnreachable). */
   const describeError = useCallback(
@@ -56,14 +56,14 @@ export function useTabletopGames() {
 
   /** `null` until the first list arrived; kept when a later fetch fails. */
   const server = useAsyncResource<TabletopGameSummary[] | null>(
-    helperActive ? fetchServerGames : null,
+    hasServer ? fetchServerGames : null,
     null,
   );
   const { reload: fetchGames } = server;
   const loading = server.loading;
-  const error = helperActive && !loading && server.error ? describeError(server.error) : null;
-  const serverConnected = helperActive && server.data !== null && !server.error;
-  const games = (helperActive && server.data) || NO_GAMES;
+  const error = hasServer && !loading && server.error ? describeError(server.error) : null;
+  const serverConnected = hasServer && server.data !== null && !server.error;
+  const games = (hasServer && server.data) || NO_GAMES;
 
   useEffect(() => {
     const handleUpdate = () => {
@@ -91,7 +91,7 @@ export function useTabletopGames() {
 
   /** Lets the server read its folders again and shows the list of that scan (#2272). */
   const refresh = useCallback(async () => {
-    if (isHelperActive()) {
+    if (companionConnection()) {
       const signal = unmountSignal();
       setScansAwaited((n) => n + 1);
       try {

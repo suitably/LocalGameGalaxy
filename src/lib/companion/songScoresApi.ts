@@ -5,7 +5,7 @@
  * its mix, sheet music with bar marks, and extra recordings. Songs without `.txt` (sheet music
  * only) are listed with `?all=1`. Writing goes through `notesLibraryApi.ts`.
  */
-import { getHelperUrl, isHelperActive } from './companionSettings';
+import { companionConnection } from './companionSettings';
 import { companionRequest as request, companionUrl } from './companionHttp';
 import { CompanionRequestError, fetchWhole } from './companionRequest';
 import { allSongPages } from './songPages';
@@ -96,7 +96,7 @@ export interface StoredBarMarks {
   edited?: boolean;
 }
 
-export const isCompanionEnabled = () => isHelperActive() && !!getHelperUrl();
+export const isCompanionEnabled = () => companionConnection() !== null;
 
 /** Every song folder, also those without `.txt`: the Melodiq Notes library. No `txtContent`. */
 export const listLibrarySongs = () =>
