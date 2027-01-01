@@ -132,8 +132,9 @@ export const eventually = (check: () => void | Promise<void>) =>
   });
 export const shows = (content: string) => eventually(() => expect(text()).toContain(content));
 
+/** The last one: a dialog comes after the page, which can have a field with the same label. */
 const field = (label: string) =>
-  [...document.querySelectorAll('label')].find((l) => l.textContent === label)!
+  [...document.querySelectorAll('label')].filter((l) => l.textContent === label).at(-1)!
     .control as HTMLInputElement;
 export const type = (label: string, value: string) =>
   act(async () => {
