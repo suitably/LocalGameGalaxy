@@ -7,7 +7,8 @@ from ludus.i18n import _
 from ludus.share_frame import TOUCH
 
 
-def _button(text, action):
+def wrapped_button(text, action):
+    """A touch-sized button whose text wraps: device names can be long."""
     label = Gtk.Label(label=text, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR)
     button = Gtk.Button(child=label, height_request=TOUCH)
     button.connect("clicked", lambda *_: action())
@@ -47,7 +48,7 @@ class SeparationBox(Gtk.Box):
             self.buttons = [self._separate_button(job.song_id, host) for host in hosts]
             if cancellable:
                 self.buttons.append(
-                    _button(_("Cancel Separation"), lambda: watch.cancel(job.song_id))
+                    wrapped_button(_("Cancel Separation"), lambda: watch.cancel(job.song_id))
                 )
             for button in self.buttons:
                 self.append(button)
@@ -55,4 +56,4 @@ class SeparationBox(Gtk.Box):
 
     def _separate_button(self, song_id, host):
         text = _("Separate Vocals on {name}").format(name=host.name)
-        return _button(text, lambda: self._watch.separate(song_id, host.host_id))
+        return wrapped_button(text, lambda: self._watch.separate(song_id, host.host_id))

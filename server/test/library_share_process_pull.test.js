@@ -204,6 +204,17 @@ test('separation asked from another server over localhost', async (t) => {
     assert.match((await again.json()).error, /already has separated vocals/);
   });
 
+  await t.test('the songs that can be sent: with a recording and without stems', async () => {
+    const res = await a('/songs');
+    assert.strictEqual(res.status, 200);
+    assert.deepStrictEqual(
+      (await res.json()).songIds.sort(),
+      [songOf('Two').id, songOf('Three').id].sort(),
+    );
+    const anonymous = await app.request('/api/share/pull/process/songs');
+    assert.strictEqual(anonymous.status, 401);
+  });
+
   await t.test('a failed job leaves the song as it was', async () => {
     fake.setMode('fail');
     const before = contents(folders.Two);

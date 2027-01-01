@@ -20,6 +20,15 @@ AUTO_ITEMS = [
     {"songId": "a1", "title": "Waterloo", "artist": "ABBA", "state": "waiting", "error": None},
     {"songId": "a2", "title": "Halo", "artist": "Beyoncé", "state": "failed", "error": "no"},
 ]
+# The library: one separated, one to separate, one without a recording
+# (a stream) and one stored on the other host.
+SONGS = [
+    {"id": "l1", "title": "Waterloo", "artist": "ABBA", "hasSeparation": True},
+    {"id": "l2", "title": "Halo", "artist": "Beyoncé", "hasSeparation": False},
+    {"id": "l3", "title": "Take On Me", "artist": "a-ha", "hasSeparation": False},
+    {"id": "r1", "title": "Yesterday", "artist": "The Beatles", "hasSeparation": False,
+     "origin": {"hostId": "h1", "name": "Desktop"}},
+]
 DAMAGED = '"song.mp3" arrived damaged (size or hash differs).'
 
 
@@ -37,6 +46,7 @@ class Share:
         self.list_failures = 0
         self.requests = []
         self.starts = []
+        self.download = None
         self.auto = {"enabled": False, "paused": False, "hostId": None, "blocked": None,
                      "runningOn": None, "items": []}
 
@@ -109,6 +119,13 @@ class Share:
     def handle(self, path, body):
         """(status, answer) of a request; `body` is None for a GET."""
         now = int(time.time() * 1000)
+        if path == "/api/share/remote":
+            return 200, {"revision": 1, "devices": [], "download": self.download}
+        if path == "/api/share/remote/download":
+            self.download = {"id": body["songId"], "status": "running", "error": None}
+            return 200, self.download
+        if path == "/api/share/pull/process/songs":
+            return 200, {"songIds": [s["id"] for s in SONGS if s["id"] != "l3"]}
         if path.startswith("/api/share/pull/auto"):
             return self._auto_queue(path, body)
         if path.startswith("/api/share/pull/process"):
