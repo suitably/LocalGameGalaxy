@@ -148,6 +148,8 @@ export type DatedSong = Song & { year: string };
 export interface TimelinePlayer {
   id: string;
   name: string;
+  /** Handicap: a gap next to a song of the same decade is right too. */
+  decadeIsEnough?: boolean;
   /** In year order. */
   songs: readonly DatedSong[];
 }

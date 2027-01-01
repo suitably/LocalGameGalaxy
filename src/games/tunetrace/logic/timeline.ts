@@ -71,8 +71,18 @@ export function isRightGap(timeline: readonly DatedSong[], gap: number, year: st
   );
 }
 
-export const songsOfTurn = ({ players, playerId }: PlacingTurn | RevealedTurn) =>
-  players.find(({ id }) => id === playerId)?.songs ?? [];
+const decadeOf = (year: string) => Math.floor(Number(year) / 10);
+
+/** Whether a song next to the gap is from the same decade, like 1980 to 1989. */
+const isSameDecade = (timeline: readonly DatedSong[], gap: number, year: string): boolean =>
+  [timeline[gap - 1], timeline[gap]].some(
+    (neighbour) => neighbour && decadeOf(neighbour.year) === decadeOf(year),
+  );
+
+export const playerOfTurn = ({ players, playerId }: PlacingTurn | RevealedTurn) =>
+  players.find(({ id }) => id === playerId);
+
+export const songsOfTurn = (turn: PlacingTurn | RevealedTurn) => playerOfTurn(turn)?.songs ?? [];
 
 /** Shows the solution; `gap` is null when the player sees it without having chosen. */
 export const placeSong = (turn: PlacingTurn, gap: number | null): RevealedTurn => ({
@@ -85,17 +95,34 @@ export const placeSong = (turn: PlacingTurn, gap: number | null): RevealedTurn =
 export function verdictOf(turn: RevealedTurn): Verdict {
   const { song, gap } = turn;
   if (gap === null || !isDated(song)) return 'void';
-  return isRightGap(songsOfTurn(turn), gap, song.year) ? 'right' : 'wrong';
+  const songs = songsOfTurn(turn);
+  const isRight =
+    isRightGap(songs, gap, song.year) ||
+    (playerOfTurn(turn)?.decadeIsEnough && isSameDecade(songs, gap, song.year));
+  return isRight ? 'right' : 'wrong';
+}
+
+/**
+ * How many songs of the timeline are left of the song once it is placed right; null when it is not.
+ * With only the decade right that is not the chosen gap, so that the timeline stays in year order.
+ */
+export function positionOf(turn: RevealedTurn): number | null {
+  const { song, gap } = turn;
+  if (gap === null || !isDated(song) || verdictOf(turn) !== 'right') return null;
+  const songs = songsOfTurn(turn);
+  if (isRightGap(songs, gap, song.year)) return gap;
+  return songs.filter(({ year }) => Number(year) <= Number(song.year)).length;
 }
 
 /** The players with the song of this turn on the timeline, if it was placed right. */
 export function playersAfter(turn: RevealedTurn): TimelinePlayer[] {
-  const { song, gap, players, playerId } = turn;
-  if (gap === null || !isDated(song) || verdictOf(turn) !== 'right') return players;
+  const { song, players, playerId } = turn;
+  const position = positionOf(turn);
+  if (position === null || !isDated(song)) return players;
   const withSong = (songs: readonly DatedSong[]) => [
-    ...songs.slice(0, gap),
+    ...songs.slice(0, position),
     song,
-    ...songs.slice(gap),
+    ...songs.slice(position),
   ];
   return players.map((player) =>
     player.id === playerId ? { ...player, songs: withSong(player.songs) } : player,

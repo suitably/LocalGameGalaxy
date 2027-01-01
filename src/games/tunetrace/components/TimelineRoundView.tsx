@@ -9,7 +9,15 @@ import SkipNextIcon from '@mui/icons-material/SkipNextRounded';
 import { useTranslation } from 'react-i18next';
 import { StartGameBar } from '../../../components/games/StartGameBar';
 import { useGapLabel } from '../hooks/useGapLabel';
-import { playersAfter, songsOfTurn, upNext, verdictOf, type Verdict } from '../logic/timeline';
+import {
+  playerOfTurn,
+  playersAfter,
+  positionOf,
+  songsOfTurn,
+  upNext,
+  verdictOf,
+  type Verdict,
+} from '../logic/timeline';
 import type { Deck, PlacingTurn, RevealedTurn, Song } from '../logic/types';
 import { CorrectionDialog } from './CorrectionDialog';
 import { SolutionCard } from './SolutionCard';
@@ -53,6 +61,8 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
   const [correcting, setCorrecting] = useState(false);
   const revealed = turn.phase === 'revealed';
   const verdict = revealed ? verdictOf(turn) : null;
+  const position = revealed ? positionOf(turn) : null;
+  const isOnlyDecade = revealed && position !== null && position !== turn.gap;
   const before = songsOfTurn(turn);
   const gapLabel = useGapLabel(before);
   const players = revealed ? playersAfter(turn) : turn.players;
@@ -78,8 +88,15 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
           ? t('games.tunetrace.timeline.turn', { name })
           : t('games.tunetrace.play.question')}
       </Typography>
+      {!revealed && playerOfTurn(turn)?.decadeIsEnough && (
+        <Typography variant="body2" color="text.secondary" align="center">
+          {t('games.tunetrace.timeline.decade_turn')}
+        </Typography>
+      )}
       {verdict && (
-        <Alert severity={SEVERITY[verdict]}>{t(`games.tunetrace.timeline.${verdict}`)}</Alert>
+        <Alert severity={SEVERITY[verdict]}>
+          {t(`games.tunetrace.timeline.${isOnlyDecade ? 'right_decade' : verdict}`)}
+        </Alert>
       )}
       {/* Silent while another video is tried in the dialog. */}
       {!correcting && (
@@ -108,7 +125,7 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
         songs={players.find(({ id }) => id === playerId)?.songs ?? []}
         gap={gap}
         onGap={revealed ? undefined : setGap}
-        newest={verdict === 'right' ? gap : null}
+        newest={position}
       />
       <TimelineScores players={players} target={target} currentId={playerId} />
       {/* Two keys: the pressed button is gone with the solution, so the focus moves to the top. */}

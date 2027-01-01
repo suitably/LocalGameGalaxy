@@ -12,11 +12,14 @@ import {
   type UseLobbyPlayersResult,
 } from '../../../modules/player-management';
 import { countFresh, MAX_TIMELINE_PLAYERS, songsNeeded, TARGETS } from '../logic/timeline';
+import type { DecadePlayers } from '../hooks/useDecadePlayers';
 import type { Deck } from '../logic/types';
+import { DecadeCard } from './DecadeCard';
 
 interface TimelineSetupProps {
   deck: Deck;
   lobby: UseLobbyPlayersResult;
+  decade: DecadePlayers;
   target: number;
   onTarget: (target: number) => void;
   onStart: () => void;
@@ -25,6 +28,7 @@ interface TimelineSetupProps {
 export const TimelineSetup: React.FC<TimelineSetupProps> = ({
   deck,
   lobby,
+  decade,
   target,
   onTarget,
   onStart,
@@ -56,11 +60,12 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
         players={players}
         onAddPlayer={lobby.addPlayer}
         onRemovePlayer={(player, index) => lobby.removePlayer(index ?? player)}
-        onRenamePlayer={lobby.renamePlayer}
+        onRenamePlayer={decade.renamePlayer}
         minPlayers={1}
         maxPlayers={MAX_TIMELINE_PLAYERS}
         description={t('games.tunetrace.timeline.players_hint', { max: MAX_TIMELINE_PLAYERS })}
       />
+      {players.length > 0 && <DecadeCard names={players.map((p) => p.name)} decade={decade} />}
       <StartGameBar
         label={t('common.start')}
         disabled={!players.length || songs < needed}

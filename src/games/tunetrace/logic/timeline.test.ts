@@ -6,13 +6,22 @@ import {
   nextTurn,
   placeSong,
   playersAfter,
+  positionOf,
   skipSong,
   startTimelineGame,
   upNext,
   verdictOf,
   winners,
 } from './timeline';
-import type { DatedSong, Deck, PlacingTurn, RevealedTurn, Song, TimelineGame } from './types';
+import type {
+  DatedSong,
+  Deck,
+  PlacingTurn,
+  RevealedTurn,
+  Song,
+  TimelineGame,
+  TimelinePlayer,
+} from './types';
 
 const song = (year: number): DatedSong => ({
   title: `T${year}`,
@@ -30,7 +39,11 @@ const first = () => 0;
 const ANNA = { id: 'a', name: 'Anna' };
 const BEN = { id: 'b', name: 'Ben' };
 
-const start = (deck: Deck, players = [ANNA, BEN], target = 3): PlacingTurn => {
+const start = (
+  deck: Deck,
+  players: Omit<TimelinePlayer, 'songs'>[] = [ANNA, BEN],
+  target = 3,
+): PlacingTurn => {
   const game = startTimelineGame(deck, players, target, first);
   if (!game) throw new Error('not started');
   return game;
@@ -65,6 +78,74 @@ describe('isRightGap', () => {
     expect(rightGaps('1990')).toEqual([1, 2]);
     expect(rightGaps('2000')).toEqual([2, 3]);
     expect(rightGaps('1990', [song(1990), song(1990)])).toEqual([0, 1, 2]);
+  });
+});
+
+describe('with the decade enough', () => {
+  const turn = (
+    year: number,
+    gap: number | null,
+    own = [1979, 1984, 1987, 1990],
+  ): RevealedTurn => ({
+    phase: 'revealed',
+    target: 10,
+    round: 1,
+    played: [],
+    players: [
+      { ...ANNA, decadeIsEnough: true, songs: own.map(song) },
+      { ...BEN, songs: own.map(song) },
+    ],
+    playerId: 'a',
+    song: song(year),
+    gap,
+  });
+  const rightGaps = (year: number, playerId = 'a', own?: number[]) => {
+    const inFirst = turn(year, 0, own);
+    return Array.from({ length: inFirst.players[0].songs.length + 1 }, (_, gap) => gap).filter(
+      (gap) => verdictOf({ ...inFirst, gap, playerId }) === 'right',
+    );
+  };
+  const yearsAfter = (revealed: RevealedTurn) =>
+    playersAfter(revealed)[0].songs.map(({ year }) => Number(year));
+
+  it('takes every gap next to a song of the decade, for the marked player only', () => {
+    expect(rightGaps(1981)).toEqual([1, 2, 3]);
+    expect(rightGaps(1981, 'b')).toEqual([1]);
+  });
+
+  it('draws the line between 1979 and 1980, and between 1989 and 1990', () => {
+    expect(rightGaps(1980, 'a', [1979, 1989, 1990])).toEqual([1, 2]);
+    expect(rightGaps(1970, 'a', [1979, 1989, 1990])).toEqual([0, 1]);
+    expect(rightGaps(1999, 'a', [1979, 1989, 1990])).toEqual([2, 3]);
+  });
+
+  it('keeps the normal rule where no neighbour is from the decade', () => {
+    expect(rightGaps(1965)).toEqual([0]);
+    expect(rightGaps(2005)).toEqual([4]);
+    expect(rightGaps(1985, 'a', [1970, 1999])).toEqual([1]);
+  });
+
+  it('puts the song at its year, so that the timeline stays in order', () => {
+    expect(positionOf(turn(1981, 3))).toBe(1);
+    expect(yearsAfter(turn(1981, 3))).toEqual([1979, 1981, 1984, 1987, 1990]);
+    expect(yearsAfter(turn(1989, 1))).toEqual([1979, 1984, 1987, 1989, 1990]);
+  });
+
+  it('leaves a song in the chosen gap when the year is right there', () => {
+    expect(positionOf(turn(1984, 1))).toBe(1);
+    expect(positionOf(turn(1984, 2))).toBe(2);
+  });
+
+  it('gives no place to a wrong song or one without a choice', () => {
+    expect(positionOf(turn(1981, 4))).toBeNull();
+    expect(positionOf(turn(1981, null))).toBeNull();
+    expect(verdictOf(turn(1981, null))).toBe('void');
+  });
+
+  it('keeps the mark of a player for the whole game', () => {
+    const deck = years(8);
+    const game = play(start(deck, [{ ...ANNA, decadeIsEnough: true }, BEN]), deck, true);
+    expect(game.players.map(({ decadeIsEnough }) => !!decadeIsEnough)).toEqual([true, false]);
   });
 });
 

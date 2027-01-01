@@ -681,6 +681,9 @@
         "players_hint": "1 to {{max}} players, all on this device.",
         "too_few_one": "The playlist has only {{count}} song with a year, but {{needed}} are needed. Choose a lower target, fewer players or another playlist.",
         "too_few_other": "The playlist has only {{count}} songs with a year, but {{needed}} are needed. Choose a lower target, fewer players or another playlist.",
+        "decade_title": "Decade is enough",
+        "decade_hint": "Easier for children or guests: for the players you tap, a place next to a song of the same decade is right too.",
+        "decade_turn": "The right decade is enough for you.",
         "turn": "{{name}}'s turn",
         "gap_before": "Before {{year}}",
         "gap_between": "Between {{from}} and {{to}}",
@@ -689,6 +692,7 @@
         "place_hint": "Tap where the song belongs.",
         "skip": "Take another song",
         "right": "Right! The song goes into the timeline.",
+        "right_decade": "Right decade! The song goes to its year in the timeline.",
         "wrong": "Wrong place. The song is out.",
         "void": "This song does not count. There is another one for the same turn.",
         "next_for": "Next song for {{name}}",
@@ -719,6 +723,7 @@
           "In a playlist every song comes once before one repeats.",
           "With “Play with timeline”, everyone starts with one song and takes turns. Listen to the song and choose where it belongs between your years. If it is right, you keep it; the same year as a neighbour is right on both sides.",
           "The first to reach the chosen number of songs wins. Everyone finishes the round, so a tie is possible.",
+          "In the setup you can mark players for whom the decade is enough: a place next to a song of the same decade is then right for them too, and the song goes to its year.",
           "The songs come from YouTube, so you need internet.",
           "The pencil next to a playlist opens all of its cards, to correct, add or remove songs."
         ]
