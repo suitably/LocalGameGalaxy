@@ -55,10 +55,11 @@ async function linked(t, { routes, options, trusted = true } = {}) {
     fingerprint: identity.fingerprint,
     identity: other,
   };
-  return { trust, link, target, other };
+  return { trust, link, target, other, serverCert: identity.cert };
 }
 
-const connect = (port, identity) =>
+/** A bare TLS client that trusts exactly the server's self-signed certificate. */
+const connect = (port, identity, serverCert) =>
   new Promise((resolve, reject) => {
     const socket = tls.connect(
       {
@@ -66,7 +67,8 @@ const connect = (port, identity) =>
         host: '127.0.0.1',
         key: identity.key,
         cert: identity.cert,
-        rejectUnauthorized: false,
+        ca: serverCert,
+        checkServerIdentity: () => undefined, // no host name in it
       },
       () => resolve(socket),
     );
@@ -234,18 +236,18 @@ test('9: an id alone neither evicts a device nor inherits its rights', async (t)
 });
 
 test('10: a stranger cannot hold connections, a paired host can', async (t) => {
-  const { link, other } = await linked(t, { options: { unknownMs: 300 } });
-  const known = await connect(link.port, other);
+  const { link, other, serverCert } = await linked(t, { options: { unknownMs: 300 } });
+  const known = await connect(link.port, other, serverCert);
   const strangerDir = tempDir(t);
   const stranger = loadHostIdentity(strangerDir);
-  const idle = await connect(link.port, stranger);
+  const idle = await connect(link.port, stranger, serverCert);
   assert.equal(await closedWithin(idle, 2000), true);
   assert.equal(await closedWithin(known, 600), false);
   known.destroy();
 
   const many = [];
-  for (let i = 0; i < 8; i++) many.push(await connect(link.port, stranger));
-  const ninth = await connect(link.port, stranger);
+  for (let i = 0; i < 8; i++) many.push(await connect(link.port, stranger, serverCert));
+  const ninth = await connect(link.port, stranger, serverCert);
   assert.equal(await closedWithin(ninth, 200), true);
   many.forEach((s) => s.destroy());
 });
