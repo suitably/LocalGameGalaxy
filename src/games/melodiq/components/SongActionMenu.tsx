@@ -47,6 +47,8 @@ interface SongActionMenuProps extends SongAiMenuEntriesProps {
   onDelete: () => void;
   /** Separation on another of the owner's devices; none hides it. */
   remoteSeparation?: React.ReactNode;
+  /** Set for a song of another device: it cannot be changed here, only copied (the entry). */
+  download?: React.ReactNode;
   /** Link that downloads the song folder as a ZIP (#569); none hides the entry. */
   archiveUrl?: string;
 }
@@ -55,7 +57,8 @@ interface SongActionMenuProps extends SongAiMenuEntriesProps {
 export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
   const { t } = useTranslation();
   const { isClient, clientRole } = props;
-  const isAdmin = !isClient || can(clientRole, 'manage_songs');
+  // a song of another device is only read
+  const isAdmin = !props.download && (!isClient || can(clientRole, 'manage_songs'));
   const canPlayNow = !isClient || can(clientRole, 'force_play');
 
   return (
@@ -148,6 +151,7 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
               />
             </ListItemButton>
           )}
+          {props.download}
           {isAdmin && props.songSource !== 'local' && <Divider />}
           {isAdmin && !isOnThisDevice({ source: props.songSource }) && (
             <>

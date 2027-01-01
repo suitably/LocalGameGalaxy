@@ -19,6 +19,9 @@ import { pullManager } from '../plugins/share/pullManager';
 import { processService } from '../plugins/share/process/service';
 import { registerAskRoutes } from '../plugins/share/process/askRoutes';
 import { processRunner } from '../plugins/share/process/runner';
+import { registerRemoteLibrary } from '../plugins/share/remote/routes';
+import { remoteLibrary } from '../plugins/share/remote/library';
+import { SongDownload } from '../plugins/share/remote/download';
 import { getScanState, initialScan } from '../plugins/melodiq/services/scanner';
 
 export async function createGalaxyServer(config: ServerConfig): Promise<Hono<HonoEnv>> {
@@ -118,6 +121,12 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
 
   // Rights of the caller, API keys and feedback: on every server, whatever plugins run
   registerAdminRoutes(app, getScanState);
+
+  // Songs of the owner's other devices, in Melodiq's library: before the plugins' routes
+  if (config.activePlugins.some((p) => p.trim().toLowerCase() === 'melodiq')) {
+    const library = config.remoteLibrary ?? remoteLibrary;
+    registerRemoteLibrary(app, library, new SongDownload(library));
+  }
 
   // Load requested plugins
   await loadPlugins(app, config);

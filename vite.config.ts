@@ -4,12 +4,9 @@ import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import { VitePWA } from 'vite-plugin-pwa';
 import { cpSync, existsSync } from 'node:fs';
 import { version } from './package.json';
+import { buildDate, buildVersion } from './scripts/lib/build-version.mjs';
 import { readFragments } from './scripts/lib/fragment-files.mjs';
 import { userItems } from './scripts/lib/whats-new.mjs';
-
-/** Version for problem reports; builds in GitHub Actions add the commit, as main deploys between releases. */
-const commit = process.env.GITHUB_SHA?.slice(0, 8);
-const appVersion = commit ? `${version} (${commit})` : version;
 
 /**
  * Serves Excalidraw's fonts from our own host instead of esm.sh (#645): copies them into
@@ -88,7 +85,13 @@ const unreleasedChanges = () => {
 
 // https://vite.dev/config/
 export default defineConfig({
-  define: { __APP_VERSION__: JSON.stringify(appVersion) },
+  define: {
+    // main deploys between releases, so a build in GitHub Actions also names its commit
+    __APP_VERSION__: JSON.stringify(
+      buildVersion(import.meta.dirname, version, process.env.GITHUB_SHA),
+    ),
+    __APP_BUILD_DATE__: JSON.stringify(buildDate(import.meta.dirname)),
+  },
   server: {
     proxy: {
       '/api/steam': {

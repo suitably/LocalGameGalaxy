@@ -1,7 +1,7 @@
 /**
- * Non-blocking notice frame for hand requests [ID: GAME-TABLETOP-REQUEST-NOTICE-SHELL]
+ * Non-blocking notice that stays until it is answered [ID: COMP-NOTICE-SHELL]
  *
- * #557: a top snackbar with a title, content and an action row; the table stays usable.
+ * A top snackbar with a title, content and an action row; the page below stays usable (#557).
  */
 import React from 'react';
 import { Box, Paper, Snackbar, Typography } from '@mui/material';

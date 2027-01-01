@@ -16,12 +16,14 @@ export interface RememberedHost {
   scopes: string[];
   createdAt: number;
   lastUsedAt: number;
+  /** Its songs appear in this server's library; missing means yes. */
+  showSongs?: boolean;
 }
 
 export type HostInfo = Pick<
   RememberedHost,
   'id' | 'name' | 'url' | 'scopes' | 'createdAt' | 'lastUsedAt'
->;
+> & { showSongs: boolean };
 
 interface HostFile {
   deviceId: string;
@@ -69,7 +71,8 @@ export class HostStore {
   }
 
   list(): HostInfo[] {
-    return this.read().hosts.map(({ id, name, url, scopes, createdAt, lastUsedAt }) => ({
+    return this.read().hosts.map(({ id, name, url, scopes, createdAt, lastUsedAt, showSongs }) => ({
+      showSongs: showSongs !== false,
       id,
       name,
       url,
@@ -83,9 +86,11 @@ export class HostStore {
   save(host: Omit<RememberedHost, 'createdAt' | 'lastUsedAt'>): void {
     const state = this.read();
     const now = this.now();
+    // connecting again keeps the owner's choice about its songs
+    const showSongs = state.hosts.find((h) => h.id === host.id)?.showSongs;
     state.hosts = [
       ...state.hosts.filter((h) => h.id !== host.id),
-      { ...host, createdAt: now, lastUsedAt: now },
+      { showSongs, ...host, createdAt: now, lastUsedAt: now },
     ];
     writeStateFile(this.file(), state);
   }
@@ -98,6 +103,16 @@ export class HostStore {
     host.url = url;
     host.lastUsedAt = this.now();
     writeStateFile(this.file(), state);
+  }
+
+  /** Whether this host's songs appear in the library; false when there is no such host. */
+  setShowSongs(id: string, showSongs: boolean): boolean {
+    const state = this.read();
+    const host = state.hosts.find((h) => h.id === id);
+    if (!host) return false;
+    host.showSongs = showSongs;
+    writeStateFile(this.file(), state);
+    return true;
   }
 
   forget(id: string): boolean {

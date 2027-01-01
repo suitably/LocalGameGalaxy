@@ -106,6 +106,7 @@ describe('buildScoreCatalog (#568: one entry per song folder)', () => {
     const entries = buildScoreCatalog([song('1', 'Zebra', 'B'), song('2', 'Alpha', 'B')]);
     expect(entries.map((e) => e.title)).toEqual(['Alpha', 'Zebra']);
     expect(catalogKey('Café', 'Björk')).toBe(catalogKey('cafe', 'BJORK'));
+    expect(catalogKey('Straße', 'Røyksopp')).toBe(catalogKey('Strasse', 'Royksopp'));
   });
 
   it('tells the format by the file extension', () => {

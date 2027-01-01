@@ -8,10 +8,14 @@ import { AppVersionSection } from './AppVersionSection';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({
+    t: (key: string, values?: object) => [key, ...Object.values(values ?? {})].join(' '),
+    i18n: { language: app.language },
+  }),
 }));
 const app = vi.hoisted(() => ({
   native: false,
+  language: 'en',
   ready: null as AppUpdate | null,
   find: vi.fn<(onDownload: () => void) => Promise<AppUpdate | null>>(),
 }));
@@ -44,7 +48,29 @@ afterEach(() => {
   document.body.innerHTML = '';
   app.native = false;
   app.ready = null;
+  app.language = 'en';
+  vi.unstubAllGlobals();
   vi.clearAllMocks();
+});
+
+it.each([
+  ['en', 'December 31, 2026'],
+  ['de', '31. Dezember 2026'],
+])('names the build and its date in the language of the app: %s (#2502)', (language, date) => {
+  app.language = language;
+  vi.stubGlobal('__APP_VERSION__', '1.6.0+57 (ab12cd34)');
+  vi.stubGlobal('__APP_BUILD_DATE__', '2026-12-31T12:00:00+01:00');
+  mount();
+  expect(document.body.textContent).toContain(
+    `app_version.installed_dated 1.6.0+57 (ab12cd34) ${date}`,
+  );
+});
+
+it('names the version alone when the build has no date', () => {
+  vi.stubGlobal('__APP_VERSION__', '1.6.0');
+  vi.stubGlobal('__APP_BUILD_DATE__', '');
+  mount();
+  expect(document.body.textContent).toContain('app_version.installed 1.6.0');
 });
 
 it('offers the new version and loads it on the next tap (#2500)', async () => {

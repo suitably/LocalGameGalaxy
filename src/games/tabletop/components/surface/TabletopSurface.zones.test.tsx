@@ -1,96 +1,28 @@
 // @vitest-environment happy-dom
 /** #2484: hidden zones are drawn on the table, and moved and resized while playing. */
-import { act, useReducer } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import type { HiddenZone } from '../../logic/types';
 import {
-  tabletopReducer,
-  type TabletopAction,
-  type TabletopGameState,
-} from '../../logic/tabletopReducer';
-import type { HiddenZone, TabletopWidget } from '../../logic/types';
-import { TabletopSurface } from './TabletopSurface';
+  button,
+  drag,
+  drawLayer,
+  handle,
+  page,
+  press,
+  seat,
+  sent,
+  show,
+  start,
+  zone,
+  zones,
+  type SurfaceProps,
+} from './zoneTestTable';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
   initReactI18next: { type: '3rdParty', init: () => {} },
 }));
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-const seat = (index: number) =>
-  ({ id: `s${index}`, type: 'seat', index, x: 0, y: 0, width: 0, height: 0 }) as TabletopWidget;
-const zone = (id: string, ownerSeat?: number): HiddenZone => ({
-  id,
-  x: 100,
-  y: 100,
-  width: 200,
-  height: 200,
-  ownerSeat,
-});
-const start = (zones: HiddenZone[], seats: TabletopWidget[]) =>
-  ({
-    game: {
-      id: 'g',
-      name: 'G',
-      table: { width: 800, height: 600 },
-      widgets: Object.fromEntries(seats.map((s) => [s.id, s])),
-      hiddenZones: Object.fromEntries(zones.map((z) => [z.id, z])),
-    },
-    flyingCards: [],
-  }) as unknown as TabletopGameState;
-
-let page: HTMLElement;
-let root: Root;
-let sent: TabletopAction[];
-let first: TabletopGameState;
-beforeEach(() => {
-  page = document.createElement('div');
-  document.body.append(page);
-  root = createRoot(page);
-  sent = [];
-});
-afterEach(() => {
-  act(() => root.unmount());
-  page.remove();
-});
-
-type SurfaceProps = Partial<React.ComponentProps<typeof TabletopSurface>>;
-const Table = ({ initial, ...props }: SurfaceProps & { initial: TabletopGameState }) => {
-  const [current, dispatch] = useReducer(tabletopReducer, initial);
-  const record = (a: TabletopAction) => {
-    sent.push(a);
-    dispatch(a);
-  };
-  return <TabletopSurface state={current} dispatch={record} {...props} />;
-};
-const show = (initial: TabletopGameState, props: SurfaceProps) => {
-  first = initial;
-  return act(async () => root.render(<Table initial={initial} {...props} />));
-};
-
-const button = (label: string) => page.querySelector<HTMLElement>(`[aria-label="${label}"]`);
-const press = (el: Element, type: string, x: number, y: number, init: PointerEventInit = {}) =>
-  act(async () => {
-    el.dispatchEvent(
-      new PointerEvent(type, {
-        bubbles: true,
-        isPrimary: true,
-        button: 0,
-        clientX: x,
-        clientY: y,
-        ...init,
-      }),
-    );
-  });
-const drag = async (el: Element, from: [number, number], to: [number, number]) => {
-  await press(el, 'pointerdown', ...from);
-  await press(document.body, 'pointermove', ...to);
-  await press(document.body, 'pointerup', ...to);
-};
-const drawLayer = () => page.querySelector('[data-testid="zone-draw-layer"]');
-const handle = (corner: string) => page.querySelector(`[data-testid="zone-handle-${corner}"]`);
-const zones = () => Object.values(sent.reduce(tabletopReducer, first).game.hiddenZones ?? {});
-
 describe('drawing a hidden zone', () => {
   const openTool = () => act(async () => button('games.tabletop.addHiddenZone')!.click());
 

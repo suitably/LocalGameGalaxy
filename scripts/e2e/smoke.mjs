@@ -15,8 +15,9 @@
  * contrast theme of the system (`forcedColors.mjs`), asks for the colour scheme of the parts the
  * browser draws (`colorScheme.mjs`), prints the score sheet of Five Dice (`printSheet.mjs`), reads
  * the fonts of what one taps in the games (`gameFonts.mjs`), measures the start screens of the
- * games and the settings (`setupScreens.mjs`) and looks for the shadow of the Start bar on setup
- * screens that do and do not go on behind it (`startBarShadow.mjs`).
+ * games and the settings (`setupScreens.mjs`), looks for the shadow of the Start bar on setup
+ * screens that do and do not go on behind it (`startBarShadow.mjs`) and presses the test of a new
+ * GitHub token once (`githubToken.mjs`).
  */
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
@@ -29,6 +30,7 @@ import { checkFirstVisit } from './firstVisit.mjs';
 import { checkForcedColors } from './forcedColors.mjs';
 import { checkGameFolders } from './gameFolders.mjs';
 import { checkGameFonts } from './gameFonts.mjs';
+import { checkGitHubToken } from './githubToken.mjs';
 import { checkImportedRules } from './importedRules.mjs';
 import { checkKeyboardFocus } from './keyboardFocus.mjs';
 import { checkPrintSheet } from './printSheet.mjs';
@@ -145,6 +147,7 @@ async function main() {
     await checkGameFonts(browser, URL_BASE, record);
     await checkSetupScreens(browser, URL_BASE, record);
     await checkStartBarShadow(browser, URL_BASE, record);
+    await checkGitHubToken(browser, URL_BASE, record);
   } catch (error) {
     record('harness', false, error.message);
   } finally {

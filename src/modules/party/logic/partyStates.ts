@@ -47,6 +47,7 @@ export function adoptState(
     score: theirs?.score ?? 0,
     slot: mine.spectator ? undefined : theirs?.slot,
     hostJoin: theirs?.hostJoin,
+    hostLibrary: theirs?.hostLibrary,
   };
   const players = theirs
     ? incoming.players.map((p) => (p.id === myId ? own : p))
