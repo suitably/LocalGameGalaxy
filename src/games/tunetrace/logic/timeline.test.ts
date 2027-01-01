@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { isRightGap, timelineOf, verdictOf } from './gaps';
 import { replaceSong } from './round';
 import {
   countFresh,
-  isRightGap,
   LIVES,
   nextTurn,
-  placeSong,
+  placeSong as choose,
   skipSong,
   startTimelineGame,
   tableAfter,
-  timelineOf,
   upNext,
-  verdictOf,
   winners,
 } from './timeline';
 import type {
@@ -41,7 +39,7 @@ const first = () => 0;
 const ANNA = { id: 'a', name: 'Anna' };
 const BEN = { id: 'b', name: 'Ben' };
 
-const TO_THREE: TimelineRules = { mode: 'versus', target: 3 };
+const TO_THREE: TimelineRules = { mode: 'versus', target: 3, startChips: null };
 const TOGETHER: TimelineRules = { mode: 'together' };
 
 const start = (deck: Deck, players = [ANNA, BEN], rules: TimelineRules = TO_THREE): PlacingTurn => {
@@ -52,6 +50,12 @@ const start = (deck: Deck, players = [ANNA, BEN], rules: TimelineRules = TO_THRE
 const placing = (game: TimelineGame): PlacingTurn => {
   if (game.phase !== 'placing') throw new Error(game.phase);
   return game;
+};
+/** Without chips the solution follows at once. */
+const placeSong = (turn: PlacingTurn, gap: number): RevealedTurn => {
+  const placed = choose(turn, gap);
+  if (placed.phase !== 'revealed') throw new Error(placed.phase);
+  return placed;
 };
 const songCounts = (table: TimelineTable) =>
   table.players.map(({ id }) => timelineOf(table, id).length);
