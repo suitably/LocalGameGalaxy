@@ -1,9 +1,9 @@
 /** Storyteller on a real (fake) IndexedDB: a turn is stored whole or not at all (#1757). */
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getAll, STORE_ENTRIES, STORE_GAMES } from './db';
+import { getAll, putItem, STORE_ENTRIES, STORE_GAMES } from './db';
 import { LocalStoryEngine } from './engine';
-import { deleteStoryGame, upsertEntry } from './repository';
+import { deleteStoryGame } from './repository';
 import type { StoryEntry, StoryGameRecord } from '../types';
 
 vi.stubGlobal('window', globalThis);
@@ -72,7 +72,7 @@ describe('submitting a turn', () => {
 describe('a story an interrupted submit left behind', () => {
   it('goes on after the stored text when it is opened', async () => {
     const story = await newStory();
-    await upsertEntry(entryOf(story));
+    await putItem(STORE_ENTRIES, entryOf(story));
     const opened = await LocalStoryEngine.getGameSnapshot(story.id);
     expect(opened.game).toMatchObject({
       turnNumber: 2,
@@ -92,9 +92,54 @@ describe('a story an interrupted submit left behind', () => {
 
   it('is ahead of the copy without the stored text', async () => {
     const story = await newStory();
-    await upsertEntry(entryOf(story));
+    await putItem(STORE_ENTRIES, entryOf(story));
     const result = await LocalStoryEngine.importSnapshot({ game: story, entries: [] });
     expect(result).toMatchObject({ updated: false, ahead: true, game: { turnNumber: 2 } });
+  });
+});
+
+describe('importing a story while the storage runs full (#2533)', () => {
+  /** A story of another device after so many turns. */
+  const afterTurns = (story: StoryGameRecord, turns: number) => ({
+    game: { ...story, turnNumber: turns + 1, name: `after ${turns}` },
+    entries: Array.from({ length: turns }, (_, i) => ({
+      ...entryOf({ ...story, turnNumber: i + 1 }),
+      id: `${story.id}-${i + 1}`,
+      text: `after ${turns}`,
+    })),
+  });
+  /** There is room for so many writes, then the disk is full. */
+  function failWritesAfter(room: number) {
+    const put = IDBObjectStore.prototype.put;
+    return vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args: Parameters<typeof put>
+    ) {
+      if (room-- <= 0) throw new DOMException('full', 'QuotaExceededError');
+      return put.apply(this, args);
+    });
+  }
+
+  it.each([1, 2])('stores nothing of a new story with room for %i of 3 writes', async (room) => {
+    const snapshot = afterTurns({ ...(await newStory()), id: `new-${room}` }, 2);
+    const full = failWritesAfter(room);
+    await expect(LocalStoryEngine.importSnapshot(snapshot)).rejects.toThrow('full');
+    full.mockRestore();
+    expect((await LocalStoryEngine.listGames()).map((g) => g.id)).not.toContain(snapshot.game.id);
+    expect(await entriesOf(snapshot.game.id)).toEqual([]);
+
+    await LocalStoryEngine.importSnapshot(snapshot);
+    expect(await LocalStoryEngine.getGameSnapshot(snapshot.game.id)).toEqual(snapshot);
+  });
+
+  it.each([1, 2])('keeps the stored story with room for %i of 3 writes', async (room) => {
+    const story = { ...(await newStory()), id: `known-${room}` };
+    await LocalStoryEngine.importSnapshot(afterTurns(story, 1));
+    const before = await LocalStoryEngine.getGameSnapshot(story.id);
+    const full = failWritesAfter(room);
+    await expect(LocalStoryEngine.importSnapshot(afterTurns(story, 2))).rejects.toThrow('full');
+    full.mockRestore();
+    expect(await LocalStoryEngine.getGameSnapshot(story.id)).toEqual(before);
   });
 });
 

@@ -3413,6 +3413,19 @@
         "take_label": "Take their version of {{name}}",
         "take_title": "Take their version?",
         "take_text": "“{{name}}”: your recording and its lyrics timing are replaced by theirs, and the separated tracks are added. Your recording is deleted from this server. Scores, favourites and playlists stay."
+      },
+      "lyrics": {
+        "take": "Take their lyrics",
+        "take_label": "Take their lyrics for {{name}}",
+        "ai_theirs": "AI-synced on {{device}}",
+        "ai_ours": "Yours: AI-synced on {{device}}",
+        "changed": "Lyrics file changed: theirs {{theirs}}, yours {{ours}}",
+        "hint": "Some songs you have are sung to other lyrics there. Yours stay unless you take theirs. Your separated tracks stay, and a copy of each replaced file is kept next to it.",
+        "checking": "Comparing lyrics: {{checked}} of {{total}}…",
+        "failed_one": "{{count}} song could not be compared",
+        "failed_other": "{{count}} songs could not be compared",
+        "take_all_one": "Take AI-synced lyrics for {{count}} song",
+        "take_all_other": "Take AI-synced lyrics for {{count}} songs"
       }
     },
     "setup_new": "Set up",

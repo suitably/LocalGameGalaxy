@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Fragment, useMemo, useState } from 'react';
 import {
   Alert,
   Box,
@@ -18,13 +18,17 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../../../../components/common/EmptyState';
 import { ErrorState } from '../../../../components/common/ErrorState';
 import { LoadingState } from '../../../../components/common/LoadingState';
-import type { PullItemState } from '../../../../lib/companion/libraryShareApi';
+import type { PullItemState, PullRequest } from '../../../../lib/companion/libraryShareApi';
 import {
   filterItems,
   formatBytes,
   itemKey,
   pullProgress,
 } from '../../../../lib/companion/libraryShareLogic';
+import { lyricsRequest } from '../../../../lib/companion/lyricsOfferLogic';
+import { LyricsOfferDetails } from './LyricsOfferDetails';
+import { LyricsOfferSummary } from './LyricsOfferSummary';
+import { useLyricsOffers } from './useLyricsOffers';
 import type { LibraryPullState } from './useLibraryPull';
 
 const STATUS_COLOR = {
@@ -41,14 +45,27 @@ interface LibraryPullListProps {
   pull: LibraryPullState;
   /** Starts the copy (the card asks for the copyright note first). */
   onStart: () => void;
+  /** Takes the other server's lyrics for songs that are here. */
+  onTakeLyrics: (requests: PullRequest[]) => void;
 }
 
 /** The other server's items with checkboxes, the copy button and the job's progress. */
-export const LibraryPullList: React.FC<LibraryPullListProps> = ({ pull, onStart }) => {
+export const LibraryPullList: React.FC<LibraryPullListProps> = ({
+  pull,
+  onStart,
+  onTakeLyrics,
+}) => {
   const { t, i18n } = useTranslation();
   const [query, setQuery] = useState('');
   const { status, items, list, selected, selection, busy } = pull;
-  const listed = useMemo(() => filterItems(items, query), [items, query]);
+  const lyrics = useLyricsOffers(status?.running === true);
+  const offers = useMemo(() => new Map((lyrics?.offers ?? []).map((o) => [o.id, o])), [lyrics]);
+  // songs with other lyrics first: in a large library nobody would find them
+  const listed = useMemo(
+    () =>
+      filterItems(items, query).sort((a, b) => Number(offers.has(b.id)) - Number(offers.has(a.id))),
+    [items, query, offers],
+  );
   const jobByKey = useMemo(
     () => new Map<string, PullItemState>((status?.items ?? []).map((i) => [itemKey(i), i])),
     [status],
@@ -96,6 +113,7 @@ export const LibraryPullList: React.FC<LibraryPullListProps> = ({ pull, onStart 
       )}
       {items.length > 0 && (
         <>
+          <LyricsOfferSummary state={lyrics} disabled={running || busy} onStart={onTakeLyrics} />
           <TextField
             size="small"
             fullWidth
@@ -111,47 +129,58 @@ export const LibraryPullList: React.FC<LibraryPullListProps> = ({ pull, onStart 
             {listed.map((item) => {
               const key = itemKey(item);
               const job = jobByKey.get(key);
+              const offer = item.kind === 'song' ? offers.get(item.id) : undefined;
+              const name = item.creator ? `${item.creator} – ${item.title}` : item.title;
               return (
-                <ListItem
-                  key={key}
-                  disablePadding
-                  secondaryAction={
-                    job ? (
-                      <Chip
-                        size="small"
-                        color={STATUS_COLOR[job.status]}
-                        label={t(`server.library_share.status.${job.status}`)}
+                <Fragment key={key}>
+                  <ListItem
+                    disablePadding
+                    secondaryAction={
+                      job ? (
+                        <Chip
+                          size="small"
+                          color={STATUS_COLOR[job.status]}
+                          label={t(`server.library_share.status.${job.status}`)}
+                        />
+                      ) : item.folderExists ? (
+                        <Chip size="small" label={t('server.library_share.folder_exists')} />
+                      ) : null
+                    }
+                  >
+                    <ListItemButton onClick={() => pull.toggle(item)} disabled={running} dense>
+                      <ListItemIcon sx={{ minWidth: 36 }}>
+                        <Checkbox
+                          edge="start"
+                          size="small"
+                          checked={selected.has(key)}
+                          tabIndex={-1}
+                          disableRipple
+                        />
+                      </ListItemIcon>
+                      <ListItemText
+                        primary={name}
+                        secondary={
+                          job?.error ??
+                          (job?.differs?.length
+                            ? t('server.library_share.differs_files', {
+                                files: job.differs.join(', '),
+                              })
+                            : `${t(`server.library_share.kind.${item.kind}`)} · ${size(item.bytes)}`)
+                        }
+                        slotProps={{ secondary: { color: job?.error ? 'error' : undefined } }}
+                        sx={{ pr: 10, overflowWrap: 'anywhere' }}
                       />
-                    ) : item.folderExists ? (
-                      <Chip size="small" label={t('server.library_share.folder_exists')} />
-                    ) : null
-                  }
-                >
-                  <ListItemButton onClick={() => pull.toggle(item)} disabled={running} dense>
-                    <ListItemIcon sx={{ minWidth: 36 }}>
-                      <Checkbox
-                        edge="start"
-                        size="small"
-                        checked={selected.has(key)}
-                        tabIndex={-1}
-                        disableRipple
-                      />
-                    </ListItemIcon>
-                    <ListItemText
-                      primary={item.creator ? `${item.creator} – ${item.title}` : item.title}
-                      secondary={
-                        job?.error ??
-                        (job?.differs?.length
-                          ? t('server.library_share.differs_files', {
-                              files: job.differs.join(', '),
-                            })
-                          : `${t(`server.library_share.kind.${item.kind}`)} · ${size(item.bytes)}`)
-                      }
-                      slotProps={{ secondary: { color: job?.error ? 'error' : undefined } }}
-                      sx={{ pr: 10, overflowWrap: 'anywhere' }}
+                    </ListItemButton>
+                  </ListItem>
+                  {offer && (
+                    <LyricsOfferDetails
+                      offer={offer}
+                      name={name}
+                      disabled={running || busy}
+                      onTake={() => onTakeLyrics([lyricsRequest(offer)])}
                     />
-                  </ListItemButton>
-                </ListItem>
+                  )}
+                </Fragment>
               );
             })}
           </List>

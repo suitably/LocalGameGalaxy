@@ -68,9 +68,13 @@ const LibraryShareContent: React.FC<{ highlighted?: boolean }> = ({ highlighted 
           <>
             <LibraryStemOffers
               pull={pull}
-              onStart={(requests) => note.guard(() => void pull.startStems(requests))}
+              onStart={(requests) => note.guard(() => void pull.startRequests(requests))}
             />
-            <LibraryPullList pull={pull} onStart={() => note.guard(() => void pull.start())} />
+            <LibraryPullList
+              pull={pull}
+              onStart={() => note.guard(() => void pull.start())}
+              onTakeLyrics={(requests) => note.guard(() => void pull.startRequests(requests))}
+            />
           </>
         ) : (
           <LibraryPullConnect

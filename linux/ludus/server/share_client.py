@@ -13,6 +13,7 @@ from ludus import (
     share,
     share_devices,
     share_found,
+    share_lyrics,
     share_stems,
 )
 from ludus.server import output
@@ -229,6 +230,30 @@ def start_stems(port, token, song_ids, choice):
     """Fetch the separated tracks of songs this phone has; `choice` is "add",
     or "replace" to take the other host's recording with them."""
     items = [{"kind": "song", "id": song_id, "stems": choice} for song_id in song_ids]
+    return _call(
+        port,
+        token,
+        "/api/share/pull/start",
+        {"items": items},
+        timeout=_RELAYED_TIMEOUT,
+        parse=share.parse_pull_status,
+    )
+
+
+def lyrics_offers(port, token):
+    """The songs on this phone whose lyrics are other ones on the other host."""
+    return _call(
+        port,
+        token,
+        "/api/share/pull/lyrics",
+        timeout=_RELAYED_TIMEOUT,
+        parse=share_lyrics.parse_lyrics_offers,
+    )
+
+
+def take_lyrics(port, token, song_ids):
+    """Take the other host's lyrics for songs this phone has."""
+    items = [{"kind": "song", "id": song_id, "lyrics": True} for song_id in song_ids]
     return _call(
         port,
         token,

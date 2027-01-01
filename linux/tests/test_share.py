@@ -206,3 +206,23 @@ def test_found_hosts_are_read_with_limits():
     assert network.available and network.can_announce and not network.announce
     with pytest.raises(ValueError):
         share_found.parse_network({})
+
+
+def test_lyrics_offers():
+    from ludus import share_lyrics
+
+    side = {"changedAt": 0, "aiSync": None}
+    state = share_lyrics.parse_lyrics_offers({
+        "checking": True, "total": 2, "checked": 1,
+        "offers": [
+            {"id": "a", "theirs": {"changedAt": 1000, "aiSync": "PC"}, "ours": side},
+            {"id": "b", "theirs": {"aiSync": "PC"}, "ours": {"aiSync": "Phone"}},
+            {"theirs": side},
+        ],
+    })
+    assert [offer.song_id for offer in state.offers] == ["a", "b"]
+    assert [offer.song_id for offer in share_lyrics.ai_synced_only(state.offers)] == ["a"]
+    assert share_lyrics.details(state.offers[0]).startswith("AI-synced on PC\n")
+    assert share_lyrics.changed_text(0) == "–"
+    with pytest.raises(ValueError):
+        share_lyrics.parse_lyrics_offers({})

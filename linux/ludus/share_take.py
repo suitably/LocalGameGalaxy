@@ -20,14 +20,15 @@ class TakeSession(Session):
         self.hosts = ()
         self.network = None  # Network, once read
         self.stems = None  # StemOffers of this connection
-        self._comparing = False
+        self.lyrics = None  # LyricsOffers of this connection
+        self._comparing = set()
         self.items_error = ""  # until the manifest is read
         self._loading = False
 
     def _dropped(self):
         self.items_error = ""
         self._loading = False
-        self._comparing = False
+        self._comparing = set()
 
     @property
     def message(self):
@@ -68,7 +69,7 @@ class TakeSession(Session):
     def _connected(self, status):
         self.status = status
         self.items = None
-        self.stems = None
+        self.stems = self.lyrics = None
         self.selected = frozenset()
         if status.clash:
             self.error = _(
@@ -77,7 +78,7 @@ class TakeSession(Session):
             )
         if status.connected:
             self.load_items()
-            self.load_stems()
+            self.load_offers()
             self.refresh()  # a new pairing waits for its check code
         else:
             self.refresh()  # the host is away: its row says so
@@ -117,19 +118,33 @@ class TakeSession(Session):
         if song_ids:
             self._action(share_client.start_stems, self._apply, list(song_ids), choice)
 
-    def load_stems(self):
-        if not self.connected or self._comparing:
-            return
-        self._comparing = True
+    def take_lyrics(self, song_ids):
+        if song_ids:
+            self._action(share_client.take_lyrics, self._apply, list(song_ids))
 
-        def answered(stems, error):
-            self._comparing = False
+    def load_offers(self, ended=False):
+        """Both comparisons: read while they run, and again after a copy."""
+        for name, call in (
+            ("stems", share_client.stem_offers),
+            ("lyrics", share_client.lyrics_offers),
+        ):
+            state = getattr(self, name)
+            if state is None or state.checking or ended:
+                self._load_offer(name, call)
+
+    def _load_offer(self, name, call):
+        if not self.connected or name in self._comparing:
+            return
+        self._comparing.add(name)
+
+        def answered(state, error):
+            self._comparing.discard(name)
             # After a failure the next poll asks again.
             if error is None:
-                self.stems = stems
+                setattr(self, name, state)
                 self.emit("changed")
 
-        self._call(share_client.stem_offers, answered)
+        self._call(call, answered)
 
     def cancel(self):
         self._action(share_client.cancel, self._apply)
@@ -138,7 +153,7 @@ class TakeSession(Session):
         def disconnected(status):
             self.status = status
             self.items = None
-            self.stems = None
+            self.stems = self.lyrics = None
             self.selected = frozenset()
 
         self._action(share_client.disconnect, disconnected)
@@ -180,13 +195,12 @@ class TakeSession(Session):
             if not status.connected:
                 self.items_error = ""
                 self.items = None
-                self.stems = None
+                self.stems = self.lyrics = None
                 self.selected = frozenset()
             else:
                 if self.items is None or ended:
                     self.load_items()  # also says which folders exist now
-                if self.stems is None or self.stems.checking or ended:
-                    self.load_stems()
+                self.load_offers(ended)
             self._update_timer()
             self.emit("changed")
 
