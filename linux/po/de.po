@@ -554,6 +554,10 @@ msgid "For your own devices: later without a code, until you revoke it"
 msgstr "Für deine eigenen Geräte: später ohne Code, bis du es entziehst"
 
 #: ludus/get_page.py
+msgid "Show its songs in my library"
+msgstr "Seine Songs in meiner Bibliothek anzeigen"
+
+#: ludus/get_page.py
 msgid "Remembered Devices"
 msgstr "Gemerkte Geräte"
 
@@ -690,3 +694,76 @@ msgstr "Dieser Song hat keine Aufnahme zum Senden"
 #: ludus/share_errors.py
 msgid "The recording of this song was changed meanwhile"
 msgstr "Die Aufnahme dieses Songs wurde inzwischen geändert"
+
+msgid "First let a computer remember this phone under “Get Songs”"
+msgstr "Zuerst muss ein Computer sich dieses Telefon unter „Songs holen“ merken"
+
+msgid "Several devices can separate: choose one"
+msgstr "Mehrere Geräte können trennen: wähle eines"
+
+msgid "The other device is busy. Waiting for room"
+msgstr "Das andere Gerät ist ausgelastet. Es wird gewartet"
+
+msgid "The other device cannot be reached. The songs wait"
+msgstr "Das andere Gerät ist nicht erreichbar. Die Songs warten"
+
+msgid "The other device does not allow this phone to separate vocals there. Allow it there under “My devices”"
+msgstr "Das andere Gerät erlaubt diesem Telefon keine Stimmentrennung. Erlaube sie dort unter „Meine Geräte“"
+
+msgid "The other device no longer remembers this phone"
+msgstr "Das andere Gerät kennt dieses Telefon nicht mehr"
+
+msgid "The other device needs an update before it can do this"
+msgstr "Das andere Gerät braucht dafür ein Update"
+
+msgid "Failed: {error}"
+msgstr "Fehlgeschlagen: {error}"
+
+msgid "1 running on {name}"
+msgstr "1 läuft auf {name}"
+
+msgid "Paused"
+msgstr "Angehalten"
+
+msgid "Separate New Songs Automatically"
+msgstr "Neue Songs automatisch trennen"
+
+msgid "Separate New Songs Automatically?"
+msgstr "Neue Songs automatisch trennen?"
+
+msgid "Separation Queue"
+msgstr "Trennungs-Warteschlange"
+
+msgid "Turn On"
+msgstr "Einschalten"
+
+msgid "Device That Separates"
+msgstr "Gerät, das trennt"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Chosen Device"
+msgstr "Gewähltes Gerät"
+
+msgid "Pause"
+msgstr "Anhalten"
+
+msgid "Resume"
+msgstr "Fortsetzen"
+
+msgid "Try Again"
+msgstr "Erneut versuchen"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "{count} song has no separated vocals yet. It is sent to your other device, and so is every new download"
+msgid_plural "{count} songs have no separated vocals yet. They are sent to your other device one after another, and so is every new download"
+msgstr[0] "{count} Song hat noch keine getrennten Stimmen. Er wird an dein anderes Gerät geschickt, ebenso jeder neue Download"
+msgstr[1] "{count} Songs haben noch keine getrennten Stimmen. Sie werden nacheinander an dein anderes Gerät geschickt, ebenso jeder neue Download"
+
+msgid "And {count} more"
+msgid_plural "And {count} more"
+msgstr[0] "Und {count} weiterer"
+msgstr[1] "Und {count} weitere"

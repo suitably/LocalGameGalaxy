@@ -43,7 +43,7 @@ export const ServerSettingsCategory: React.FC<ServerSettingsCategoryProps> = ({ 
               <ServerAdminPanel />
             </Box>
           )}
-          <LibraryShareCard />
+          <LibraryShareCard highlighted={highlight === 'library-share'} />
         </>
       )}
       <SignalingSettingsCard defaultExpanded={highlight === 'signaling'} />

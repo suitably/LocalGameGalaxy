@@ -6,6 +6,7 @@ import { scanSongs, addOrUpdateSongInCache } from './scanner';
 import { enqueueSeparatorJobs } from './separator';
 import { cancelJob, runCancellable, untilCancelled } from './jobCancellation';
 import { DOWNLOAD_JOBS, persistJobs } from './jobStore';
+import { announceDownloadedSong } from './downloadEvents';
 import { downloadMedia } from './downloadMedia';
 import { downloadTarget } from './downloadTarget';
 import { assertMayChangeSong } from './existingSong';
@@ -120,6 +121,8 @@ async function runDownloadJob(job: DownloadJob, signal: AbortSignal): Promise<vo
     job.log.push(`🎉 Saved to: ${songDir}`);
 
     if (!signal.aborted) enqueueAutoSeparation(job, songDir, safeName, newMedia.audio, indexedSong);
+    // a download that opted out of separation (Melodiq Notes, #941) is not announced
+    if (!signal.aborted && indexedSong && job.autoSeparate) announceDownloadedSong(indexedSong.id);
     setTimeout(scanSongs, 1000);
   } catch (err: unknown) {
     job.status = 'error';

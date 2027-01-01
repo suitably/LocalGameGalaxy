@@ -6,7 +6,7 @@ import { mediaKeys } from '../services/mediaKeys';
 
 export const mediaRouter = new Hono<HonoEnv>();
 
-const MIME_MAP: Record<string, string> = {
+export const MIME_MAP: Record<string, string> = {
   '.mp3': 'audio/mpeg',
   '.m4a': 'audio/mp4',
   '.ogg': 'audio/ogg',

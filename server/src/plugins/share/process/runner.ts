@@ -2,6 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { hostStore, type HostStore } from '../hosts';
 import { openRememberedShare, PullError, UnreachableError, type RemoteShare } from '../pullClient';
 import {
+  Busy,
   cancelRequest,
   createRequest,
   RequestGone,
@@ -27,6 +28,8 @@ export interface RunnerOptions {
 interface Running {
   task: ProcessTask;
   abort: AbortController;
+  /** Ends the current pause early. */
+  wake: AbortController;
   share: RemoteShare | null;
   /** How often the other server had forgotten the request. */
   gone: number;
@@ -104,6 +107,17 @@ export class ProcessRunner {
     return { ...next };
   }
 
+  /** Asks now instead of after the pause (the network changed, or somebody is waiting). */
+  wake(): void {
+    for (const open of this.running.values()) open.wake.abort();
+  }
+
+  /** Drops the ended request of a song from the list. */
+  forget(songId: string): void {
+    const task = this.store.list().find((t) => t.songId === songId);
+    if (task && isEnded(task)) this.store.remove(songId);
+  }
+
   /** Ends the follow-ups without changing them (shutdown, tests). */
   stop(): void {
     for (const open of this.running.values()) open.abort.abort();
@@ -111,7 +125,13 @@ export class ProcessRunner {
   }
 
   private follow(task: ProcessTask): void {
-    const run: Running = { task, abort: new AbortController(), share: null, gone: 0 };
+    const run: Running = {
+      task,
+      abort: new AbortController(),
+      wake: new AbortController(),
+      share: null,
+      gone: 0,
+    };
     this.running.set(task.songId, run);
     void this.loop(run).finally(() => {
       if (this.running.get(run.task.songId) === run) this.running.delete(run.task.songId);
@@ -150,10 +170,13 @@ export class ProcessRunner {
           if (!(e instanceof PullError)) console.warn('[Share] Processing request failed:', e);
           const error = e instanceof PullError ? e.message : 'The request failed.';
           const state = run.task.state === 'cancelling' ? 'cancelled' : 'failed';
-          this.update(run, { state, error, unreachable: false });
+          this.update(run, { state, error, unreachable: false, busy: e instanceof Busy });
         }
       }
-      if (!isEnded(run.task)) await sleep(wait, undefined, { signal }).catch(() => undefined);
+      if (isEnded(run.task)) continue;
+      const until = AbortSignal.any([signal, run.wake.signal]);
+      await sleep(wait, undefined, { signal: until }).catch(() => undefined);
+      if (run.wake.signal.aborted) run.wake = new AbortController();
     }
   }
 

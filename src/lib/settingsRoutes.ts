@@ -1,7 +1,14 @@
 export type AppSettingsSection =
   'general' | 'audio' | 'connectivity' | 'notifications' | 'integrations' | 'about';
 export type SettingsHighlight =
-  'pat' | 'usdb' | 'language' | 'appearance' | 'signaling' | 'companion' | 'setup';
+  | 'pat'
+  | 'usdb'
+  | 'language'
+  | 'appearance'
+  | 'signaling'
+  | 'companion'
+  | 'setup'
+  | 'library-share';
 export type SettingsTarget =
   | { kind: 'list' }
   | { kind: 'app'; section: AppSettingsSection; highlight?: SettingsHighlight }
@@ -28,6 +35,7 @@ const HIGHLIGHTS: readonly SettingsHighlight[] = [
   'signaling',
   'companion',
   'setup',
+  'library-share',
 ];
 
 const isAppSection = (v: string): v is AppSettingsSection =>
