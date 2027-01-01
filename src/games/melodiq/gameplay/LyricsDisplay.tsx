@@ -18,17 +18,21 @@ export interface LyricsDisplayProps {
   lyricsRows?: LyricsRows;
   /** Smallest font factor; a longer line wraps instead. */
   lyricsMinFit?: number;
+  /** Mounted but not visible (session behind the library): the lyrics stand still. */
+  hidden?: boolean;
 }
 
-/** Current song position in beats, sampled every animation frame. */
+/** Current song position in beats, sampled every animation frame unless `hidden`. */
 const useCurrentBeat = (
   audioRef: React.RefObject<HTMLAudioElement | null>,
   gap: number,
   bpm: number,
+  hidden: boolean,
 ): number => {
   const [currentBeat, setCurrentBeat] = useState(0);
 
   useEffect(() => {
+    if (hidden) return;
     let frameId: number;
     const beatDuration = 60000 / (bpm * 4);
     const loop = () => {
@@ -39,7 +43,7 @@ const useCurrentBeat = (
     };
     frameId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frameId);
-  }, [audioRef, gap, bpm]);
+  }, [audioRef, gap, bpm, hidden]);
 
   return currentBeat;
 };
@@ -53,10 +57,11 @@ export const LyricsDisplay: React.FC<LyricsDisplayProps> = React.memo(
     lyricsLines = 2,
     lyricsRows = 2,
     lyricsMinFit = DEFAULT_LYRICS_MIN_FIT,
+    hidden = false,
   }) => {
     const theme = useTheme();
     const bpm = song.bpm || 120;
-    const currentBeat = useCurrentBeat(audioRef, song.gap || 0, bpm);
+    const currentBeat = useCurrentBeat(audioRef, song.gap || 0, bpm, hidden);
 
     const isDuet = !!song.tracks && song.tracks.length > 1;
     const isSmallScreen = useMediaQuery('(max-width:600px), (max-height:500px)');

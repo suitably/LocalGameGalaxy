@@ -266,10 +266,10 @@ export default defineConfig({
               name: 'lib-network',
               test: /node_modules[\\/](bittorrent-tracker|@thaunknown[\\/]simple-peer)[\\/]/,
             },
-            // QR code libraries
+            // Draws QR codes. The scanner (html5-qrcode) stays out: it loads when somebody scans (#2594)
             {
               name: 'lib-qrcode',
-              test: /node_modules[\\/](html5-qrcode|qrcode|qrcode\.react)[\\/]/,
+              test: /node_modules[\\/](qrcode|qrcode\.react)[\\/]/,
             },
             // Storage
             {

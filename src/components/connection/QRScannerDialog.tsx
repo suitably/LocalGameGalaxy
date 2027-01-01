@@ -12,26 +12,16 @@ import {
 } from '@mui/material';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScannerRounded';
 import { useTranslation } from 'react-i18next';
-import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
-import { readLightCodes } from './lightCodeReader';
+import type { openQrCamera as OpenQrCamera } from './qrCamera';
 import { cameraFailureOf, type CameraFailure } from './cameraFailure';
 
 const SCANNER_ELEMENT_ID = 'qr-scanner-reader';
 const LIGHT_CODE_ELEMENT_ID = 'qr-scanner-light-codes';
 
-/**
- * Turns the camera off if it is on. Asks `getState()`, not `isScanning`: that one only turns true
- * with the first camera picture, later than the camera itself. No `clear()`: `stop()` removes what
- * the scanner drew, while `clear()` would also empty the view of a dialog that was opened again.
- */
-const releaseCamera = async (scanner: Html5Qrcode) => {
-  if (scanner.getState() === Html5QrcodeScannerState.NOT_STARTED) return;
-  try {
-    await scanner.stop();
-  } catch {
-    // already stopping
-  }
-};
+/** Lets the dialog render before the scanner attaches to it. */
+const ATTACH_DELAY_MS = 300;
+
+type Failure = CameraFailure | 'notLoaded';
 
 export interface QRScannerDialogProps {
   open: boolean;
@@ -49,9 +39,10 @@ export interface QRScannerDialogProps {
 }
 
 /**
- * QRScannerDialog – Renders an Html5Qrcode camera scanner inside a MUI Dialog.
- * Uses the html5-qrcode library which works both in the browser and inside a
+ * QRScannerDialog – a camera scanner inside a MUI Dialog. Works both in the browser and inside a
  * Capacitor Android WebView (requires android.permission.CAMERA in manifest).
+ * The dialog itself is small and opens at once; the scanner library behind `qrCamera.ts` is loaded
+ * only then, so a page with a scan button does not load it (#2594).
  */
 export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
   open,
@@ -63,7 +54,7 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
   withoutCamera,
 }) => {
   const { t } = useTranslation();
-  const [failure, setFailure] = useState<CameraFailure | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [isStarting, setIsStarting] = useState(false);
 
@@ -72,61 +63,50 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
     if (!open) return;
 
     let cancelled = false;
-    let scanner: Html5Qrcode | null = null;
-    let stopLightCodes = () => {};
+    let closeCamera = () => {};
+
+    const fail = (reason: Failure, err: unknown) => {
+      if (cancelled) return;
+      console.error(`[QRScannerDialog] ${reason}:`, err);
+      setIsStarting(false);
+      setFailure(reason);
+    };
 
     const startScanner = async () => {
       setFailure(null);
       setIsStarting(true);
 
-      // Small delay to let the Dialog DOM render before we attach
-      await new Promise<void>((resolve) => setTimeout(resolve, 300));
+      let openQrCamera: typeof OpenQrCamera;
+      try {
+        [{ openQrCamera }] = await Promise.all([
+          import('./qrCamera'),
+          new Promise<void>((resolve) => setTimeout(resolve, ATTACH_DELAY_MS)),
+        ]);
+      } catch (err: unknown) {
+        fail('notLoaded', err);
+        return;
+      }
       if (cancelled) return;
 
       try {
-        scanner = new Html5Qrcode(SCANNER_ELEMENT_ID);
-
-        await scanner.start(
-          { facingMode: 'environment' }, // prefer back camera
-          {
-            fps: 10,
-            qrbox: { width: 250, height: 250 },
-            aspectRatio: 1.0,
-          },
-          (decodedText) => {
-            if (!cancelled) {
-              onScan(decodedText);
-            }
-          },
-          () => {
-            // scan failure – ignore, keep scanning
-          },
-        );
-        if (cancelled) {
-          // Closed while the camera was starting: nobody else can turn it off any more
-          void releaseCamera(scanner);
-          return;
-        }
-        setIsStarting(false);
-        const viewfinder = document.getElementById(SCANNER_ELEMENT_ID);
-        if (lightCodes && viewfinder) {
-          stopLightCodes = readLightCodes(viewfinder, LIGHT_CODE_ELEMENT_ID, onScan);
-        }
+        const camera = openQrCamera({
+          elementId: SCANNER_ELEMENT_ID,
+          lightCodesElementId: lightCodes ? LIGHT_CODE_ELEMENT_ID : undefined,
+          onScan,
+        });
+        closeCamera = camera.close;
+        await camera.started;
+        if (!cancelled) setIsStarting(false);
       } catch (err: unknown) {
-        if (!cancelled) {
-          setIsStarting(false);
-          console.error('[QRScannerDialog] camera did not start:', err);
-          setFailure(cameraFailureOf(err));
-        }
+        fail(cameraFailureOf(err), err);
       }
     };
 
-    startScanner();
+    void startScanner();
 
     return () => {
       cancelled = true;
-      stopLightCodes();
-      if (scanner) void releaseCamera(scanner);
+      closeCamera();
     };
   }, [open, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
