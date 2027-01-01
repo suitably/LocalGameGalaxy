@@ -64,6 +64,30 @@ export function editCsv(text: string, change: (record: CsvRecord) => CsvRecord |
     );
 }
 
+/** Removes the rows `isGone` names, each with its line end. Every other character stays as it is. */
+export function removeCsvRows(text: string, isGone: (record: CsvRecord) => boolean): string {
+  const [header = [], ...rows] = readCells(text);
+  const names = header.map(({ value }) => value.trim());
+  return rows
+    .filter((row) =>
+      isGone(
+        toRecord(
+          names,
+          row.map(({ value }) => value),
+        ),
+      ),
+    )
+    .reverse()
+    .reduce((now, row) => {
+      const { start } = row[0];
+      const { end } = row.at(-1)!;
+      const after = /^\r?\n/.exec(now.slice(end))?.[0].length;
+      if (after !== undefined) return now.slice(0, start) + now.slice(end + after);
+      // The last row of a file that does not end with a line end.
+      return now.slice(0, start).replace(/\r?\n$/, '');
+    }, text);
+}
+
 /** A row for `header`, with `values` by column; columns without a value stay empty. */
 const csvRow = (header: readonly string[], values: CsvRecord): string =>
   header.map((name) => quoted(values[name] ?? '')).join(',');

@@ -85,6 +85,8 @@ ENV PORT=3000 \
 EXPOSE 3000
 # Room listener (ROOM_LISTENER_UDP_PORT); guests reach it only with host networking
 EXPOSE 47800/udp
+# TLS port for the owner's paired hosts (HOST_LINK_PORT)
+EXPOSE 47801
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
     CMD curl -f "http://localhost:${PORT:-3000}/health" || exit 1
