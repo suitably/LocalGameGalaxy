@@ -189,6 +189,25 @@ test('copying from a paired host over its TLS port', async (t) => {
     }
   });
 
+  await t.test('separated versions of songs both have, over the TLS port', async () => {
+    const target = path.join(dirs.aSongs, 'Band - Stems');
+    fs.rmSync(path.join(target, 'vocals.mp3'));
+    fs.rmSync(path.join(target, 'instrumental.mp3'));
+    const txt = files['Stems.txt'].replace(/#(VOCALS|INSTRUMENTAL):.*\n/g, '');
+    fs.writeFileSync(path.join(target, 'Stems.txt'), txt);
+    await scanner.refreshSongFolder(target);
+
+    await manager.connectRemembered(id);
+    assert.match(manager.status().source.url, /^https:/);
+    await waitFor(() => !manager.stemOffers().checking, 'the comparison');
+    const [offer] = manager.stemOffers().offers;
+    assert.strictEqual(offer?.recording, 'same');
+    await manager.start([{ kind: 'song', id: offer.id, stems: 'add' }]);
+    await waitFor(() => !manager.status().running, 'the stems');
+    assert.strictEqual(manager.status().items[0].status, 'done');
+    assert.ok(fs.readFileSync(path.join(target, 'vocals.mp3')).equals(files['vocals.mp3']));
+  });
+
   await t.test('the last working address first, then the others', async () => {
     const dead = `127.0.0.1:${await freePort()}`;
     hosts.addAddress(id, dead);
