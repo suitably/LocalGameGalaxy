@@ -14,6 +14,7 @@ export type TabletopErrorCode =
   | 'archive_broken'
   | 'invalid_game_file'
   | 'image_http'
+  | 'file_not_saved'
   | 'save_not_found'
   | 'game_not_found';
 

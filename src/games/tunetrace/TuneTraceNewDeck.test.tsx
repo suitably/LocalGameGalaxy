@@ -16,7 +16,7 @@ import { parseDeckFiles } from './logic/deckFiles';
 import { createDeck, deleteDeck, loadDecks, saveDecks } from './logic/library';
 
 const save = vi.hoisted(() => vi.fn());
-vi.mock('../../lib/saveTextFile', () => ({ saveTextFile: save }));
+vi.mock('../../lib/saveFile', () => ({ saveTextFile: save }));
 
 const ID = 'zzzz0009';
 const scan = (code: string) => act(async () => camera.scan(code));

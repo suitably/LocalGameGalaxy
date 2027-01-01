@@ -1,5 +1,5 @@
 import { companionErrorText } from '../../../../lib/companion/companionErrorText';
-import { downloadTextFile } from '../../../../lib/saveTextFile';
+import { useSaveTextFile } from '../../../../hooks/useSaveFile';
 import { useState } from 'react';
 import { Button, MenuItem, Stack, TextField } from '@mui/material';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +10,7 @@ import { ErrorAlert } from '../../components/ErrorAlert';
 /** "Save as UltraStar .txt": the vocal part (or duet) with the bar marks as timing (#567). */
 export function UltraStarExport({ state }: { state: StageSongState }) {
   const { t } = useTranslation();
+  const saveText = useSaveTextFile();
   const k = (key: string, opts?: Record<string, unknown>) =>
     t(`games.melodiq_notes.stage.${key}`, opts ?? {});
   const { song, played: marks, offset, recording } = state;
@@ -23,7 +24,7 @@ export function UltraStarExport({ state }: { state: StageSongState }) {
     try {
       const mp3 = recording && !recording.songMix ? recording.name : undefined;
       const file = buildUltraStarFile(song, marks, offset, choice, mp3);
-      downloadTextFile(file.name, file.text, 'text/plain;charset=utf-8');
+      void saveText(file.name, file.text, 'text/plain;charset=utf-8');
       setError(null);
     } catch (e) {
       setError(companionErrorText(t, e));

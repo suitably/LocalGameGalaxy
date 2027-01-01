@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
+import { useSaveTextFile } from '../../../hooks/useSaveFile';
 import { notifyServerConnectionChanged } from '../../../lib/companion/companionSettingsEvents';
 import {
   hasStoredServer,
@@ -59,6 +60,7 @@ async function probeLocalhost(token: string): Promise<LocalServer> {
 export function useServerAutoDetect() {
   const [token, setToken] = useState<string>(readSetupToken);
   const replace = useConnectionReplaceGuard();
+  const saveText = useSaveTextFile();
 
   // "connected" from autoConnect lasts until the next scan; the scan itself is derived (#846).
   const [connected, setConnected] = useState(false);
@@ -102,22 +104,15 @@ export function useServerAutoDetect() {
   }, [detectedUrl, token]);
 
   const { guard } = replace;
-  const downloadConfigFile = useCallback(() => {
+  const downloadConfigFile = useCallback(async () => {
     const configData = {
       port: 3000,
       token: token,
       directories: ['./music'],
       allowedOrigins: ['*'],
     };
-    const blob = new Blob([JSON.stringify(configData, null, 2)], { type: 'application/json' });
-    const downloadUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = downloadUrl;
-    a.download = 'config.json';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(downloadUrl);
+    const text = JSON.stringify(configData, null, 2);
+    if (!(await saveText('config.json', text, 'application/json'))) return;
 
     // With this file the server knows the token, so the app connects to it: at once on a device
     // without a server, after asking when a working one would be replaced
@@ -130,7 +125,7 @@ export function useServerAutoDetect() {
     };
     if (hasStoredServer()) void guard(next, apply);
     else apply();
-  }, [token, guard]);
+  }, [token, guard, saveText]);
 
   return {
     token,

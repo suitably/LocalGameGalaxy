@@ -11,6 +11,8 @@ import {
 import { probeServer } from '../../../lib/companion/serverProbe';
 import { useServerAutoDetect } from './useServerAutoDetect';
 
+const save = vi.hoisted(() => vi.fn());
+vi.mock('../../../lib/saveFile', () => ({ saveTextFile: save }));
 vi.mock('../../../lib/companion/serverProbe', () => ({ probeServer: vi.fn() }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -31,7 +33,7 @@ describe('useServerAutoDetect', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    save.mockReset().mockResolvedValue(true);
     root = createRoot(document.createElement('div'));
   });
   afterEach(() => {
@@ -69,6 +71,18 @@ describe('useServerAutoDetect', () => {
     await act(async () => wizard.downloadConfigFile());
     expect(getHelperToken()).toBe(wizard.token);
     expect(getHelperUrl()).toBe('http://localhost:3000');
+  });
+
+  it('does not connect when the config was not saved (#2558)', async () => {
+    await open();
+    save.mockResolvedValue(false);
+    await act(async () => wizard.downloadConfigFile());
+    save.mockRejectedValue(new Error('No app'));
+    await act(async () => wizard.downloadConfigFile());
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[0][0]).toBe('config.json');
+    expect(JSON.parse(save.mock.calls[0][1])).toMatchObject({ token: wizard.token });
+    expect(getHelperToken()).toBe('');
   });
 
   it('asks before the downloaded config replaces a working server', async () => {

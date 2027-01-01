@@ -104,6 +104,19 @@ const lanInterfaces = (
       .map((entry) => ({ name, kind: interfaceKind(name, sysDir), address: entry.address })),
   );
 
+/**
+ * This device's addresses in local networks, for multicast: not mobile data, not a VPN, not the
+ * software bridges of containers.
+ */
+export const localNetworkAddresses = (
+  interfaces = os.networkInterfaces(),
+  sysDir = SYS_CLASS_NET,
+): string[] =>
+  lanInterfaces(interfaces, sysDir)
+    .filter((i) => i.kind !== 'remote' && !VIRTUAL_NAME.test(i.name))
+    .filter((i) => isPrivate(i.address) || i.address.startsWith('169.254.'))
+    .map((i) => i.address);
+
 /** `localhost` when no other device can reach this one. Tests pass what the system says. */
 export const getLocalIp = (
   interfaces = os.networkInterfaces(),

@@ -40,6 +40,8 @@ python.install_sources(
   'ludus/share_device_rows.py',
   'ludus/share_devices.py',
   'ludus/share_errors.py',
+  'ludus/share_found.py',
+  'ludus/share_found_group.py',
   'ludus/share_frame.py',
   'ludus/share_give.py',
   'ludus/share_items.py',
