@@ -20,8 +20,11 @@ export interface Opening {
 /** From the start, until the player presses play: the first minute always works. */
 export const FROM_START: Opening = { start: 0, isResumed: false };
 
-/** How to open a song again that was opened with `last` and stopped at `position`. */
-export function openAgain(last: Opening, position: number): Opening {
-  const isStuck = last.isResumed && position - last.start < MIN_GAIN_SECONDS;
+/**
+ * How to open a song again that was opened with `last` and stopped at `position`. `jumped` are the
+ * seconds skipped on the way by jumps, less than 0 when they went back: only what played counts.
+ */
+export function openAgain(last: Opening, position: number, jumped = 0): Opening {
+  const isStuck = last.isResumed && position - last.start - jumped < MIN_GAIN_SECONDS;
   return isStuck ? FROM_START : { start: Math.floor(position), isResumed: true };
 }

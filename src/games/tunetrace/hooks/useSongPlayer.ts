@@ -39,11 +39,18 @@ interface Reopened extends Opening {
 export function useSongPlayer(videoId: string, onUnavailable?: () => void, clipSeconds = 0) {
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayerInstance | null>(null);
-  const lastJump = useRef({ target: 0, at: -Infinity });
+  const lastJump = useRef({ target: 0, at: Infinity });
+  /** Seconds of this player that jumps skipped; less than 0 when they went back. */
+  const jumped = useRef(0);
   const [status, setStatus] = useState<PlayerStatus>('loading');
   /** Set once YouTube stopped this video. */
   const [reopened, setReopened] = useState<Reopened | null>(null);
   const again = reopened?.videoId === videoId ? reopened : null;
+  /** Where the song is, also right after a jump. */
+  const position = useCallback((player: YTPlayerInstance) => {
+    const { target, at } = lastJump.current;
+    return Date.now() - at < JUMP_SETTLES_MS ? target : player.getCurrentTime();
+  }, []);
   const unavailable = useRef(onUnavailable);
   useEffect(() => {
     unavailable.current = onUnavailable;
@@ -55,27 +62,26 @@ export function useSongPlayer(videoId: string, onUnavailable?: () => void, clipS
     let active = true;
     let player: YTPlayerInstance | null = null;
     let hasPlayed = false;
-    lastJump.current = { target: 0, at: -Infinity };
+    // Until it plays, the player does not tell the place it was opened at.
+    lastJump.current = { target: again?.start ?? 0, at: Infinity };
+    jumped.current = 0;
     let isPaused = again?.isPlaying === false;
     /** This video plays here: it did in this player, or in the one before that was stopped. */
     const isPlayable = () => hasPlayed || again?.isResumed === true;
     let stall: ReturnType<typeof setTimeout> | undefined;
     // A reopened song keeps its status, so the time limit of a turn goes on.
     setStatus((now) => (again ? now : 'loading'));
-    const reopen = (position: number) => {
+    const reopen = (stoppedAt: number) => {
       active = false;
       clearTimeout(stall);
-      const next = openAgain(again ?? FROM_START, position);
+      const next = openAgain(again ?? FROM_START, stoppedAt, jumped.current);
       if (!next.isResumed) setStatus('paused');
       setReopened({ videoId, ...next, isPlaying: next.isResumed && !isPaused });
     };
     /** Opens the song again when nothing comes; not without a network, where a new player is lost. */
-    const expectData = (position: () => number) => {
+    const expectData = (place: () => number) => {
       clearTimeout(stall);
-      stall = setTimeout(
-        () => (navigator.onLine ? reopen(position()) : expectData(position)),
-        STALL_MS,
-      );
+      stall = setTimeout(() => (navigator.onLine ? reopen(place()) : expectData(place)), STALL_MS);
     };
     if (again?.isResumed) expectData(() => again.start);
 
@@ -101,19 +107,20 @@ export function useSongPlayer(videoId: string, onUnavailable?: () => void, clipS
               clearTimeout(stall);
               isPaused = data === PAUSED || data === ENDED || (isPaused && data === UNSTARTED);
               if (data === BUFFERING) {
-                if (isPlayable()) expectData(() => current.getCurrentTime());
+                if (isPlayable()) expectData(() => position(current));
                 return;
               }
               setStatus(data === PLAYING ? 'playing' : 'paused');
               if (data !== PLAYING) return;
               hasPlayed = true;
+              if (lastJump.current.at === Infinity) lastJump.current.at = -Infinity;
               void rememberPlayable(videoId, true).catch(() => {});
             },
             onError: ({ data, target: current }) => {
               if (!active) return;
               const isRefused = REFUSED.has(data);
               // It plays here, so another video or "blocked" would be wrong.
-              if (isPlayable() && !isRefused) return reopen(current.getCurrentTime());
+              if (isPlayable() && !isRefused) return reopen(position(current));
               if (isRefused) void rememberPlayable(videoId, false).catch(() => {});
               setStatus('unavailable');
               unavailable.current?.();
@@ -130,12 +137,16 @@ export function useSongPlayer(videoId: string, onUnavailable?: () => void, clipS
       player?.destroy?.();
       container.replaceChildren();
     };
-  }, [videoId, again]);
+  }, [videoId, again, position]);
 
-  const seek = useCallback((target: number) => {
-    lastJump.current = { target, at: Date.now() };
-    playerRef.current?.seekTo(target, true);
-  }, []);
+  const seek = useCallback(
+    (player: YTPlayerInstance, target: number) => {
+      jumped.current += target - position(player);
+      lastJump.current = { target, at: Date.now() };
+      player.seekTo(target, true);
+    },
+    [position],
+  );
 
   useEffect(() => {
     if (!clipSeconds || status !== 'playing') return;
@@ -144,7 +155,7 @@ export function useSongPlayer(videoId: string, onUnavailable?: () => void, clipS
       if (!player || player.getCurrentTime() < clipSeconds) return;
       // Back to the start at once: right after a jump the player still tells the old time.
       player.pauseVideo();
-      seek(0);
+      seek(player, 0);
     }, CLIP_CHECK_MS);
     return () => clearInterval(timer);
   }, [clipSeconds, status, seek]);
@@ -162,12 +173,10 @@ export function useSongPlayer(videoId: string, onUnavailable?: () => void, clipS
     (step: number) => {
       const player = playerRef.current;
       if (!player) return;
-      const { target, at } = lastJump.current;
       // Several quick taps add up.
-      const now = Date.now() - at < JUMP_SETTLES_MS ? target : player.getCurrentTime();
-      seek(jumpTarget(now, step, player.getDuration(), clipSeconds));
+      seek(player, jumpTarget(position(player), step, player.getDuration(), clipSeconds));
     },
-    [clipSeconds, seek],
+    [clipSeconds, position, seek],
   );
 
   const isStopped = again !== null && !again.isResumed && status === 'paused';
