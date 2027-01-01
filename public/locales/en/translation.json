@@ -846,6 +846,15 @@
         "button": "Create",
         "failed": "The playlist could not be created."
       },
+      "compare": {
+        "hint": "This deck comes from a file. To submit its changes for everyone, compare it with the online collection first: that finds the corrected, new and removed cards, and the deck gets the newest list.",
+        "button": "Find changes",
+        "found_one": "{{count}} change found",
+        "found_other": "{{count}} changes found",
+        "none": "No changes found. The deck now has the newest list of the collection.",
+        "failed": "The deck could not be compared. Check the internet connection, or try again later.",
+        "name_hint": "The collection does not have this deck yet. Enter the name as it is on the box."
+      },
       "export": {
         "open": "Export",
         "title": "Export deck",

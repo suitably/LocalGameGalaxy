@@ -39,6 +39,10 @@ export const correctionOf = (listed: Song, song: Song): Correction => ({
 export const changedFields = (song: Fields, listed: Fields) =>
   FIELDS.filter((field) => song[field] !== listed[field]);
 
+/** Not one song with a mended title or another video. */
+export const isOtherSong = (a: Fields, b: Fields): boolean =>
+  a.title !== b.title && a.youtubeId !== b.youtubeId;
+
 /**
  * `other` with what the user changed. Decks can disagree about a song's year or artist, and the
  * list can be mended later: a value that is not the one the user saw stays.
