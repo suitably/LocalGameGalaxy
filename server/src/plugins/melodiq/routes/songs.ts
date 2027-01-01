@@ -13,6 +13,7 @@ import {
   isScanning,
   scanSongs,
   addOrUpdateSongInCache,
+  refreshSongFolder,
   removeSongFromCache,
 } from '../services/scanner';
 import { deleteSongFromDisk } from '../services/songDelete';
@@ -268,7 +269,7 @@ songsRouter.post('/api/songs/:id/video', limitVideo, async (c) => {
       return setHeaders(current, { VIDEO: videoFilename });
     });
 
-    scanSongs();
+    await refreshSongFolder(safeFolder);
     return c.json({ success: true, video: videoFilename });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);

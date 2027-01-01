@@ -39,6 +39,7 @@ config.json.tmp
 # Melodiq state next to config.json when the server runs from server/ (#943)
 melodiq-library.json
 melodiq-jobs.json*
+melodiq-durations.json*
 # Remembered devices of library sharing (hashes on one side, secrets on the other)
 share-grants.json*
 share-hosts.json*
