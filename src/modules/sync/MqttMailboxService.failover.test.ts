@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { storage } from '../../lib/storage';
 import { MqttMailboxService } from './MqttMailboxService';
+import { readEnvelope, TEST_KEY } from './testing/readableCrypto';
 
 type Handler = (...args: unknown[]) => void;
 
@@ -56,6 +57,9 @@ class StubClient {
 }
 
 const clients = vi.hoisted(() => [] as StubClient[]);
+vi.mock('./roomCrypto', async (original) =>
+  (await import('./testing/readableCrypto')).withReadableCrypto(original),
+);
 vi.mock('mqtt', () => ({
   default: {
     connect: (url: string) => {
@@ -78,7 +82,7 @@ function device() {
     topicPrefix: 'lgg/fo',
     brokerUrls: [A, B],
     useCompression: false,
-    keyFor: () => null,
+    keyFor: () => TEST_KEY,
     retain: (m) => m.kind === 'state',
     newestOf: (m) => (m.kind === 'view' ? 'view' : null),
   });
@@ -183,7 +187,7 @@ describe('MqttMailboxService broker failover', () => {
 describe('MqttMailboxService without internet (#1304)', () => {
   const sentBy = (client: StubClient) =>
     client.sent.map(({ wire }) => {
-      const { kind, n } = (JSON.parse(wire) as { payload: Msg }).payload;
+      const { kind, n } = (JSON.parse(readEnvelope(wire)) as { payload: Msg }).payload;
       return `${kind} ${n}`;
     });
 

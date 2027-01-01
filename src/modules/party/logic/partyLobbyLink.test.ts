@@ -3,7 +3,7 @@ import { FakeNetwork } from '../../../lib/webrtc/qrLink/fakePeerConnection';
 import { QrClientLink } from '../../../lib/webrtc/qrLink/qrClientLink';
 import { QrHostLink } from '../../../lib/webrtc/qrLink/qrHostLink';
 import { isRoomStarConnected, setRoomStar } from '../../room-game';
-import { MqttMailboxService } from '../../sync';
+import { ensureRoomKey, getRoomKey, MqttMailboxService } from '../../sync';
 import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import { partyLobbyLink } from './partyLobbyLink';
 import type { PartyMessage } from './partyWire';
@@ -18,6 +18,7 @@ const roomState = (roomId: string, n: number) =>
 
 /** This device is the host of `roomId`; guests link over fake peer connections. */
 function hostOf(roomId: string) {
+  ensureRoomKey(roomId, 'session');
   const channel = `party_${roomId}`;
   const topic = `lgg/party/${channel}`;
   const network = new FakeNetwork();
@@ -91,7 +92,7 @@ describe('party lobby over the QR-signaled star', () => {
     // Another device publishes on the brokers; the fake broker hands its wire message to all.
     const cleo = new MqttMailboxService<PartyMessage>({
       topicPrefix: 'lgg/party',
-      keyFor: () => null,
+      keyFor: () => getRoomKey('LOBBY4'),
     });
     await cleo.publish(channel, ping('LOBBY4', 'cleo'));
     fakeBroker.deliver(topic, fakeBroker.on(topic).at(-1)!.payload);

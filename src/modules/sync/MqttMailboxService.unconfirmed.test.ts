@@ -6,6 +6,7 @@ import { Duplex } from 'node:stream';
 import type * as Mqtt from 'mqtt';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MqttMailboxService } from './MqttMailboxService';
+import { readEnvelope, TEST_KEY } from './testing/readableCrypto';
 
 const [CONNECT, PUBLISH, SUBSCRIBE] = [1, 3, 8];
 
@@ -42,7 +43,7 @@ function openConnection(): Duplex {
     if (type === SUBSCRIBE) answer(0x90, 3, body[0], body[1], 1);
     if (type !== PUBLISH) return;
     const idAt = 2 + body.readUInt16BE(0);
-    const { payload } = JSON.parse(body.subarray(idAt + 2).toString()) as {
+    const { payload } = JSON.parse(readEnvelope(body.subarray(idAt + 2).toString())) as {
       payload: { turn: number };
     };
     got.push(payload.turn);
@@ -60,6 +61,9 @@ function openConnection(): Duplex {
   return connection;
 }
 
+vi.mock('./roomCrypto', async (original) =>
+  (await import('./testing/readableCrypto')).withReadableCrypto(original),
+);
 vi.mock('mqtt', async (importOriginal) => {
   const { MqttClient } = await importOriginal<typeof Mqtt>();
   const connect = (_url: string, options: Mqtt.IClientOptions) =>
@@ -79,7 +83,7 @@ beforeEach(() => {
     topicPrefix: 'lgg/unconfirmed',
     brokerUrls: ['wss://a.example/mqtt'],
     useCompression: false,
-    keyFor: () => null,
+    keyFor: () => TEST_KEY,
     retain: () => true,
   });
 });

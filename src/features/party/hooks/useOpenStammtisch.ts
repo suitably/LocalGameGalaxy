@@ -6,7 +6,7 @@
  */
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { setRoomKey } from '../../../modules/sync/roomKeys';
+import { ensureRoomKey, setRoomKey } from '../../../modules/sync/roomKeys';
 import { universalPartyManager } from '../../../modules/party';
 import type { StammtischRoom } from '../logic/stammtisch';
 
@@ -15,6 +15,9 @@ export function useOpenStammtisch(): (room: StammtischRoom) => void {
   return useCallback(
     (room: StammtischRoom) => {
       if (room.roomKey) setRoomKey(room.roomId, room.roomKey, 'session');
+      // This device's own room: nobody else can make its key.
+      else if (room.roomId === universalPartyManager.getSavedHostRoomCode())
+        ensureRoomKey(room.roomId, 'session');
       universalPartyManager.adoptPlayerId(room.playerId);
       navigate(`/party?room=${encodeURIComponent(room.roomId)}`);
     },

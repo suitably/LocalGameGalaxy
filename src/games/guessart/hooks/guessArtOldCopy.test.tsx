@@ -161,8 +161,9 @@ it('inviting a player from the list keeps the drawing', async () => {
 }, 15_000);
 
 it('the code of a game nobody shared yet works, also when the dialog is closed at once', async () => {
-  const { LocalGameEngine } = await phones.open('phone', loadApp);
+  const { ensureRoomKey, LocalGameEngine } = await phones.open('phone', loadApp);
   gameId = (await LocalGameEngine.createGame({ players: ['Anna', 'Dora'], language: 'en' })).id;
+  ensureRoomKey(gameId, 'local'); // as the lobby does
   await openShareDialog();
   await act(async () => ui.share.handleCloseShare());
   await untilSent();

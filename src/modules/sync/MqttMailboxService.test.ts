@@ -1,9 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MqttMailboxService } from './MqttMailboxService';
+import { readableEnvelope, readEnvelope, TEST_KEY } from './testing/readableCrypto';
 
 import LZString from 'lz-string';
 import mqtt from 'mqtt';
 
+vi.mock('./roomCrypto', async (original) =>
+  (await import('./testing/readableCrypto')).withReadableCrypto(original),
+);
 // Mock MQTT connect
 vi.mock('mqtt', () => {
   return {
@@ -29,6 +33,7 @@ describe('MqttMailboxService', () => {
       topicPrefix: 'lgg/test/v1',
       clientPrefix: 'test_client',
       useCompression: false,
+      keyFor: () => TEST_KEY,
       brokerUrls: ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'],
     });
     vi.clearAllMocks();
@@ -114,7 +119,10 @@ describe('MqttMailboxService', () => {
     };
 
     // 1. Valid uncompressed message
-    await messageCallback('lgg/test/v1/channel-123', Buffer.from(JSON.stringify(validEnvelope)));
+    await messageCallback(
+      'lgg/test/v1/channel-123',
+      Buffer.from(readableEnvelope(JSON.stringify(validEnvelope))),
+    );
     expect(listener).toHaveBeenCalledTimes(1);
     expect(listener).toHaveBeenCalledWith(validPayload, 'channel-123', validEnvelope.timestamp);
 
@@ -122,15 +130,21 @@ describe('MqttMailboxService', () => {
 
     // 2. Ignore own echo message
     const echoEnvelope = { ...validEnvelope, senderClientId: ownClientId };
-    await messageCallback('lgg/test/v1/channel-123', Buffer.from(JSON.stringify(echoEnvelope)));
+    await messageCallback(
+      'lgg/test/v1/channel-123',
+      Buffer.from(readableEnvelope(JSON.stringify(echoEnvelope))),
+    );
     expect(listener).not.toHaveBeenCalled();
 
     // 3. Deduplicate identical payload (already processed validEnvelope in step 1)
-    await messageCallback('lgg/test/v1/channel-123', Buffer.from(JSON.stringify(validEnvelope)));
+    await messageCallback(
+      'lgg/test/v1/channel-123',
+      Buffer.from(readableEnvelope(JSON.stringify(validEnvelope))),
+    );
     expect(listener).not.toHaveBeenCalled();
 
     // 4. Invalid JSON
-    await messageCallback('lgg/test/v1/channel-123', Buffer.from('invalid json'));
+    await messageCallback('lgg/test/v1/channel-123', Buffer.from(readableEnvelope('invalid json')));
     expect(listener).not.toHaveBeenCalled();
 
     // 5. LZString decompressed message
@@ -139,7 +153,10 @@ describe('MqttMailboxService', () => {
       number: 2, // The next message, else it is dropped as a copy
     };
     const compressedString = `LZ:${LZString.compressToUTF16(JSON.stringify(compressedEnvelope))}`;
-    await messageCallback('lgg/test/v1/channel-123', Buffer.from(compressedString));
+    await messageCallback(
+      'lgg/test/v1/channel-123',
+      Buffer.from(readableEnvelope(compressedString)),
+    );
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
@@ -165,7 +182,10 @@ describe('MqttMailboxService', () => {
       payload: { text: 'a' },
     };
 
-    await messageCallback('lgg/test/v1/channel-a', Buffer.from(JSON.stringify(validEnvelope)));
+    await messageCallback(
+      'lgg/test/v1/channel-a',
+      Buffer.from(readableEnvelope(JSON.stringify(validEnvelope))),
+    );
     expect(globalListener).toHaveBeenCalledWith(
       { text: 'a' },
       'channel-a',
@@ -207,7 +227,10 @@ describe('MqttMailboxService', () => {
     };
 
     await expect(
-      messageCallback('lgg/test/v1/channel-err', Buffer.from(JSON.stringify(envelope))),
+      messageCallback(
+        'lgg/test/v1/channel-err',
+        Buffer.from(readableEnvelope(JSON.stringify(envelope))),
+      ),
     ).resolves.not.toThrow();
 
     expect(buggyChannelListener).toHaveBeenCalled();
@@ -222,6 +245,7 @@ describe('MqttMailboxService', () => {
     const compressedService = new MqttMailboxService<{ text: string }>({
       topicPrefix: 'lgg/test/v1',
       useCompression: true,
+      keyFor: () => TEST_KEY,
     });
 
     const mockConnect = mqtt.connect as unknown as ReturnType<typeof vi.fn>;
@@ -235,7 +259,7 @@ describe('MqttMailboxService', () => {
       (call: any[]) => call[0] === 'lgg/test/v1/channel-comp',
     );
     expect(publishCall).toBeDefined();
-    expect(publishCall[1]).toMatch(/^LZ:/);
+    expect(readEnvelope(publishCall[1])).toMatch(/^LZ:/);
 
     compressedService.disconnect();
   });
