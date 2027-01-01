@@ -169,6 +169,7 @@ export const KniffelBoard: React.FC<KniffelBoardProps> = ({
         players={players}
         showDice={showDice}
         possibleScores={possibleScores}
+        bonusPoints={kniffelBonusPoints(rules)}
         onConfirm={board.handleScoreConfirm}
         onClose={board.closeModal}
       />

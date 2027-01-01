@@ -1848,6 +1848,9 @@
       "room_place": "Write the {{sum}} on your sheet",
       "room_waiting": "Waiting for: {{names}}",
       "room_roll": "Everyone has placed it – roll!",
+      "room_enter_sum": "Roll your dice and tap the sum",
+      "room_fix_sum": "Tap the right sum. Whoever has placed it chooses again.",
+      "room_change_sum": "Change sum",
       "combo_examples": {
         "pair": "2 equal numbers (e.g. 4-4)",
         "two_pairs": "2× 2 equal numbers (e.g. 3-3, 5-5)",
@@ -4029,6 +4032,11 @@
       "forgetTitle": "Forget this regular table?",
       "forgetDesc": "The regular table disappears from this device. You can join again with an invite link.",
       "away": "away"
+    },
+    "dice": {
+      "label": "Dice",
+      "app": "App dice",
+      "own": "Own dice"
     },
     "help": {
       "accept": "Others may play for me",

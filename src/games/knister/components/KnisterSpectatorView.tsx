@@ -7,7 +7,7 @@ import React from 'react';
 import { Typography } from '@mui/material';
 import { SpectatorPlayerPicker } from '../../../components/games/SpectatorPlayerPicker';
 import { useSpectatorSelection } from '../../../hooks/useSpectatorSelection';
-import type { KnisterRoomState } from '../logic/knisterRoom';
+import { isEnteredSum, type KnisterRoomState } from '../logic/knisterRoom';
 import { calculateBoardScores } from '../logic/knisterScoring';
 import { KnisterBoard } from './KnisterBoard';
 
@@ -28,7 +28,7 @@ export const KnisterSpectatorView: React.FC<{ state: KnisterRoomState }> = ({ st
       />
       {roll && (
         <Typography textAlign="center" fontWeight={800} variant="h5" mb={1}>
-          {roll.die1} + {roll.die2} = {roll.sum}
+          {isEnteredSum(roll) ? roll.sum : `${roll.die1} + ${roll.die2} = ${roll.sum}`}
         </Typography>
       )}
       {player && (

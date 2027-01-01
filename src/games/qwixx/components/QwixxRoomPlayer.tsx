@@ -91,16 +91,18 @@ export const QwixxRoomPlayer: React.FC<Props> = ({
 
   return (
     <>
-      <QwixxDiceRoller
-        dice={state.dice}
-        isRolling={game.state.isRolling}
-        onRoll={(dice) => canRoll && dispatch({ type: 'ROLL', dice })}
-        onDieClick={game.clickDie}
-        selectedDie={game.selectedDie}
-        disabled={!canRoll}
-        maxDieValue={sheet.sheetType === 'longo' ? 8 : 6}
-        removedDice={removedDice}
-      />
+      {!state.ownDice && (
+        <QwixxDiceRoller
+          dice={state.dice}
+          isRolling={game.state.isRolling}
+          onRoll={(dice) => canRoll && dispatch({ type: 'ROLL', dice })}
+          onDieClick={game.clickDie}
+          selectedDie={game.selectedDie}
+          disabled={!canRoll}
+          maxDieValue={sheet.sheetType === 'longo' ? 8 : 6}
+          removedDice={removedDice}
+        />
+      )}
       <QwixxSheet
         sheet={sheet}
         onCrossNumber={game.crossNumber}
@@ -108,7 +110,7 @@ export const QwixxRoomPlayer: React.FC<Props> = ({
         onUnlockRow={game.unlockRow}
         onAddMiss={game.addMiss}
         onRemoveMiss={game.removeMiss}
-        highlightedNumbers={game.highlightedNumbers}
+        highlightedNumbers={state.ownDice ? null : game.highlightedNumbers}
       />
       {state.rolled && !state.done.includes(myId) && !state.isGameOver && (
         <QwixxStickyAction>

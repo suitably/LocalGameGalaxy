@@ -9,6 +9,9 @@
  * with the same white sum (#1673). Two closed rows or four misses end the game when everyone is
  * done with the roll. Both follow the sheets: a
  * miss or a closed row taken back lets the game go on and opens the row again (`rowsToRelease`).
+ *
+ * With own dice (`ownDice`, #2615) nobody rolls in the app: every turn starts as if its dice lay on
+ * the table, so everyone crosses what the real dice show and taps "done".
  */
 import { calculateTotalScore, hasLockBonus, INITIAL_DICE } from './qwixxReducer';
 import { getSheetRows } from './sheetDefinitions';
@@ -37,15 +40,24 @@ export interface QwixxRoomState {
   closedBefore?: RowColor[];
   boards: Record<string, QwixxBoardSummary>;
   isGameOver: boolean;
+  /** Real dice on the table: no roll in the app (missing in states of older apps). */
+  ownDice?: boolean;
 }
 
 export type QwixxRoomAction =
-  | { type: 'START'; hostId: string; gameId: string; players: { id: string; name: string }[] }
+  | {
+      type: 'START';
+      hostId: string;
+      gameId: string;
+      players: { id: string; name: string }[];
+      ownDice?: boolean;
+    }
   | { type: 'ROLL'; dice: DiceValues }
   /** `rollNo` drops a "done" for an earlier roll (older apps send none). */
   | { type: 'DONE'; playerId: string; rollNo?: number }
   | { type: 'REPORT'; playerId: string; summary: QwixxBoardSummary }
   | { type: 'NEW_GAME'; gameId: string }
+  | { type: 'OWN_DICE'; ownDice: boolean }
   /** The host: an away player passes the roll, or their turn to roll. */
   | { type: 'SKIP'; playerId: string };
 
@@ -122,7 +134,23 @@ export function gameOver(boards: Record<string, QwixxBoardSummary>): boolean {
   return closedRows({ boards }).length >= 2 || Object.values(boards).some((b) => b.misses >= 4);
 }
 
+/** The dice of the next turn are on the table. */
+const openRoll = (state: QwixxRoomState): QwixxRoomState => ({
+  ...state,
+  rolled: true,
+  rollNo: (state.rollNo ?? 0) + 1,
+  done: [],
+  closedBefore: closedRows(state),
+});
+
 export function qwixxRoomReducer(state: QwixxRoomState, action: QwixxRoomAction): QwixxRoomState {
+  const next = reduce(state, action);
+  // Own dice: there is no roll to wait for.
+  const waits = next.ownDice && !next.rolled && !next.isGameOver && next.players.length > 0;
+  return waits ? openRoll(next) : next;
+}
+
+function reduce(state: QwixxRoomState, action: QwixxRoomAction): QwixxRoomState {
   switch (action.type) {
     case 'START':
       return {
@@ -130,6 +158,7 @@ export function qwixxRoomReducer(state: QwixxRoomState, action: QwixxRoomAction)
         hostId: action.hostId,
         players: action.players.map(({ id, name }) => ({ id, name })),
         gameId: action.gameId,
+        ownDice: action.ownDice === true,
       };
     case 'NEW_GAME':
       return {
@@ -138,23 +167,24 @@ export function qwixxRoomReducer(state: QwixxRoomState, action: QwixxRoomAction)
         players: state.players,
         gameId: action.gameId,
         rollNo: state.rollNo,
+        ownDice: state.ownDice,
       };
+    case 'OWN_DICE': {
+      const ownDice = action.ownDice === true;
+      if (ownDice === !!state.ownDice) return state;
+      if (ownDice || !state.rolled) return { ...state, ownDice };
+      // Back to the app's dice: the same player rolls them, unless the sheets end the game now.
+      return { ...state, ownDice, rolled: false, done: [], isGameOver: gameOver(state.boards) };
+    }
     case 'ROLL':
       if (state.rolled || state.isGameOver || state.players.length === 0) return state;
       if (!Object.values(action.dice).every(isDie) || Object.keys(action.dice).length !== 6)
         return state;
-      return {
-        ...state,
-        dice: action.dice,
-        rolled: true,
-        rollNo: (state.rollNo ?? 0) + 1,
-        done: [],
-        closedBefore: closedRows(state),
-      };
+      return openRoll({ ...state, dice: action.dice });
     case 'SKIP': {
       const { playerId } = action;
       if (state.isGameOver || !state.players.some((p) => p.id === playerId)) return state;
-      if (state.rolled) return qwixxRoomReducer(state, { type: 'DONE', playerId });
+      if (state.rolled) return reduce(state, { type: 'DONE', playerId });
       if (state.players[state.rollerIndex]?.id !== playerId) return state;
       return { ...state, rollerIndex: (state.rollerIndex + 1) % state.players.length };
     }
@@ -198,6 +228,7 @@ export function qwixxRoomAllows(
   switch (action.type) {
     case 'START':
     case 'NEW_GAME':
+    case 'OWN_DICE':
       return isHostOrUnclaimed(state.hostId, from);
     case 'ROLL':
       return state.players[state.rollerIndex]?.id === from;

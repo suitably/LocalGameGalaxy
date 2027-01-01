@@ -36,6 +36,8 @@ vi.mock('../../modules/party', async () => ({
   RoomMarkers: () => null,
   PartyHelpNotice: () => null,
   SkipAwayPlayers: () => null,
+  PartyDicePicker: () => 'dice-picker',
+  loadOwnDice: () => false,
 }));
 
 const room = (totals: Record<string, number>, isGameOver = true): QwixxRoomState => ({
