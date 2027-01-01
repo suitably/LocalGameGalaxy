@@ -3,16 +3,27 @@ import { replaceSong } from './round';
 import {
   countFresh,
   isRightGap,
+  LIVES,
   nextTurn,
   placeSong,
-  playersAfter,
   skipSong,
   startTimelineGame,
+  tableAfter,
+  timelineOf,
   upNext,
   verdictOf,
   winners,
 } from './timeline';
-import type { DatedSong, Deck, PlacingTurn, RevealedTurn, Song, TimelineGame } from './types';
+import type {
+  DatedSong,
+  Deck,
+  PlacingTurn,
+  RevealedTurn,
+  Song,
+  TimelineGame,
+  TimelineRules,
+  TimelineTable,
+} from './types';
 
 const song = (year: number): DatedSong => ({
   title: `T${year}`,
@@ -30,8 +41,11 @@ const first = () => 0;
 const ANNA = { id: 'a', name: 'Anna' };
 const BEN = { id: 'b', name: 'Ben' };
 
-const start = (deck: Deck, players = [ANNA, BEN], target = 3): PlacingTurn => {
-  const game = startTimelineGame(deck, players, target, first);
+const TO_THREE: TimelineRules = { mode: 'versus', target: 3 };
+const TOGETHER: TimelineRules = { mode: 'together' };
+
+const start = (deck: Deck, players = [ANNA, BEN], rules: TimelineRules = TO_THREE): PlacingTurn => {
+  const game = startTimelineGame(deck, players, rules, first);
   if (!game) throw new Error('not started');
   return game;
 };
@@ -39,12 +53,14 @@ const placing = (game: TimelineGame): PlacingTurn => {
   if (game.phase !== 'placing') throw new Error(game.phase);
   return game;
 };
-const songCounts = ({ players }: Pick<TimelineGame, 'players'>) =>
-  players.map(({ songs }) => songs.length);
+const songCounts = (table: TimelineTable) =>
+  table.players.map(({ id }) => timelineOf(table, id).length);
+const winnerNames = (table: TimelineTable) =>
+  table.mode === 'versus' ? winners(table.players).map(({ name }) => name) : [];
 /** With years in rising order the last gap is right and the first one wrong. */
 const play = (game: TimelineGame, deck: Deck, right: boolean) => {
   const turn = placing(game);
-  const own = turn.players.find(({ id }) => id === turn.playerId)!.songs;
+  const own = timelineOf(turn, turn.playerId);
   return nextTurn(placeSong(turn, right ? own.length : 0), deck, first);
 };
 
@@ -72,7 +88,8 @@ describe('startTimelineGame', () => {
   it('deals every player a song of their own and draws another one for the first player', () => {
     const game = start(years(6));
     expect(game).toMatchObject({ phase: 'placing', playerId: 'a', round: 1, song: song(2002) });
-    expect(game.players.map(({ songs }) => songs)).toEqual([[song(2000)], [song(2001)]]);
+    expect(timelineOf(game, 'a')).toEqual([song(2000)]);
+    expect(timelineOf(game, 'b')).toEqual([song(2001)]);
     expect(game.played).toEqual(['id2000', 'id2001', 'id2002']);
   });
 
@@ -84,10 +101,10 @@ describe('startTimelineGame', () => {
   });
 
   it('does not start with too few different songs with a year, or without players', () => {
-    expect(startTimelineGame(years(5), [ANNA, BEN], 3, first)).toBeNull();
+    expect(startTimelineGame(years(5), [ANNA, BEN], TO_THREE, first)).toBeNull();
     const twice = deckOf(...Object.values(years(5).cards), song(2000));
-    expect(startTimelineGame(twice, [ANNA, BEN], 3, first)).toBeNull();
-    expect(startTimelineGame(years(5), [], 3, first)).toBeNull();
+    expect(startTimelineGame(twice, [ANNA, BEN], TO_THREE, first)).toBeNull();
+    expect(startTimelineGame(years(5), [], TO_THREE, first)).toBeNull();
   });
 });
 
@@ -97,10 +114,10 @@ describe('a turn', () => {
   it('puts a right song into the timeline and discards a wrong one', () => {
     const right = placeSong(start(deck), 1);
     expect(verdictOf(right)).toBe('right');
-    expect(playersAfter(right)[0].songs).toEqual([song(2000), song(2002)]);
+    expect(timelineOf(tableAfter(right), 'a')).toEqual([song(2000), song(2002)]);
     const wrong = placeSong(start(deck), 0);
     expect(verdictOf(wrong)).toBe('wrong');
-    expect(songCounts({ players: playersAfter(wrong) })).toEqual([1, 1]);
+    expect(songCounts(tableAfter(wrong))).toEqual([1, 1]);
   });
 
   it('hands over to the next player and counts the rounds', () => {
@@ -138,10 +155,10 @@ describe('the end', () => {
     expect(songCounts(game)).toEqual([3, 2]);
     const tie = play(game, deck, true);
     expect(tie.phase).toBe('finished');
-    expect(winners(tie.players).map(({ name }) => name)).toEqual(['Anna', 'Ben']);
+    expect(winnerNames(tie)).toEqual(['Anna', 'Ben']);
     const won = play(game, deck, false);
     expect(won.phase).toBe('finished');
-    expect(winners(won.players).map(({ name }) => name)).toEqual(['Anna']);
+    expect(winnerNames(won)).toEqual(['Anna']);
   });
 
   it('ends a solo run at the target', () => {
@@ -174,5 +191,58 @@ describe('the end', () => {
     const last = placeSong(placing(game), 1);
     expect(upNext(last, deck)).toBeNull();
     expect(skipSong(placing(game), deck, first).phase).toBe('finished');
+  });
+});
+
+describe('together', () => {
+  const together = (deck: Deck, players = [ANNA, BEN]) => start(deck, players, TOGETHER);
+  const score = (table: TimelineTable) =>
+    table.mode === 'together' && { songs: table.songs.length, lives: table.lives };
+
+  it('starts with one song for all, and needs one more for everybody', () => {
+    const game = together(years(3));
+    expect(game).toMatchObject({ playerId: 'a', round: 1, lives: LIVES, songs: [song(2000)] });
+    expect(game.played).toEqual(['id2000', 'id2001']);
+    expect(startTimelineGame(years(2), [ANNA, BEN], TOGETHER, first)).toBeNull();
+  });
+
+  it('puts the songs of all players into one timeline, in turns', () => {
+    const deck = years(20);
+    const second = placing(play(together(deck), deck, true));
+    expect(second).toMatchObject({ playerId: 'b', round: 1 });
+    expect(timelineOf(second, 'b')).toEqual([song(2000), song(2001)]);
+    const third = play(second, deck, true);
+    expect(third).toMatchObject({ playerId: 'a', round: 2 });
+    expect(score(third)).toEqual({ songs: 3, lives: LIVES });
+  });
+
+  it('takes a life for a wrong gap only, and ends at once with the last one', () => {
+    const deck = years(20);
+    let game: TimelineGame = play(together(deck), deck, true);
+    game = skipSong(placing(game), deck, first);
+    expect(score(game)).toEqual({ songs: 2, lives: LIVES });
+    expect(game).toMatchObject({ playerId: 'b' });
+    for (let left = LIVES - 1; left >= 0; left--) {
+      expect(game.phase).toBe('placing');
+      game = play(game, deck, false);
+      expect(score(game)).toEqual({ songs: 2, lives: left });
+    }
+    // Ben lost the first life and the last one; nobody finishes the round after that.
+    expect(game.phase).toBe('finished');
+  });
+
+  it('gives the life back when a corrected year makes the gap right', () => {
+    const wrong = placeSong(together(years(20)), 0);
+    expect(score(tableAfter(wrong))).toEqual({ songs: 1, lives: LIVES - 1 });
+    const fixed = replaceSong(wrong, { ...song(1999), youtubeId: 'other' });
+    expect(score(tableAfter(fixed))).toEqual({ songs: 2, lives: LIVES });
+  });
+
+  it('ends with the last song of the playlist, also in the middle of a round', () => {
+    const deck = years(4);
+    let game: TimelineGame = together(deck);
+    for (let i = 0; i < 3; i++) game = play(game, deck, true);
+    expect(game.phase).toBe('finished');
+    expect(score(game)).toEqual({ songs: 4, lives: LIVES });
   });
 });
