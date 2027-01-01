@@ -73,6 +73,7 @@ function takesHidden(
 /**
  * Hidden-zone actions: only zones the sender's seat owns, never a change of owner, and never over
  * another player's zone (#2490). A moved zone leaves behind what another one hides (the reducer).
+ * No zone takes the id of another one: it would replace that zone and uncover its pieces (#2541).
  */
 function zoneAllowed(
   action: TabletopAction,
@@ -83,12 +84,16 @@ function zoneAllowed(
   switch (action.type) {
     case 'ADD_HIDDEN_ZONE':
       return (
-        seat !== null && action.payload.zone.ownerSeat === seat && keepsZonesApart(action, game)
+        seat !== null &&
+        action.payload.zone.ownerSeat === seat &&
+        !game.hiddenZones?.[action.payload.zone.id] &&
+        keepsZonesApart(action, game)
       );
     case 'UPDATE_HIDDEN_ZONE':
       return (
         own(action.payload.id) &&
         !('ownerSeat' in action.payload.changes) &&
+        !('id' in action.payload.changes) &&
         keepsZonesApart(action, game)
       );
     case 'MOVE_HIDDEN_ZONE':

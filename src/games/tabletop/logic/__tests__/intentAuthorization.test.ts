@@ -128,6 +128,16 @@ describe('intentAuthorization (#685)', () => {
     );
   });
 
+  it('a new zone never takes the id of a zone that is there (#2541)', () => {
+    for (const id of ['z0', 'z1', 'gm']) {
+      const again = { ...zone(id, 0), x: 600 };
+      expect(ok({ type: 'ADD_HIDDEN_ZONE', payload: { zone: again } })).toBe(false);
+    }
+    // `applyPlayerAreas` stores every zone under its `id`, so a renamed one would replace `z1` too.
+    const rename = { id: 'z0', changes: { id: 'z1' } };
+    expect(ok({ type: 'UPDATE_HIDDEN_ZONE', payload: rename })).toBe(false);
+  });
+
   it('a device without a seat owns no hand and no zone; spectators change nothing', () => {
     const seatless = { spectator: false, seat: null };
     expect(
