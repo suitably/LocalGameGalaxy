@@ -5,6 +5,7 @@ import {
   type YTPlayerInstance,
 } from '../../../modules/youtube';
 import { rememberPlayable } from '../logic/library';
+import { FROM_START, openAgain, STALL_MS, type Opening } from '../logic/stoppedSong';
 
 export type PlayerStatus = 'loading' | 'paused' | 'playing' | 'unavailable' | 'offline';
 
@@ -19,12 +20,16 @@ const REFUSED = new Set<unknown>([2, 100, 101, 150]);
 /**
  * Plays one YouTube video inside the element of `containerRef`, starting by itself where allowed.
  * `onUnavailable` is called when YouTube does not play this video here. With `clipSeconds` only so
- * much of the start plays, as often as the player likes.
+ * much of the start plays, as often as the player likes. A song YouTube stops in the middle goes on
+ * in a new player; where that does not help, `isStopped` says so and the song waits at its start.
  */
 export function useSongPlayer(videoId: string, onUnavailable?: () => void, clipSeconds = 0) {
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayerInstance | null>(null);
   const [status, setStatus] = useState<PlayerStatus>('loading');
+  /** Set once YouTube stopped this video. */
+  const [reopened, setReopened] = useState<(Opening & { videoId: string }) | null>(null);
+  const again = reopened?.videoId === videoId ? reopened : null;
   const unavailable = useRef(onUnavailable);
   useEffect(() => {
     unavailable.current = onUnavailable;
@@ -35,7 +40,19 @@ export function useSongPlayer(videoId: string, onUnavailable?: () => void, clipS
     if (!container) return;
     let active = true;
     let player: YTPlayerInstance | null = null;
-    setStatus('loading');
+    let hasPlayed = false;
+    /** This video plays here: it did in this player, or in the one before that was stopped. */
+    const isPlayable = () => hasPlayed || again?.isResumed === true;
+    let stall: ReturnType<typeof setTimeout> | undefined;
+    // A reopened song keeps its status, so the time limit of a turn goes on.
+    setStatus((now) => (again ? now : 'loading'));
+    const reopen = (stopped: YTPlayerInstance) => {
+      active = false;
+      clearTimeout(stall);
+      const next = openAgain(again ?? FROM_START, stopped.getCurrentTime());
+      if (!next.isResumed) setStatus('paused');
+      setReopened({ videoId, ...next });
+    };
 
     // The API replaces the element it gets with an iframe, so it gets one React does not know.
     const target = document.createElement('div');
@@ -46,20 +63,31 @@ export function useSongPlayer(videoId: string, onUnavailable?: () => void, clipS
         if (!active) return;
         player = createYouTubePlayer(target, {
           videoId,
+          playerVars: again ? { start: again.start, autoplay: again.isResumed ? 1 : 0 } : undefined,
           events: {
             onReady: (event) => {
               if (!active) return;
               playerRef.current = event.target;
-              setStatus((now) => (now === 'loading' ? 'paused' : now));
+              setStatus((now) => (now === 'loading' || (again && !hasPlayed) ? 'paused' : now));
             },
-            onStateChange: ({ data }) => {
-              if (!active || data === BUFFERING) return;
-              setStatus(data === PLAYING ? 'playing' : 'paused');
-              if (data === PLAYING) void rememberPlayable(videoId, true).catch(() => {});
-            },
-            onError: ({ data }) => {
+            onStateChange: ({ data, target: current }) => {
               if (!active) return;
-              if (REFUSED.has(data)) void rememberPlayable(videoId, false).catch(() => {});
+              clearTimeout(stall);
+              if (data === BUFFERING) {
+                if (isPlayable()) stall = setTimeout(() => reopen(current), STALL_MS);
+                return;
+              }
+              setStatus(data === PLAYING ? 'playing' : 'paused');
+              if (data !== PLAYING) return;
+              hasPlayed = true;
+              void rememberPlayable(videoId, true).catch(() => {});
+            },
+            onError: ({ data, target: current }) => {
+              if (!active) return;
+              const isRefused = REFUSED.has(data);
+              // It plays here, so another video or "blocked" would be wrong.
+              if (isPlayable() && !isRefused) return reopen(current);
+              if (isRefused) void rememberPlayable(videoId, false).catch(() => {});
               setStatus('unavailable');
               unavailable.current?.();
             },
@@ -70,11 +98,12 @@ export function useSongPlayer(videoId: string, onUnavailable?: () => void, clipS
 
     return () => {
       active = false;
+      clearTimeout(stall);
       playerRef.current = null;
       player?.destroy?.();
       container.replaceChildren();
     };
-  }, [videoId]);
+  }, [videoId, again]);
 
   useEffect(() => {
     if (!clipSeconds || status !== 'playing') return;
@@ -93,5 +122,6 @@ export function useSongPlayer(videoId: string, onUnavailable?: () => void, clipS
     else playerRef.current?.playVideo();
   }, [status]);
 
-  return { containerRef, status, toggle };
+  const isStopped = again !== null && !again.isResumed && status === 'paused';
+  return { containerRef, status, isStopped, toggle };
 }
