@@ -18,11 +18,7 @@ export interface WerewolfContextType {
   savedGameInfo: SavedGameInfo | null;
   handleContinueGame: () => void;
   handleNewGame: () => void;
-  addPlayer: (name: string) => void;
-  removePlayer: (id: PlayerId) => void;
-  renamePlayer: (id: PlayerId, name: string) => void;
-  clearAllPlayers: () => void;
-  startGame: (roles: Role[]) => void;
+  startGame: (roles: Role[], names: string[]) => void;
   nextPhase: () => void;
   killPlayer: (id: PlayerId) => void;
   resetGame: () => void;

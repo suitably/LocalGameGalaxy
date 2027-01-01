@@ -131,6 +131,7 @@ export const STORAGE_KEYS = {
 
   // Werewolf game state
   WEREWOLF_STATE: 'werewolf-game-state',
+  /** Werewolf's own player list until #2645; only read, as a migration source of `LOCAL_ROSTER`. */
   WEREWOLF_SETUP_PLAYERS: 'werewolf-setup-players',
   WEREWOLF_CUSTOM_ROLES: 'werewolf-custom-roles',
   WEREWOLF_SETTINGS: 'werewolf-setup-settings',
