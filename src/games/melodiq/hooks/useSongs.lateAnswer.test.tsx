@@ -8,10 +8,10 @@ import {
   setPhoneHostSender,
   type PhoneApiRequest,
 } from '../../../lib/companion/phoneHostLink';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import type { Song } from '../db';
 import { callClientSessionSync } from '../logic/playbackActions';
 import { useClientSessionSync } from './useClientSessionSync';
+import { fakeCaches } from './testing/fakeCaches';
 import { SongsProvider } from './useSongs';
 import { useSongs, type UseSongsResult } from './useSongsCore';
 
@@ -73,12 +73,13 @@ async function openPhone() {
 
 beforeEach(async () => {
   vi.useFakeTimers();
-  storage.remove(STORAGE_KEYS.MELODIQ_PHONE_META_CACHE);
+  vi.stubGlobal('caches', fakeCaches());
   await openPhone();
 });
 afterEach(() => {
   cleanup();
   window.history.replaceState({}, '', '/');
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 

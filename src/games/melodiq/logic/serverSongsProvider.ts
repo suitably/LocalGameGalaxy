@@ -1,9 +1,9 @@
 import { type SongMeta, type Song, type SongOrigin } from '../db';
-import { withoutRemoteSongs } from './remoteLibrary';
 import { melodiqFetch } from '../api/melodiqFetch';
 import { withHelperToken } from '../gameplay/logic/mediaUrls';
 import { getYouTubeVideoId } from '../../../modules/youtube';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { allSongPages } from '../../../lib/companion/songPages';
 import type { SongScore } from '../../../lib/companion/songScoresApi';
 import { isSingableServerSong } from './scoreVocals';
 import { parseSeparationFailure } from './separationFailure';
@@ -142,45 +142,6 @@ export function processServerSongs(
   });
 }
 
-const CACHE_NAME = 'melodiq-api-cache';
-
-/**
- * Loads cached server songs from the Cache API for instant UI rendering.
- */
-export async function loadCachedServerSongs(
-  helperUrl: string,
-): Promise<Record<string, unknown>[] | null> {
-  try {
-    if (!('caches' in window)) return null;
-    const cache = await caches.open(CACHE_NAME);
-    const requestUrl = `${helperUrl.replace(/\/$/, '')}/api/songs`;
-    const cachedRes = await cache.match(requestUrl);
-    if (cachedRes) {
-      const data = await cachedRes.json();
-      if (Array.isArray(data) && data.length > 0) {
-        return data;
-      }
-    }
-  } catch (e) {
-    console.warn('[ServerSongsProvider] Cache API read failed:', e);
-  }
-  return null;
-}
-
-/**
- * Saves fresh server songs into Cache API.
- */
-export async function saveServerSongsToCache(helperUrl: string, songs: unknown[]): Promise<void> {
-  try {
-    if (!('caches' in window)) return;
-    const cache = await caches.open(CACHE_NAME);
-    const requestUrl = `${helperUrl.replace(/\/$/, '')}/api/songs`;
-    await cache.put(requestUrl, new Response(JSON.stringify(withoutRemoteSongs(songs))));
-  } catch {
-    // ignore cache write error
-  }
-}
-
 const hasSongId = (song: unknown): song is Record<string, unknown> =>
   typeof song === 'object' && song !== null && 'id' in song;
 
@@ -190,10 +151,8 @@ const hasSongId = (song: unknown): song is Record<string, unknown> =>
  * `fetchServerSongDetails` brings for the one song that is opened.
  */
 export async function fetchServerSongs(): Promise<Record<string, unknown>[]> {
-  const data = await melodiqFetch('/api/songs?all=1&txt=0&remote=1');
-  // Anything else is no song list; taken as an empty one it would replace the stored list
-  if (!Array.isArray(data)) throw new Error('Unexpected song list from the server');
-  return data.filter(hasSongId).filter(isSingableServerSong);
+  const songs = await allSongPages('/api/songs?all=1&txt=0&remote=1', melodiqFetch);
+  return songs.filter(hasSongId).filter(isSingableServerSong);
 }
 
 /**

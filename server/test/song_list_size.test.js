@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const zlib = require('node:zlib');
 
 const NOTES = ': 0 4 60 La\n'.repeat(500);
 
@@ -42,6 +43,23 @@ test('GET /api/songs: ?txt=0 leaves the karaoke texts out of the list (#1446)', 
       assert.ok(songs.every((s) => !('txtContent' in s)));
       assert.ok(JSON.stringify(find(songs, 'Sung')).length < 1500);
     }
+  });
+
+  await t.test('compressed for who asks for it, page by page with the total (#2591)', async () => {
+    const plain = await app.request('/api/songs?txt=0', { headers });
+    assert.strictEqual(plain.headers.get('Content-Encoding'), null);
+    const packed = await app.request('/api/songs?txt=0', {
+      headers: { ...headers, 'Accept-Encoding': 'gzip, deflate, br' },
+    });
+    assert.strictEqual(packed.headers.get('Content-Encoding'), 'gzip');
+    const text = zlib.gunzipSync(Buffer.from(await packed.arrayBuffer())).toString();
+    assert.strictEqual(text, await plain.text());
+
+    const page = await app.request('/api/songs?txt=0&limit=1&page=2', { headers });
+    const total = Number(page.headers.get('X-Total-Count'));
+    assert.strictEqual(total, (await get('/api/songs?txt=0')).length);
+    assert.strictEqual((await page.json()).length, 1);
+    assert.deepStrictEqual(await get(`/api/songs?txt=0&limit=1&page=${total + 1}`), []);
   });
 
   await t.test('older apps still get the text in the list', async () => {
