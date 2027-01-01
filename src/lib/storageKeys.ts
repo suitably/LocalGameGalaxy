@@ -201,6 +201,8 @@ export const STORAGE_KEYS = {
   KNIFFEL_SHOW_DICE: 'kniffel_show_dice',
   /** Rules the host picked last for Kniffel in a party room (`kniffel` | `international`). */
   KNIFFEL_ROOM_RULES: 'kniffel_room_rules',
+  /** The host's last choice in a party room's dice game: real dice on the table (`true` | `false`). */
+  PARTY_OWN_DICE: 'party_own_dice',
 
   // GuessArt
   GUESSART_SEEN_INFO: 'guessart_seen_info',
@@ -214,6 +216,8 @@ export const STORAGE_KEYS = {
 
   /** Names TuneTrace in the shared player list (`LOCAL_ROSTER`); nothing is stored under it. */
   TUNETRACE_PLAYERS: 'tunetrace_players',
+  /** Most songs of a TuneTrace game together, per deck id (`Record<string, number>` JSON, #2564). */
+  TUNETRACE_TOGETHER_BEST: 'tunetrace_together_best',
 
   // Universal Party
   PARTY_MY_PLAYER_ID: 'party_my_player_id',

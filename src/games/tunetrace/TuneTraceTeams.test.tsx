@@ -58,6 +58,23 @@ it('plays in teams: one timeline each, and the winner screen ranks the teams', a
   expect(text()).toContain(`2. ${t('team')} 1Anna, Clara`);
 });
 
+it('has no teams in a game together, but keeps them for the next game against each other', async () => {
+  await setUpTeams();
+  await moveTo('Clara', 2);
+  await press(t('mode_together'));
+  expect(text()).not.toContain(t('teams_hint'));
+  await act(async () => startButton().click());
+  for (const name of ['Anna', 'Ben', 'Clara']) {
+    expect(text()).toContain(`${t('turn')} ${name}`);
+    expect(text()).not.toContain(t('place_hint_team'));
+    await place(false);
+    await next();
+  }
+  await press(t('change'));
+  await press(t('mode_versus'));
+  expect(['Anna', 'Ben', 'Clara'].map(teamOf)).toEqual(['1', '2', '2']);
+});
+
 it('keeps the teams when players are renamed in the setup or leave during the game', async () => {
   await setUpTeams();
   await moveTo('Anna', 2);

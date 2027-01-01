@@ -9,13 +9,14 @@ import SkipNextIcon from '@mui/icons-material/SkipNextRounded';
 import { useTranslation } from 'react-i18next';
 import { StartGameBar } from '../../../components/games/StartGameBar';
 import { useGapLabel } from '../hooks/useGapLabel';
-import { playersAfter, songsOfTurn, upNext, verdictOf, type Verdict } from '../logic/timeline';
+import { tableAfter, timelineOf, upNext, verdictOf, type Verdict } from '../logic/timeline';
 import type { Deck, PlacingTurn, RevealedTurn, Song } from '../logic/types';
 import { CorrectionDialog } from './CorrectionDialog';
 import { SolutionCard } from './SolutionCard';
 import { SongPlayer } from './SongPlayer';
 import { TimelineScores } from './TimelineScores';
 import { TimelineView } from './TimelineView';
+import { TogetherScore } from './TogetherScore';
 
 interface TimelineRoundViewProps {
   turn: PlacingTurn | RevealedTurn;
@@ -48,14 +49,14 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
   onCorrect,
 }) => {
   const { t } = useTranslation();
-  const { song, playerId, target } = turn;
+  const { song, playerId } = turn;
   const [gap, setGap] = useState<number | null>(null);
   const [correcting, setCorrecting] = useState(false);
   const revealed = turn.phase === 'revealed';
   const verdict = revealed ? verdictOf(turn) : null;
-  const before = songsOfTurn(turn);
-  const gapLabel = useGapLabel(before);
-  const players = revealed ? playersAfter(turn) : turn.players;
+  const gapLabel = useGapLabel(timelineOf(turn, playerId));
+  const table = revealed ? tableAfter(turn) : turn;
+  const { players } = table;
   const current = players.find(({ id }) => id === playerId);
   const members = current?.members;
   const nextId = revealed ? upNext(turn, deck) : null;
@@ -66,6 +67,13 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
   const openCorrection = () => {
     onGiveAway();
     setCorrecting(true);
+  };
+  const verdictText = () => {
+    if (table.mode === 'versus' || verdict !== 'wrong')
+      return t(`games.tunetrace.timeline.${verdict}`);
+    return table.lives
+      ? t('games.tunetrace.together.wrong', { count: table.lives })
+      : t('games.tunetrace.together.wrong_last');
   };
   const nextLabel = () => {
     if (!nextName) return t('games.tunetrace.timeline.show_result');
@@ -84,9 +92,11 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
         </Typography>
         {members && <Typography color="text.secondary">{members.join(', ')}</Typography>}
       </Box>
-      {verdict && (
-        <Alert severity={SEVERITY[verdict]}>{t(`games.tunetrace.timeline.${verdict}`)}</Alert>
+      {/* Above the song: the shared timeline grows too long to look for the lives below it. */}
+      {table.mode === 'together' && (
+        <TogetherScore songs={table.songs.length} lives={table.lives} />
       )}
+      {verdict && <Alert severity={SEVERITY[verdict]}>{verdictText()}</Alert>}
       {/* Silent while another video is tried in the dialog. */}
       {!correcting && (
         <SongPlayer
@@ -111,12 +121,14 @@ export const TimelineRoundView: React.FC<TimelineRoundViewProps> = ({
         </Button>
       )}
       <TimelineView
-        songs={current?.songs ?? []}
+        songs={timelineOf(table, playerId)}
         gap={gap}
         onGap={revealed ? undefined : setGap}
         newest={verdict === 'right' ? gap : null}
       />
-      <TimelineScores players={players} target={target} currentId={playerId} />
+      {table.mode === 'versus' && (
+        <TimelineScores players={table.players} target={table.target} currentId={playerId} />
+      )}
       {/* Two keys: the pressed button is gone with the solution, so the focus moves to the top. */}
       {revealed ? (
         <StartGameBar

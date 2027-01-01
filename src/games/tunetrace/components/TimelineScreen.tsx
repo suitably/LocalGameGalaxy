@@ -20,7 +20,7 @@ import { useTimelineGame } from '../hooks/useTimelineGame';
 import { useTimelineTeams } from '../hooks/useTimelineTeams';
 import { hasEmptyTeam } from '../logic/teams';
 import { countFresh, DEFAULT_TARGET, MAX_TIMELINE_PLAYERS, songsNeeded } from '../logic/timeline';
-import type { Deck, TimelineSide } from '../logic/types';
+import type { Deck, TimelineRules, TimelineSide } from '../logic/types';
 import { TimelineEnd } from './TimelineEnd';
 import { TimelineRoundView } from './TimelineRoundView';
 import { TimelineSetup } from './TimelineSetup';
@@ -43,6 +43,8 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
   });
   const { players: seats, setPlayers } = lobby;
   const [target, setTarget] = useState<number>(DEFAULT_TARGET);
+  const [mode, setMode] = useState<TimelineRules['mode']>('versus');
+  const rules: TimelineRules = mode === 'versus' ? { mode, target } : { mode };
   const { game, gameNumber, start, rename, leave, ...play } = useTimelineGame(deck);
   const [dialog, setDialog] = useState<'help' | 'players' | 'restart' | 'leave' | null>(null);
   const closeDialog = () => setDialog(null);
@@ -53,12 +55,12 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
   useScreenFocus(`${phase}-${drawn}`);
 
   const seatNames = seats.map(({ name }) => name);
-  const teams = useTimelineTeams(seatNames);
+  const teams = useTimelineTeams(seatNames, mode === 'versus');
   const startWith = (sides: readonly TimelineSide[]) => {
     // Other players can need more songs than the playlist has or leave a team empty; the setup
     // says so.
-    if (hasEmptyTeam(sides) || countFresh(deck) < songsNeeded(sides.length, target)) leave();
-    else start(sides, target);
+    if (hasEmptyTeam(sides) || countFresh(deck) < songsNeeded(sides.length, rules)) leave();
+    else start(sides, rules);
   };
   /** Pinned, so that a player who leaves later moves nobody else to another team. */
   const startAgain = () => startWith(teams.replace(seatNames));
@@ -89,7 +91,8 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
             deck={deck}
             lobby={lobby}
             teams={teams}
-            target={target}
+            rules={rules}
+            onMode={setMode}
             onTarget={setTarget}
             onStart={startAgain}
           />
@@ -98,7 +101,7 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
       {game && (
         <GameLayout maxWidth="sm">
           {game.phase === 'finished' ? (
-            <TimelineEnd game={game} onAgain={startAgain} onSetup={leave} />
+            <TimelineEnd game={game} deckId={deck.id} onAgain={startAgain} onSetup={leave} />
           ) : (
             <TimelineRoundView
               key={drawn}
@@ -138,7 +141,7 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ deck, decks, onE
       <ConfirmDialog
         open={dialog === 'restart' || dialog === 'leave'}
         title={t(`games.tunetrace.timeline.${dialog === 'leave' ? 'leave' : 'restart'}_title`)}
-        message={t('games.tunetrace.timeline.lost')}
+        message={t(`games.tunetrace.${game?.mode === 'together' ? 'together' : 'timeline'}.lost`)}
         confirmText={t(`games.tunetrace.timeline.${dialog === 'leave' ? 'leave' : 'restart'}`)}
         confirmColor="error"
         onCancel={closeDialog}

@@ -1,12 +1,15 @@
 import React from 'react';
 import { Box, Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { kniffelBonusPoints, manualScores } from '../logic/kniffelScoring';
 import type { KniffelCategory } from '../logic/types';
 
 interface KniffelScoreInputProps {
   category: KniffelCategory;
   showDice: boolean;
   calculatedScore: number;
+  /** Points of a further five of a kind under the rules (default: the house rules). */
+  bonusPoints?: number;
   onConfirm: (score: number) => void;
   onCancel: () => void;
 }
@@ -15,114 +18,70 @@ export const KniffelScoreInput: React.FC<KniffelScoreInputProps> = ({
   category,
   showDice,
   calculatedScore,
+  bonusPoints = kniffelBonusPoints(),
   onConfirm,
   onCancel,
 }) => {
   const { t } = useTranslation();
 
   const renderManualOptions = () => {
-    switch (category) {
-      case 'ones':
-      case 'twos':
-      case 'threes':
-      case 'fours':
-      case 'fives':
-      case 'sixes': {
-        const faceMap: Record<string, number> = {
-          ones: 1,
-          twos: 2,
-          threes: 3,
-          fours: 4,
-          fives: 5,
-          sixes: 6,
-        };
-        const face = faceMap[category];
-        return [0, 1, 2, 3, 4, 5].map((multiplier) => (
-          <Button key={multiplier} variant="outlined" onClick={() => onConfirm(multiplier * face)}>
-            {multiplier * face}
+    // The bonus has one value, which the rules give; it is counted, not scored.
+    if (category === 'kniffel_bonus')
+      return (
+        <Button variant="contained" onClick={() => onConfirm(bonusPoints)}>
+          {bonusPoints}
+        </Button>
+      );
+    const [strike, ...scores] = manualScores(category);
+    // Upper section: every count of the face, none of them included.
+    if (scores.length === 5)
+      return [strike, ...scores].map((score) => (
+        <Button key={score} variant="outlined" onClick={() => onConfirm(score)}>
+          {score}
+        </Button>
+      ));
+    if (scores.length === 1)
+      return (
+        <>
+          <Button variant="contained" onClick={() => onConfirm(scores[0])}>
+            {scores[0]}
           </Button>
-        ));
-      }
-      case 'three_of_a_kind':
-      case 'four_of_a_kind':
-      case 'chance':
-        // Grid of numbers 5..30
-        return (
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(48px, 1fr))',
-              gap: 1,
-              width: '100%',
-              maxHeight: 300,
-              overflowY: 'auto',
-            }}
+          <Button variant="outlined" color="error" onClick={() => onConfirm(strike)}>
+            {strike}
+          </Button>
+        </>
+      );
+    return (
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(48px, 1fr))',
+          gap: 1,
+          width: '100%',
+          maxHeight: 300,
+          overflowY: 'auto',
+        }}
+      >
+        {scores.map((score) => (
+          <Button
+            key={score}
+            variant="outlined"
+            onClick={() => onConfirm(score)}
+            sx={{ minWidth: 0, p: 0.5 }}
           >
-            {Array.from({ length: 26 }, (_, i) => i + 5).map((score) => (
-              <Button
-                key={score}
-                variant="outlined"
-                onClick={() => onConfirm(score)}
-                sx={{ minWidth: 0, p: 0.5 }}
-              >
-                {score}
-              </Button>
-            ))}
-            <Button
-              variant="outlined"
-              color="error"
-              onClick={() => onConfirm(0)}
-              sx={{ gridColumn: '1 / -1' }}
-            >
-              0
-            </Button>
-          </Box>
-        );
-      case 'full_house':
-        return [
-          <Button key="25" variant="contained" onClick={() => onConfirm(25)}>
-            25
-          </Button>,
-          <Button key="0" variant="outlined" color="error" onClick={() => onConfirm(0)}>
-            0
-          </Button>,
-        ];
-      case 'small_straight':
-        return [
-          <Button key="30" variant="contained" onClick={() => onConfirm(30)}>
-            30
-          </Button>,
-          <Button key="0" variant="outlined" color="error" onClick={() => onConfirm(0)}>
-            0
-          </Button>,
-        ];
-      case 'large_straight':
-        return [
-          <Button key="40" variant="contained" onClick={() => onConfirm(40)}>
-            40
-          </Button>,
-          <Button key="0" variant="outlined" color="error" onClick={() => onConfirm(0)}>
-            0
-          </Button>,
-        ];
-      case 'kniffel':
-        return [
-          <Button key="50" variant="contained" onClick={() => onConfirm(50)}>
-            50
-          </Button>,
-          <Button key="0" variant="outlined" color="error" onClick={() => onConfirm(0)}>
-            0
-          </Button>,
-        ];
-      case 'kniffel_bonus':
-        return [
-          <Button key="50" variant="contained" onClick={() => onConfirm(50)}>
-            50
-          </Button>,
-        ];
-      default:
-        return null;
-    }
+            {score}
+          </Button>
+        ))}
+        <Button
+          variant="outlined"
+          color="error"
+          onClick={() => onConfirm(strike)}
+          sx={{ gridColumn: '1 / -1' }}
+        >
+          {strike}
+        </Button>
+      </Box>
+    );
   };
 
   return (

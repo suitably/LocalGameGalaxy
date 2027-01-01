@@ -3,6 +3,7 @@
  *
  * Each move names the table it was made on (`tableNo`), so the host drops one for dice the player
  * has not seen; while a move is on its way the table is locked (`useKniffelSentMoves`).
+ * With own dice there is only the sheet: a tap on a box asks for the score.
  */
 import React from 'react';
 import { isBonusTaken } from '../logic/kniffelReducer';
@@ -24,25 +25,27 @@ const noop = () => {};
 export const KniffelRoomTable: React.FC<Props> = ({ state, dispatch, canAct }) => {
   const rules = state.rules ?? 'kniffel';
   const scores = state.players[state.activePlayerIndex]?.scores;
-  const { tableNo } = state;
+  const { tableNo, ownDice = false } = state;
   const moves = useKniffelSentMoves(state);
   return (
     <>
-      <KniffelDiceRoller
-        dice={state.dice}
-        heldDice={state.heldDice}
-        rollCount={state.rollCount}
-        onRollStart={() => moves.noteTurnMove('ROLL')}
-        onRoll={(dice) => dispatch({ type: 'ROLL', dice, tableNo })}
-        onToggleHold={(index) => {
-          moves.noteHold(index);
-          dispatch({ type: 'HOLD', index, tableNo });
-        }}
-        disabled={!canAct || isBonusTaken(state) || moves.leaving}
-        rollLocked={moves.waiting}
-        lockedDice={moves.holding}
-        rolling={moves.rolling}
-      />
+      {!ownDice && (
+        <KniffelDiceRoller
+          dice={state.dice}
+          heldDice={state.heldDice}
+          rollCount={state.rollCount}
+          onRollStart={() => moves.noteTurnMove('ROLL')}
+          onRoll={(dice) => dispatch({ type: 'ROLL', dice, tableNo })}
+          onToggleHold={(index) => {
+            moves.noteHold(index);
+            dispatch({ type: 'HOLD', index, tableNo });
+          }}
+          disabled={!canAct || isBonusTaken(state) || moves.leaving}
+          rollLocked={moves.waiting}
+          lockedDice={moves.holding}
+          rolling={moves.rolling}
+        />
+      )}
       <KniffelBoard
         players={state.players}
         activePlayerIndex={state.activePlayerIndex}
@@ -56,7 +59,7 @@ export const KniffelRoomTable: React.FC<Props> = ({ state, dispatch, canAct }) =
         onSwitchPlayer={noop}
         disabled={!canAct || moves.leaving}
         gameOver={state.isGameOver}
-        showDice
+        showDice={!ownDice}
       />
     </>
   );

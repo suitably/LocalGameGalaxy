@@ -10,6 +10,7 @@ import {
   gaps,
   menu,
   next,
+  openSetup,
   openWithLongDeck,
   place,
   startButton,
@@ -117,4 +118,53 @@ it('forgets the chosen gap when the game starts over in the first turn', async (
   await menu(t('restart'));
   await act(async () => dialogButton(t('restart')).click());
   expect((button(t('place')) as HTMLButtonElement).disabled).toBe(true);
+});
+
+it('shares one timeline and three lives together, and keeps the best result', async () => {
+  const c = (key: string) => `games.tunetrace.together.${key}`;
+  const lives = () => document.querySelector(`[role="img"][aria-label^="${c('lives')}"]`);
+  const playTogether = async (rights: readonly boolean[]) => {
+    for (const [turn, right] of rights.entries()) {
+      expect(text()).toContain(`${t('turn')} Player ${(turn % 2) + 1}`);
+      const before = entries().length;
+      await place(right);
+      expect(entries()).toHaveLength(before + (right ? 1 : 0));
+      await next();
+    }
+  };
+  await openSetup();
+  await press(t('mode_together'));
+  expect(text()).not.toContain(t('target'));
+  expect(text()).not.toContain(c('best'));
+  await act(async () => startButton().click());
+
+  expect(entries()).toHaveLength(1);
+  expect(lives()!.getAttribute('aria-label')).toBe(`${c('lives')} 3 3`);
+  await place(false);
+  expect(text()).toContain(`${c('wrong')} 2`);
+  expect(lives()!.getAttribute('aria-label')).toBe(`${c('lives')} 2 3`);
+  await next();
+  await place(true);
+  expect(entries()).toHaveLength(2);
+  await next();
+  await place(false);
+  await next();
+  await place(false);
+  expect(text()).toContain(c('wrong_last'));
+  await press(t('show_result'));
+  expect(text()).toContain(`${c('done')} 2`);
+  expect(text()).toContain(`${c('best')} 2`);
+  expect(text()).toContain(c('no_lives'));
+
+  // Better the second time, then worse.
+  await press(t('again'));
+  await playTogether([true, true, false, false, false]);
+  expect(text()).toContain(`${c('done')} 3`);
+  expect(text()).toContain(`${c('new_best')} 2`);
+  await press(t('again'));
+  await playTogether([false, false, false]);
+  expect(text()).toContain(`${c('done')} 1`);
+  expect(text()).toContain(`${c('best')} 3`);
+  await press(t('change'));
+  expect(text()).toContain(`${c('best')} 3`);
 });

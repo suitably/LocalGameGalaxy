@@ -157,16 +157,38 @@ export interface TimelinePlayer extends TimelineSide {
   songs: readonly DatedSong[];
 }
 
-interface TimelineTable {
-  /** Songs on the timeline that end the game, the first one included. */
+/** What the setup decides: everybody for themselves up to a target, or all on one timeline. */
+export type TimelineRules =
+  | {
+      mode: 'versus';
+      /** Songs on the timeline that end the game, the first one included. */
+      target: number;
+    }
+  | { mode: 'together' };
+
+interface VersusTable {
+  mode: 'versus';
   target: number;
   /** In turn order. */
   players: TimelinePlayer[];
+}
+
+interface TogetherTable {
+  mode: 'together';
+  /** In turn order. */
+  players: TimelineSide[];
+  /** The timeline of all, in year order. */
+  songs: readonly DatedSong[];
+  /** Wrong gaps left; the game ends with the last one. */
+  lives: number;
+}
+
+export type TimelineTable = (VersusTable | TogetherTable) & {
   /** Counts from 1; everybody has one turn per round. */
   round: number;
   /** YouTube ids of the songs drawn so far, for all players together. */
   played: readonly string[];
-}
+};
 
 export type PlacingTurn = TimelineTable & { phase: 'placing'; playerId: string; song: Song };
 export type RevealedTurn = TimelineTable & {
@@ -178,5 +200,5 @@ export type RevealedTurn = TimelineTable & {
 };
 export type FinishedTimeline = TimelineTable & { phase: 'finished' };
 
-/** The game with timelines on one device. */
+/** The game with timelines on one device, each for themselves or together. */
 export type TimelineGame = PlacingTurn | RevealedTurn | FinishedTimeline;

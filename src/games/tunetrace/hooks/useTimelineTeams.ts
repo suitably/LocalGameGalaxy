@@ -2,22 +2,25 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { assignTeams, pinTeams, sidesOf, type TeamPicks } from '../logic/teams';
 
-/** The teams chosen in the setup (none with a `teamCount` of 0) and who is in which. */
-export function useTimelineTeams(names: readonly string[]) {
+/**
+ * The teams chosen in the setup (none with a `teamCount` of 0) and who is in which. Not `playing`
+ * in teams, as in a game together, keeps the choice, but every player is a side of their own.
+ */
+export function useTimelineTeams(names: readonly string[], playing: boolean) {
   const { t } = useTranslation();
   const [teamCount, setCount] = useState(0);
   const [picks, setPicks] = useState<TeamPicks>({});
   const teams = assignTeams(names, picks, teamCount);
 
   const sidesFor = (players: readonly string[], teamOf: readonly number[]) =>
-    sidesOf(players, teamOf, teamCount, (team) =>
+    sidesOf(players, teamOf, playing ? teamCount : 0, (team) =>
       t('games.tunetrace.timeline.team', { number: team + 1 }),
     );
 
   return {
     teamCount,
     teams,
-    /** One timeline each. */
+    /** Who takes turns. */
     sides: sidesFor(names, teams),
     setTeamCount: (count: number) => {
       setCount(count);
