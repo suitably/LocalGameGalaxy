@@ -116,7 +116,7 @@ Code split: `share.py` and `share_devices.py` (data and decisions, no GTK), `ser
 
 ## 1d. Song list
 
-The "Songs" row of the "Songs" group says how many songs are stored on this phone (`ludus/songs_row.py`; total of `GET /api/songs?limit=1`, every 10 s while the window is shown) and opens `ludus/songs_page.py`: title, artist and a state per song, sorted by artist, with a search over both (accents ignored). Nothing is edited, deleted or played there.
+The "Songs" row of the "Songs" group says how many songs are stored on this phone (`ludus/songs_row.py`; total of `GET /api/songs?limit=1`, every 10 s while the window is shown) and opens `ludus/songs_page.py`: title, artist and a state per song, sorted by artist, with a search over both (accents ignored, ß æ œ ø ł đ equal ss ae oe o l d, as in the list of "Get Songs from Another Host"; `filter_items` in `ludus/share.py`, same letters as `src/lib/utils/searchText.ts`). Nothing is edited, deleted or played there.
 
 | State                                          | Actions                                                                                                          |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |

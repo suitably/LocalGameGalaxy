@@ -1,4 +1,6 @@
 """Library sharing: the logic and the calls, without GTK widgets."""
+import unicodedata
+
 import pytest
 from test_supervisor import make_supervisor, run_until
 
@@ -48,6 +50,50 @@ def test_unknown_kinds_are_left_out_and_an_unreadable_list_is_an_error():
 def test_the_search_ignores_case_and_accents():
     assert [i.item_id for i in share.filter_items(ITEMS, "beyonce HALO")] == ["a"]
     assert len(share.filter_items(ITEMS, "  ")) == 2
+
+
+# The same songs and queries as src/lib/utils/searchText.fixture.ts.
+ACCENT_SONGS = {
+    "halo": ("Halo", "Beyoncé"),
+    "ace": ("Ace of Spades", "Motörhead"),
+    "men": tuple(unicodedata.normalize("NFD", text) for text in ("Männer", "Herbert Grönemeyer")),
+    "eple": ("Eple", "Røyksopp"),
+    "strasse": ("Auf der Straße", "Die Toten"),
+    "aenema": ("Ænema", "Tool"),
+    "coeur": ("Comme des enfants", "Cœur de pirate"),
+    "lzy": ("Łzy", "Đorđe"),
+}
+
+
+@pytest.mark.parametrize(
+    ("query", "found"),
+    [
+        ("Beyoncé", "halo"),
+        ("Beyonce", "halo"),
+        ("Motorhead", "ace"),
+        ("Männer", "men"),
+        ("Royksopp", "eple"),
+        ("RØYKSOPP", "eple"),
+        ("Strasse", "strasse"),
+        ("STRAẞE", "strasse"),
+        ("Aenema", "aenema"),
+        ("Coeur", "coeur"),
+        ("Lzy", "lzy"),
+        ("Dorde", "lzy"),
+        # An accent on top of such a letter: U+01FE is Ø with an acute.
+        ("R\u01feyksopp", "eple"),
+    ],
+)
+def test_the_search_finds_letters_without_their_signs(query, found):
+    songs = share.parse_manifest(
+        {
+            "items": [
+                {"kind": "song", "id": key, "title": title, "creator": creator, "bytes": 1}
+                for key, (title, creator) in ACCENT_SONGS.items()
+            ]
+        }
+    )
+    assert [item.item_id for item in share.filter_items(songs, query)] == [found]
 
 
 def test_select_all_chooses_the_listed_and_then_none_of_them():

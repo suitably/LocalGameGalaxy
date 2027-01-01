@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ACCENT_QUERIES, ACCENT_SONGS } from '../../../lib/utils/searchText.fixture';
 import {
   deckRows,
   filterRows,
@@ -61,6 +62,22 @@ it('searches title, artist and number', () => {
   expect(find('00002')).toEqual([2]);
   expect(find('99')).toEqual([20]);
   expect(find('nothing')).toEqual([]);
+});
+
+it.each(ACCENT_QUERIES)('finds "%s" with or without its accents (#2537)', (query, id) => {
+  const cards = ACCENT_SONGS.map(({ title, artist }, i) => [
+    String(i + 1).padStart(5, '0'),
+    song(title, 'aaaaaaaaaaa', { artist }),
+  ]);
+  const accentRows = deckRows({ id: 'zzzz0001', cards: Object.fromEntries(cards) }, new Set());
+  const expected = ACCENT_SONGS.findIndex((s) => s.id === id) + 1;
+  expect(numbers(searchRows(accentRows, query))).toEqual([expected]);
+});
+
+it('looks up a query of signs only as typed', () => {
+  const band = { '00001': song('Heart', 'aaaaaaaaaaa', { artist: '!!!' }) };
+  const signRows = deckRows({ ...deck, cards: { ...deck.cards, ...band } }, new Set());
+  expect(numbers(searchRows(signRows, '!!!'))).toEqual([1]);
 });
 
 describe('one card after the other', () => {
