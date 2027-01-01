@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isRightGap, positionOf, timelineOf, verdictOf } from './gaps';
 import { replaceSong } from './round';
 import {
+  canSkip,
   countFresh,
   LIVES,
   nextTurn,
@@ -152,6 +153,29 @@ describe('a turn', () => {
     expect(skipped.played).toContain('id2002');
     const solo = start(deck, [ANNA]);
     expect(skipSong(solo, deck, first)).toMatchObject({ playerId: 'a', round: 1 });
+  });
+
+  it('lets nobody skip a song that somebody else still needs in this round', () => {
+    // Two first songs and the one of this turn are gone.
+    expect(canSkip(start(years(6)), years(6))).toBe(true);
+    const anna = placing(skipSong(start(years(6)), years(6), first));
+    expect(canSkip(anna, years(6))).toBe(true);
+    const short = placing(skipSong(anna, years(6), first));
+    // One song is left, and Ben has his turn after Anna.
+    expect(canSkip(short, years(6))).toBe(false);
+    const ben = placing(nextTurn(placeSong(anna, 1), years(6), first));
+    expect(ben.playerId).toBe('b');
+    expect(canSkip(ben, years(6))).toBe(true);
+    expect(canSkip(ben, years(5))).toBe(false);
+  });
+
+  it('can skip alone and together down to the last song', () => {
+    const together = start(years(3), [ANNA, BEN], TOGETHER);
+    expect(canSkip(together, years(3))).toBe(true);
+    expect(canSkip(placing(skipSong(together, years(3), first)), years(3))).toBe(false);
+    const solo = start(years(3), [ANNA]);
+    expect(canSkip(solo, years(3))).toBe(true);
+    expect(canSkip(placing(skipSong(solo, years(3), first)), years(3))).toBe(false);
   });
 });
 

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { button, eventually, press, text, type } from './testing/gameHarness';
+import { button, event, eventually, press, text, type } from './testing/gameHarness';
 import {
   t,
   closeLongDeck,
@@ -101,6 +101,24 @@ it('awards the song to a veto on the right gap, and counts chips by hand', async
   expect(years).toHaveLength(2);
   expect(years).toContain(year);
   expect(years).not.toContain(String(own));
+});
+
+it('skips a song for a chip taken off by hand, until a gap is chosen', async () => {
+  await startGame(true);
+  const unwanted = current();
+  await press(t('skip'));
+  await tap(`${c('less')} Player 1`);
+  expect(current()).not.toBe(unwanted);
+  expect([chipsOf(1), chipsOf(2)]).toEqual(['1', '2']);
+  // Nobody heard the solution, so the song is not on the pile.
+  expect((button(c('pile_count')) as HTMLButtonElement).disabled).toBe(true);
+
+  await place(true);
+  expect(button(c('veto'))).toBeDefined();
+  expect(button(t('skip'))).toBeUndefined();
+  await event('onError', 150);
+  await press(t('skip'));
+  expect(text()).toContain(`${t('turn')} Player 1`);
 });
 
 it('gives every team chips of its own, and a veto wins the song for the team', async () => {

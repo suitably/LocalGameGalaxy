@@ -17,11 +17,11 @@ interface SongPlayerProps {
   decks: readonly Deck[];
   revealed: boolean;
   onCorrect: () => void;
-  /** Below the notice that the song cannot be played here. */
-  fallback?: React.ReactNode;
   /** Until the solution is shown, only so many seconds from the start play; 0 for the whole song. */
   clipSeconds?: number;
   onStatus?: (status: PlayerStatus) => void;
+  /** Below the play button, or below the notice that the song cannot be played here. */
+  actions?: (isSilent: boolean) => React.ReactNode;
 }
 
 export const SongPlayer: React.FC<SongPlayerProps> = ({
@@ -29,9 +29,9 @@ export const SongPlayer: React.FC<SongPlayerProps> = ({
   decks,
   revealed,
   onCorrect,
-  fallback,
   clipSeconds = 0,
   onStatus,
+  actions,
 }) => {
   const { t } = useTranslation();
   const clip = revealed ? 0 : clipSeconds;
@@ -81,7 +81,6 @@ export const SongPlayer: React.FC<SongPlayerProps> = ({
           </Link>
         </Alert>
       )}
-      {isSilent && fallback}
       {!isSilent && (
         <Button
           variant="contained"
@@ -99,6 +98,7 @@ export const SongPlayer: React.FC<SongPlayerProps> = ({
           {t('games.tunetrace.pace.clip_note', { seconds: clip })}
         </Typography>
       )}
+      {actions?.(isSilent)}
     </>
   );
 };
