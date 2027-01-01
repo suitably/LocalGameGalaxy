@@ -15,6 +15,7 @@ import { LibraryPullList } from './LibraryPullList';
 import { LibraryStemOffers } from './LibraryStemOffers';
 import { MyDevices } from './MyDevices';
 import { PairingNotice } from './PairingNotice';
+import { AnnounceSwitch } from './AnnounceSwitch';
 import { AutoSeparationSection } from './AutoSeparationSection';
 
 /**
@@ -56,6 +57,7 @@ const LibraryShareContent: React.FC<{ highlighted?: boolean }> = ({ highlighted 
             share={share}
             onOpen={(remember) => note.guard(() => void share.open(remember))}
           />
+          <AnnounceSwitch />
           <MyDevices joinedAt={share.status.peer?.since} sharing={share.status.active} />
         </>
       )}

@@ -3281,6 +3281,12 @@
       "desc": "Dieser Link verbindet die App mit dem Companion-Server unter {{url}}. Ein bereits eingerichteter Server wird ersetzt. Fahre nur fort, wenn du der Person vertraust, von der du den Link hast."
     },
     "library_share": {
+      "found_title": "Hosts in diesem Netzwerk",
+      "found_desc": "Wähle einen Host, um seine Adresse einzutragen. Über VPN gibst du die Adresse selbst ein.",
+      "found_none": "Noch keiner gefunden. Du kannst die Adresse auch selbst eingeben.",
+      "found_paired": "Gekoppelt",
+      "announce": "Diesen Host im Netzwerk anzeigen",
+      "announce_desc": "Andere Hosts im selben Netzwerk sehen Name und Adresse. Zugriff erhält dadurch niemand.",
       "link_confirmed": "Für die verschlüsselte Verbindung gekoppelt",
       "link_pending": "Wartet auf den Prüfcode",
       "link_none": "Für die verschlüsselte Verbindung neu koppeln (neuer Code mit „Dieses Gerät merken“)",

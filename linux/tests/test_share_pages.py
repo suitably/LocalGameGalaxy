@@ -308,3 +308,30 @@ def test_separated_versions_are_listed_apart_and_fetched_on_request(running):
     spin_until(lambda: page.stems.all_button.get_sensitive())
     page.stems.all_button.emit("clicked")
     spin_until(lambda: window._share.copying)
+
+
+def test_a_host_on_the_network_fills_in_its_address(running):
+    window, _supervisor, _shown = running
+    window._share.get.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: page.found.rows)
+    row = page.found.rows[0]
+    # what a stranger announces is text, not markup
+    assert row.get_title() == "<b>Desktop</b>" and not row.get_use_markup()
+    assert row.get_subtitle() == "192.168.1.30:3000 · Paired"
+
+    row.emit("activated")
+
+    assert page.address.get_text() == "192.168.1.30:3000"
+
+
+def test_the_announcement_can_be_turned_off(running):
+    window, _supervisor, _shown = running
+    window._share.share.emit("activated")
+    page = window._navigation.get_visible_page()
+    spin_until(lambda: page.announce.get_active())
+
+    page.announce.set_active(False)
+    spin_until(lambda: not page.session.busy and not page.session.network.announce)
+
+    assert not page.announce.get_active()

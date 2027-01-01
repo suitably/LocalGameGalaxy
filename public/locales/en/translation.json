@@ -3281,6 +3281,12 @@
       "desc": "This link connects the app to the companion server at {{url}}. It replaces a server you set up before. Continue only if you trust whoever gave you the link."
     },
     "library_share": {
+      "found_title": "Hosts on this network",
+      "found_desc": "Choose a host to fill in its address. Over a VPN, type the address yourself.",
+      "found_none": "None found yet. You can also type the address.",
+      "found_paired": "Paired",
+      "announce": "Show this host on the network",
+      "announce_desc": "Other hosts on the same network see its name and address. This gives nobody access.",
       "link_confirmed": "Paired for the encrypted connection",
       "link_pending": "Waiting for the check code",
       "link_none": "Needs pairing again for the encrypted connection (new code with “Remember this device”)",

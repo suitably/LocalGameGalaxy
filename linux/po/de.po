@@ -969,3 +969,21 @@ msgid "{count} song"
 msgid_plural "{count} songs"
 msgstr[0] "{count} Song"
 msgstr[1] "{count} Songs"
+
+msgid "Hosts on This Network"
+msgstr "Hosts in diesem Netzwerk"
+
+msgid "Tap one to fill in its address. Over a VPN, type the address"
+msgstr "Zum Eintragen der Adresse antippen. Über VPN gib die Adresse selbst ein"
+
+msgid "None found yet. You can also type the address"
+msgstr "Noch keiner gefunden. Du kannst die Adresse auch selbst eingeben"
+
+msgid "Paired"
+msgstr "Gekoppelt"
+
+msgid "Show This Phone on the Network"
+msgstr "Dieses Telefon im Netzwerk anzeigen"
+
+msgid "Other hosts see its name and address. This gives nobody access"
+msgstr "Andere Hosts sehen Name und Adresse. Zugriff erhält dadurch niemand"

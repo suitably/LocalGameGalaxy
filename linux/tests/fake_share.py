@@ -44,6 +44,10 @@ class Share:
         self.hosts = [{"id": "h1", "name": "Desktop", "url": "http://192.168.1.30:3000",
                        "createdAt": 1_800_000_000_000, "lastUsedAt": 1_800_000_000_000, "showSongs": True}]
         self.list_failures = 0
+        self.announce = True
+        self.found = [
+            {"name": "<b>Desktop</b>", "address": "192.168.1.30:3000", "paired": True}
+        ]
         self.requests = []
         self.starts = []
         self.download = None
@@ -130,6 +134,11 @@ class Share:
             return self._auto_queue(path, body)
         if path.startswith("/api/share/pull/process"):
             return self._process(path, body)
+        if path == "/api/share/discovery":
+            if body:
+                self.announce = body["announce"]
+            return 200, {"available": True, "canAnnounce": True,
+                         "announce": self.announce, "hosts": self.found}
         if path == "/api/share/grants":
             return 200, {"grants": self.grants}
         if path.startswith("/api/share/grants/") and path.endswith("/confirm"):

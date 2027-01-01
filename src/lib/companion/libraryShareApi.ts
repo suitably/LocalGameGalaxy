@@ -120,6 +120,23 @@ export interface RememberedHost {
   showSongs?: boolean;
 }
 
+/** A host heard of on the server's local network. Its name and address are claims. */
+interface FoundHost {
+  /** For a paired one the name stored at its pairing, else what it announces. */
+  name: string;
+  /** What is typed to connect with a code. */
+  address: string;
+  paired: boolean;
+}
+
+export interface HostsOnNetwork {
+  /** False when the server does not listen (switched off, or the port is taken). */
+  available: boolean;
+  canAnnounce: boolean;
+  announce: boolean;
+  hosts: FoundHost[];
+}
+
 const post = (value: unknown = {}) => jsonBody('POST', value);
 
 export const libraryShareApi = {
@@ -172,6 +189,10 @@ export const libraryShareApi = {
       ...post({ hostId, address }),
       timeoutMs: RELAYED_LIMIT_MS,
     }),
+
+  discovery: () => companionRequest<HostsOnNetwork>('/api/share/discovery'),
+  announce: (announce: boolean) =>
+    companionRequest<HostsOnNetwork>('/api/share/discovery', jsonBody('PUT', { announce })),
 
   pullStatus: () => companionRequest<PullStatus>('/api/share/pull/status'),
   /** `remember`: this user wants the other device as a paired host. */

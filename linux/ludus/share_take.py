@@ -18,6 +18,7 @@ class TakeSession(Session):
         self.items = None
         self.selected = frozenset()
         self.hosts = ()
+        self.network = None  # Network, once read
         self.stems = None  # StemOffers of this connection
         self._comparing = False
         self.items_error = ""  # until the manifest is read
@@ -173,7 +174,7 @@ class TakeSession(Session):
                 self.emit("changed")
                 return
             self.poll_error = ""
-            status, self.hosts = overview
+            status, self.hosts, self.network = overview
             before, self.status = self.status, status
             ended = bool(before and before.running and not status.running)
             if not status.connected:
