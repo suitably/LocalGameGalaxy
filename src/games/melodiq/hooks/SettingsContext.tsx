@@ -9,10 +9,7 @@ import {
 } from './settingsStorage';
 import { mergeHostSettings } from '../logic/tvSettings';
 import { SettingsContext } from './settingsContextCore';
-import {
-  notifyCompanionSettingsChanged,
-  onCompanionSettingsChanged,
-} from '../../../lib/companion/companionSettingsEvents';
+import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
 
 /** Tells other tabs that settings changed; they reload from storage. */
 interface SettingsSyncMessage {
@@ -52,7 +49,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setSettings((prev) => (JSON.stringify(prev) === JSON.stringify(newState) ? prev : newState));
 
       publishLocal({ type: 'SETTINGS_UPDATE', payload: newState });
-      notifyCompanionSettingsChanged(newState);
+      notifyCompanionSettingsChanged({ ...newState });
     },
     [publishLocal],
   );
@@ -71,23 +68,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     window.addEventListener('storage', handleStorage);
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
-
-  // Another part of the app stored a server (setup link, pairing, settings): without a detail
-  // anything may have changed. Our own changes name their keys. The other settings stay: on a TV
-  // they are the host's, not the stored ones.
-  useEffect(
-    () =>
-      onCompanionSettingsChanged((detail) => {
-        if (detail !== undefined) return;
-        const { helperUrl, enableHelper } = loadSettings();
-        setSettings((prev) =>
-          prev.helperUrl === helperUrl && prev.enableHelper === enableHelper
-            ? prev
-            : { ...prev, helperUrl, enableHelper },
-        );
-      }),
-    [],
-  );
 
   return (
     <SettingsContext.Provider

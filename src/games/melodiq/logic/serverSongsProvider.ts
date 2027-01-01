@@ -2,12 +2,15 @@ import { type SongMeta, type Song, type SongOrigin } from '../db';
 import { melodiqFetch } from '../api/melodiqFetch';
 import { withHelperToken } from '../gameplay/logic/mediaUrls';
 import { getYouTubeVideoId } from '../../../modules/youtube';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { allSongPages } from '../../../lib/companion/songPages';
 import type { SongScore } from '../../../lib/companion/songScoresApi';
 import { isSingableServerSong } from './scoreVocals';
 import { parseSeparationFailure } from './separationFailure';
-import { isHelperActive } from '../../../lib/companion/companionSettings';
+import {
+  getHelperToken,
+  getHelperUrl,
+  isHelperActive,
+} from '../../../lib/companion/companionSettings';
 import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 
 export interface HelperConfig {
@@ -21,8 +24,8 @@ const isOneDownload = (rawSource: unknown): boolean =>
   Boolean((rawSource as { youtubeUrl?: unknown } | null | undefined)?.youtubeUrl);
 
 export const getHelperConfig = (): HelperConfig => ({
-  url: storage.get(STORAGE_KEYS.HELPER_URL, 'http://localhost:3000'),
-  token: storage.get(STORAGE_KEYS.HELPER_TOKEN, ''),
+  url: getHelperUrl(),
+  token: getHelperToken(),
   enabled: isHelperActive(),
 });
 

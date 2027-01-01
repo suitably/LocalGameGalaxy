@@ -4,7 +4,6 @@
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMissingImagesNotice } from './useMissingImagesNotice';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { parsePcioFile } from '../logic/pcioParser';
 import { tabletopErrorText } from '../logic/tabletopErrors';
 import { parseTtsSaveFile } from '../logic/ttsParser';
@@ -24,6 +23,7 @@ import type { TTSSaveFile } from '../logic/ttsTypes';
 import {
   getHelperToken,
   getHelperUrl,
+  hasStoredServer,
   isHelperActive,
 } from '../../../lib/companion/companionSettings';
 
@@ -154,8 +154,7 @@ export function useWorkshopImport() {
         const baseUrl = isHelperActive() ? getHelperUrl().replace(/\/$/, '') : undefined;
         const token = isHelperActive() ? getHelperToken() : undefined;
         // An unreachable server at the default address means "no companion", not an error.
-        const configured = Boolean(storage.get(STORAGE_KEYS.HELPER_URL));
-        const meta = await fetchWorkshopDetails(workshopId, baseUrl, token, configured);
+        const meta = await fetchWorkshopDetails(workshopId, baseUrl, token, hasStoredServer());
         setState((s) => ({ ...s, status: 'meta_loaded', meta }));
       } catch (err) {
         setState((s) => ({

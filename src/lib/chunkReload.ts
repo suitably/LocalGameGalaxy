@@ -56,9 +56,18 @@ export function reloadOnceForChunkError(now: number = Date.now()): boolean {
   return true;
 }
 
+/**
+ * True for a part that is not precached (`ON_DEMAND_MODULE` in `vite.config.ts`). Whoever imports it copes
+ * without it, and on a Wi-Fi without internet it is missing though `isOffline()` is false: a reload would
+ * only throw the drawing away (#2597). Safari names no file in its message, so there it is not recognised.
+ */
+const isOnDemandPart = (error: unknown): boolean =>
+  error instanceof Error && error.message.includes('/assets/on-demand/');
+
 /** Registers Vite's `vite:preloadError` handler (fired when a dynamic import's preload fails). */
 export function installChunkErrorRecovery(): void {
   window.addEventListener('vite:preloadError', (event) => {
+    if (isOnDemandPart(event.payload)) return;
     if (reloadOnceForChunkError()) event.preventDefault();
   });
 }

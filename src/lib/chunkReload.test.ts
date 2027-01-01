@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CHUNK_RELOAD_WINDOW_MS,
+  installChunkErrorRecovery,
   isChunkLoadError,
   reloadOnceForChunkError,
   shouldAutoReload,
@@ -50,6 +51,29 @@ describe('reloadOnceForChunkError', () => {
     expect(reload).not.toHaveBeenCalled();
     vi.stubGlobal('navigator', { onLine: true });
     expect(reloadOnceForChunkError(1000)).toBe(true);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+});
+
+describe('installChunkErrorRecovery', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('reloads for a missing part of the app, but not for one that is loaded on demand (#2597)', () => {
+    const reload = vi.fn();
+    const page = Object.assign(new EventTarget(), { location: { reload } });
+    vi.stubGlobal('window', page);
+    vi.stubGlobal('sessionStorage', { getItem: () => null, setItem: vi.fn() });
+    vi.stubGlobal('navigator', { onLine: true });
+    installChunkErrorRecovery();
+    /** Vite's event for a failed import; true when its importer gets to see the error. */
+    const fail = (file: string) => {
+      const payload = new TypeError(`Failed to fetch dynamically imported module: ${file}`);
+      const event = new Event('vite:preloadError', { cancelable: true });
+      return page.dispatchEvent(Object.assign(event, { payload }));
+    };
+    expect(fail('https://app.example/assets/on-demand/subset-shared.chunk-a1.js')).toBe(true);
+    expect(reload).not.toHaveBeenCalled();
+    expect(fail('https://app.example/assets/Game-a1.js')).toBe(false);
     expect(reload).toHaveBeenCalledOnce();
   });
 });
