@@ -3,9 +3,17 @@
  * offer it (#2594), and scanning still works offline. Runs on the build because only the bundler
  * decides which file a library lands in. The camera is a stand-in; no code is read here.
  */
-const SCANNER_FILE = /\/assets\/qrCamera-[^/]*\.js$/;
-/** The hub and pages that offer a scan or show a code. */
-const PAGES = ['/', '/party', '/games/kniffel', '/games/melodiq', '/games/tunetrace'];
+import { readdirSync, readFileSync } from 'node:fs';
+
+const ASSETS = new URL('../../dist/assets/', import.meta.url);
+/** The hub and pages that offer a scan or show a code, each with a button that says it is there. */
+const PAGES = {
+  '/': 'Join a room',
+  '/party': "Scan guest's code",
+  '/games/kniffel': /Roll/,
+  '/games/melodiq': 'Open local folder',
+  '/games/tunetrace': 'Scan card',
+};
 const ANSWER_MS = 15_000;
 
 /** A picture that moves, as `getUserMedia` of a phone would give it. */
@@ -36,6 +44,26 @@ async function scanFromHub(page) {
     );
 }
 
+/** The files of the build with the library in them, found by content: a shared file has another name. */
+const scannerFiles = () =>
+  readdirSync(ASSETS)
+    .filter((name) => name.endsWith('.js'))
+    .filter((name) => readFileSync(new URL(name, ASSETS), 'utf8').includes('Html5Qrcode'))
+    .map((name) => `/assets/${name}`);
+
+/**
+ * Waits until the page asks for no more files of the build. Not `networkidle`: without a server
+ * Melodiq asks for one again and again, so the network may never be idle.
+ */
+async function filesSettled(page, loaded) {
+  const files = () => loaded.filter((path) => path.startsWith('/assets/')).length;
+  let before;
+  do {
+    before = files();
+    await page.waitForTimeout(500);
+  } while (files() > before);
+}
+
 /** A page whose requests all reach `loaded`: the service worker would fetch every file ahead. */
 async function checkOnDemand(browser, urlBase, record) {
   const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block' });
@@ -43,12 +71,15 @@ async function checkOnDemand(browser, urlBase, record) {
   const page = await context.newPage();
   const loaded = [];
   page.on('request', (request) => loaded.push(new URL(request.url()).pathname));
-  const scannerLoaded = () => loaded.some((path) => SCANNER_FILE.test(path));
+  const scanner = scannerFiles();
+  const scannerLoaded = () => loaded.some((path) => scanner.includes(path));
 
-  for (const path of PAGES) {
+  for (const [path, button] of Object.entries(PAGES)) {
     loaded.length = 0;
-    await page.goto(`${urlBase}${path}`, { waitUntil: 'networkidle' });
-    record(`scanner: not loaded with ${path}`, loaded.length > 0 && !scannerLoaded());
+    await page.goto(`${urlBase}${path}`);
+    await page.getByRole('button', { name: button }).first().waitFor({ timeout: ANSWER_MS });
+    await filesSettled(page, loaded);
+    record(`scanner: not loaded with ${path}`, !scannerLoaded());
   }
 
   loaded.length = 0;
