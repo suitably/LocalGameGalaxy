@@ -1,10 +1,11 @@
-import { Box, Stack, Tab, Tabs } from '@mui/material';
+import { Box, Tab, Tabs } from '@mui/material';
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../../../../components/common/EmptyState';
 import {
   LIBRARY_TABS,
   LibraryGroupList,
+  VirtualRows,
   songsByIds,
   toAlbumGroups,
   toArtistGroups,
@@ -111,11 +112,11 @@ export function CatalogLibraryView({
       return <EmptyState dense message={t(k('no_favorites'))} />;
     }
     return (
-      <Stack spacing={1.5}>
-        {favorites.map((s) => (
-          <Box key={s.id}>{renderCard(s.match)}</Box>
-        ))}
-      </Stack>
+      <VirtualRows
+        items={favorites}
+        rowKey={(s) => s.id}
+        renderRow={(s) => <Box sx={{ pb: 1.5 }}>{renderCard(s.match)}</Box>}
+      />
     );
   }
   if (groups.length === 0) {

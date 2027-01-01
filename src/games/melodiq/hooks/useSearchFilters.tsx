@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { type SongMeta } from '../db';
 import { type DownloadJob } from './useDownloads';
 import {
@@ -21,6 +21,8 @@ const NO_SONGS: UsdbSongItem[] = [];
 
 export function useSearchFilters(songs: SongMeta[], jobs?: DownloadJob[]) {
   const [searchQuery, setSearchQuery] = useState('');
+  /** The library's list follows the search field, so that typing never waits for it (#2595). */
+  const listQuery = useDeferredValue(searchQuery);
   const [isOnlineSearch, setIsOnlineSearch] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [sortOption, setSortOption] = useState<SortOption>('title-asc');
@@ -36,10 +38,10 @@ export function useSearchFilters(songs: SongMeta[], jobs?: DownloadJob[]) {
     if (jobs) result = [...jobPlaceholderSongs(jobs, result), ...result];
 
     // every word must match title, artist or album (#636)
-    if (searchQuery) result = filterLibrary(result, searchQuery);
+    if (listQuery) result = filterLibrary(result, listQuery);
 
     return sortSongs(applyFacetFilters(result, activeFilters), sortOption);
-  }, [songs, jobs, searchQuery, activeFilters, sortOption]);
+  }, [songs, jobs, listQuery, activeFilters, sortOption]);
 
   // The filters hold values of the own library, which online songs often lack (#2362)
   const sortedOnlineSongs = useMemo(
