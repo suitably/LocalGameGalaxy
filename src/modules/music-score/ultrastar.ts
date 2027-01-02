@@ -30,9 +30,11 @@
  * the track's offset by its second number (by its first when it is alone). Tracks start at 0.
  *
  * ### Duet Support
- * Lines starting with `P 1` or `P 2` switch the active track.
+ * Lines starting with `P 1` or `P 2` switch the active track. Lines after `P 3` are sung by both
+ * singers and go to both tracks (`ultrastarCommonLines.ts`, #2686).
  * Track names come from `#DUETSINGERP1` / `#DUETSINGERP2` headers.
  */
+import { inTimeOrder, marksCommonLines, singerNumber } from './ultrastarCommonLines';
 
 /** A single scored or structural note in an UltraStar song track. */
 export interface UltraStarNote {
@@ -110,7 +112,8 @@ function applyTempoChanges(tracks: UltraStarTrack[], changes: TempoChange[], hea
  * Parses the raw text content of an UltraStar `.txt` file into a structured `UltraStarSong`.
  *
  * Handles both single-singer and duet formats. Track switches (`P 1` / `P 2`) are
- * processed in order; tracks are lazily created if a `P N` marker appears.
+ * processed in order; tracks are lazily created if a `P N` marker appears. Notes after `P 3`
+ * are added to both singers' tracks.
  *
  * European comma-decimal formats in BPM/GAP values are normalized before parsing.
  *
@@ -123,8 +126,10 @@ export const parseUltraStarTxt = (content: string): UltraStarSong => {
 
   // Track management
   const tracks: UltraStarTrack[] = [];
-  // Initialize default track (Track 1)
-  let currentTrackIndex = 0;
+  /** Tracks the following lines belong to: one, or both singers' after `P 3`. */
+  let current = [0];
+  const commonLines = marksCommonLines(lines);
+  let hasCommonLines = false;
 
   // We'll prepare 2 tracks by default if Duet tags are found,
   // but we can also just create them dynamically.
@@ -135,7 +140,13 @@ export const parseUltraStarTxt = (content: string): UltraStarSong => {
   /** `#RELATIVE:YES`: beat at which each track's current phrase starts. */
   const offsets: number[] = [];
   const isRelative = () => headers['RELATIVE']?.toUpperCase() === 'YES';
-  const offset = () => (isRelative() ? (offsets[currentTrackIndex] ?? 0) : 0);
+  const offset = (track = current[0]) => (isRelative() ? (offsets[track] ?? 0) : 0);
+  /** Adds a note to the current tracks, to each as an object of its own. */
+  const addNote = (note: UltraStarNote) => {
+    for (const track of current) {
+      tracks[track].notes.push({ ...note, start: note.start + offset(track) });
+    }
+  };
 
   for (const line of lines) {
     if (line.startsWith('#')) {
@@ -157,26 +168,15 @@ export const parseUltraStarTxt = (content: string): UltraStarSong => {
           }
         }
       }
-    } else if (line.startsWith('P') && line.length > 1 && !line.startsWith('E')) {
+    } else if (line.startsWith('P')) {
       // START OF TRACK SWITCH: P 1 or P 2 or P1 or P2
-      // Check for space-less P1/P2 first or P 1 / P 2
-      let playerNum = NaN;
-
-      if (line.includes(' ')) {
-        const parts = line.trim().split(/\s+/);
-        if (parts.length >= 2) {
-          playerNum = parseInt(parts[1], 10);
-        }
-      } else {
-        // Try parsing the rest of the string as a number (e.g. "P1" -> 1)
-        const suffix = line.substring(1);
-        playerNum = parseInt(suffix, 10);
-      }
-
-      if (!isNaN(playerNum) && playerNum > 0) {
-        currentTrackIndex = playerNum - 1;
-        // Ensure track exists
-        while (tracks.length <= currentTrackIndex) {
+      const singer = singerNumber(line);
+      if (singer !== null) {
+        const isCommon = singer === 3 && commonLines;
+        current = isCommon ? [0, 1] : [singer - 1];
+        hasCommonLines ||= isCommon;
+        // Ensure the tracks exist
+        while (tracks.length <= Math.max(...current)) {
           tracks.push({ name: `Player ${tracks.length + 1}`, notes: [] });
         }
       }
@@ -190,39 +190,31 @@ export const parseUltraStarTxt = (content: string): UltraStarSong => {
       // Basic note parsing: TYPE START LENGTH PITCH LYRICS
       const parts = line.split(' ');
       if (parts.length >= 4) {
-        const note = {
+        addNote({
           type: parts[0],
-          start: parseInt(parts[1], 10) + offset(),
+          start: parseInt(parts[1], 10),
           duration: parseInt(parts[2], 10),
           pitch: parseInt(parts[3], 10),
           text: parts.slice(4).join(' '),
-        };
-
-        // Add to current track
-        if (tracks[currentTrackIndex]) {
-          tracks[currentTrackIndex].notes.push(note);
-        }
+        });
       }
     } else if (line.startsWith('-')) {
       // Line break: - START [END]
       const parts = line.split(' ');
       if (parts.length >= 2) {
-        const note = {
+        addNote({
           type: '-',
-          start: parseInt(parts[1], 10) + offset(),
+          start: parseInt(parts[1], 10),
           duration: 0,
           pitch: 0, // Ignored for breaks
           text: '',
-        };
-
-        // Add to current track
-        if (tracks[currentTrackIndex]) {
-          tracks[currentTrackIndex].notes.push(note);
-        }
+        });
         if (isRelative()) {
           const [, first, second] = line.trim().split(/\s+/).map(Number);
           const shift = Number.isFinite(second) ? second : first;
-          if (Number.isFinite(shift)) offsets[currentTrackIndex] = offset() + shift;
+          if (Number.isFinite(shift)) {
+            for (const track of current) offsets[track] = offset(track) + shift;
+          }
         }
       }
     } else if (line.startsWith('B')) {
@@ -242,6 +234,7 @@ export const parseUltraStarTxt = (content: string): UltraStarSong => {
   const gapString = headers['GAP'] ? headers['GAP'].replace(',', '.') : '0';
   const gap = parseFloat(gapString) || 0;
 
+  if (hasCommonLines) for (const track of tracks) track.notes = inTimeOrder(track.notes);
   if (changes.length > 0) applyTempoChanges(tracks, changes, bpm);
 
   // Backward compatibility: Set generic notes to Track 1 (or all merged? usually apps just expect main melody)
