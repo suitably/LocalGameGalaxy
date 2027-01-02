@@ -15,33 +15,48 @@ export function singerNumber(line: string): number | null {
 
 const NAMES_THIRD_SINGER = /^#\s*(?:DUETSINGER)?P3\s*:\s*\S/i;
 
-/** Whether `P 3` in this file marks the lines of both singers, not those of a third one. */
-export const marksCommonLines = (lines: readonly string[]): boolean =>
-  !lines.some((line) => NAMES_THIRD_SINGER.test(line) || (singerNumber(line) ?? 0) > 3);
+/** Whether the file has `P 3` lines and they are those of both singers, not of a third one. */
+export function marksCommonLines(lines: readonly string[]): boolean {
+  const singers = lines.map(singerNumber);
+  return (
+    singers.includes(3) &&
+    !singers.some((singer) => singer !== null && singer > 3) &&
+    !lines.some((line) => NAMES_THIRD_SINGER.test(line))
+  );
+}
+
+const lineBreak = (start: number): UltraStarNote => ({
+  type: '-',
+  start,
+  duration: 0,
+  pitch: 0,
+  text: '',
+});
 
 /**
- * A singer's notes in time order. Common lines may stand in a block after those of both singers;
- * merged in, they stay lines of their own, also where the block's last line has no line break.
+ * Ends the lyric line before a `P` marker: the last line of a singer's block has no `-` of its own,
+ * and the next block would continue it. Without a beat: `inTimeOrder` puts it at the next line.
  */
-export function inTimeOrder(notes: UltraStarNote[]): UltraStarNote[] {
-  let block = 0;
-  let last = -Infinity;
-  const placed = notes.map((note) => {
-    if (note.type !== '-') {
-      if (note.start < last) block++;
-      last = note.start;
-    }
-    return { note, block };
-  });
-  if (block === 0) return notes;
+export const openLineEnd = (): UltraStarNote => lineBreak(Infinity);
 
-  const sung = (note: UltraStarNote) => Number(note.type !== '-');
-  placed.sort((a, b) => a.note.start - b.note.start || sung(a.note) - sung(b.note));
-  return placed.flatMap(({ note, block }, i) => {
-    const before = placed[i - 1];
-    const joins = before && sung(before.note) && sung(note) && before.block !== block;
-    return joins
-      ? [{ type: '-', start: note.start, duration: 0, pitch: 0, text: '' }, note]
-      : [note];
+/**
+ * A singer's notes in time order. Common lines may stand in a block after those of both singers.
+ * Every note stays in its own lyric line: a `-` follows the line it ends, never by its beat alone,
+ * which may lie far into the pause where lines of another block are sung.
+ */
+export function inTimeOrder(notes: readonly UltraStarNote[]): UltraStarNote[] {
+  const ends: number[] = [];
+  const sung: { note: UltraStarNote; line: number }[] = [];
+  for (const note of notes) {
+    if (note.type !== '-') sung.push({ note, line: ends.length });
+    else if (sung[sung.length - 1]?.line === ends.length) ends.push(note.start);
+  }
+  sung.sort((a, b) => a.note.start - b.note.start);
+
+  return sung.flatMap(({ note, line }, i) => {
+    const next = sung[i + 1];
+    if (next?.line === line) return [note];
+    const end = Math.min(ends[line] ?? Infinity, next?.note.start ?? Infinity);
+    return end === Infinity ? [note] : [note, lineBreak(end)];
   });
 }

@@ -34,7 +34,7 @@
  * singers and go to both tracks (`ultrastarCommonLines.ts`, #2686).
  * Track names come from `#DUETSINGERP1` / `#DUETSINGERP2` headers.
  */
-import { inTimeOrder, marksCommonLines, singerNumber } from './ultrastarCommonLines';
+import { inTimeOrder, marksCommonLines, openLineEnd, singerNumber } from './ultrastarCommonLines';
 
 /** A single scored or structural note in an UltraStar song track. */
 export interface UltraStarNote {
@@ -129,7 +129,6 @@ export const parseUltraStarTxt = (content: string): UltraStarSong => {
   /** Tracks the following lines belong to: one, or both singers' after `P 3`. */
   let current = [0];
   const commonLines = marksCommonLines(lines);
-  let hasCommonLines = false;
 
   // We'll prepare 2 tracks by default if Duet tags are found,
   // but we can also just create them dynamically.
@@ -172,9 +171,8 @@ export const parseUltraStarTxt = (content: string): UltraStarSong => {
       // START OF TRACK SWITCH: P 1 or P 2 or P1 or P2
       const singer = singerNumber(line);
       if (singer !== null) {
-        const isCommon = singer === 3 && commonLines;
-        current = isCommon ? [0, 1] : [singer - 1];
-        hasCommonLines ||= isCommon;
+        if (commonLines) addNote(openLineEnd());
+        current = singer === 3 && commonLines ? [0, 1] : [singer - 1];
         // Ensure the tracks exist
         while (tracks.length <= Math.max(...current)) {
           tracks.push({ name: `Player ${tracks.length + 1}`, notes: [] });
@@ -234,7 +232,7 @@ export const parseUltraStarTxt = (content: string): UltraStarSong => {
   const gapString = headers['GAP'] ? headers['GAP'].replace(',', '.') : '0';
   const gap = parseFloat(gapString) || 0;
 
-  if (hasCommonLines) for (const track of tracks) track.notes = inTimeOrder(track.notes);
+  if (commonLines) for (const track of tracks) track.notes = inTimeOrder(track.notes);
   if (changes.length > 0) applyTempoChanges(tracks, changes, bpm);
 
   // Backward compatibility: Set generic notes to Track 1 (or all merged? usually apps just expect main melody)

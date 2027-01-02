@@ -17,9 +17,18 @@ const beats = (content: string) =>
 describe('duet lines for both singers, `P 3` (#2686)', () => {
   it.each(['P 3', 'P3', 'P3 '])('gives the lines after "%s" to both singers', (marker) => {
     expect(sung(txt('P 1', ': 0 4 0 one', 'P 2', ': 8 4 0 two', marker, ': 16 4 0 both'))).toEqual([
-      'Anna: one both',
-      'Ben: two both',
+      'Anna: one / both',
+      'Ben: two / both',
     ]);
+  });
+
+  it('keeps a common line whole when a break of the singer lies within it', () => {
+    const song = txt(
+      ...['P 1', ': 0 4 0 one', '- 50', ': 100 4 0 three'],
+      ...['P 2', ': 8 4 0 two'],
+      ...['P 3', ': 40 4 0 all', ': 48 4 0  of', ': 56 4 0  us', '- 62'],
+    );
+    expect(sung(song)).toEqual(['Anna: one / all of us / three', 'Ben: two / all of us /']);
   });
 
   it('keeps line breaks of common lines in both parts and goes back to one singer', () => {
@@ -33,10 +42,12 @@ describe('duet lines for both singers, `P 3` (#2686)', () => {
     expect(beats(song)).toEqual([
       [
         [0, 4],
+        [12, 0], // line break
         [12, 2],
       ],
       [
         [4, 4],
+        [12, 0],
         [12, 2],
       ],
     ]);
