@@ -215,6 +215,51 @@ describe('a track with two staves before other tracks (#1625)', () => {
   });
 });
 
+describe('tempo after a repeat (#2606)', () => {
+  const mark = (bar: number, pos: number, bpm: number) =>
+    `<Automation><Type>Tempo</Type><Bar>${bar}</Bar><Position>${pos}</Position><Value>${bpm} 2</Value></Automation>`;
+  const bar = (repeat = '') => `<MasterBar><Time>4/4</Time>${repeat}<Bars>0</Bars></MasterBar>`;
+  /** Five bars, bars 2 to 4 repeated. */
+  const tempoMapOf = (...marks: string[]) =>
+    parseGuitarPro(
+      `<GPIF><MasterTrack><Automations>${marks.join('')}</Automations></MasterTrack>
+<Tracks><Track id="0"><Name>Guitar</Name></Track></Tracks>
+<MasterBars>${bar()}${bar('<Repeat start="true" end="false" count="0" />')}${bar()}${bar('<Repeat start="false" end="true" count="2" />')}${bar()}</MasterBars></GPIF>`,
+      'repeat.gp',
+      parseXml,
+    ).tempoMap;
+
+  it('repeats a section at its own tempo after a slow last bar', () => {
+    expect(tempoMapOf(mark(0, 0, 120), mark(3, 0, 60))).toEqual([
+      { beat: 0, bpm: 120 },
+      { beat: 12, bpm: 60 },
+      { beat: 16, bpm: 120 },
+      { beat: 24, bpm: 60 },
+    ]);
+  });
+
+  it('sets the tempo at the bar line first, then the marks inside the bar', () => {
+    expect(tempoMapOf(mark(0, 0, 120), mark(1, 0.5, 100), mark(3, 0.5, 60))).toEqual([
+      { beat: 0, bpm: 120 },
+      { beat: 6, bpm: 100 },
+      { beat: 14, bpm: 60 },
+      { beat: 16, bpm: 120 },
+      { beat: 18, bpm: 100 },
+      { beat: 26, bpm: 60 },
+    ]);
+  });
+
+  it('writes one tempo where the repeated bar has a mark of its own', () => {
+    expect(tempoMapOf(mark(0, 0, 120), mark(1, 0, 100), mark(3, 0, 60))).toEqual([
+      { beat: 0, bpm: 120 },
+      { beat: 4, bpm: 100 },
+      { beat: 12, bpm: 60 },
+      { beat: 16, bpm: 100 },
+      { beat: 24, bpm: 60 },
+    ]);
+  });
+});
+
 describe('extractGpif', () => {
   it('reads score.gpif from the archive', () => {
     const zip = zipSync({ VERSION: strToU8('7.0'), 'Content/score.gpif': strToU8(GPIF) });
