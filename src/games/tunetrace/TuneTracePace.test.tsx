@@ -136,6 +136,19 @@ it('starts the clock anew for a song that does not play, and takes a life togeth
   expect(text()).toContain(`${t('together.late')} 2`);
 });
 
+it('lets the clock go on while a song YouTube stopped is opened again', async () => {
+  await startGame('1:00');
+  await event('onReady');
+  await event('onStateChange', PLAYING);
+  await pass(45);
+  await event('onError', 5);
+  expect(youtube.videos).toHaveLength(2);
+  await pass(5);
+  await event('onReady');
+  await event('onStateChange', PLAYING);
+  expect(clock()).toBe('0:10');
+});
+
 it('gives the song after a skipped one the whole time', async () => {
   await startGame('1:00');
   await event('onReady');
