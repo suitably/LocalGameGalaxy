@@ -1,3 +1,6 @@
+import { replaceUnsplitLetters } from '../../../lib/utils/searchText';
+import { isGuessChar, isIgnoredMark } from './hintResolver';
+
 const UMLAUT_MAP: Readonly<Record<string, string>> = Object.freeze({
   ä: 'ae',
   ö: 'oe',
@@ -8,7 +11,6 @@ const UMLAUT_MAP: Readonly<Record<string, string>> = Object.freeze({
 const umlautRegex = /[äöüß]/g;
 const diacriticRegex = /[\u0300-\u036f]/g;
 const dashApostropheRegex = /[-_'\u2019]+/g;
-const nonAlphaNumericRegex = /[^a-z0-9 ]+/g;
 const whitespaceRegex = /\s+/g;
 
 export const transliterateUmlauts = (value: string): string =>
@@ -17,18 +19,39 @@ export const transliterateUmlauts = (value: string): string =>
 const stripDiacritics = (value: string): string =>
   value.normalize('NFD').replace(diacriticRegex, '').normalize('NFC');
 
+/**
+ * Lower case by way of upper case, as the hint letters are upper case: ı, ς and և must equal what
+ * their chips (I, Σ, ԵՒ) give. A final ς is the same letter as σ.
+ */
+const foldCase = (value: string): string => value.toUpperCase().toLowerCase().replace(/ς/g, 'σ');
+
+/** ₂ and ² as 2, which a phone keyboard has. */
+const plainDigits = (value: string): string =>
+  value.replace(/\p{N}/gu, (digit) => digit.normalize('NFKC'));
+
+/** What `isGuessChar` does not count: a sign becomes a space, an ignored mark nothing. */
+const dropSigns = (value: string): string =>
+  Array.from(value, (char) => {
+    if (isGuessChar(char)) return char;
+    return isIgnoredMark(char) ? '' : ' ';
+  }).join('');
+
+/**
+ * The text two guesses are compared by, in any script: case, accents, signs and extra spaces make
+ * no difference. Letters are what the slots and hints count as letters (`isGuessChar`).
+ */
 export const normalize = (input?: string | null): string => {
   if (typeof input !== 'string') {
     return '';
   }
-  let value = input.normalize('NFC').trim().toLowerCase();
+  let value = foldCase(plainDigits(input.normalize('NFC').trim()));
   if (!value) {
     return '';
   }
   value = transliterateUmlauts(value);
-  value = stripDiacritics(value);
+  value = replaceUnsplitLetters(stripDiacritics(value));
   value = value.replace(dashApostropheRegex, ' ');
-  value = value.replace(nonAlphaNumericRegex, ' ');
+  value = dropSigns(value);
   value = value.replace(whitespaceRegex, ' ').trim();
   return value;
 };

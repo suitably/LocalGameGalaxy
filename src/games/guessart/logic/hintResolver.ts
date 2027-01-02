@@ -16,18 +16,37 @@ export const shortLanguageCode = (code?: string): string => {
   return primary.length <= 3 ? primary : primary.slice(0, 3);
 };
 
-/** Letters and digits are guessed; spaces, hyphens, apostrophes and the like are given gaps. */
-export const isGuessChar = (char: string): boolean => /[\p{L}\p{N}]/u.test(char);
+/**
+ * Marks that make no other word: accents, emoji selectors and the vowel points of Arabic (both of
+ * the script "Inherited") and Hebrew, which writers leave out.
+ */
+export const isIgnoredMark = (char: string): boolean =>
+  /(?=[\p{Script=Inherited}\p{Script=Hebrew}])\p{M}/u.test(char);
 
-/** The guessed characters in upper case, `ß` as the two letters its slots and hints show. */
-export const slotCharsOf = (char: string): string[] =>
-  char === 'ß' || char === 'ẞ' ? ['S', 'S'] : [char.toUpperCase()];
+/**
+ * Letters, digits and the vowel signs of scripts like Devanagari and Thai are guessed; spaces,
+ * hyphens, apostrophes and the like are given gaps.
+ */
+export const isGuessChar = (char: string): boolean =>
+  /[\p{L}\p{N}\p{M}]/u.test(char) && !isIgnoredMark(char);
+
+/**
+ * The guessed characters in upper case, one per slot and hint: `ß` is two letters, and accents
+ * that upper case splits off (`ΐ`) are none.
+ */
+export const slotCharsOf = (char: string): string[] => {
+  if (char === 'ẞ') return ['S', 'S'];
+  const upper = char.toUpperCase().normalize('NFC');
+  const letters = Array.from(upper).filter(isGuessChar);
+  return letters.length > 0 ? letters : [upper];
+};
 
 /** One entry per slot: `_` for a character to guess, a space for a gap. */
 export const buildWordMask = (word?: string): string[] =>
-  Array.from((word || '').normalize('NFC')).flatMap((char) =>
-    isGuessChar(char) ? slotCharsOf(char).map(() => '_') : [' '],
-  );
+  Array.from((word || '').normalize('NFC')).flatMap((char) => {
+    if (isGuessChar(char)) return slotCharsOf(char).map(() => '_');
+    return isIgnoredMark(char) ? [] : [' '];
+  });
 
 export const buildHintLetters = (word?: string): string[] => {
   if (!word) {
