@@ -77,9 +77,18 @@ npm run test
 | Server           | `server/test/*.test.js` (`config_and_cors`, `media_and_streaming`, `tabletop_plugin`) — run against the **built** `dist/`                                                                   | `node --test`                                        | `cd server && npm run build && npm test` |
 | Pipeline scripts | `scripts/pipeline/*.test.cjs`, `scripts/lib/*.test.mjs`                                                                                                                                     | `node --test`                                        | `npm run test:scripts`                   |
 
-Vitest runs in the default **node** environment — there is no jsdom/happy-dom dependency. Test pure logic and hooks' helper functions; component tests import plain functions from component files (e.g. `PartyLobby.test.tsx` tests `getOrCreatePlayerName`). Adding DOM tests means adding an environment package first.
+Vitest runs in the default **node** environment. A test that renders starts with `// @vitest-environment happy-dom` and uses the helpers in `src/lib/testing/` (`mountForTests()`, `realTexts()`).
 
 The hygiene check rejects committed `.only(` tests.
+
+### No connections, any order (#2610)
+
+`src/lib/testing/setup.ts` runs before every test file (`test.setupFiles`):
+
+- **Every TCP connection is refused** (`closedNetwork.ts`), and the test that opened it fails with `"<test>" tried to open <host>:<port>`, even when the code under test swallows the error. Mock `fetch` or the API module. `localhost:3000` is the page address of happy-dom and the default address of the companion server, so a relative URL and a companion request both end there. A test with a server of its own calls `allowLocalPort(port)`.
+- **`lib/i18n.ts` starts without HTTP** and is done when its import is. `t()` answers with the keys; `await realTexts('de')` sets the app's real texts. A test of the loading itself calls `vi.unmock('i18next-http-backend')` and stubs `fetch`.
+
+CI runs the tests of each file in random order. The seed is in the first lines of the log; the same order again: `npx vitest run <file> --sequence.shuffle.tests --sequence.seed=<seed>`.
 
 ## 4. Mocking External and Browser APIs
 

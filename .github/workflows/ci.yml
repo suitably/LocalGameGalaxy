@@ -140,10 +140,12 @@ jobs:
       - name: Setup Node & Dependencies
         uses: ./.github/actions/setup
 
+      # Random order within each file, so that no test leans on the one before it; the log names the
+      # seed that repeats the order (#2610)
       - name: Run Unit Tests
         run: >-
           npm run test:coverage -- --shard=${{ matrix.shard }}/3
-          --reporter=default --reporter=github-actions
+          --sequence.shuffle.tests --reporter=default --reporter=github-actions
           --reporter=blob --outputFile.blob=vitest-blob/shard-${{ matrix.shard }}.json
 
       - name: Upload test report
