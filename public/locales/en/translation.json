@@ -728,7 +728,9 @@
         "restart_title": "Start a new game?",
         "leave": "End game",
         "leave_title": "End this game?",
-        "lost": "The timelines of this game are lost."
+        "lost": "The timelines of this game are lost.",
+        "saved": "A game is still running",
+        "saved_next": "It goes on with {{name}}."
       },
       "mix": {
         "title": "Choose playlists",

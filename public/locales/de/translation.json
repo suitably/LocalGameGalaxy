@@ -728,7 +728,9 @@
         "restart_title": "Neues Spiel starten?",
         "leave": "Beenden",
         "leave_title": "Dieses Spiel beenden?",
-        "lost": "Die Zeitstrahlen dieses Spiels gehen verloren."
+        "lost": "Die Zeitstrahlen dieses Spiels gehen verloren.",
+        "saved": "Ein Spiel läuft noch",
+        "saved_next": "Es geht mit {{name}} weiter."
       },
       "mix": {
         "title": "Playlists auswählen",

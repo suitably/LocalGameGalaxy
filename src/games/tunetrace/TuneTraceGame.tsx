@@ -20,18 +20,26 @@ import { DeckEditorView } from './components/DeckEditorView';
 import { LoadDecksDialog } from './components/LoadDecksDialog';
 import { NewDeckDialog } from './components/NewDeckDialog';
 import { RoundView } from './components/RoundView';
+import { SavedTimelineCard } from './components/SavedTimelineCard';
 import { SetupView } from './components/SetupView';
 import { TimelineScreen } from './components/TimelineScreen';
 import { useDeckImport } from './hooks/useDeckImport';
 import { useTuneTrace } from './hooks/useTuneTrace';
+import type { SavedTimeline } from './logic/savedTimeline';
 import type { Deck, SongCard } from './logic/types';
 
-type Start = { type: 'playlist' | 'timeline'; deck: Deck } | { type: 'scan' };
+/** The game with timelines: its playlists, and the saved game when that one goes on. */
+interface TimelineStart {
+  type: 'timeline';
+  decks: readonly Deck[];
+  saved?: SavedTimeline;
+}
+type Start = { type: 'playlist'; deck: Deck } | TimelineStart | { type: 'scan' };
 
 export const TuneTraceGame: React.FC = () => {
   const { t } = useTranslation();
   usePageTitle(t('games.tunetrace.title'));
-  const { decks, isReady, round, leave, ...play } = useTuneTrace();
+  const { decks, isReady, isLoaded, round, leave, ...play } = useTuneTrace();
   const [scanning, setScanning] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   /** The deck in the editor, as it was when it was opened. */
@@ -44,10 +52,10 @@ export const TuneTraceGame: React.FC = () => {
   const { busy, importDeck } = useDeckImport();
   /** What the player wanted to start when the YouTube question came up. */
   const [asking, setAsking] = useState<Start | null>(null);
-  /** The first playlist of the game with timelines; its screen brings its own header items. */
-  const [timelineDeck, setTimelineDeck] = useState<Deck | null>(null);
-  const closeTimeline = useCallback(() => setTimelineDeck(null), []);
-  const isTimeline = timelineDeck !== null;
+  /** The game with timelines; its screen brings its own header items. */
+  const [timeline, setTimeline] = useState<TimelineStart | null>(null);
+  const closeTimeline = useCallback(() => setTimeline(null), []);
+  const isTimeline = timeline !== null;
   const isPlaying = round !== null;
   useWakeLock(isPlaying);
   const isEditing = opened !== null;
@@ -63,7 +71,7 @@ export const TuneTraceGame: React.FC = () => {
 
   const begin = (start: Start) => {
     if (start.type === 'scan') setScanning(true);
-    else if (start.type === 'timeline') setTimelineDeck(start.deck);
+    else if (start.type === 'timeline') setTimeline(start);
     else play.playPlaylist(start.deck);
   };
   // Every song comes from YouTube, so a "no" given earlier (Melodiq backgrounds) is asked again.
@@ -79,8 +87,15 @@ export const TuneTraceGame: React.FC = () => {
   const editing =
     opened && (decks.find(({ id }) => id === opened.deck.id) ?? { ...opened.deck, cards: {} });
 
-  if (timelineDeck)
-    return <TimelineScreen firstDeck={timelineDeck} decks={decks} onExit={closeTimeline} />;
+  if (timeline)
+    return (
+      <TimelineScreen
+        firstDecks={timeline.decks}
+        saved={timeline.saved}
+        decks={decks}
+        onExit={closeTimeline}
+      />
+    );
 
   return (
     <>
@@ -104,11 +119,17 @@ export const TuneTraceGame: React.FC = () => {
       )}
       {!editing && !round && (
         <SetupLayout>
+          <SavedTimelineCard
+            decks={decks}
+            isLoaded={isLoaded}
+            onContinue={(own, saved) => start({ type: 'timeline', decks: own, saved })}
+            onNewGame={(own) => start({ type: 'timeline', decks: own })}
+          />
           <SetupView
             decks={decks}
             isReady={isReady}
             onPlay={(deck) => start({ type: 'playlist', deck })}
-            onPlayTimeline={(deck) => start({ type: 'timeline', deck })}
+            onPlayTimeline={(deck) => start({ type: 'timeline', decks: [deck] })}
             onEdit={(deck) => setOpened({ deck })}
             onLoadMore={() => setLoadingMore(true)}
             onCreate={() => setCreating(true)}

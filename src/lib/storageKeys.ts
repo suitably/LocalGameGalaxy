@@ -219,6 +219,10 @@ export const STORAGE_KEYS = {
   TUNETRACE_PLAYERS: 'tunetrace_players',
   /** Most songs of a TuneTrace game together, per deck id (`Record<string, number>` JSON, #2564). */
   TUNETRACE_TOGETHER_BEST: 'tunetrace_together_best',
+  /** The running TuneTrace game with timelines; removed when it ends (#2676). */
+  TUNETRACE_TIMELINE_GAME: 'tunetrace_timeline_game',
+  /** The last choices in the setup of that game (#2676). */
+  TUNETRACE_TIMELINE_OPTIONS: 'tunetrace_timeline_options',
 
   // Universal Party
   PARTY_MY_PLAYER_ID: 'party_my_player_id',

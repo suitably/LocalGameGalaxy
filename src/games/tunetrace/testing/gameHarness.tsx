@@ -112,6 +112,10 @@ export async function openGame() {
     const file = files[address.split('/').at(-1)!];
     return new Response(file, { status: file ? 200 : 404 });
   });
+  await render();
+}
+
+async function render() {
   root = createRoot(document.body.appendChild(document.createElement('div')));
   await act(async () =>
     root.render(
@@ -129,6 +133,12 @@ export async function openGame() {
 export async function closeGame() {
   await act(async () => root.unmount());
   document.body.innerHTML = '';
+}
+
+/** What a reload does: nothing stays but the storage of the device. */
+export async function reload() {
+  await closeGame();
+  await render();
 }
 
 export const eventually = (check: () => void | Promise<void>) =>
