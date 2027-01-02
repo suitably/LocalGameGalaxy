@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseMusicXml } from '../musicXml';
 import { playOrder } from '../musicXmlBars';
+import { songSeconds } from '../timing';
 import { parseXml } from './fixtures';
 
 const note = (step: string, duration: number, extra = '') =>
@@ -108,6 +109,91 @@ describe('D.C. / D.S. / coda / fine navigation', () => {
     expect(playOrder(bars)).toEqual([0, 1, 0, 2, 3, 0, 2, 3]);
     const noSegno = bars.map((b) => ({ ...b, nav: b.nav?.dalsegno !== undefined ? b.nav : null }));
     expect(playOrder(noSegno)).toEqual([0, 1, 0, 2, 3]);
+  });
+});
+
+describe('tempo after repeats and jumps (#2606)', () => {
+  const tempo = (bpm: number) => sound(`tempo="${bpm}"`);
+  const ending = (n: number) =>
+    `<barline location="left"><ending number="${n}" type="start"/></barline>`;
+  const endingStop = (n: number, repeat = '') =>
+    `<barline location="right"><ending number="${n}" type="stop"/>${repeat}</barline>`;
+  const REPEAT = '<repeat direction="backward"/>';
+
+  it('repeats a section at its own tempo after a slow last bar', () => {
+    const song = parse([
+      tempo(120) + WHOLE,
+      FORWARD + WHOLE,
+      WHOLE,
+      tempo(60) + WHOLE + BACKWARD,
+      WHOLE,
+    ]);
+    expect(song.measureNumbers).toEqual([1, 2, 3, 4, 2, 3, 4, 5]);
+    expect(song.tempoMap).toEqual([
+      { beat: 0, bpm: 120 },
+      { beat: 12, bpm: 60 },
+      { beat: 16, bpm: 120 },
+      { beat: 24, bpm: 60 },
+    ]);
+    expect(songSeconds(song)).toBe(22);
+  });
+
+  it('keeps a rit. in the first ending out of the second pass and the second ending', () => {
+    const song = parse([
+      tempo(120) + WHOLE,
+      FORWARD + WHOLE,
+      ending(1) + tempo(60) + WHOLE + endingStop(1, REPEAT),
+      ending(2) + WHOLE + endingStop(2),
+      WHOLE,
+    ]);
+    expect(song.measureNumbers).toEqual([1, 2, 3, 2, 4, 5]);
+    expect(song.tempoMap).toEqual([
+      { beat: 0, bpm: 120 },
+      { beat: 8, bpm: 60 },
+      { beat: 12, bpm: 120 },
+    ]);
+  });
+
+  it('goes back to the first tempo at a D.C. al Fine, with the mark after a pickup bar', () => {
+    const song = parse([
+      WHOLE,
+      tempo(120) + WHOLE + sound('fine="yes"'),
+      tempo(90) + WHOLE,
+      tempo(60) + WHOLE + sound('dacapo="yes"'),
+    ]);
+    expect(song.measureNumbers).toEqual([1, 2, 3, 4, 1, 2]);
+    expect(song.tempoMap).toEqual([
+      { beat: 0, bpm: 120 },
+      { beat: 8, bpm: 90 },
+      { beat: 12, bpm: 60 },
+      { beat: 16, bpm: 120 },
+    ]);
+  });
+
+  it('plays a D.S. and the coda at the tempo of the segno', () => {
+    const song = parse([
+      tempo(100) + WHOLE,
+      sound('segno="s"') + WHOLE,
+      WHOLE + sound('tocoda="c"'),
+      tempo(60) + WHOLE + sound('dalsegno="s"'),
+      sound('coda="c"') + WHOLE,
+    ]);
+    expect(song.measureNumbers).toEqual([1, 2, 3, 4, 2, 3, 5]);
+    expect(song.tempoMap).toEqual([
+      { beat: 0, bpm: 100 },
+      { beat: 12, bpm: 60 },
+      { beat: 16, bpm: 100 },
+    ]);
+  });
+
+  it('uses the first mark for the bars before it, also when they come again', () => {
+    const song = parse([FORWARD + WHOLE, tempo(90) + WHOLE, tempo(60) + WHOLE + BACKWARD]);
+    expect(song.tempoMap).toEqual([
+      { beat: 0, bpm: 90 },
+      { beat: 8, bpm: 60 },
+      { beat: 12, bpm: 90 },
+      { beat: 20, bpm: 60 },
+    ]);
   });
 });
 
