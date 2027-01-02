@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Song } from '../../../core/types';
+import { misreadAsUtf8 } from './songTxtEncoding';
 
 const hashId = (parts: string[]): string =>
   crypto.createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 32);
@@ -32,14 +33,12 @@ const legacySongId = (s: Pick<SongIdSource, 'title' | 'artist' | 'folder'>): str
     .replace(/[^a-zA-Z0-9]/g, '')
     .substring(0, 32);
 
-/**
- * Title and artist as they were read before #2604 from a `.txt` that is not UTF-8: a replacement
- * character for each umlaut.
- */
-const garbled = (source: SongIdSource): SongIdSource => {
-  const read = (text: string) => text.replace(/[^\0-\x7f]/g, '\uFFFD');
-  return { ...source, title: read(source.title), artist: read(source.artist) };
-};
+/** Title and artist as they were read before #2604 from a `.txt` that is not UTF-8. */
+const garbled = (source: SongIdSource): SongIdSource => ({
+  ...source,
+  title: misreadAsUtf8(source.title),
+  artist: misreadAsUtf8(source.artist),
+});
 
 /**
  * Id and former ids of a song with a `.txt`. A `song.json` id wins, unless it is the old derived id

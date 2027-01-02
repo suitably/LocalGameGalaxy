@@ -80,3 +80,25 @@ test('favourites and playlists follow a song whose umlauts are read now (#2604)'
   await scanner.scanSongs();
   assert.deepStrictEqual([songAt(first).id, songAt(first).garbledId], [id, oldId('Ärzte')]);
 });
+
+test('the former id is found when two bytes in a row were read as one character (#2604)', () => {
+  const { songIdsOf } = require('../dist/plugins/melodiq/services/songIds.js');
+  const { decodeSongTxt } = require('../dist/plugins/melodiq/services/songTxtEncoding.js');
+  const cases = [
+    ['Beyoncé’s', 'Beyonc\xe9\x92s'],
+    ['„Spaß“', '\x84Spa\xdf\x93'],
+    ['äöü', '\xe4\xf6\xfc'],
+    ['Żółć', '\xaf\xf3\xb3\xe6', '#ENCODING:CP1250\n'],
+  ];
+  for (const [title, latin1, header = ''] of cases) {
+    const bytes = Buffer.from(latin1, 'latin1');
+    const read = decodeSongTxt(Buffer.concat([Buffer.from(header), bytes]));
+    assert.strictEqual(read, header + title);
+    const song = { title, artist: 'A', folder: 'F', txtFile: 'song.txt' };
+    const before = hash(['A', bytes.toString('utf-8'), 'F', 'song.txt']);
+    // before and after the first change, which makes the file UTF-8
+    for (const isUtf8 of [false, true]) {
+      assert.strictEqual(songIdsOf({ ...song, isUtf8 }, '').garbledId, before, title);
+    }
+  }
+});

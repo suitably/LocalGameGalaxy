@@ -11,8 +11,10 @@ const BOM = '\uFEFF';
 
 // Tables of our own: `TextDecoder` knows these encodings only where Node comes with all of ICU's
 // data, which a distribution's package may leave out.
-/** What Windows-1252 has at 0x80 to 0x9F; its other characters are those of Latin-1. */
-const WINDOWS_1252 = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ';
+/** What Windows-1252 has from 0x80 on; from 0xA0 on that is Latin-1. */
+const WINDOWS_1252 =
+  '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ' +
+  String.fromCharCode(...Array.from({ length: 0x60 }, (_, i) => 0xa0 + i));
 /** What Windows-1250 (Central European) has from 0x80 on. */
 const WINDOWS_1250 =
   '€\u0081‚\u0083„…†‡\u0088‰Š‹ŚŤŽŹ\u0090‘’“”•–—\u0098™š›śťžź' +
@@ -35,6 +37,22 @@ export function decodeSongTxt(bytes: Buffer): string {
   const latin1 = bytes.toString('latin1');
   const isCentral = /^#ENCODING:\s*(CP|WINDOWS)-?1250\b/im.test(latin1);
   return decodeWith(isCentral ? WINDOWS_1250 : WINDOWS_1252, latin1);
+}
+
+/**
+ * `text` as a server before #2604 read it from a file in Windows-1252 (or 1250, when only that has
+ * all its letters): as UTF-8. Mostly each umlaut became one replacement character, but two bytes in
+ * a row (`é’`, `ß“`, `ół`) can also have become a single one.
+ */
+export function misreadAsUtf8(text: string): string {
+  const fits = (table: string) => Array.from(text).every((c) => c < '\x80' || table.includes(c));
+  const table = !fits(WINDOWS_1252) && fits(WINDOWS_1250) ? WINDOWS_1250 : WINDOWS_1252;
+  const bytes = Array.from(text, (char) => {
+    if (char < '\x80') return char.charCodeAt(0);
+    const index = table.indexOf(char);
+    return index < 0 ? 0xff : 0x80 + index; // 0xff is never UTF-8
+  });
+  return Buffer.from(bytes).toString('utf-8');
 }
 
 /** Reads a karaoke `.txt`, whatever it is encoded as. */
