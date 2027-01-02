@@ -17,8 +17,8 @@ import type {
 import { applyLayout, layoutHolderChildren } from './holderLayout';
 import { pileOfHolder } from './holderPile';
 import { applyGameDelta, type GameDelta } from './stateDelta';
-import { isHandHolder, normalizeHandHolders } from './handHolder';
-import { removeFromHolderAndUpdateHand } from './reducers/holderMembership';
+import { normalizeHandHolders } from './handHolder';
+import { removeFromHolderAndUpdateHand, showFaceInHand } from './reducers/holderMembership';
 import { removeFromDecks } from './reducers/deckMembership';
 import { normalizeDeg } from './angle';
 import { deckReducer, placeCardInDeck } from './reducers/deckReducer';
@@ -393,10 +393,7 @@ function applyAction(
       widgets[holderId] = { ...holder, childIds: [...holder.childIds, widgetId] };
 
       // A card taken into a hand shows its face there, like a drawn or dealt one (#924).
-      const moved = widgets[widgetId];
-      if (moved?.type === 'card' && isHandHolder(holder) && !(moved as CardWidget).faceUp) {
-        widgets[widgetId] = { ...moved, faceUp: true, activeFace: 1 } as CardWidget;
-      }
+      showFaceInHand(widgets, holder, widgetId);
 
       // Move widget coordinates to holder
       if (widgets[widgetId]) {
