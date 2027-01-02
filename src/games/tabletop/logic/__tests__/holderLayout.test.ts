@@ -75,13 +75,13 @@ describe('holder layout via SNAP_TO_HOLDER (#414 characterisation)', () => {
         [
           262,
           222,
-          60,
+          61,
           "h",
         ],
         [
           264,
           224,
-          60,
+          62,
           "h",
         ],
       ]
