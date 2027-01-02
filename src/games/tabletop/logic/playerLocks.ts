@@ -12,6 +12,7 @@ import type { TabletopAction } from './tabletopReducer';
 import type { DeckWidget, HolderWidget, TabletopGameDefinition, TabletopWidget } from './types';
 import type { HandRequestKind } from './handRequests';
 import { isHandHolder, isSupplyReserveHolder } from './boardFilter';
+import { holderOfDeck } from './holderPile';
 import { pieceDrop } from './reducers/pieceReducer';
 
 declare module './types' {
@@ -47,6 +48,15 @@ export function sanitizeLockedHandRequests(raw: unknown): HandRequestKind[] | un
 const present = (...ids: (string | undefined)[]): string[] =>
   ids.filter((id): id is string => typeof id === 'string');
 
+/**
+ * Where a dropped piece goes: the target and, for a deck, the holder it lies in. Imported piles
+ * name no `parent`, so `containerOf` misses that holder (#2708).
+ */
+function dropIds(widgets: Record<string, TabletopWidget>, targetId?: string): string[] {
+  const target = targetId === undefined ? undefined : widgets[targetId];
+  return present(targetId, target?.type === 'deck' ? holderOfDeck(widgets, target)?.id : undefined);
+}
+
 /** Every widget an action uses: the pieces it moves and the decks, dice or holders it works on. */
 function usedIds(action: TabletopAction, game: LockGame): string[] {
   switch (action.type) {
@@ -57,7 +67,7 @@ function usedIds(action: TabletopAction, game: LockGame): string[] {
       const target = pieceDrop(game.widgets ?? {}, table, action)?.targetId;
       const piece =
         action.type === 'PLAY_CARD_FROM_HAND' ? action.payload.cardId : action.payload.pieceId;
-      return present(piece, target);
+      return [...present(piece), ...dropIds(game.widgets ?? {}, target)];
     }
     case 'MOVE_WIDGET':
       return [action.payload.id];
@@ -75,7 +85,7 @@ function usedIds(action: TabletopAction, game: LockGame): string[] {
     case 'DRAW_FROM_BAG':
       return present(action.payload.bagId, action.payload.targetHolderId);
     case 'SNAP_TO_HOLDER':
-      return [action.payload.widgetId, action.payload.holderId];
+      return [action.payload.widgetId, ...dropIds(game.widgets ?? {}, action.payload.holderId)];
     case 'STACK_CARDS':
       return [action.payload.cardId, action.payload.targetId];
     case 'ANIMATE_CARD_TO_TABLE':

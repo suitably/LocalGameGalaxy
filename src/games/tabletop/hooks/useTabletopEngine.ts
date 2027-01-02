@@ -12,11 +12,8 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import type { TabletopWidget, GridSnapDef, TokenWidget } from '../logic/types';
 import { isCardInHand } from '../logic/handLayout';
-import {
-  findMatchingSupplyHolder,
-  findSnapTargetAt,
-  findStackTargetAt,
-} from '../logic/boardFilter';
+import { findMatchingSupplyHolder, findStackTargetAt } from '../logic/boardFilter';
+import { findSnapTargetAt } from '../logic/snapTarget';
 import {
   createShakeTracker,
   DRAG_THRESHOLD_PX,

@@ -9,10 +9,12 @@ import { isHandHolder } from './handHolder';
 
 type Widgets = Record<string, TabletopWidget>;
 
-/** Whether the centre of `deck` lies on `holder`. */
-function liesOn(deck: TabletopWidget, holder: TabletopWidget): boolean {
-  const cx = deck.x + deck.width / 2;
-  const cy = deck.y + deck.height / 2;
+type Frame = Pick<TabletopWidget, 'x' | 'y' | 'width' | 'height'>;
+
+/** Whether the centre of `piece` lies on `holder`. */
+export function liesOn(piece: Frame, holder: Frame): boolean {
+  const cx = piece.x + piece.width / 2;
+  const cy = piece.y + piece.height / 2;
   return (
     cx >= holder.x &&
     cx <= holder.x + holder.width &&
@@ -52,6 +54,15 @@ export function pileOfHolder(widgets: Widgets, holder: HolderWidget): DeckWidget
     (d) => d.isPile && liesOn(d, holder) && !smaller.some((h) => liesOn(d, h)),
   );
   return piles.length === 1 ? piles[0] : undefined;
+}
+
+/** The holder `deck` lies in: its `parent`, else the smallest one under its centre. */
+export function holderOfDeck(widgets: Widgets, deck: TabletopWidget): HolderWidget | undefined {
+  const holders = Object.values(widgets).filter((w): w is HolderWidget => w.type === 'holder');
+  return (
+    holders.find((h) => h.id === deck.parent) ??
+    holders.filter((h) => liesOn(deck, h)).sort((a, b) => area(a) - area(b))[0]
+  );
 }
 
 /** Ids of everything in `holder`, the cards of its pile last. */

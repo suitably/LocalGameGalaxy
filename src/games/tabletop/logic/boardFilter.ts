@@ -233,24 +233,6 @@ export function filterBoardWidgets(
   });
 }
 
-/** Snap target (deck or board holder) under the centre of a widget at x/y, if any. */
-export function findSnapTargetAt(
-  widgets: Record<string, TabletopWidget>,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  draggedType?: TabletopWidget['type'],
-): string | null {
-  const cx = x + width / 2;
-  const cy = y + height / 2;
-  for (const [id, w] of Object.entries(widgets)) {
-    if (!isBoardSnapTarget(w, draggedType)) continue;
-    if (cx >= w.x && cx <= w.x + w.width && cy >= w.y && cy <= w.y + w.height) return id;
-  }
-  return null;
-}
-
 /** A card that is not in a deck or pile. */
 export function isLooseCard(widget: TabletopWidget | undefined): widget is CardWidget {
   return widget?.type === 'card' && !(widget as CardWidget).inPile;
