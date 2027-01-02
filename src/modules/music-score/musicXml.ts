@@ -2,6 +2,7 @@ import { DRUM_VOICE_KEY, parseSticking, resolveDrumVoice, type DrumVoice } from 
 import { guessInstrument } from './instruments';
 import { playOrder, readBars } from './musicXmlBars';
 import { readHarmony, writeOutChords, type BarChord } from './musicXmlHarmony';
+import { readTempoMarks } from './musicXmlTempo';
 import { playedTempoMap } from './playedTempo';
 import { xmlStrum } from './strumMarks';
 import { kid, kids, num, text } from './xmlDom';
@@ -230,7 +231,7 @@ export function parseMusicXml(xml: string, fileName: string, parseXml: XmlParser
   if (!partEls.length) throw new ScoreImportError('no-parts');
 
   const partList = readPartList(root);
-  const bars = readBars(partEls[0], partEls, root);
+  const bars = readBars(partEls[0], partEls);
   const order = playOrder(bars);
   const lengths = order.map((k) => bars[k].len);
   const starts: number[] = [];
@@ -239,7 +240,7 @@ export function parseMusicXml(xml: string, fileName: string, parseXml: XmlParser
     starts.push(end);
     end += l;
   }
-  const tempoMarks = bars.flatMap((b, bar) => (b.tempo ? [{ bar, pos: 0, bpm: b.tempo }] : []));
+  const tempoMarks = readTempoMarks(partEls, bars, root);
   const tempoMap = playedTempoMap(tempoMarks, order, starts, lengths);
 
   let chords: ScoreChord[] = [];
