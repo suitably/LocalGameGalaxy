@@ -7,7 +7,7 @@
  * position from `dragFrameStore`. The state position follows at most every 50 ms (`moveCoalescer.ts`).
  */
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import type { HolderWidget, TabletopWidget } from '../../logic/types';
+import type { DeckWidget, HolderWidget, TabletopWidget } from '../../logic/types';
 import type { TabletopAction } from '../../logic/tabletopReducer';
 import {
   useDragFrame,
@@ -17,6 +17,7 @@ import {
 } from '../../hooks/dragFrameStore';
 import { HolderWidgetView } from '../widgets/HolderWidgetView';
 import { BoardWidgetRenderer, type BoardContextMenuEvent } from './BoardWidgetRenderer';
+import { DropTargetRing } from './DropTargetRing';
 import { OVERLAY_WIDGET_TYPES } from '../../logic/dragGesture';
 
 interface BoardWidgetLayerProps {
@@ -85,12 +86,18 @@ export const BoardWidgetLayer: React.FC<BoardWidgetLayerProps> = ({
     [widgets, livePosition, draggingId, obscuredIds, dispatch, onPointerDown, onContextMenu],
   );
 
+  // A holder lights itself; a deck covers the holder it lies in, so it gets a ring of its own.
+  const hoveredDeck = widgets.find(
+    (w): w is DeckWidget => w.type === 'deck' && w.id === hoveredTargetId,
+  );
+
   return (
     <>
       {holders.map((w) => (
         <HolderWidgetView key={w.id} widget={w} isHovered={w.id === hoveredTargetId} />
       ))}
       {widgetViews}
+      {hoveredDeck && <DropTargetRing widget={hoveredDeck} />}
     </>
   );
 };

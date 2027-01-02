@@ -9,7 +9,7 @@ import type {
   TabletopWidget,
 } from '../types';
 import { snapToGridCoords } from '../gridLogic';
-import { findSnapTargetAt } from '../boardFilter';
+import { findSnapTargetAt } from '../snapTarget';
 import { removeFromHolderAndUpdateHand } from './holderMembership';
 import { removeFromDecks } from './deckMembership';
 import type { TabletopAction, TabletopGameState } from '../tabletopReducer';
