@@ -9,6 +9,6 @@
   "src/games/qwixx/logic/sheetDefinitions.ts": 760,
   "src/games/tabletop/logic/__tests__/tabletopReducer.test.ts": 616,
   "src/games/tabletop/logic/__tests__/vttFrontiersNormalizer.test.ts": 512,
-  "src/games/tabletop/logic/tabletopReducer.ts": 507,
+  "src/games/tabletop/logic/tabletopReducer.ts": 502,
   "src/modules/party/logic/universalPartyManager.ts": 794
 }
