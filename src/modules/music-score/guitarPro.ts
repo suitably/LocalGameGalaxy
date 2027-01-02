@@ -3,9 +3,10 @@ import { DRUM_VOICE_KEY, resolveDrumVoice, type DrumVoice } from './drumVoices';
 import { guessInstrument } from './instruments';
 import { ScoreImportError, writeOutNotes, type BarEvent } from './musicXml';
 import { playOrder } from './musicXmlBars';
+import { playedTempoMap } from './playedTempo';
 import { gpStrum } from './strumMarks';
 import { kid, kids, num, text } from './xmlDom';
-import type { ScorePart, ScoreSong, TabPosition, TempoEvent, XmlParser } from './types';
+import type { ScorePart, ScoreSong, TabPosition, XmlParser } from './types';
 
 const STEP: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const NOTE_VALUES: Record<string, number> = {
@@ -180,17 +181,7 @@ export function parseGuitarPro(gpif: string, fileName: string, parseXml: XmlPars
     })
     .filter((m) => m.bpm > 0)
     .sort((a, b) => a.bar - b.bar || a.pos - b.pos);
-  const tempoMap: TempoEvent[] = [];
-  order.forEach((k, idx) => {
-    for (const m of tempoMarks) {
-      if (m.bar !== k) continue;
-      const last = tempoMap[tempoMap.length - 1];
-      if (!last || last.bpm !== m.bpm)
-        tempoMap.push({ beat: starts[idx] + m.pos * lengths[idx], bpm: m.bpm });
-    }
-  });
-  if (!tempoMap.length || tempoMap[0].beat > 0)
-    tempoMap.unshift({ beat: 0, bpm: tempoMap[0]?.bpm ?? 120 });
+  const tempoMap = playedTempoMap(tempoMarks, order, starts, lengths);
 
   const parts: ScorePart[] = tracks
     .map((track, ti) => {
