@@ -135,8 +135,10 @@ jobs:
       - name: Setup Node & Dependencies
         uses: ./.github/actions/setup
 
+      # Random order within each file, so that no test leans on the one before it; the log names the
+      # seed that repeats the order (#2610)
       - name: Run Unit Tests
-        run: npm test -- --reporter=default --reporter=github-actions
+        run: npm test -- --sequence.shuffle.tests --reporter=default --reporter=github-actions
 
       - name: Run Tabletop Simulator compatibility harness tests
         run: npm run test:tts-compat

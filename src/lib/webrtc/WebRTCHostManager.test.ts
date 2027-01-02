@@ -28,6 +28,8 @@ describe('WebRTCHostManager', () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_000_000);
     vi.stubGlobal('window', { location: { protocol: 'https:', hostname: 'party.example' } });
+    // The worker without a TURN relay: only STUN.
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 503 }));
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
     FakePeer.created = [];

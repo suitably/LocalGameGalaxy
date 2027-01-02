@@ -4,6 +4,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useTranslation } from 'react-i18next';
 import { mountForTests } from '../../lib/testing/mountForTests';
 
+// The real loading of the texts, against the answers below.
+vi.unmock('i18next-http-backend');
+
 const render = mountForTests();
 const KEY = 'hub.categories.all';
 /** Longer than all automatic retries together (0.35 + 0.7 + 1.4 s). */

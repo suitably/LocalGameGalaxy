@@ -26,6 +26,8 @@ const trackers: FakeTracker[] = [];
 beforeEach(() => {
   trackers.length = 0;
   vi.stubGlobal('window', { location: { protocol: 'https:', hostname: 'party.example' } });
+  // The worker without a TURN relay: only STUN.
+  vi.stubGlobal('fetch', async () => new Response(null, { status: 503 }));
 });
 afterEach(() => vi.unstubAllGlobals());
 
