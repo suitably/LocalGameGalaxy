@@ -1,16 +1,16 @@
-import { isUtf8 } from 'node:buffer';
 import fs from 'node:fs';
 import path from 'node:path';
 import { hashFile } from './hash';
 import type { ShareFileWithHash } from './manifest';
 import { PullError, sizeOf } from './pullClient';
 import { targetPath } from './pullPlan';
+import { hadSongId, readSongTxt } from '../melodiq/api';
 import { insideFolder } from '../melodiq/services/insideFolder';
 import { getSongCache } from '../melodiq/services/scanner';
 import { isLibraryRoot } from '../melodiq/services/songArchive';
 import { isStemFile, namedAudio } from '../melodiq/services/songAudio';
 import { inSongFolder, SONG_META_FILE } from '../melodiq/services/songFolder';
-import { updateSongTxt, writeSongTxt } from '../melodiq/services/songTxtFile';
+import { updateSongTxt } from '../melodiq/services/songTxtFile';
 import { headerValue, setHeaders } from '../melodiq/services/ultrastarTxt';
 
 /**
@@ -31,8 +31,6 @@ export const isSongTxt = (name: string): boolean => /^[^/]+\.txt$/i.test(name);
 
 const isGameDefinition = (name: string): boolean => /^[^/]+\.json$/i.test(name);
 
-const readText = (file: string): Promise<string> => fs.promises.readFile(file, 'utf-8');
-
 /** The full recording a `.txt` names; after a separation `#MP3` is the instrumental. */
 export const recordingOf = (txt: string): string =>
   headerValue(txt, 'ORIGINAL') || headerValue(txt, 'ORIGINALAUDIO') || namedAudio(txt);
@@ -52,7 +50,7 @@ async function sameRecordings(
   const loose = isLibraryRoot(folder);
   const own = (name: string) => !loose || remote.some((f) => f.name === name);
   for (const name of names.filter((n) => isSongTxt(n) && !n.startsWith('.') && own(n))) {
-    const recording = recordingOf(await readText(path.join(folder, name)));
+    const recording = recordingOf(await readSongTxt(path.join(folder, name)));
     if (!recording) continue;
     const file = insideFolder(folder, recording);
     const size = file === null ? -1 : await sizeOf(file);
@@ -102,8 +100,9 @@ async function keepsSongIds(folder: string, metaFile: string): Promise<boolean> 
   const here = getSongCache().filter((s) => path.resolve(s.folder) === path.resolve(folder));
   if (here.length === 0) return true;
   try {
-    const id = (JSON.parse(await readText(metaFile)) as { id?: unknown } | null)?.id;
-    return !id || here.some((s) => s.id === id || s.legacyId === id);
+    const id = (JSON.parse(await fs.promises.readFile(metaFile, 'utf-8')) as { id?: string } | null)
+      ?.id;
+    return !id || here.some((s) => s.id === id || hadSongId(s, id));
   } catch {
     return false;
   }
@@ -123,14 +122,8 @@ export async function fitsSongFolder(
 ): Promise<boolean> {
   if (name === SONG_META_FILE) return keepsSongIds(folder, part);
   if (!isSongTxt(name) || differs.length === 0) return true;
-  const txt = await readText(part);
+  const txt = await readSongTxt(part);
   return !AUDIO_HEADERS.some((key) => differs.some((f) => f.name === headerValue(txt, key)));
-}
-
-/** Text of a `.txt` here; null when it is not UTF-8: writing it back would destroy its umlauts. */
-export async function readPatchable(file: string): Promise<string | null> {
-  const bytes = await fs.promises.readFile(file);
-  return isUtf8(bytes) ? bytes.toString('utf-8') : null;
 }
 
 /**
@@ -200,7 +193,7 @@ export async function applyMerge(
       patched.push({ path: patch.path, before });
     }
   } catch (e: unknown) {
-    for (const patch of patched) await writeSongTxt(patch.path, patch.before);
+    for (const patch of patched) await updateSongTxt(patch.path, () => patch.before);
     for (const file of added) await fs.promises.rm(file, { force: true });
     throw e;
   }

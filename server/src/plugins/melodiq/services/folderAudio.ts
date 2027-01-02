@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { readSongTxt } from './songTxtEncoding';
 import { headerValue } from './ultrastarTxt';
 
 /** Whose audio is whose when a folder holds several songs (#1310) [ID: SERVER-MELODIQ-FOLDER-AUDIO] */
@@ -29,7 +30,7 @@ async function readTxtFiles(
   txt: string,
   headers: readonly string[] = AUDIO_HEADERS,
 ): Promise<ReadonlySet<string>> {
-  const content = await fs.promises.readFile(path.join(dir, txt), 'utf-8').catch(() => '');
+  const content = await readSongTxt(path.join(dir, txt)).catch(() => '');
   const named = headers.map((h) => headerValue(content.trimStart(), h)).filter(Boolean);
   return new Set(named.map((name) => fileKey(dir, name)));
 }

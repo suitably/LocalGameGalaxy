@@ -202,12 +202,12 @@ export class RemoteLibrary {
   }
 
   /** The listed songs: those of reachable devices that are not in `local`. */
-  songs(local: Pick<Song, 'id' | 'legacyId'>[]): VisibleSong[] {
+  songs(local: Pick<Song, 'id' | 'legacyId' | 'garbledId'>[]): VisibleSong[] {
     this.sync();
     return visibleRemoteSongs(local, this.peers.values());
   }
 
-  find(songId: string, local: Pick<Song, 'id' | 'legacyId'>[]): VisibleSong | null {
+  find(songId: string, local: Pick<Song, 'id' | 'legacyId' | 'garbledId'>[]): VisibleSong | null {
     return this.songs(local).find((v) => v.song.id === songId) ?? null;
   }
 

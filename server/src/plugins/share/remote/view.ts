@@ -1,5 +1,6 @@
 import type { Song } from '../../../core/types';
 import type { ShareSongMeta } from './songMeta';
+import { formerIdsOf } from '../../melodiq/api';
 
 /**
  * The pure part of "songs of my other devices": which songs are listed, and when a device is
@@ -36,13 +37,12 @@ export interface VisibleSong {
  * (or former id) of a local one is the local one. A song on two devices is listed once.
  */
 export function visibleRemoteSongs(
-  local: Pick<Song, 'id' | 'legacyId'>[],
+  local: Pick<Song, 'id' | 'legacyId' | 'garbledId'>[],
   peers: Iterable<PeerSongs>,
 ): VisibleSong[] {
   const taken = new Set<string>();
-  for (const { id, legacyId } of local) {
-    taken.add(id);
-    if (legacyId) taken.add(legacyId);
+  for (const song of local) {
+    for (const id of [song.id, ...formerIdsOf(song)]) taken.add(id);
   }
   const visible: VisibleSong[] = [];
   for (const peer of peers) {

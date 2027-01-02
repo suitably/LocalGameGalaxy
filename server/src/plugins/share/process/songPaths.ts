@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { readSongTxt } from '../../melodiq/api';
 
 /** The headers of a karaoke `.txt` that name a file, as the scanner (`scanner.ts`) reads them. */
 const FILE_HEADERS = [
@@ -49,5 +50,5 @@ const MAX_TXT_BYTES = 2 * 1024 * 1024;
 /** `namesOnlyOwnFiles` of a file on disk, before it is given its place. */
 export async function fileNamesOnlyOwnFiles(file: string): Promise<boolean> {
   if ((await fs.promises.stat(file)).size > MAX_TXT_BYTES) return false;
-  return namesOnlyOwnFiles(await fs.promises.readFile(file, 'utf-8'));
+  return namesOnlyOwnFiles(await readSongTxt(file));
 }

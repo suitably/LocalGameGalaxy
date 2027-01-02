@@ -352,6 +352,25 @@ test('Taking lyrics between two server processes', async (t) => {
     );
   });
 
+  await t.test(
+    'takes them into a text that is not UTF-8 and keeps its umlauts (#2604)',
+    async () => {
+      const file = path.join(folder('Edited'), 'Song.txt');
+      const own = Buffer.from(plain('Edited', '#EDITION:Für Ärzte'), 'latin1');
+      fs.writeFileSync(file, own);
+      await scanner.refreshSongFolder(folder('Edited'));
+      const [state] = await pull(manager, [take('Edited')]);
+      assert.deepStrictEqual([state.status, state.error], ['done', null]);
+      assert.match(read('Edited'), /^#EDITION:Für Ärzte$/m);
+      assert.match(read('Edited'), /Edited there$/m);
+      const [backup] = backups('Edited');
+      assert.ok(fs.readFileSync(path.join(folder('Edited'), backup)).equals(own));
+
+      fs.writeFileSync(file, originals.Edited);
+      await scanner.refreshSongFolder(folder('Edited'));
+    },
+  );
+
   await t.test('the same with a paired host over its TLS port', async () => {
     manager.disconnect();
     await owner('/api/share/close', 'POST');

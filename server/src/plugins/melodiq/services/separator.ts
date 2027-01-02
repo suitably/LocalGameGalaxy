@@ -16,7 +16,7 @@ import { cancelJob, runCancellable } from './jobCancellation';
 import { SEPARATOR_JOBS, persistJobs } from './jobStore';
 import { alignSongTxt } from './lyricsAlignment';
 import { findWrittenStems, readSeparationOutputs } from './separationOutput';
-import { audioStamp, namedAudio } from './songAudio';
+import { audioStamp, namedAudio, readNamedAudio } from './songAudio';
 import { updateSongTxt } from './songTxtFile';
 import { setHeaders } from './ultrastarTxt';
 import { findVocalsFile } from './vocalsFile';
@@ -353,8 +353,7 @@ export async function runSeparatorJob(job: SeparatorJob, abort?: AbortSignal): P
     filesBefore = new Set(fs.readdirSync(songDir));
     const outputsBefore = await readSeparationOutputs(songDir, audioFile);
     const audioBefore = await audioStamp(audioPath);
-    const namedBefore =
-      txtPath && fs.existsSync(txtPath) ? namedAudio(fs.readFileSync(txtPath, 'utf-8')) : null;
+    const namedBefore = await readNamedAudio(txtPath);
     const { code, signal } = await runProgram(
       'audio-separator',
       [

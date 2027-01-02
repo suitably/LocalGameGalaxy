@@ -1,9 +1,10 @@
 /**
- * Moves what this browser keeps per song from the ids before #1290 to the current ones
+ * Moves what this browser keeps per song from former ids to the current ones
  * [ID: LOGIC-MELODIQ-SONG-ID-MIGRATION]
  *
- * The companion server names each song's former id (`legacyId`). Several songs could share one:
- * then the entry is kept for all of them. The server moves its own favourites and playlists.
+ * The companion server names each song's former ids: `legacyId` from before #1290, which several
+ * songs could share (the entry is then kept for all of them), and `garbledId` from when it did not
+ * read the umlauts of a Windows-1252 `.txt` (#2604). The server moves its own favourites and playlists.
  */
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import db, { type Score } from '../db';
@@ -12,9 +13,12 @@ import db, { type Score } from '../db';
 export function formerSongIds(songs: readonly Record<string, unknown>[]): Map<string, string[]> {
   const inUse = new Set(songs.map((s) => s.id));
   const former = new Map<string, string[]>();
-  for (const { id, legacyId } of songs) {
-    if (typeof id !== 'string' || typeof legacyId !== 'string' || !legacyId) continue;
-    if (!inUse.has(legacyId)) former.set(legacyId, [...(former.get(legacyId) ?? []), id]);
+  for (const { id, legacyId, garbledId } of songs) {
+    if (typeof id !== 'string') continue;
+    for (const old of [legacyId, garbledId]) {
+      if (typeof old !== 'string' || !old || inUse.has(old)) continue;
+      former.set(old, [...(former.get(old) ?? []), id]);
+    }
   }
   return former;
 }

@@ -145,6 +145,8 @@ export interface Song {
   id: string;
   /** The id this song had before #1290 (several songs can share one); see `services/songIds.ts`. */
   legacyId?: string;
+  /** The id it had while a `.txt` in Windows-1252 was read as UTF-8 (#2604). */
+  garbledId?: string;
   title: string;
   artist: string;
   bpm: number;
