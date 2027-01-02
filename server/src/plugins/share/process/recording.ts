@@ -3,13 +3,14 @@ import path from 'node:path';
 import type { Song } from '../../../core/types';
 import { hashFile } from '../hash';
 import { recordingOf } from '../pullMerge';
+import { readSongTxt } from '../../melodiq/api';
 
 /** The full recording of a song with a `.txt`, when it is a file in the song's folder. */
 export async function localRecording(
   song: Song,
 ): Promise<{ name: string; path: string; size: number; mtimeMs: number } | null> {
   if (!song.txtPath) return null;
-  const txt = await fs.promises.readFile(song.txtPath, 'utf-8').catch(() => null);
+  const txt = await readSongTxt(song.txtPath).catch(() => null);
   const name = txt === null ? '' : recordingOf(txt);
   // a path or a link is not a file of this song
   if (!name || name !== path.basename(name)) return null;

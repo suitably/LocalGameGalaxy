@@ -4,6 +4,7 @@ import path from 'node:path';
 import { markAiSynced } from './aiSync';
 import { isAudioOfOthers } from './folderAudio';
 import { audioStamp, namedAudio } from './songAudio';
+import { readSongTxt } from './songTxtEncoding';
 import { updateSongTxt } from './songTxtFile';
 import { withAlignedNotes } from './ultrastarTxt';
 
@@ -28,8 +29,8 @@ export async function alignSongTxt(
   const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'melodiq-align-'));
   try {
     const copyPath = path.join(tmpDir, 'song.txt');
-    await fs.promises.copyFile(txtPath, copyPath);
-    const before = await fs.promises.readFile(copyPath, 'utf-8');
+    const before = await readSongTxt(txtPath);
+    await fs.promises.writeFile(copyPath, before);
     const audioBefore = await audioStamp(audioPath);
 
     await align(copyPath);

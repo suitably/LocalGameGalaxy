@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer';
 import fs from 'node:fs';
 import { insideFolder } from './insideFolder';
 import path from 'node:path';
@@ -18,7 +19,8 @@ import {
 import { audioDurations } from './audioDurations';
 import { readFolderAudio, withoutAudioOfOthers, type FolderAudio } from './folderAudio';
 import { clearMetaId, dedupeSongIds, replaceLegacyMetaId, storedSongId } from './songMetaId';
-import { keepIdDistinct, songIdsOf } from './songIds';
+import { hadSongId, keepIdDistinct, songIdsOf } from './songIds';
+import { decodeSongTxt } from './songTxtEncoding';
 import { readMediaVersions } from './mediaVersions';
 import { migrateLibrarySongIds } from './songLibrary';
 import { extractYouTubeId } from './ultrastarTxt';
@@ -67,15 +69,9 @@ export async function parseSongFile(
   let relativePath = path.relative(effectiveLibraryPath, dir);
   if (relativePath === '') relativePath = '.';
 
-  let content: string;
-  try {
-    content = await fs.promises.readFile(txtPath, 'utf-8');
-  } catch {
-    return null;
-  }
-  if (content.charCodeAt(0) === 0xfeff) {
-    content = content.slice(1);
-  }
+  const bytes = await fs.promises.readFile(txtPath).catch(() => null);
+  if (!bytes) return null;
+  const content = decodeSongTxt(bytes);
   const headers: Record<string, string> = {};
 
   content.split('\n').forEach((line) => {
@@ -242,6 +238,7 @@ export async function parseSongFile(
         artist: headers['ARTIST'],
         folder: relativePath,
         txtFile: path.basename(txtPath),
+        isUtf8: isUtf8(bytes),
       },
       storedSongId(meta, dirFiles, txtPath),
     ),
@@ -286,7 +283,7 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
  */
 async function returnTakenId(songs: Song[], library?: string): Promise<void> {
   const [first, ...later] = songs;
-  if (!first || !later.some((s) => s.id === first.id || s.legacyId === first.id)) return;
+  if (!first || !later.some((s) => s.id === first.id || hadSongId(s, first.id))) return;
   try {
     await inSongFolder(first.folder, () => clearMetaId(first.folder, first.id));
     songs[0] = (await parseSongFile(first.txtPath, library)) ?? first;

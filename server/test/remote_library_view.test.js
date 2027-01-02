@@ -14,8 +14,8 @@ const listed = (local, peers) =>
   visibleRemoteSongs(local, peers).map((v) => `${v.hostId}:${v.song.id}`);
 
 test('a song that is here, or has its former id here, is the local one', () => {
-  const local = [{ id: 'a' }, { id: 'new', legacyId: 'b' }];
-  assert.deepStrictEqual(listed(local, [peer('pc', 'online', ['a', 'b', 'c'])]), ['pc:c']);
+  const local = [{ id: 'a' }, { id: 'new', legacyId: 'b', garbledId: 'g' }];
+  assert.deepStrictEqual(listed(local, [peer('pc', 'online', ['a', 'b', 'g', 'c'])]), ['pc:c']);
 });
 
 test('only reachable devices are listed, and a song on two of them once', () => {

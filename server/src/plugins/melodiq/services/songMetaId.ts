@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { SONG_META_FILE, inSongFolder, newSongId, readSongMeta, writeSongMeta } from './songFolder';
 import type { SongMeta } from './songFolder';
-import { copySongId, firstTxtOf, ownsMetaId } from './songIds';
+import { firstTxtOf, ownsMetaId, takeCopyId } from './songIds';
 import { logUnusableMeta } from './songMetaFile';
 import type { Song } from '../../../core/types';
 
@@ -58,7 +58,7 @@ export async function dedupeSongIds(songs: Song[]): Promise<void> {
     if (!meta || meta.id !== song.id || !(await ownsMetaId(song))) {
       // the id is not stored for this song (same folder in two libraries) or cannot be replaced
       // (unusable `song.json`): the path decides
-      song.id = copySongId(song);
+      takeCopyId(song);
       seen.add(song.id);
       continue;
     }

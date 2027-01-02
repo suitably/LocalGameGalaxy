@@ -157,7 +157,7 @@ PRs #2554, #2583, #2524. Same page as the end of case 5; web app or **Get Songs*
 
 **Must see:** Song 2 gets only the two tracks. Song C gets their audio, lyrics and tracks; the old recording is gone; title and favourites stay. Song 1 shows your changed syllable, keeps its stems, and has a hidden `.<name>.txt.<time>.bak` beside the `.txt`.
 
-**Failure:** no offer for a song (folder or `.txt` name differs; `.txt` not UTF-8; computer not restarted after the change; reconnect, as the comparison runs once per connection); a track out of sync (report it); **Differs / Abweichend**.
+**Failure:** no offer for a song (folder or `.txt` name differs; computer not restarted after the change; reconnect, as the comparison runs once per connection); a track out of sync (report it); **Differs / Abweichend**.
 
 ### 7. Every new song is separated by itself
 

@@ -2,8 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { hashFile } from '../hash';
 import { fetchItem, MAX_STEMS_BYTES, PullError, stageFile, type RemoteShare } from '../pullClient';
-import { applyMerge, planMerge, readPatchable, stemHeaders, type TxtPatch } from '../pullMerge';
+import { applyMerge, planMerge, stemHeaders, type TxtPatch } from '../pullMerge';
 import { targetPath } from '../pullPlan';
+import { readSongTxt } from '../../melodiq/api';
 import { refreshSongFolder } from '../../melodiq/services/scanner';
 import { clearSeparationFailure } from '../../melodiq/services/separationFailure';
 import { localRecording } from './recording';
@@ -50,10 +51,7 @@ export async function fetchStems(
     const target = targetPath(song.folder, file.name);
     staged.push({ part: await stageFile(share, detail, file, target, { signal }), target });
   }
-  const ours = await readPatchable(song.txtPath);
-  if (ours === null) {
-    throw new PullError('The song file is not UTF-8, so it cannot be given the stems.');
-  }
+  const ours = await readSongTxt(song.txtPath);
   const { vocals, instrumental } = from.stems;
   const headers = stemHeaders(
     ours,

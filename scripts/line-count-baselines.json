@@ -1,7 +1,7 @@
 {
   "server/src/config.ts": 436,
-  "server/src/plugins/melodiq/services/scanner.ts": 390,
-  "server/src/plugins/melodiq/services/separator.ts": 404,
+  "server/src/plugins/melodiq/services/scanner.ts": 387,
+  "server/src/plugins/melodiq/services/separator.ts": 403,
   "src/games/guessart/logic/engine.ts": 386,
   "src/games/guessart/logic/guessartNotification.test.ts": 303,
   "src/games/guessart/logic/lexicon.ts": 353,

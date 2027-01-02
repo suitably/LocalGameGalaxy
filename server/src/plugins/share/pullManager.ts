@@ -16,7 +16,6 @@ import {
   fitsSongFolder,
   isSongTxt,
   planMerge,
-  readPatchable,
   stemHeaders,
   type StagedFile,
   type TxtPatch,
@@ -44,6 +43,7 @@ import {
   type StemOffersState,
 } from './stemOffers';
 import type { StemChoice } from './stemPull';
+import { readSongTxt } from '../melodiq/api';
 import { getSongCache } from '../melodiq/services/scanner';
 
 export type PullItemStatus =
@@ -336,10 +336,9 @@ export class PullManager {
     const texts = plan.differs.filter((f) => isSongTxt(f.name) && f.size <= MAX_TXT_BYTES);
     for (const file of plan.stemsFit ? texts : []) {
       const target = targetPath(folder, file.name);
-      const ours = await readPatchable(target);
-      if (ours === null) continue;
+      const ours = await readSongTxt(target);
       const part = await stageFile(share, detail, file, target, { signal });
-      const theirs = await fs.promises.readFile(part, 'utf-8');
+      const theirs = await readSongTxt(part);
       await fs.promises.rm(part, { force: true });
       const headers = stemHeaders(
         ours,

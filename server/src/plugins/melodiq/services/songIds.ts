@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Song } from '../../../core/types';
+import { misreadAsUtf8 } from './songTxtEncoding';
 
 const hashId = (parts: string[]): string =>
   crypto.createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 32);
@@ -14,10 +15,12 @@ export interface SongIdSource {
   artist: string;
   folder: string;
   txtFile: string;
+  /** False for a `.txt` in another encoding (Windows-1252). */
+  isUtf8: boolean;
 }
 
 /** The id of a song with a `.txt` and no id in `song.json`: a hash over everything that names it. */
-const derivedSongId = (s: SongIdSource): string =>
+const derivedSongId = (s: Omit<SongIdSource, 'isUtf8'>): string =>
   hashId([s.artist, s.title, slashes(s.folder), s.txtFile]);
 
 /**
@@ -30,23 +33,49 @@ const legacySongId = (s: Pick<SongIdSource, 'title' | 'artist' | 'folder'>): str
     .replace(/[^a-zA-Z0-9]/g, '')
     .substring(0, 32);
 
+/** Title and artist as they were read before #2604 from a `.txt` that is not UTF-8. */
+const garbled = (source: SongIdSource): SongIdSource => ({
+  ...source,
+  title: misreadAsUtf8(source.title),
+  artist: misreadAsUtf8(source.artist),
+});
+
 /**
- * Id and former id of a song with a `.txt`. A `song.json` id wins, unless it is the old derived id
+ * Id and former ids of a song with a `.txt`. A `song.json` id wins, unless it is the old derived id
  * (written there with a label or a download source), which other songs may share.
  */
 export function songIdsOf(
   source: SongIdSource,
   storedId: string,
-): { id: string; legacyId?: string } {
+): Pick<Song, 'id' | 'legacyId' | 'garbledId'> {
   const derived = derivedSongId(source);
-  const legacyId = legacySongId(source);
-  if (!storedId || storedId === legacyId || storedId === derived) return { id: derived, legacyId };
-  return { id: storedId };
+  const legacyId = legacySongId(source.isUtf8 ? source : garbled(source));
+  if (storedId && storedId !== legacyId && storedId !== derived) return { id: storedId };
+  // also for a UTF-8 text: the first change to a song makes its `.txt` one, and a browser that
+  // still has the old id may come later
+  const garbledId = derivedSongId(garbled(source));
+  return { id: derived, legacyId, ...(garbledId === derived ? {} : { garbledId }) };
 }
+
+type SongIds = Pick<Song, 'id' | 'legacyId' | 'garbledId'>;
+
+/** The ids a song had before its current one. */
+export const formerIdsOf = ({ legacyId, garbledId }: Omit<SongIds, 'id'>): string[] =>
+  [legacyId, garbledId].filter((id) => id !== undefined);
+
+/** Whether `id` is a former id of the song. */
+export const hadSongId = (song: SongIds, id: string): boolean => formerIdsOf(song).includes(id);
 
 /** Id of a second copy of a song (same names in another library directory). */
 export const copySongId = (song: Pick<Song, 'id' | 'txtPath' | 'folder'>): string =>
   hashId([song.id, slashes(song.txtPath || song.folder)]);
+
+/** Makes `song` such a second copy; its former id was made the same way. */
+export function takeCopyId(song: Song): void {
+  const { garbledId } = song;
+  song.id = copySongId(song);
+  if (garbledId) song.garbledId = copySongId({ ...song, id: garbledId });
+}
 
 /** Gives `song` its own id when another song that still exists in `songs` already has it. */
 export function keepIdDistinct(song: Song, songs: Song[]): void {
@@ -58,7 +87,7 @@ export function keepIdDistinct(song: Song, songs: Song[]): void {
         : path.resolve(s.folder) !== path.resolve(song.folder)) &&
       fs.existsSync(s.txtPath || s.folder),
   );
-  if (taken) song.id = copySongId(song);
+  if (taken) takeCopyId(song);
 }
 
 /**
@@ -68,17 +97,18 @@ export function keepIdDistinct(song: Song, songs: Song[]): void {
 export function findSongById(songs: Song[], id: string): Song | undefined {
   const exact = songs.find((s) => s.id === id);
   if (exact) return exact;
-  const former = songs.filter((s) => s.legacyId === id);
+  const former = songs.filter((s) => hadSongId(s, id));
   return former.length === 1 ? former[0] : undefined;
 }
 
 /** Former id -> the songs that had it. An id that is in use now is left out: it means that song. */
-export function formerSongIds(songs: Pick<Song, 'id' | 'legacyId'>[]): Map<string, string[]> {
+export function formerSongIds(songs: SongIds[]): Map<string, string[]> {
   const inUse = new Set(songs.map((s) => s.id));
   const map = new Map<string, string[]>();
-  for (const { id, legacyId } of songs) {
-    if (!legacyId || inUse.has(legacyId)) continue;
-    map.set(legacyId, [...(map.get(legacyId) ?? []), id]);
+  for (const song of songs) {
+    for (const old of formerIdsOf(song)) {
+      if (!inUse.has(old)) map.set(old, [...(map.get(old) ?? []), song.id]);
+    }
   }
   return map;
 }
