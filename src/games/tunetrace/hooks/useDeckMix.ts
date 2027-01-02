@@ -9,9 +9,9 @@ export interface DeckMix {
   choose: (ids: ReadonlySet<string>) => void;
 }
 
-/** Starts with the playlist `first`; `decks` are the playlists of this device as they are now. */
-export function useDeckMix(first: Deck, decks: readonly Deck[]): DeckMix {
-  const [picked, setPicked] = useState<readonly Deck[]>([first]);
+/** Starts with the playlists `first`; `decks` are the playlists of this device as they are now. */
+export function useDeckMix(first: readonly Deck[], decks: readonly Deck[]): DeckMix {
+  const [picked, setPicked] = useState(first);
   // As they are now: a song may have been corrected since they were picked.
   const chosen = useMemo(
     () => picked.map((deck) => decks.find(({ id }) => id === deck.id) ?? deck),

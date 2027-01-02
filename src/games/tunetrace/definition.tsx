@@ -5,6 +5,9 @@
  */
 import HeadphonesIcon from '@mui/icons-material/HeadphonesRounded';
 import { defineGame, lazyNamed } from '../../lib/catalog/defineGame';
+import { savedGame } from '../../lib/catalog/savedGame';
+import { STORAGE_KEYS } from '../../lib/storage';
+import { isSavedTimeline } from './logic/savedTimeline';
 
 const Page = lazyNamed(() => import('./index'), 'TuneTraceGame');
 
@@ -19,4 +22,5 @@ export const definition = defineGame({
   listing: 'hub',
   icon: <HeadphonesIcon sx={{ fontSize: 72, mb: 2 }} />,
   component: <Page />,
+  hasSavedGame: savedGame(STORAGE_KEYS.TUNETRACE_TIMELINE_GAME, isSavedTimeline),
 });

@@ -21,8 +21,6 @@ import type {
   VetoingTurn,
 } from './types';
 
-export const TARGETS = [5, 7, 10, 15] as const;
-export const DEFAULT_TARGET = 10;
 export const MAX_TIMELINE_PLAYERS = 8;
 /** Wrong gaps that end a game together; a starting value (#2564). */
 export const LIVES = 3;
