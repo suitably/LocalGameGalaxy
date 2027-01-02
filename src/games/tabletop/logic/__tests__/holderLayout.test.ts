@@ -210,3 +210,38 @@ describe('holder layout via SNAP_TO_HOLDER (#414 characterisation)', () => {
     expect([q.x, q.y]).toEqual([780, 50]);
   });
 });
+
+describe('a card put into the holder it already lies in (#2697)', () => {
+  const ids = ['a', 'b', 'c'];
+  const snap = (state: TabletopGameState, widgetId: string) =>
+    tabletopReducer(state, { type: 'SNAP_TO_HOLDER', payload: { widgetId, holderId: 'h' } });
+  const filled = (fields: Partial<HolderWidget>) =>
+    ids.reduce(snap, stateWith([holder(fields), ...ids.map((id) => card(id)), card('d')]));
+  const childIds = (state: TabletopGameState) => (state.game.widgets.h as HolderWidget).childIds;
+  const places = (state: TabletopGameState) =>
+    childIds(state).map((id) => `${state.game.widgets[id].x},${state.game.widgets[id].y}`);
+
+  const cases: [string, Partial<HolderWidget>][] = [
+    ['hand', { isHand: true }],
+    ['stack', { layout: 'stack' }],
+    ['fan', { layout: 'fan' }],
+    ['grid', { layout: 'grid' }],
+    ['holder without a layout', {}],
+  ];
+
+  it.each(cases)('%s: lists it exactly once, as the last card', (_name, fields) => {
+    const again = snap(filled(fields), 'a');
+    expect(childIds(again)).toEqual(['b', 'c', 'a']);
+    expect(again.game.widgets.a.parent).toBe('h');
+    expect(childIds(snap(again, 'a'))).toEqual(['b', 'c', 'a']);
+    expect(childIds(snap(again, 'd'))).toEqual(['b', 'c', 'a', 'd']);
+  });
+
+  it.each(cases.filter(([name]) => ['hand', 'fan', 'grid'].includes(name)))(
+    '%s: gives the next card a place of its own',
+    (_name, fields) => {
+      const next = snap(snap(filled(fields), 'a'), 'd');
+      expect(new Set(places(next)).size).toBe(4);
+    },
+  );
+});

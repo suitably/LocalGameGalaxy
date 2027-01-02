@@ -383,19 +383,14 @@ function applyAction(
       }
 
       if (targetWidget.type !== 'holder') return state;
-      const holder = targetWidget as HolderWidget;
 
       // Remove from any prior holder or deck
       removeFromHolderAndUpdateHand(widgets, widgetId);
       removeFromDecks(widgets, widgetId);
 
-      // Add to new holder if not already present
-      if (!holder.childIds.includes(widgetId)) {
-        widgets[holderId] = {
-          ...holder,
-          childIds: [...holder.childIds, widgetId],
-        };
-      }
+      // Read after the removal: the prior holder may be this one (#2697)
+      const holder = widgets[holderId] as HolderWidget;
+      widgets[holderId] = { ...holder, childIds: [...holder.childIds, widgetId] };
 
       // A card taken into a hand shows its face there, like a drawn or dealt one (#924).
       const moved = widgets[widgetId];
