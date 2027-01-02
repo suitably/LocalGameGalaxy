@@ -5,6 +5,7 @@ import { shuffled } from '../rng';
 import type { TabletopWidget, CardWidget, DeckWidget, HolderWidget } from '../types';
 import { applyLayout, layoutHolderChildren } from '../holderLayout';
 import { isHandHolderWidget } from '../handHolder';
+import { pileOfHolder } from '../holderPile';
 import { removeFromHolderAndUpdateHand } from './holderMembership';
 import { removeFromDecks, setRemainingCards, withCardIds } from './deckMembership';
 import type { TabletopAction, TabletopGameState } from '../tabletopReducer';
@@ -107,12 +108,14 @@ export function deckReducer(state: TabletopGameState, action: DeckAction): Table
       const widgets: Record<string, TabletopWidget> = { ...state.game.widgets };
       const { targetHolderId, position } = action.payload;
       const target = targetHolderId && !position ? widgets[targetHolderId] : undefined;
+      // A holder with a pile passes the card on to it, as for a dropped card.
+      const pile =
+        target?.type === 'holder' ? pileOfHolder(widgets, target as HolderWidget) : target;
       // Routine files and phones name the target freely: only a holder or another deck takes a card.
-      if (targetHolderId && !position && target?.type !== 'holder') {
+      if (targetHolderId && !position && (pile || target?.type !== 'holder')) {
         const drawn = widgets[drawnCardId];
-        if (target?.type !== 'deck' || target.id === deck.id || drawn?.type !== 'card')
-          return state;
-        placeCardInDeck(widgets, target as DeckWidget, drawn as CardWidget, drawnCardId);
+        if (pile?.type !== 'deck' || pile.id === deck.id || drawn?.type !== 'card') return state;
+        placeCardInDeck(widgets, pile as DeckWidget, drawn as CardWidget, drawnCardId);
         return { ...state, game: { ...state.game, widgets } };
       }
 
