@@ -1,0 +1,4 @@
+en: **Party room:** guests see when the host is missing, and which game comes next.
+de: **Party-Raum:** Gäste sehen, wenn der Host fehlt und welches Spiel als Nächstes kommt.
+
+- **Party room: a guest reads what they really wait for** (#2675): without a host in the room the lobby says "Looking for the host…" and after 10 seconds that the host is not there (or whose device does not answer), with "Join a room"; before, it said "The host is choosing a game" without end. A game that is chosen but still needs players is shown to the guests too: "Next: Werewolf", "Waiting for more players (2 of 4)". The room state carries the chosen game for this (`PartyRoomState.chosen`). GuessArt explains after 10 seconds why it does not start, with "Try again" and "Back to party room", like the other room games.

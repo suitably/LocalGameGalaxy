@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
   InvitePlayersButton,
+  PartyRoomConnecting,
   PartyRoomNotices,
   useFollowPartyLobby,
   SkipAwayPlayers,
@@ -50,7 +51,8 @@ export const GuessArtRoomGame: React.FC<{ roomId: string; language: string }> = 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%' }}>
       <Box sx={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', p: 1 }}>
-        <PartyRoomNotices roomId={roomId} hostId={live.state.hostId} />
+        {/* The connecting screen has its own notices. */}
+        {live.synced && <PartyRoomNotices roomId={roomId} hostId={live.state.hostId} />}
         {live.isHost && !waiting && (
           <SkipAwayPlayers
             roomId={roomId}
@@ -60,14 +62,11 @@ export const GuessArtRoomGame: React.FC<{ roomId: string; language: string }> = 
             onSkip={live.skipPlayer}
           />
         )}
-        {waiting ? (
-          <LoadingState
-            label={
-              live.synced && live.isHost
-                ? t('lobby.minPlayers', { min: 2 })
-                : t('guessart.roomConnecting')
-            }
-          />
+        {!live.synced ? (
+          <PartyRoomConnecting label={t('guessart.roomConnecting')} roomId={roomId} />
+        ) : waiting ? (
+          // The host deals as soon as two players are here.
+          <LoadingState label={t('lobby.minPlayers', { min: 2 })} />
         ) : !game.players.some((p) => p.id === live.myId) ? (
           <GuessArtSpectatorView game={game} round={round} />
         ) : (

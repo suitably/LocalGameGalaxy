@@ -103,7 +103,7 @@ describe("joining a friend's room (#1284)", () => {
     expect(roomOpened()).toBe('OTHER1');
     expect(universalPartyManager.isHost('OTHER1')).toBe(false);
     expect(getRoomKey('OTHER1')).toBe(ROOM_KEY);
-    expect(text()).toContain('party.guestWaitingPrompt');
+    expect(text()).toContain('party.guestStatus.looking');
   });
 
   it("is a guest in a friend's room whose code this device once typed as its own", () => {
@@ -115,7 +115,7 @@ describe("joining a friend's room (#1284)", () => {
     expect(roomOpened()).toBe(ROOM);
     expect(getRoomKey(ROOM)).toBe(ROOM_KEY);
     expect(universalPartyManager.isHost(ROOM)).toBe(false);
-    expect(text()).toContain('party.guestWaitingPrompt');
+    expect(text()).toContain('party.guestStatus.looking');
     expect(universalPartyManager.getSavedHostRoomCode()).not.toBe(ROOM);
   });
 
@@ -132,7 +132,7 @@ describe("joining a friend's room (#1284)", () => {
   it('says at once that a room opened by its code alone stays closed', () => {
     show(<PartyPage />, '?room=OTHER1');
     expect(text()).toContain('party.encrypted_room_hint');
-    expect(text()).not.toContain('party.guestWaitingPrompt');
+    expect(text()).not.toContain('party.guestStatus.looking');
     expect(button('party.invite')).toBeUndefined();
     expect(button('party.join.title')).toBeDefined();
   });

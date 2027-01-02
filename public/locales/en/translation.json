@@ -4160,6 +4160,15 @@
       "ownCode": "Your device code: {{code}}. The host may ask for it if this device is not recognized."
     },
     "guestWaitingHint": "It opens here by itself.",
+    "guestStatus": {
+      "looking": "Looking for the host…",
+      "noHost": "The host is not in this room.",
+      "noHostHint": "Ask for a new link or scan the code on the host's device.",
+      "hostSilent": "{{name}}'s device does not answer.",
+      "hostSilentHint": "{{name}} hosts this room. Check that it is still open there, or ask for a new link.",
+      "next": "Next: {{game}}",
+      "morePlayers": "Waiting for more players ({{here}} of {{min}})."
+    },
     "invite": "Invite",
     "roomOptions": "Room options",
     "nameHint": "This is how the others in the room see you.",

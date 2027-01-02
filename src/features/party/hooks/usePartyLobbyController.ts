@@ -25,6 +25,7 @@ import {
 import { captureInviteKey, ensureRoomKey, getRoomKey } from '../../../modules/sync/roomKeys';
 import { partyMinPlayers } from '../../../lib/catalog/views';
 import { isAloneInRoom, otherPlayerNames, seatedCount } from '../logic/lobbyPlayers';
+import { useAnnounceChosenGame } from './useAnnounceChosenGame';
 import { useStammtisch } from './useStammtisch';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 import { companionConnection } from '../../../lib/companion/companionSettings';
@@ -239,6 +240,7 @@ export function usePartyLobbyController(initialRoomId?: string) {
   const players = roomState?.players || [];
   const amIHost = universalPartyManager.isHost(roomId);
   const stammtisch = useStammtisch(roomId, roomState);
+  useAnnounceChosenGame(roomId, roomState, amIHost, pendingLaunch);
   const alone = isAloneInRoom(players, stammtisch);
   const showQr = qrChoice ?? (amIHost && alone);
   // Opened by its code or a link without the key: this device can neither read nor be read here.
@@ -282,6 +284,7 @@ export function usePartyLobbyController(initialRoomId?: string) {
     pendingLaunch,
     minPlayers,
     missesPlayers,
+    seated,
     startPendingGame,
     otherNames: otherPlayerNames(players, universalPartyManager.getMyPlayerId(), stammtisch.isAway),
     asksToReplaceGame: replacement !== null,

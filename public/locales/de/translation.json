@@ -4160,6 +4160,15 @@
       "ownCode": "Dein Geräte-Code: {{code}}. Der Host fragt danach, wenn er dieses Gerät nicht erkennt."
     },
     "guestWaitingHint": "Es öffnet sich hier von selbst.",
+    "guestStatus": {
+      "looking": "Suche den Host …",
+      "noHost": "Der Host ist nicht in diesem Raum.",
+      "noHostHint": "Bitte um einen neuen Link oder scanne den Code auf dem Gerät des Hosts.",
+      "hostSilent": "Das Gerät von {{name}} antwortet nicht.",
+      "hostSilentHint": "{{name}} ist Host dieses Raums. Prüfe, ob der Raum dort noch offen ist, oder bitte um einen neuen Link.",
+      "next": "Als Nächstes: {{game}}",
+      "morePlayers": "Warte auf weitere Spieler ({{here}} von {{min}})."
+    },
     "invite": "Einladen",
     "roomOptions": "Raum-Optionen",
     "nameHint": "So sehen dich die anderen im Raum.",
