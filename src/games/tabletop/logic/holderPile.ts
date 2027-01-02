@@ -9,26 +9,54 @@ import { isHandHolder } from './handHolder';
 
 type Widgets = Record<string, TabletopWidget>;
 
+/** Whether the centre of `deck` lies on `holder`. */
+function liesOn(deck: TabletopWidget, holder: TabletopWidget): boolean {
+  const cx = deck.x + deck.width / 2;
+  const cy = deck.y + deck.height / 2;
+  return (
+    cx >= holder.x &&
+    cx <= holder.x + holder.width &&
+    cy >= holder.y &&
+    cy <= holder.y + holder.height
+  );
+}
+
+const decksOf = (widgets: Widgets) =>
+  Object.values(widgets).filter((w): w is DeckWidget => w.type === 'deck');
+
 /**
  * The deck in `holder`: the one whose `parent` it is, else the one whose centre lies on it
  * (imports drop `parent`).
  */
 export function deckOnHolder(widgets: Widgets, holder: TabletopWidget): DeckWidget | undefined {
-  const decks = Object.values(widgets).filter((w): w is DeckWidget => w.type === 'deck');
-  const on = (d: DeckWidget) => {
-    const cx = d.x + d.width / 2;
-    const cy = d.y + d.height / 2;
-    return (
-      cx >= holder.x &&
-      cx <= holder.x + holder.width &&
-      cy >= holder.y &&
-      cy <= holder.y + holder.height
-    );
-  };
-  return decks.find((d) => d.parent === holder.id) ?? decks.find(on);
+  const decks = decksOf(widgets);
+  return decks.find((d) => d.parent === holder.id) ?? decks.find((d) => liesOn(d, holder));
 }
 
-/** The pile that takes the cards put into `holder`; a hand shows its cards and has none. */
+const area = (w: TabletopWidget) => w.width * w.height;
+
+/**
+ * The pile that takes the cards put into `holder`; a hand shows its cards and has none. Stricter
+ * than `deckOnHolder`, because a card put into the wrong pile is hidden there: a pile on a smaller
+ * holder (one that lies on a mat) belongs to that one, and of several piles none is taken.
+ */
 export function pileOfHolder(widgets: Widgets, holder: HolderWidget): DeckWidget | undefined {
-  return holder.hasPileChild && !isHandHolder(holder) ? deckOnHolder(widgets, holder) : undefined;
+  if (!holder.hasPileChild || isHandHolder(holder)) return undefined;
+  const decks = decksOf(widgets);
+  const named = decks.find((d) => d.parent === holder.id);
+  if (named) return named;
+  const smaller = Object.values(widgets).filter(
+    (w) => w.type === 'holder' && w.id !== holder.id && area(w) < area(holder),
+  );
+  const piles = decks.filter(
+    (d) => d.isPile && liesOn(d, holder) && !smaller.some((h) => liesOn(d, h)),
+  );
+  return piles.length === 1 ? piles[0] : undefined;
+}
+
+/** Ids of everything in `holder`, the cards of its pile last. */
+export function holderContents(widgets: Widgets, holder: HolderWidget): string[] {
+  const childIds = holder.childIds ?? [];
+  const pile = pileOfHolder(widgets, holder);
+  return pile ? [...childIds.filter((id) => id !== pile.id), ...pile.cardIds] : childIds;
 }

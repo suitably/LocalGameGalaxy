@@ -12,7 +12,7 @@ import type {
   RoutineOperand,
   TabletopWidget,
 } from './types';
-import { pileOfHolder } from './holderPile';
+import { holderContents } from './holderPile';
 import { turnSeatIndex } from './turnOrder';
 
 type Widgets = Record<string, TabletopWidget>;
@@ -25,12 +25,8 @@ function countOf(w: TabletopWidget, widgets: Widgets): number | undefined {
   switch (w.type) {
     case 'deck':
       return (w as DeckWidget).cardIds.length;
-    case 'holder': {
-      const { childIds } = w as HolderWidget;
-      const pile = pileOfHolder(widgets, w as HolderWidget);
-      if (!pile) return childIds.length;
-      return childIds.filter((id) => id !== pile.id).length + pile.cardIds.length;
-    }
+    case 'holder':
+      return holderContents(widgets, w as HolderWidget).length;
     case 'bag': {
       const bag = w as BagWidget;
       return bag.isInfinite ? Infinity : (bag.itemIds?.length ?? bag.itemCount ?? 0);

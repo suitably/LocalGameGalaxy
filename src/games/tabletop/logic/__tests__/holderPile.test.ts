@@ -78,6 +78,22 @@ describe('a holder with a pile', () => {
     expect(childIds(tabletopReducer(before, draw()))).toEqual(['b']);
   });
 
+  it('does not hide a card in the pile of another holder that lies on it', () => {
+    // A mat under the whole table: its own pile, and the holder `h` with its pile on top.
+    const mat = { type: 'holder', width: 900, height: 900, childIds: [], hasPileChild: true };
+    const own = { type: 'deck', x: 600, y: 600, ...size, cardIds: [], isPile: true };
+    const both = tabletopReducer(start({}, wid('mat', mat), wid('own', own)), drop('x', 'mat'));
+    expect([cardIds(both, 'own'), cardIds(both)]).toEqual([['x'], ['p']]);
+    const onlyTheirs = tabletopReducer(start({}, wid('mat', mat)), drop('x', 'mat'));
+    expect([childIds(onlyTheirs, 'mat'), cardIds(onlyTheirs)]).toEqual([['x'], ['p']]);
+  });
+
+  it('keeps a card loose when several piles lie on it and none is named', () => {
+    const second = wid('second', { type: 'deck', x: 410, ...size, cardIds: [], isPile: true });
+    const after = [draw(), drop('x')].reduce(tabletopReducer, start({}, second));
+    expect(childIds(after)).toEqual(['b', 'x']);
+  });
+
   it('leaves a card drawn from its pile into a hand or onto the table alone', () => {
     const s = start({});
     expect(childIds(tabletopReducer(s, draw('pile', 'hand')), 'hand')).toEqual(['p']);
