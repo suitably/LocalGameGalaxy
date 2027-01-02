@@ -3,7 +3,9 @@ import { vibrate } from '../../../lib/haptics';
 import { randomInt } from '../../../lib/secureRandom';
 import { verdictOf } from '../logic/gaps';
 import { keepCorrection } from '../logic/library';
+import { resumeTurn } from '../logic/resumeTurn';
 import { replaceSong } from '../logic/round';
+import { dropSavedTimeline, type SavedTimeline } from '../logic/savedTimeline';
 import {
   nextTurn,
   placeLate,
@@ -32,9 +34,14 @@ const feelVerdict = (turn: RevealedTurn) => vibrate(verdictOf(turn) === 'right' 
 const isOpen = (game: TimelineGame): game is PlacingTurn | VetoingTurn =>
   game.phase === 'placing' || game.phase === 'vetoing';
 
-/** The running game with timelines (null in the setup). `deck` is the playlist as it is now. */
-export function useTimelineGame(deck: Deck) {
-  const [game, setGame] = useState<TimelineGame | null>(null);
+/**
+ * The running game with timelines (null in the setup), `saved` when that one goes on. `deck` is the
+ * playlist as it is now.
+ */
+export function useTimelineGame(deck: Deck, saved?: SavedTimeline) {
+  const [game, setGame] = useState<TimelineGame | null>(() =>
+    saved ? resumeTurn(saved.turn, deck, randomInt) : null,
+  );
   /** Tells a game from the one before it, which can be at the same song count. */
   const [gameNumber, setGameNumber] = useState(0);
 
@@ -95,7 +102,11 @@ export function useTimelineGame(deck: Deck) {
       }),
     [],
   );
-  const leave = useCallback(() => setGame(null), []);
+  /** Gives the game up, also the one kept for a reload. */
+  const leave = useCallback(() => {
+    dropSavedTimeline();
+    setGame(null);
+  }, []);
   const chips = useChips(setGame);
 
   return {

@@ -3,13 +3,14 @@ import { giveDecade } from '../logic/teams';
 import type { TimelineSide } from '../logic/types';
 
 /**
- * The players for whom the right decade is enough. Kept by name, for as long as the timeline game
- * is open; the list of players itself is shared with other games and knows nothing of it.
+ * The players for whom the right decade is enough, beginning with `first`. Kept by name: the list
+ * of players itself is shared with other games and knows nothing of it.
  */
-export function useDecadePlayers() {
-  const [marked, setMarked] = useState<readonly string[]>([]);
+export function useDecadePlayers(first: readonly string[]) {
+  const [marked, setMarked] = useState(first);
 
   return {
+    marked,
     has: (name: string) => marked.includes(name),
     toggle: (name: string) =>
       setMarked((now) => (now.includes(name) ? now.filter((n) => n !== name) : [...now, name])),

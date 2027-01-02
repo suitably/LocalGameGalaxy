@@ -3,13 +3,18 @@ import { useTranslation } from 'react-i18next';
 import { assignTeams, carryTeams, pinTeams, sidesOf, type TeamPicks } from '../logic/teams';
 
 /**
- * The teams chosen in the setup (none with a `teamCount` of 0) and who is in which. Not `playing`
- * in teams, as in a game together, keeps the choice, but every player is a side of their own.
+ * The teams chosen in the setup (none with a `teamCount` of 0) and who is in which, beginning with
+ * `first`. Not `playing` in teams, as in a game together, keeps the choice, but every player is a
+ * side of their own.
  */
-export function useTimelineTeams(names: readonly string[], playing: boolean) {
+export function useTimelineTeams(
+  names: readonly string[],
+  playing: boolean,
+  first: { teamCount: number; picks: TeamPicks },
+) {
   const { t } = useTranslation();
-  const [teamCount, setCount] = useState(0);
-  const [picks, setPicks] = useState<TeamPicks>({});
+  const [teamCount, setCount] = useState(first.teamCount);
+  const [picks, setPicks] = useState<TeamPicks>(first.picks);
   const teams = assignTeams(names, picks, teamCount);
 
   const sidesFor = (players: readonly string[], teamOf: readonly number[]) =>
@@ -19,6 +24,7 @@ export function useTimelineTeams(names: readonly string[], playing: boolean) {
 
   return {
     teamCount,
+    picks,
     teams,
     /** Who takes turns. */
     sides: sidesFor(names, teams),

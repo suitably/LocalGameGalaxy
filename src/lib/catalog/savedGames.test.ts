@@ -8,6 +8,7 @@ import { createInitialSheet } from '../../games/qwixx/logic/qwixxSheet';
 import { sudokuGenerator } from '../../games/sudoku/logic/sudokuGenerator';
 import { emptySession, sessionReducer } from '../../games/tabletop/scripted/logic/session';
 import { saveSession } from '../../games/tabletop/scripted/logic/sessionStore';
+import { DEFAULT_OPTIONS } from '../../games/tunetrace/logic/timelineOptions';
 import { getDailyStorageKey, getTodayDateKey } from '../../games/wordle/logic/dailyKey';
 import { storage, STORAGE_KEYS } from '../storage';
 
@@ -104,6 +105,25 @@ describe('hasSavedGame: a started and unfinished game on this device', () => {
     const key = STORAGE_KEYS.WEREWOLF_STATE;
     expect(after(key, { state: { phase: 'NIGHT', players: [] } }, 'werewolf')).toBe(true);
     expect(after(key, { state: { phase: 'GAME_OVER', players: [] } }, 'werewolf')).toBe(false);
+  });
+
+  it('tunetrace: a game with timelines from its first turn on', () => {
+    const key = STORAGE_KEYS.TUNETRACE_TIMELINE_GAME;
+    const song = { title: 'T', artist: 'A', year: '1980', youtubeId: 'x' };
+    const turn = {
+      phase: 'placing',
+      mode: 'together',
+      players: [{ id: '0', name: 'Ada' }],
+      songs: [song],
+      lives: 3,
+      round: 1,
+      played: ['x', 'y'],
+      playerId: '0',
+      song: { ...song, youtubeId: 'y' },
+    };
+    const game = { turn, deckIds: ['de'], names: ['Ada'], options: DEFAULT_OPTIONS };
+    expect(after(key, game, 'tunetrace')).toBe(true);
+    expect(after(key, { ...game, turn: { ...turn, phase: 'finished' } }, 'tunetrace')).toBe(false);
   });
 
   it("wordle: today's word with a guess", () => {
