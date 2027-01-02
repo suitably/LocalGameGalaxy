@@ -94,6 +94,24 @@ describe('calculateTotalScore', () => {
     expect(s.missesPenalty).toBe(10);
     expect(s.total).toBe(6 + 3 - 10);
   });
+  it('adds all four rows, each with its own number of crosses', () => {
+    const sheet: PlayerSheet = {
+      ...createInitialSheet(),
+      red: { crossed: [2, 3], isLocked: false },
+      yellow: { crossed: [2, 3, 4], isLocked: false },
+      green: { crossed: [12, 11, 10, 9], isLocked: false },
+      blue: { crossed: [12, 11, 10, 9, 8], isLocked: false },
+      misses: 3,
+    };
+    expect(calculateTotalScore(sheet)).toMatchObject({
+      red: 3,
+      yellow: 6,
+      green: 10,
+      blue: 15,
+      missesPenalty: 15,
+      total: 19,
+    });
+  });
   it('adds the lock bonus cross for a self-closed row', () => {
     const sheet: PlayerSheet = {
       ...createInitialSheet(),
@@ -118,6 +136,27 @@ describe('calculateTotalScore', () => {
     expect(s.green).toBe(0);
     expect(s.bonusRedYellow).toBe(2);
     expect(s.bonusGreenBlue).toBeUndefined();
+  });
+  it('counts both big_points bonus rows, each for its own two colors', () => {
+    const sheet = createInitialSheet('P', 'big_points');
+    sheet.red = { crossed: [2, 3], isLocked: false };
+    sheet.yellow = { crossed: [2], isLocked: false };
+    sheet.green = { crossed: [12, 11, 10], isLocked: false };
+    sheet.blue = { crossed: [12, 11, 10, 9], isLocked: false };
+    sheet.bonusRows!.bonus_red_yellow = { crossed: [2], isLocked: false };
+    sheet.bonusRows!.bonus_green_blue = { crossed: [12, 11], isLocked: false };
+    sheet.misses = 1;
+    // Crosses with the bonus rows: red 3, yellow 2, green 5, blue 6
+    expect(calculateTotalScore(sheet)).toMatchObject({
+      red: 6,
+      yellow: 3,
+      green: 15,
+      blue: 21,
+      bonusRedYellow: 1,
+      bonusGreenBlue: 2,
+      missesPenalty: 5,
+      total: 40,
+    });
   });
   it('scores stairs as a fifth category in connected_stairs', () => {
     const sheet = createInitialSheet('P', 'connected_stairs');

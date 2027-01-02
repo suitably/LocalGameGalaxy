@@ -58,6 +58,6 @@ describe('qwixx audit', () => {
     // Either the uncross is refused or the unsupported bonus cross is removed.
     const supported = s.mySheet.red.crossed.includes(5) || s.mySheet.yellow.crossed.includes(5);
     expect(bonusCrossed.length === 0 || supported).toBe(true);
-    expect(calculateTotalScore(s.mySheet).total).toBeGreaterThanOrEqual(0);
+    expect(calculateTotalScore(s.mySheet).total).toBe(0);
   });
 });
