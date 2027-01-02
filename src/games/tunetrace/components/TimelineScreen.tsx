@@ -12,50 +12,45 @@ import { SetupLayout } from '../../../components/Layout/SetupLayout';
 import { useScreenFocus } from '../../../components/Layout/useScreenFocus';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../../hooks/useWakeLock';
-import { defaultPlayerNames } from '../../../lib/defaultPlayerName';
-import { STORAGE_KEYS } from '../../../lib/storage';
 import { LocalPlayersDialog } from '../../../modules/pass-and-play';
-import { useLobbyPlayers } from '../../../modules/player-management';
-import { useDecadePlayers } from '../hooks/useDecadePlayers';
 import { useDeckMix } from '../hooks/useDeckMix';
 import { useTimelineGame } from '../hooks/useTimelineGame';
-import { useTimelineTeams } from '../hooks/useTimelineTeams';
-import { UNHURRIED, type Pace } from '../logic/pace';
+import { useTimelineSetup } from '../hooks/useTimelineSetup';
+import { dropSavedTimeline, keepSavedTimeline, type SavedTimeline } from '../logic/savedTimeline';
 import { hasEmptyTeam } from '../logic/teams';
-import { countFresh, DEFAULT_TARGET, MAX_TIMELINE_PLAYERS, songsNeeded } from '../logic/timeline';
-import type { Deck, TimelineRules, TimelineSide } from '../logic/types';
+import { countFresh, MAX_TIMELINE_PLAYERS, songsNeeded } from '../logic/timeline';
+import type { Deck, TimelineSide } from '../logic/types';
 import { TimelineEnd } from './TimelineEnd';
 import { TimelineRoundView } from './TimelineRoundView';
 import { TimelineSetup } from './TimelineSetup';
 
 interface TimelineScreenProps {
-  /** The playlist the game was opened with; the setup can add others. */
-  firstDeck: Deck;
+  /** The playlists the game was opened with; the setup can change them. */
+  firstDecks: readonly Deck[];
+  /** The game that goes on; without one the setup comes first. */
+  saved?: SavedTimeline;
   /** Every playlist of this device, with every correction made since. */
   decks: readonly Deck[];
   onExit: () => void;
 }
 
-export const TimelineScreen: React.FC<TimelineScreenProps> = ({ firstDeck, decks, onExit }) => {
+export const TimelineScreen: React.FC<TimelineScreenProps> = ({
+  firstDecks,
+  saved,
+  decks,
+  onExit,
+}) => {
   const { t } = useTranslation();
-  const lobby = useLobbyPlayers({
-    shared: true,
-    storageKey: STORAGE_KEYS.TUNETRACE_PLAYERS,
-    defaultPlayers: defaultPlayerNames(2),
-    minPlayers: 1,
-    maxPlayers: MAX_TIMELINE_PLAYERS,
-  });
-  const { players: seats, setPlayers } = lobby;
-  const decade = useDecadePlayers();
-  const [target, setTarget] = useState<number>(DEFAULT_TARGET);
-  /** Null for a game without chips. */
-  const [startChips, setStartChips] = useState<number | null>(null);
-  const [mode, setMode] = useState<TimelineRules['mode']>('versus');
-  const [pace, setPace] = useState<Pace>(UNHURRIED);
-  const rules: TimelineRules = mode === 'versus' ? { mode, target, startChips } : { mode };
-  const mix = useDeckMix(firstDeck, decks);
-  const { deck } = mix;
-  const { game, gameNumber, start, rename, leave, ...play } = useTimelineGame(deck);
+  const { names, setNames, change, options, ...setup } = useTimelineSetup(saved);
+  const { teams, decade, rules, pace } = setup;
+  const mix = useDeckMix(firstDecks, decks);
+  const { chosen, deck } = mix;
+  const { game, gameNumber, start, rename, leave, ...play } = useTimelineGame(deck, saved);
+  useEffect(() => {
+    if (game?.phase === 'finished') dropSavedTimeline();
+    else if (game)
+      keepSavedTimeline({ turn: game, deckIds: chosen.map(({ id }) => id), names, options });
+  }, [game, chosen, names, options]);
   const [dialog, setDialog] = useState<'help' | 'players' | 'restart' | 'leave' | null>(null);
   const closeDialog = () => setDialog(null);
   const phase = game?.phase ?? 'setup';
@@ -64,8 +59,6 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ firstDeck, decks
   const drawn = `${gameNumber}-${game?.played.length ?? 0}`;
   useScreenFocus(`${phase}-${drawn}`);
 
-  const seatNames = seats.map(({ name }) => name);
-  const teams = useTimelineTeams(seatNames, mode === 'versus');
   const startWith = (sides: readonly TimelineSide[]) => {
     // Other players can need more songs than the playlists have or leave a team empty; the setup
     // says so.
@@ -73,7 +66,7 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ firstDeck, decks
     else start(sides, rules);
   };
   /** Pinned, so that a player who leaves later moves nobody else to another team. */
-  const startAgain = () => startWith(decade.follow(teams.replace(seatNames), seatNames));
+  const startAgain = () => startWith(decade.follow(teams.replace(names), names));
 
   const { setHomeAction, setMenuItems } = useHeaderLayout();
   useEffect(() => {
@@ -98,17 +91,10 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ firstDeck, decks
       {!game && (
         <SetupLayout>
           <TimelineSetup
+            {...setup}
             mix={mix}
             decks={decks}
-            lobby={lobby}
-            teams={teams}
-            decade={decade}
-            rules={rules}
-            onMode={setMode}
-            onTarget={setTarget}
-            onStartChips={setStartChips}
-            pace={pace}
-            onPace={setPace}
+            onChange={change}
             onStart={startAgain}
           />
         </SetupLayout>
@@ -148,16 +134,18 @@ export const TimelineScreen: React.FC<TimelineScreenProps> = ({ firstDeck, decks
       />
       <LocalPlayersDialog
         open={dialog === 'players'}
-        names={seatNames}
+        names={names}
         maxPlayers={MAX_TIMELINE_PLAYERS}
-        onRename={(names) => {
-          setPlayers((now) => now.map((seat, i) => ({ ...seat, name: names[i] ?? seat.name })));
-          rename(decade.follow(teams.rename(names), names, seatNames));
+        onRename={(renamed) => {
+          setup.lobby.setPlayers((now) =>
+            now.map((seat, i) => ({ ...seat, name: renamed[i] ?? seat.name })),
+          );
+          rename(decade.follow(teams.rename(renamed), renamed, names));
           closeDialog();
         }}
-        onApply={(names, before) => {
-          setPlayers((now) => names.map((name) => now.find((p) => p.name === name) ?? { name }));
-          startWith(decade.follow(teams.replace(names, before), names, before));
+        onApply={(others, before) => {
+          setNames(others);
+          startWith(decade.follow(teams.replace(others, before), others, before));
           closeDialog();
         }}
         onClose={closeDialog}

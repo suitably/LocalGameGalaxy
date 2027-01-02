@@ -11,8 +11,8 @@ import type { TimelinePlayer } from '../logic/types';
 interface TimelineScoresProps {
   players: readonly TimelinePlayer[];
   target: number;
-  /** Whose turn it is. */
-  currentId: string;
+  /** Whose turn it is; null when the game is over. */
+  currentId: string | null;
 }
 
 export const TimelineScores: React.FC<TimelineScoresProps> = ({ players, target, currentId }) => (

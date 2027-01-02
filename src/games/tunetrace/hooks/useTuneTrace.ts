@@ -10,8 +10,8 @@ const NO_DECKS: Deck[] = [];
 
 /** Decks of this device and the round being played (null on the start screen). */
 export function useTuneTrace() {
-  // Undefined until the device's storage has answered.
-  const stored = useLiveQuery(() => loadDecks().catch(() => NO_DECKS), []);
+  // Undefined until the device's storage has answered, null when it failed.
+  const stored = useLiveQuery(() => loadDecks().catch(() => null), []);
   const decks = stored ?? NO_DECKS;
   const [round, setRound] = useState<Round | null>(null);
 
@@ -58,6 +58,8 @@ export function useTuneTrace() {
   return {
     decks,
     isReady: stored !== undefined,
+    /** Whether `decks` really are the decks of this device. */
+    isLoaded: !!stored,
     round,
     playPlaylist,
     nextSong,

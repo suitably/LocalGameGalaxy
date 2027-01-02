@@ -21,7 +21,8 @@ import type { TimelineTeams } from '../hooks/useTimelineTeams';
 import { DEFAULT_CHIPS, START_CHIPS } from '../logic/chips';
 import type { Pace } from '../logic/pace';
 import { hasEmptyTeam } from '../logic/teams';
-import { countFresh, LIVES, MAX_TIMELINE_PLAYERS, songsNeeded, TARGETS } from '../logic/timeline';
+import { countFresh, LIVES, MAX_TIMELINE_PLAYERS, songsNeeded } from '../logic/timeline';
+import { TARGETS, type TimelineOptions } from '../logic/timelineOptions';
 import { bestTogether } from '../logic/togetherBest';
 import type { Deck, TimelineRules } from '../logic/types';
 import { DecadeCard } from './DecadeCard';
@@ -37,12 +38,10 @@ interface TimelineSetupProps {
   teams: TimelineTeams;
   decade: DecadePlayers;
   rules: TimelineRules;
-  onMode: (mode: TimelineRules['mode']) => void;
-  onTarget: (target: number) => void;
-  /** Null for a game without chips. */
-  onStartChips: (chips: number | null) => void;
   pace: Pace;
-  onPace: (pace: Pace) => void;
+  onChange: (
+    patch: Partial<Pick<TimelineOptions, 'mode' | 'target' | 'startChips' | 'pace'>>,
+  ) => void;
   onStart: () => void;
 }
 
@@ -55,11 +54,8 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
   teams,
   decade,
   rules,
-  onMode,
-  onTarget,
-  onStartChips,
   pace,
-  onPace,
+  onChange,
   onStart,
 }) => {
   const { t } = useTranslation();
@@ -100,7 +96,7 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
             value,
             label: t(`games.tunetrace.timeline.mode_${value}`),
           }))}
-          onChange={onMode}
+          onChange={(mode) => onChange({ mode })}
           description={
             rules.mode === 'together'
               ? t('games.tunetrace.together.hint', { lives: LIVES })
@@ -113,13 +109,13 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
               title={t('games.tunetrace.timeline.target')}
               value={rules.target}
               options={TARGETS.map((value) => ({ value, label: String(value) }))}
-              onChange={onTarget}
+              onChange={(target) => onChange({ target })}
               description={t('games.tunetrace.timeline.target_hint')}
             />
             <Box sx={{ mt: 2 }}>
               <SettingSwitch
                 checked={rules.startChips !== null}
-                onChange={(isOn) => onStartChips(isOn ? DEFAULT_CHIPS : null)}
+                onChange={(isOn) => onChange({ startChips: isOn ? DEFAULT_CHIPS : null })}
                 label={t('games.tunetrace.chips.title')}
                 description={t('games.tunetrace.chips.setting_hint')}
               />
@@ -129,12 +125,12 @@ export const TimelineSetup: React.FC<TimelineSetupProps> = ({
                 title={t('games.tunetrace.chips.at_start')}
                 value={rules.startChips}
                 options={START_CHIPS.map((value) => ({ value, label: String(value) }))}
-                onChange={onStartChips}
+                onChange={(startChips) => onChange({ startChips })}
               />
             )}
           </>
         )}
-        <PaceSettings pace={pace} onPace={onPace} />
+        <PaceSettings pace={pace} onPace={(next) => onChange({ pace: next })} />
         {rules.mode === 'together' && best > 0 && (
           <Typography variant="body2" sx={{ mt: 1 }}>
             {t('games.tunetrace.together.best', { count: best })}
