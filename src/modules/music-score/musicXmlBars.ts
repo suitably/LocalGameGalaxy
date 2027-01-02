@@ -92,12 +92,42 @@ type PlayBar = Pick<BarInfo, 'forward' | 'backward' | 'times' | 'endings' | 'nav
 const sameEndings = (a: number[] | null, b: number[] | null) =>
   !!a && !!b && a.length === b.length && a.every((n, k) => n === b[k]);
 
+/** First and last bar of the ending bracket that holds bar `i`. ":| |:" parts two first endings. */
+function bracketOf(bars: PlayBar[], i: number): [from: number, to: number] {
+  const joined = (k: number) =>
+    sameEndings(bars[k]?.endings ?? null, bars[k + 1]?.endings ?? null) &&
+    !(bars[k].backward && bars[k + 1].forward && bars[k].endings?.includes(1));
+  let from = i;
+  let to = i;
+  while (joined(from - 1)) from--;
+  while (joined(to)) to++;
+  return [from, to];
+}
+
+/**
+ * True when the repeat start of bar `i` lies inside an ending of the section around it
+ * ("[2. |: … :|"). A repeat start at a first ending opens a new section instead, unless its
+ * bracket began before it or repeats back once more than it starts.
+ */
+function startsInsideEnding(bars: PlayBar[], i: number): boolean {
+  const { forward, endings } = bars[i];
+  if (!forward || !endings) return false;
+  const [from, to] = bracketOf(bars, i);
+  if (!endings.includes(1) || from < i) return true;
+  const bracket = bars.slice(i, to + 1);
+  return bracket.filter((b) => b.backward).length > bracket.filter((b) => b.forward).length;
+}
+
+/** True when the repeat start of bar `i` opens a section of its own. */
+const startsSection = (bars: PlayBar[], i: number) =>
+  bars[i].forward && !startsInsideEnding(bars, i);
+
 /** The neighbouring ending brackets around bar `i` ("1.", "2.", "3."), as first and last bar. */
 function endingGroup(bars: PlayBar[], i: number): [from: number, to: number] {
   let from = i;
   let to = i;
-  while (from > 0 && !bars[from].forward && bars[from - 1].endings) from--;
-  while (to + 1 < bars.length && !bars[to + 1].forward && bars[to + 1].endings) to++;
+  while (from > 0 && !startsSection(bars, from) && bars[from - 1].endings) from--;
+  while (to + 1 < bars.length && !startsSection(bars, to + 1) && bars[to + 1].endings) to++;
   return [from, to];
 }
 
@@ -105,21 +135,22 @@ function endingGroup(bars: PlayBar[], i: number): [from: number, to: number] {
 const highestEnding = (bars: PlayBar[], from: number, to: number) =>
   Math.max(0, ...bars.slice(from, to + 1).flatMap((b) => b.endings ?? []));
 
-/** Passes of the section from `repeatStart` that the repeat sign of bar `i` closes. */
-function passesOf(bars: PlayBar[], repeatStart: number, i: number): number {
-  const to = bars[i].endings ? endingGroup(bars, i)[1] : i;
-  return Math.max(bars[i].times, highestEnding(bars, repeatStart, to));
-}
-
 /**
  * True when the ending bracket that holds bar `i` is the last pass: it has the highest number
- * of its group and its repeat sign, if any, does not ask for a pass after it.
+ * of its group and its repeat sign, if any, does not ask for a pass after it. The sign of a
+ * repeat inside the bracket does not count.
  */
 function isFinalEnding(bars: PlayBar[], i: number): boolean {
   const highest = highestEnding(bars, ...endingGroup(bars, i));
   if (!bars[i].endings?.includes(highest)) return false;
-  for (let j = i; j < bars.length && sameEndings(bars[j].endings, bars[i].endings); j++)
-    if (bars[j].backward && bars[j].times > highest) return false;
+  const [from, to] = bracketOf(bars, i);
+  let inside = false;
+  for (let j = from; j <= to; j++) {
+    if (startsInsideEnding(bars, j)) inside = true;
+    if (!bars[j].backward) continue;
+    if (!inside && bars[j].times > highest) return false;
+    inside = false;
+  }
   return true;
 }
 
@@ -130,10 +161,35 @@ function followsRepeatedEndings(bars: PlayBar[], i: number): boolean {
   return bars.slice(from, to + 1).some((b) => b.backward);
 }
 
+/** A repeated section while it is played. */
+interface Section {
+  start: number;
+  pass: number;
+  /** For a repeat inside an ending: the last bar of that bracket, and the section around it. */
+  inside?: { end: number; outer: Section };
+}
+
+/** Passes of `section` that the repeat sign of bar `i` asks for. */
+function passesOf(bars: PlayBar[], { start, inside }: Section, i: number): number {
+  // the bracket around a repeat numbers the passes of the outer section
+  if (inside && i <= inside.end) return bars[i].times;
+  const to = bars[i].endings ? endingGroup(bars, i)[1] : i;
+  return Math.max(bars[i].times, highestEnding(bars, inside ? inside.end + 1 : start, to));
+}
+
+/** True when the sign that ends a repeat inside an ending also has to repeat the outer section. */
+function repeatsOuter(bars: PlayBar[], { end, outer }: { end: number; outer: Section }, i: number) {
+  return (
+    !bars.slice(i + 1, end + 1).some((b) => b.backward) &&
+    outer.pass < highestEnding(bars, ...endingGroup(bars, i))
+  );
+}
+
 /**
  * Order in which written bars are played: repeats and numbered endings written out, then
  * D.C. / D.S. jumps (each taken once), "To Coda" and "Fine" (both only after such a jump).
  * A section with endings is repeated until its highest ending was played, whatever `times` says.
+ * A repeat inside an ending is played within that pass of the section around it.
  * After a D.C. / D.S. repeats are not taken again and only final endings are played.
  */
 export function playOrder(bars: PlayBar[]): number[] {
@@ -141,44 +197,55 @@ export function playOrder(bars: PlayBar[]): number[] {
   const navs = bars.map((b) => b.nav);
   const taken = new Set<string>();
   let i = 0;
-  let repeatStart = 0;
-  let pass = 1;
-  let jumped = false;
+  let section: Section = { start: 0, pass: 1 };
+  let repeated = false;
   let afterJump = false;
   const jumpTo = (target: number) => {
     i = target;
-    repeatStart = target;
-    pass = 1;
-    jumped = false;
+    section = { start: target, pass: 1 };
+  };
+  const repeat = () => {
+    section.pass++;
+    i = section.start;
+    repeated = true;
   };
   while (i < bars.length && order.length < MAX_PLAYED_BARS) {
     const bar = bars[i];
-    if (!jumped && (bar.forward || followsRepeatedEndings(bars, i))) {
-      repeatStart = i;
-      pass = 1;
-    }
-    jumped = false;
-    const skip = bar.endings
-      ? afterJump
-        ? !isFinalEnding(bars, i)
-        : !bar.endings.includes(pass)
-      : false;
+    const entered = !repeated;
+    repeated = false;
+    // a section that starts in the last bracket goes on after it
+    const goesOn = section.inside?.end === i - 1;
+    if (entered && (startsSection(bars, i) || (!goesOn && followsRepeatedEndings(bars, i))))
+      section = { start: i, pass: 1 };
+    const inBracket = !!section.inside && i <= section.inside.end;
+    const skip =
+      !!bar.endings &&
+      !inBracket &&
+      (afterJump ? !isFinalEnding(bars, i) : !bar.endings.includes(section.pass));
     if (skip) {
       i++;
       continue;
     }
+    if (entered && startsInsideEnding(bars, i)) {
+      const outer = inBracket && section.inside ? section.inside.outer : section;
+      section = { start: i, pass: 1, inside: { end: bracketOf(bars, i)[1], outer } };
+    }
     order.push(i);
     if (bar.backward) {
-      if (!afterJump && pass < passesOf(bars, repeatStart, i)) {
-        pass++;
-        i = repeatStart;
-        jumped = true;
+      if (!afterJump && section.pass < passesOf(bars, section, i)) {
+        repeat();
         continue;
       }
-      // after the last ending, `followsRepeatedEndings` starts the next section
-      if (!bar.endings) {
-        pass = 1;
-        repeatStart = i + 1;
+      const inside = section.inside;
+      if (inside && i <= inside.end) {
+        section = inside.outer;
+        if (!afterJump && repeatsOuter(bars, inside, i)) {
+          repeat();
+          continue;
+        }
+      } else if (!bar.endings) {
+        // after the last ending, `followsRepeatedEndings` starts the next section
+        section = { start: i + 1, pass: 1 };
       }
     }
     const nav = bar.nav;

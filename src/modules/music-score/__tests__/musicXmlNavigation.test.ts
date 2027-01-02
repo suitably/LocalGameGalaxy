@@ -133,3 +133,20 @@ describe('<harmony> chord symbols', () => {
     expect(parse([WHOLE]).chords).toBeUndefined();
   });
 });
+
+describe('repeat inside an ending (#2691)', () => {
+  it('plays a second ending that has its own repeat start', () => {
+    const ending = (n: number, before: string, after: string) =>
+      `<barline location="left"><ending number="${n}" type="start"/>${before}</barline>${WHOLE}` +
+      `<barline location="right"><ending number="${n}" type="stop"/>${after}</barline>`;
+    const back = '<repeat direction="backward"/>';
+    const song = parse([
+      FORWARD + WHOLE,
+      ending(1, '', back),
+      ending(2, '<repeat direction="forward"/>', back),
+      WHOLE,
+    ]);
+    expect(song.measureNumbers).toEqual([1, 2, 1, 3, 3, 4]);
+    expect(song.measureStarts).toEqual([0, 4, 8, 12, 16, 20]);
+  });
+});
