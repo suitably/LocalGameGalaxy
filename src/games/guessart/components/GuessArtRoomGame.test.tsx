@@ -32,6 +32,7 @@ vi.mock('../../../context/titleContextCore', () => ({ usePageTitle: () => {} }))
 vi.mock('../../../hooks/useWakeLock', () => ({ useWakeLock: () => {} }));
 vi.mock('../../../modules/party', () => ({
   InvitePlayersButton: () => null,
+  PartyRoomConnecting: () => null,
   PartyRoomNotices: () => null,
   SkipAwayPlayers: () => null,
   useFollowPartyLobby: () => {},

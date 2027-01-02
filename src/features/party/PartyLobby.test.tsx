@@ -152,10 +152,10 @@ describe('party lobby of the host (#1283)', () => {
 });
 
 describe('party lobby of a guest (#1283)', () => {
-  it('says first that the host is choosing, without start action or open code', () => {
+  it('says first what this device waits for, without start action or open code', () => {
     show(<PartyLobby />, INVITED);
-    expect(document.querySelector('[role="status"]')?.textContent).toContain(
-      'party.guestWaitingPrompt',
+    expect(document.querySelector('[role="status"]')?.textContent).toBe(
+      'party.guestStatus.looking',
     );
     expect(button('party.chooseAndStart')).toBeUndefined();
     expect(qrShown()).toBe(false);

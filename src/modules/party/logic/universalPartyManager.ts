@@ -15,6 +15,7 @@ import {
   setRoomRole,
 } from '../../room-game';
 import { devicePublicKey, isSealingSupported } from '../../room-game/sealed';
+import type { ChosenGame } from './chosenGame';
 import { handOverHost } from './hostHandover';
 import { termOf, type HostTerm } from './hostClaims';
 import { HostWatch, PROVISIONAL_MS, type RivalHost, type Speaker } from './hostWatch';
@@ -92,6 +93,8 @@ export interface PartyRoomState {
   lostHost?: { id: string; game: number };
   /** The standby device the host chose (`chosenStandbyId`); `at` orders the host's changes. */
   standby?: StandbyChoice;
+  /** What the host plays next (`chosenGameOf`). */
+  chosen?: ChosenGame;
   /** After a takeover: the host this one replaced, and its epoch (`hostClaims.ts`). */
   replaces?: { id: string; epoch: number };
   updatedAt: number;
@@ -899,9 +902,7 @@ class UniversalPartyManager {
     if (state?.hostId && state.hostId !== this.getMyPlayerId()) forgetSealedGame(state.roomId);
     // Kept games follow the room's host and mirror themselves to its standby host (ADR-0015).
     this.shareRoomRole();
-    if (this.currentRoomState) {
-      this.updateListeners.forEach((cb) => cb(this.currentRoomState!));
-    }
+    if (this.currentRoomState) this.updateListeners.forEach((cb) => cb(this.currentRoomState!));
   }
 
   private shareRoomRole(): void {
