@@ -133,7 +133,8 @@ The import-boundary rows for `src` and the import-cycle row have no baseline: an
 `no-explicit-any`, `max-lines`, `no-unused-vars` and the other rules configured as `warn` are enforced by a per-file ratchet, `npm run check:lint-budget` (`scripts/check-lint-budget.mjs`, logic in `scripts/lib/lint-budget.mjs`):
 
 - `scripts/lint-warning-baselines.json` holds the allowed warning count per file (generated 2026-10-21: 516 warnings in 157 files). A file above its count, or a new file with any warning, fails.
-- When a file improves, the check fails until the baseline is lowered: `npm run check:lint-budget -- --update` (only lowers, never raises). Commit the JSON in the same PR.
+- `scripts/line-count-baselines.json` holds the line count of every file over the `max-lines` limit of 300, counted as ESLint does (without blank lines and comments): the rule gives one warning per file, however long the file is (#2603). Such a file may not grow; move a part of it into its own file.
+- When a file improves, the check fails until the baseline is lowered: `npm run check:lint-budget -- --update` (only lowers, never raises). Commit the changed JSON in the same PR.
 - Runs in `pre-push`, `npm run quality-gates`, `npm run ci:gates` and the CI `lint` job. `lint-staged` runs `eslint --fix` (errors block; warnings are left to the budget), so a file with old warnings can be edited without `--no-verify`.
 - Errors still fail `npm run lint`.
 - `eslint.config.js` covers TypeScript and JavaScript: React rules apply to `src/`; `server/**/*.ts` and `signaling/**` get Node globals without them; `.js` / `.mjs` / `.cjs` (gate scripts, server tests, signaling, `public/sw-push.js`) get `eslint:recommended`, so `lint-staged` and this ratchet see them too.
