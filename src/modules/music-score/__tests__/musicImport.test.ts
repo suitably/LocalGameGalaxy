@@ -24,6 +24,86 @@ describe('playOrder', () => {
     ];
     expect(playOrder(bars)).toEqual([0, 1, 1, 1]);
   });
+
+  describe('with more than two endings (#2683)', () => {
+    type Bar = Parameters<typeof playOrder>[0][number];
+    const plain = (more: Partial<Bar> = {}): Bar => ({
+      forward: false,
+      backward: false,
+      times: 2,
+      endings: null,
+      ...more,
+    });
+    const start = (more: Partial<Bar> = {}) => plain({ forward: true, ...more });
+    /** An ending of one bar that repeats back. */
+    const back = (endings: number[], times = 2) => plain({ endings, backward: true, times });
+    const last = (...endings: number[]) => plain({ endings });
+    /** Played bars, counted from 1 as in the score. */
+    const played = (...bars: Bar[]) => playOrder(bars).map((i) => i + 1);
+
+    it('plays each of three endings once', () => {
+      expect(played(start(), back([1]), back([2]), last(3), plain())).toEqual([
+        1, 2, 1, 3, 1, 4, 5,
+      ]);
+    });
+
+    it('plays each of four endings once', () => {
+      expect(played(start(), back([1]), back([2]), back([3]), last(4), plain())).toEqual([
+        1, 2, 1, 3, 1, 4, 1, 5, 6,
+      ]);
+    });
+
+    it('goes on after a last ending that closes with a repeat sign', () => {
+      expect(played(start(), back([1]), back([2]), back([3]), plain())).toEqual([
+        1, 2, 1, 3, 1, 4, 5,
+      ]);
+    });
+
+    it('plays a shared "1, 2" ending twice, with and without a repeat count', () => {
+      const expected = [1, 2, 1, 2, 1, 3, 4];
+      expect(played(start(), back([1, 2]), last(3), plain())).toEqual(expected);
+      expect(played(start(), back([1, 2], 3), last(3), plain())).toEqual(expected);
+    });
+
+    it('alternates endings "1, 3" and "2, 4"', () => {
+      expect(played(start(), back([1, 3]), back([2, 4]), plain())).toEqual([
+        1, 2, 1, 3, 1, 2, 1, 3, 4,
+      ]);
+    });
+
+    it('repeats endings of several bars', () => {
+      expect(
+        played(start(), last(1), back([1]), last(2), back([2]), last(3), last(3), plain()),
+      ).toEqual([1, 2, 3, 1, 4, 5, 1, 6, 7, 8]);
+    });
+
+    it('takes a repeat sign after the endings for all of them', () => {
+      expect(played(start(), last(1), last(2), last(3), plain({ backward: true }))).toEqual([
+        1, 2, 5, 1, 3, 5, 1, 4, 5,
+      ]);
+    });
+
+    it('counts anew in the next section, with and without a repeat start', () => {
+      const first = [start(), back([1]), back([2]), last(3)];
+      const order = [1, 2, 1, 3, 1, 4, 5, 6, 5, 7, 5, 8];
+      expect(played(...first, start(), back([1]), back([2]), last(3))).toEqual(order);
+      expect(played(...first, plain(), back([1]), back([2]), last(3))).toEqual(order);
+    });
+
+    it('plays only the last ending after a D.S.', () => {
+      const segno = start({ nav: { segno: '' } });
+      const ds = plain({ nav: { dalsegno: '' } });
+      const order = [1, 2, 1, 3, 1, 4, 5, 1, 4, 5];
+      expect(played(segno, back([1]), back([2]), last(3), ds)).toEqual(order);
+      expect(played(segno, back([1]), back([2]), back([3]), ds)).toEqual(order);
+    });
+
+    it('skips a lone first ending after a D.S.', () => {
+      const segno = start({ nav: { segno: '' } });
+      const ds = plain({ nav: { dalsegno: '' } });
+      expect(played(segno, back([1]), ds)).toEqual([1, 2, 1, 3, 1, 3]);
+    });
+  });
 });
 
 describe('parseMusicXml', () => {
