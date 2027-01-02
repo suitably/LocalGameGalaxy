@@ -14,7 +14,6 @@ const DEFAULT_CHILD_HEIGHT = 120;
 export const STACK_OFFSET = 2;
 const FAN_CARD_WIDTH = 80;
 export const FAN_PADDING = 16;
-const FAN_MIN_SPREAD = 36;
 const FAN_MIN_TOP = 4;
 /** Space between two cards of a `grid` holder. */
 const GRID_GAP = 4;
@@ -45,21 +44,38 @@ export function layoutHand(
   );
 }
 
+const widthOf = (w?: TabletopWidget) => w?.width || DEFAULT_CHILD_WIDTH;
+const heightOf = (w?: TabletopWidget) => w?.height || DEFAULT_CHILD_HEIGHT;
+
+/** `x`/`y` moved inside the holder; a child larger than it starts at its top left corner. */
+function insideHolder(
+  holder: HolderWidget,
+  child: TabletopWidget | undefined,
+  x: number,
+  y: number,
+) {
+  const clamp = (v: number, min: number, size: number, own: number) =>
+    Math.min(Math.max(v, min), min + Math.max(0, size - own));
+  return {
+    x: clamp(x, holder.x, holder.width, widthOf(child)),
+    y: clamp(y, holder.y, holder.height, heightOf(child)),
+  };
+}
+
+/** Side by side, closer together when there are more than fit, so the last one ends inside. */
 function fanPositions(holder: HolderWidget, widgets: Record<string, TabletopWidget>) {
   const total = holder.childIds.length;
   const maxSpread = FAN_CARD_WIDTH + FAN_PADDING;
-  const availableWidth = Math.max(0, holder.width - FAN_CARD_WIDTH - 2 * FAN_PADDING);
-  const spread =
-    total > 1
-      ? Math.min(maxSpread, Math.max(FAN_MIN_SPREAD, availableWidth / (total - 1)))
-      : maxSpread;
+  const cardW = Math.max(...holder.childIds.map((id) => widthOf(widgets[id])));
+  const free = Math.max(0, holder.width - cardW);
+  const padding = Math.min(FAN_PADDING, free / 2);
+  const spread = total > 1 ? Math.min(maxSpread, (free - 2 * padding) / (total - 1)) : maxSpread;
   const y = holder.y + Math.max(FAN_MIN_TOP, (holder.height - DEFAULT_CHILD_HEIGHT) / 2);
   const layout: HolderLayout = {};
   holder.childIds.forEach((id, idx) => {
     if (!widgets[id]) return;
     layout[id] = {
-      x: holder.x + FAN_PADDING + idx * spread,
-      y,
+      ...insideHolder(holder, widgets[id], holder.x + padding + idx * spread, y),
       zIndex: holder.zIndex + CHILD_Z_OFFSET + idx,
     };
   });
@@ -83,8 +99,6 @@ function gridTrack(size: number, childSize: number, used: number) {
  */
 function gridPositions(holder: HolderWidget, widgets: Record<string, TabletopWidget>) {
   const children = holder.childIds.map((id) => widgets[id]).filter(Boolean);
-  const widthOf = (w: TabletopWidget) => w.width || DEFAULT_CHILD_WIDTH;
-  const heightOf = (w: TabletopWidget) => w.height || DEFAULT_CHILD_HEIGHT;
   const cellW = Math.max(...children.map(widthOf));
   const cellH = Math.max(...children.map(heightOf));
   const cols = gridTrack(holder.width, cellW, 1);
@@ -110,8 +124,9 @@ function gridPositions(holder: HolderWidget, widgets: Record<string, TabletopWid
 
 /**
  * Positions after `snappedId` joined `holder` (which already lists it). Hands, fans and grids
- * re-lay all children; a stack places only the snapped widget. A holder without a
- * known layout (e.g. a game board) keeps the widget where it was dropped, inside the holder.
+ * re-lay all children; a stack places only the snapped widget, on top of the others. A holder
+ * without a known layout (e.g. a game board) keeps the widget where it was dropped, inside the
+ * holder.
  */
 export function layoutHolderChildren(
   holder: HolderWidget,
@@ -123,25 +138,17 @@ export function layoutHolderChildren(
   if (holder.layout === 'grid') return gridPositions(holder, widgets);
 
   const child = widgets[snappedId];
-  const index = holder.childIds.indexOf(snappedId);
-  const childW = child?.width || DEFAULT_CHILD_WIDTH;
-  const childH = child?.height || DEFAULT_CHILD_HEIGHT;
   const zIndex = Math.max(child?.zIndex ?? 0, holder.zIndex + CHILD_Z_OFFSET);
   if (holder.layout !== 'stack') {
-    const clamp = (v: number, min: number, size: number, own: number) =>
-      Math.min(Math.max(v, min), min + Math.max(0, size - own));
-    return {
-      [snappedId]: {
-        x: clamp(child?.x ?? holder.x, holder.x, holder.width, childW),
-        y: clamp(child?.y ?? holder.y, holder.y, holder.height, childH),
-        zIndex,
-      },
-    };
+    const at = insideHolder(holder, child, child?.x ?? holder.x, child?.y ?? holder.y);
+    return { [snappedId]: { ...at, zIndex } };
   }
-  const offset = index * STACK_OFFSET;
-  const x = holder.x + Math.max(0, Math.round((holder.width - childW) / 2)) + offset;
-  const y = holder.y + Math.max(0, Math.round((holder.height - childH) / 2)) + offset;
-  return { [snappedId]: { x, y, zIndex } };
+  const offset = holder.childIds.indexOf(snappedId) * STACK_OFFSET;
+  const x = holder.x + Math.max(0, Math.round((holder.width - widthOf(child)) / 2)) + offset;
+  const y = holder.y + Math.max(0, Math.round((holder.height - heightOf(child)) / 2)) + offset;
+  const below = holder.childIds.filter((id) => id !== snappedId && widgets[id]);
+  const onTop = Math.max(zIndex, ...below.map((id) => (widgets[id].zIndex ?? 0) + 1));
+  return { [snappedId]: { ...insideHolder(holder, child, x, y), zIndex: onTop } };
 }
 
 /** Writes `layout` into `widgets` (mutates the map, not the widgets); `parent` is set when given. */

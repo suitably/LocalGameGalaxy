@@ -3,7 +3,7 @@
  */
 import { shuffled } from '../rng';
 import type { TabletopWidget, CardWidget, DeckWidget, HolderWidget } from '../types';
-import { applyLayout, layoutHand } from '../holderLayout';
+import { applyLayout, layoutHolderChildren } from '../holderLayout';
 import { isHandHolderWidget } from '../handHolder';
 import { removeFromHolderAndUpdateHand } from './holderMembership';
 import { removeFromDecks, setRemainingCards, withCardIds } from './deckMembership';
@@ -119,87 +119,45 @@ export function deckReducer(state: TabletopGameState, action: DeckAction): Table
       setRemainingCards(widgets, deck, remainingDeckIds);
 
       const card = widgets[drawnCardId] as CardWidget | undefined;
-      const cardWidth = card?.width || 80;
-      const cardHeight = card?.height || 120;
-
-      let nextX = deck.x + deck.width + 16;
-      let nextY = deck.y;
-      /** The holder the card goes into: `childIds` and `parent` always change together. */
-      let parent: string | undefined;
-
-      if (action.payload.position) {
-        nextX = action.payload.position.x;
-        nextY = action.payload.position.y;
-      } else if (target) {
-        const holder = target as HolderWidget;
-        const childIndex = holder.childIds.length;
-        widgets[holder.id] = {
-          ...holder,
-          childIds: [...holder.childIds, drawnCardId],
-        };
-        parent = holder.id;
-        const spread = Math.min(30, (holder.width - 40) / Math.max(1, childIndex + 1));
-        nextX = holder.x + 10 + childIndex * spread;
-        nextY = holder.y + 10;
-      } else {
-        const handHolder = Object.values(widgets).find((w) =>
-          isHandHolderWidget(w as HolderWidget),
-        ) as HolderWidget | undefined;
-        if (handHolder) {
-          const updatedChildIds = [...handHolder.childIds, drawnCardId];
-          widgets[handHolder.id] = {
-            ...handHolder,
-            childIds: updatedChildIds,
-          };
-
-          if (card) {
-            widgets[drawnCardId] = {
-              ...card,
-              inPile: false,
-              pileId: undefined,
-              faceUp: true,
-              activeFace: 1,
-              zIndex: 2000000,
-            };
-          }
-
-          applyLayout(widgets, layoutHand(handHolder, updatedChildIds, widgets), handHolder.id);
-        } else {
-          nextX = Math.round(state.game.table.width / 2 - cardWidth / 2);
-          nextY = Math.round(state.game.table.height - cardHeight - 30);
-          if (card) {
-            widgets[drawnCardId] = {
-              ...card,
-              parent: undefined,
-              x: nextX,
-              y: nextY,
-              inPile: false,
-              pileId: undefined,
-              faceUp: true,
-              activeFace: 1,
-              zIndex: 2000000,
-            };
-          }
-        }
-      }
-
-      if (card && (action.payload.position || action.payload.targetHolderId)) {
-        const faceUp = action.payload.position ? (action.payload.faceUp ?? true) : true;
-        // Laid on the table, a card goes on top of what lies there (a layout overlaps in order).
-        const zIndex = action.payload.position
-          ? Math.max(DRAWN_Z - 1, ...Object.values(widgets).map((w) => w.zIndex || 0)) + 1
-          : DRAWN_Z;
+      const topZ = Math.max(0, ...Object.values(widgets).map((w) => w.zIndex || 0));
+      const faceUp = position ? (action.payload.faceUp ?? true) : true;
+      /** The drawn card outside its deck, on the side it shows. */
+      const place = (x: number, y: number, zIndex: number, parent?: string) => {
+        if (!card) return;
         widgets[drawnCardId] = {
           ...card,
           parent,
-          x: nextX,
-          y: nextY,
+          x,
+          y,
           inPile: false,
           pileId: undefined,
           faceUp,
           activeFace: faceUp ? 1 : 0,
           zIndex,
         };
+      };
+
+      const holder = (target ?? Object.values(widgets).find(isHandHolderWidget)) as
+        HolderWidget | undefined;
+      if (position) {
+        // Laid on the table, a card goes on top of what lies there (a layout overlaps in order).
+        place(position.x, position.y, Math.max(DRAWN_Z, topZ + 1));
+      } else if (holder) {
+        // The holder the card goes into: `childIds` and `parent` always change together.
+        const index = holder.childIds.length;
+        const filled = { ...holder, childIds: [...holder.childIds, drawnCardId] };
+        widgets[holder.id] = filled;
+        // Where the card starts in a holder without a layout (game board); a layout moves it.
+        const spread = Math.min(30, (holder.width - 40) / (index + 1));
+        place(holder.x + 10 + index * spread, holder.y + 10, topZ + 1, holder.id);
+        applyLayout(widgets, layoutHolderChildren(filled, widgets, drawnCardId), holder.id);
+      } else {
+        const { width, height } = state.game.table;
+        place(
+          Math.round(width / 2 - (card?.width || 80) / 2),
+          Math.round(height - (card?.height || 120) - 30),
+          DRAWN_Z,
+        );
       }
 
       return {
