@@ -5,6 +5,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { COPY, SOURCE, isCurrent } from './lib/push-relay-webpush.mjs';
 
 const errors = [];
 const warnings = [];
@@ -115,7 +116,17 @@ for (const f of files.filter((x) => workflowFile.test(x))) {
   }
 }
 
-// 8. Large tracked files
+// 8. The push relay's copy of the Web Push file (#2601)
+try {
+  if (!isCurrent(read(SOURCE), read(COPY)))
+    errors.push(
+      `Generated part of ${COPY} differs from ${SOURCE}: change the source, then npm run sync:push-relay`,
+    );
+} catch (e) {
+  errors.push(`Push relay copy: ${e.message}`);
+}
+
+// 9. Large tracked files
 for (const f of files) {
   try {
     const mb = statSync(f).size / 1024 / 1024;

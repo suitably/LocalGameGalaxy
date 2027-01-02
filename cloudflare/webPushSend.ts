@@ -9,7 +9,7 @@
  * with that player's seat in the game snapshot. Only push-service endpoints are accepted, the
  * notification text is size-limited and its link must point at this site.
  */
-import { sendWebPush, type PushTarget } from './webPush';
+import { isPushEndpoint, sendWebPush, type PushTarget } from './webPush';
 
 export interface PushEnv {
   VAPID_PUBLIC_KEY?: string;
@@ -25,18 +25,6 @@ export interface SendRequest {
 
 const MAX_TEXT = 300;
 const B64URL = /^[A-Za-z0-9_-]+$/;
-
-/** Push services of Chrome/Android (FCM), Firefox, Edge/Windows and Safari/iOS. */
-export function isPushServiceHost(hostname: string): boolean {
-  return (
-    hostname === 'fcm.googleapis.com' ||
-    hostname === 'android.googleapis.com' ||
-    hostname.endsWith('.push.services.mozilla.com') ||
-    hostname.endsWith('.notify.windows.com') ||
-    hostname === 'web.push.apple.com' ||
-    hostname.endsWith('.push.apple.com')
-  );
-}
 
 const text = (value: unknown, max = MAX_TEXT): string | null =>
   typeof value === 'string' && value.length > 0 && value.length <= max ? value : null;
@@ -56,14 +44,8 @@ export function parseSendRequest(raw: unknown, siteOrigin: string): SendRequest 
   if (!raw || typeof raw !== 'object') return null;
   const { subscription, title, body, url, tag, icon } = raw as Record<string, unknown>;
   const sub = subscription as SendRequest['subscription'] | undefined;
-  let endpoint: URL;
-  try {
-    endpoint = new URL(sub?.endpoint ?? '');
-  } catch {
-    return null;
-  }
-  if (endpoint.protocol !== 'https:' || !isPushServiceHost(endpoint.hostname)) return null;
-  const { p256dh, auth } = sub?.keys ?? ({} as Partial<SendRequest['subscription']['keys']>);
+  if (!sub || !isPushEndpoint(sub.endpoint)) return null;
+  const { p256dh, auth } = sub.keys ?? ({} as Partial<SendRequest['subscription']['keys']>);
   if (!text(p256dh, 200) || !text(auth, 100) || !B64URL.test(p256dh!) || !B64URL.test(auth!))
     return null;
 
@@ -75,7 +57,7 @@ export function parseSendRequest(raw: unknown, siteOrigin: string): SendRequest 
   if (!target) return null;
 
   return {
-    subscription: { endpoint: endpoint.toString(), keys: { p256dh: p256dh!, auth: auth! } },
+    subscription: { endpoint: sub.endpoint, keys: { p256dh: p256dh!, auth: auth! } },
     payload: {
       title: t,
       body: b,

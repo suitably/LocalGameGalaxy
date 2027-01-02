@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { encryptForSubscription, vapidAuthorization } from '../../../cloudflare/webPush';
-import { handlePush, isPushServiceHost, parseSendRequest } from '../../../cloudflare/webPushSend';
+import { handlePush, parseSendRequest } from '../../../cloudflare/webPushSend';
 import { decrypt, makeReceiver, makeVapid, readVapidHeader } from './webPush.testUtils';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -15,10 +15,14 @@ describe('web push crypto (cloudflare/webPush.ts)', () => {
   it('signs a VAPID token the public key verifies, for the push service origin', async () => {
     const vapid = await makeVapid();
     const header = await vapidAuthorization('https://fcm.googleapis.com', vapid.keys);
-    expect(await readVapidHeader(header, vapid)).toMatchObject({
+    const claims = await readVapidHeader(header, vapid);
+    expect(claims).toMatchObject({
       aud: 'https://fcm.googleapis.com',
       sub: 'https://nexumia.de',
     });
+    const hoursLeft = (claims.exp * 1000 - Date.now()) / 3_600_000;
+    expect(hoursLeft).toBeGreaterThan(11);
+    expect(hoursLeft).toBeLessThanOrEqual(24); // push services refuse a longer one
   });
 });
 
@@ -33,14 +37,6 @@ describe('web push sender (cloudflare/webPushSend.ts)', () => {
     body: 'Du bist dran!',
     url: `${site}/#/games/guessart?gameId=1`,
   };
-
-  it('accepts only push-service endpoints', () => {
-    expect(isPushServiceHost('fcm.googleapis.com')).toBe(true);
-    expect(isPushServiceHost('updates.push.services.mozilla.com')).toBe(true);
-    expect(isPushServiceHost('web.push.apple.com')).toBe(true);
-    expect(isPushServiceHost('evil.example.com')).toBe(false);
-    expect(isPushServiceHost('fcm.googleapis.com.evil.com')).toBe(false);
-  });
 
   it('rejects other hosts, missing text and links to other sites', () => {
     expect(parseSendRequest(valid, site)).not.toBeNull();

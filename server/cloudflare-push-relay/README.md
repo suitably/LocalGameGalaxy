@@ -62,5 +62,6 @@ This repository already includes `.github/workflows/sync-upstream.yml`!
 
 - **Automatic Check:** Runs on schedule every Monday at 04:00 UTC, pulls any changes to `worker.ts`, `webpush.ts`, and pushes them to your `main` branch.
 - **Manual Trigger:** In your GitHub repository, go to **Actions** ➔ **Auto-Sync Upstream** ➔ **Run workflow** to update immediately on demand.
+- **Do not edit `webpush.ts`:** most of it is generated in LocalGameGalaxy from the file the app's own worker uses.
 - **Configuration Safe:** It never touches or overwrites your custom `wrangler.toml` (your worker name and KV bindings remain safe).
 - **Security Note:** In your GitHub repository settings under **Settings ➔ Actions ➔ General ➔ Workflow permissions**, ensure **"Read and write permissions"** is checked so the bot can push updates. If you prefer manual review, you can disable the schedule and run it manually whenever you want.
