@@ -21,6 +21,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   storage.remove(STORAGE_KEYS.HELPER_TOKEN);
   storage.remove(STORAGE_KEYS.HELPER_URL);
+  storage.remove(STORAGE_KEYS.MELODIQ_FAVORITES);
   clearSender = setPhoneHostSender((message) => sent.push(message));
   setPhoneHostConnected(true);
 });

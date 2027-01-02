@@ -35,7 +35,8 @@ const NOTICE = 'This story could not be opened.';
 const NOT_STORED = "This story could not be opened: this device's storage may be full or blocked.";
 let host: HTMLElement;
 let root: Root;
-const notify = vi.fn();
+/** A new one for each test: an opening that ends after its test does not speak in the next (#2610). */
+let notify = vi.fn();
 /** The address the router knows; the way back from the settings leads there. */
 const Known = () => {
   const { search, hash } = useLocation();
@@ -114,7 +115,7 @@ async function openLink(link: string) {
 
 beforeEach(() => {
   localStorage.clear();
-  notify.mockClear();
+  notify = vi.fn();
   translation.t = localeT('en');
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -188,10 +189,8 @@ it('forgets the link once another story is started', async () => {
 it('says it at once while a story is open, and leaves that story open', async () => {
   await openLink(linkTo('open', pack(snapshotOf('open'))));
   await shown(() => !button('Start story'));
-  await act(async () => {
-    window.location.hash = linkTo('unknown');
-    window.dispatchEvent(new HashChangeEvent('hashchange'));
-  });
+  await shown(() => window.location.hash === '#/games/storyteller');
+  await openAgain(linkTo('unknown'));
   await shown(() => notify.mock.calls.length > 0);
   expect(notify).toHaveBeenCalledWith(expect.stringContaining(NOTICE), 'warning');
   expect(button('Start story')).toBeUndefined();

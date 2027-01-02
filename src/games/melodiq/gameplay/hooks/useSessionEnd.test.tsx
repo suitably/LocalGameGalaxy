@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { expect, it, vi } from 'vitest';
-import { hasStorageWriteFailed } from '../../../../lib/storageWriteFailure';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { reportStorageWriteFailure } from '../../../../lib/storageWriteFailure';
 import type { Song } from '../../db';
 import { PlayerRuntime } from './PlayerRuntime';
 import { useSessionEnd } from './useSessionEnd';
@@ -12,6 +12,9 @@ const repository = vi.hoisted(() => ({
   getPlayerScores: vi.fn(async () => []),
 }));
 vi.mock('../../logic/melodiqRepository', () => repository);
+// Asked for its calls: a failure once reported stays for the whole session, here for all tests.
+vi.mock('../../../../lib/storageWriteFailure', { spy: true });
+beforeEach(() => vi.clearAllMocks());
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -52,7 +55,7 @@ it('stores no score for a singer whose microphone never opened (#1468)', async (
     { score: 1200, isRemote: false },
     { score: 0, isRemote: false, isNewRecord: false },
   ]);
-  expect(hasStorageWriteFailed()).toBe(false);
+  expect(reportStorageWriteFailure).not.toHaveBeenCalled();
 });
 
 it('shows a score that cannot be stored and brings up the storage warning (#2264)', async () => {
@@ -62,6 +65,6 @@ it('shows a score that cannot be stored and brings up the storage warning (#2264
   const heard = singer('heard');
   heard.trackScores = { 0: 1200 };
   expect(await endSong([heard])).toMatchObject([{ score: 1200, isNewRecord: false }]);
-  expect(hasStorageWriteFailed()).toBe(true);
+  expect(reportStorageWriteFailure).toHaveBeenCalledOnce();
   silent.forEach((spy) => spy.mockRestore());
 });

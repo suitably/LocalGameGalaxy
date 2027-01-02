@@ -13,36 +13,36 @@ import {
 } from './wordleStorage';
 import { wordleEngine } from './wordleEngine';
 
+let store: Record<string, string> = {};
+
+beforeAll(() => {
+  const mockStorage: Storage = {
+    getItem: (key: string) => store[key] ?? null,
+    setItem: (key: string, value: string) => {
+      store[key] = String(value);
+    },
+    removeItem: (key: string) => {
+      delete store[key];
+    },
+    clear: () => {
+      store = {};
+    },
+    key: (index: number) => Object.keys(store)[index] ?? null,
+    length: 0,
+  };
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: mockStorage,
+    writable: true,
+    configurable: true,
+  });
+});
+
+beforeEach(() => {
+  store = {};
+  vi.restoreAllMocks();
+});
+
 describe('wordleStorage', () => {
-  let store: Record<string, string> = {};
-
-  beforeAll(() => {
-    const mockStorage: Storage = {
-      getItem: (key: string) => store[key] ?? null,
-      setItem: (key: string, value: string) => {
-        store[key] = String(value);
-      },
-      removeItem: (key: string) => {
-        delete store[key];
-      },
-      clear: () => {
-        store = {};
-      },
-      key: (index: number) => Object.keys(store)[index] ?? null,
-      length: 0,
-    };
-    Object.defineProperty(globalThis, 'localStorage', {
-      value: mockStorage,
-      writable: true,
-      configurable: true,
-    });
-  });
-
-  beforeEach(() => {
-    store = {};
-    vi.restoreAllMocks();
-  });
-
   describe('getTodayDateKey', () => {
     it('formats a date as YYYY-MM-DD', () => {
       const testDate = new Date(2026, 8, 3); // 2026-09-03
