@@ -2,17 +2,10 @@ import { DRUM_VOICE_KEY, parseSticking, resolveDrumVoice, type DrumVoice } from 
 import { guessInstrument } from './instruments';
 import { playOrder, readBars } from './musicXmlBars';
 import { readHarmony, writeOutChords, type BarChord } from './musicXmlHarmony';
+import { playedTempoMap } from './playedTempo';
 import { xmlStrum } from './strumMarks';
 import { kid, kids, num, text } from './xmlDom';
-import type {
-  ScoreChord,
-  ScoreNote,
-  ScorePart,
-  ScoreSong,
-  TabPosition,
-  TempoEvent,
-  XmlParser,
-} from './types';
+import type { ScoreChord, ScoreNote, ScorePart, ScoreSong, TabPosition, XmlParser } from './types';
 
 const STEP: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 export class ScoreImportError extends Error {}
@@ -246,14 +239,8 @@ export function parseMusicXml(xml: string, fileName: string, parseXml: XmlParser
     starts.push(end);
     end += l;
   }
-  const tempoMap: TempoEvent[] = [];
-  order.forEach((k, idx) => {
-    const t = bars[k].tempo;
-    if (t && (!tempoMap.length || tempoMap[tempoMap.length - 1].bpm !== t))
-      tempoMap.push({ beat: starts[idx], bpm: t });
-  });
-  if (!tempoMap.length || tempoMap[0].beat > 0)
-    tempoMap.unshift({ beat: 0, bpm: tempoMap[0]?.bpm ?? 120 });
+  const tempoMarks = bars.flatMap((b, bar) => (b.tempo ? [{ bar, pos: 0, bpm: b.tempo }] : []));
+  const tempoMap = playedTempoMap(tempoMarks, order, starts, lengths);
 
   let chords: ScoreChord[] = [];
   const parts: ScorePart[] = partEls
