@@ -117,10 +117,27 @@ describe('ending brackets without a plain number (#2692)', () => {
     ]);
   });
 
-  it('counts on from the highest number of the group, not from the bracket before', () => {
+  it('counts on from all brackets of the group, not only from the one before', () => {
     const song = [FORWARD + WHOLE, ending('1, 3', { back: true }), ending('2', { back: true })];
     expect(played([...song, ending(' '), WHOLE])).toEqual([1, 2, 1, 3, 1, 2, 1, 4, 5]);
   });
+
+  it('takes the pass that the brackets before it leave free', () => {
+    const song = [FORWARD + WHOLE, ending('1, 3', { back: true })];
+    expect(played([...song, ending(' ', { back: true }), ending('4'), WHOLE])).toEqual([
+      1, 2, 1, 3, 1, 2, 1, 4, 5,
+    ]);
+    expect(played([...song, ending(' '), WHOLE])).toEqual([1, 2, 1, 3, 4]);
+  });
+
+  it.each(['dacapo="yes"', 'dalsegno="segno"'])(
+    'plays the bracket after a first ending that jumps back with %s',
+    (jump) => {
+      const start = sound('segno="segno"') + WHOLE;
+      const song = [start, ending('1', { after: sound(jump) }), ending(' '), WHOLE];
+      expect(played(song)).toEqual([1, 2, 1, 3, 4]);
+    },
+  );
 
   it('keeps the number for every bar under the bracket', () => {
     const open = '<barline location="left"><ending number=" " type="start"/></barline>' + WHOLE;

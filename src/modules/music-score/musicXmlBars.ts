@@ -27,14 +27,19 @@ function endingNumbers(written: string): number[] {
 
 /**
  * Numbers of a bracket without a readable one that starts after the bars `before`. After a
- * bracket that repeats back it is the next pass; otherwise play runs on into it in the same pass.
+ * bracket that repeats or jumps back it is the first pass the brackets before it leave free;
+ * otherwise play runs on into it in the same pass.
  */
 function unnumberedEnding(before: BarInfo[]): number[] {
   const last = before.length - 1;
-  const previous = before[last]?.endings;
+  const { endings: previous, backward, nav } = before[last] ?? {};
   if (!previous) return [1];
-  if (!before[last].backward) return previous;
-  return [highestEnding(before, ...endingGroup(before, last)) + 1];
+  if (!backward && !nav?.dacapo && nav?.dalsegno === undefined) return previous;
+  const [from, to] = endingGroup(before, last);
+  const taken = new Set(before.slice(from, to + 1).flatMap((b) => b.endings ?? []));
+  let free = 1;
+  while (taken.has(free)) free++;
+  return [free];
 }
 
 /** Bar lengths, repeats and endings, read from the first part, and the jump marks of all parts. */
@@ -44,6 +49,7 @@ export function readBars(firstPart: Element, allParts: Element[]): BarInfo[] {
   let beatType = 4;
   let div = 1;
   let ending: number[] | null = null;
+  const unnumbered: { numbers: number[]; start: number }[] = [];
   for (const m of kids(firstPart, 'measure')) {
     const bar: BarInfo = {
       len: 0,
@@ -88,8 +94,8 @@ export function readBars(firstPart: Element, allParts: Element[]): BarInfo[] {
         const end = c.getElementsByTagName('ending')[0];
         const type = end?.getAttribute('type');
         if (type === 'start') {
-          const numbers = endingNumbers(end?.getAttribute('number') ?? '');
-          ending = numbers.length ? numbers : unnumberedEnding(bars);
+          ending = endingNumbers(end?.getAttribute('number') ?? '');
+          if (!ending.length) unnumbered.push({ numbers: ending, start: bars.length });
         }
         if (type === 'stop' || type === 'discontinue') endingStops = true;
       }
@@ -107,6 +113,9 @@ export function readBars(firstPart: Element, allParts: Element[]): BarInfo[] {
       if (nav) bars[i].nav = { ...nav, ...bars[i].nav };
     });
   }
+  // in written order, after the jump marks: each one counts on from the brackets before it
+  for (const { numbers, start } of unnumbered)
+    numbers.push(...unnumberedEnding(bars.slice(0, start)));
   return bars;
 }
 
