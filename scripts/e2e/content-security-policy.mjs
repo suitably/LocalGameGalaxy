@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The built app with the response headers of `public/_headers` (#1395). Not part of the CI gates.
+ * The built app with the response headers of `public/_headers` (#1395). Runs in the CI job `e2e-smoke`.
  *
  *   npm run build && npm run e2e:csp
  *

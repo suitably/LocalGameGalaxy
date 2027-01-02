@@ -1,19 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isLogicFile, logicCoverage, compareCoverage, buildBaseline } from './coverage-ratchet.mjs';
+import {
+  isGuardedFile,
+  guardedCoverage,
+  compareCoverage,
+  buildBaseline,
+} from './coverage-ratchet.mjs';
 
-test('isLogicFile matches logic/ sources only', () => {
-  assert.equal(isLogicFile('src/games/a/logic/x.ts'), true);
-  assert.equal(isLogicFile('src/games/a/logic/sub/x.ts'), true);
-  assert.equal(isLogicFile('src/games/a/logic/x.test.ts'), false);
-  assert.equal(isLogicFile('src/games/a/logic/x.d.ts'), false);
-  assert.equal(isLogicFile('src/games/a/logic/x.tsx'), false);
-  assert.equal(isLogicFile('src/games/a/components/x.ts'), false);
-  assert.equal(isLogicFile('src/modules/logicish/x.ts'), false);
+test('isGuardedFile matches sources of logic/, src/lib and src/modules only', () => {
+  assert.equal(isGuardedFile('src/games/a/logic/x.ts'), true);
+  assert.equal(isGuardedFile('src/games/a/logic/sub/x.ts'), true);
+  assert.equal(isGuardedFile('src/games/a/logic/x.test.ts'), false);
+  assert.equal(isGuardedFile('src/games/a/logic/x.d.ts'), false);
+  assert.equal(isGuardedFile('src/games/a/logic/x.tsx'), false);
+  assert.equal(isGuardedFile('src/games/a/components/x.ts'), false);
+  assert.equal(isGuardedFile('src/features/logicish/x.ts'), false);
+  assert.equal(isGuardedFile('src/modules/sync/roomCrypto.ts'), true);
+  assert.equal(isGuardedFile('src/lib/storageCore.ts'), true);
+  assert.equal(isGuardedFile('src/lib/storageCore.test.ts'), false);
+  assert.equal(isGuardedFile('src/modules/party/components/x.tsx'), false);
+  assert.equal(isGuardedFile('src/games/a/lib/x.ts'), false);
 });
 
-test('logicCoverage floors percentages, strips the root and skips non-logic files', () => {
-  const out = logicCoverage(
+test('guardedCoverage floors percentages, strips the root and skips other files', () => {
+  const out = guardedCoverage(
     {
       total: { lines: { total: 100, covered: 50 } },
       '/repo/src/g/logic/a.ts': { lines: { total: 3, covered: 2 } },

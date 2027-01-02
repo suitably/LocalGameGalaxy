@@ -121,11 +121,16 @@ jobs:
         continue-on-error: true
         run: npm run check:security -- --include-dev
 
+  # Measures coverage in the same run, in three parts because that doubles the time (#850, #2611)
   test:
-    name: Unit & Integration Tests (Vitest)
+    name: Unit & Integration Tests (Vitest ${{ matrix.shard }}/3)
     needs: precheck
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -138,17 +143,28 @@ jobs:
       # Random order within each file, so that no test leans on the one before it; the log names the
       # seed that repeats the order (#2610)
       - name: Run Unit Tests
-        run: npm test -- --sequence.shuffle.tests --reporter=default --reporter=github-actions
+        run: >-
+          npm run test:coverage -- --shard=${{ matrix.shard }}/3
+          --sequence.shuffle.tests --reporter=default --reporter=github-actions
+          --reporter=blob --outputFile.blob=vitest-blob/shard-${{ matrix.shard }}.json
+
+      - name: Upload test report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vitest-blob-${{ matrix.shard }}
+          path: vitest-blob/
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Run Tabletop Simulator compatibility harness tests
+        if: matrix.shard == 1
         run: npm run test:tts-compat
 
-  # Not in ci-ok `needs` (coverage roughly doubles the Vitest time, #850): informational for now.
   coverage-ratchet:
-    name: Coverage Ratchet (logic/)
-    needs: precheck
+    name: Coverage Ratchet
+    needs: test
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -158,10 +174,18 @@ jobs:
       - name: Setup Node & Dependencies
         uses: ./.github/actions/setup
 
-      - name: Measure coverage
-        run: npm run test:coverage
+      - name: Download test reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: vitest-blob-*
+          path: vitest-blob
+          merge-multiple: true
 
-      - name: Check logic/ coverage ratchet
+      # Runs no test again
+      - name: Merge the coverage of all parts
+        run: npm run test:coverage -- --merge-reports=vitest-blob
+
+      - name: Check coverage ratchet
         run: npm run check:coverage
 
   # Not in ci-ok `needs` yet (#841): informational until a few runs show knip has no false positives.
@@ -262,7 +286,7 @@ jobs:
         working-directory: signaling
         run: npm test
 
-  # Not in ci-ok `needs` yet (#1615): informational until a few runs show it is stable.
+  # Before the deploy (#2611). New browser tests that need only the built app belong here.
   e2e-smoke:
     name: Browser Smoke Test (built app)
     needs: [build, server-validate]
@@ -302,9 +326,25 @@ jobs:
       - name: Hosting with the web host gone (ADR-0016)
         run: npm run e2e:offline-host
 
+      - name: Every page and feature under the headers of public/_headers
+        run: npm run e2e:csp
+
+      - name: An open app takes a new build
+        run: npm run e2e:app-update
+
   ci-ok:
     name: CI Quality Gate (Aggregator)
-    needs: [precheck, static-analysis, lint, test, build, server-validate, signaling-validate]
+    # Every job but the informational ones; checked by scripts/lib/ci-gates.test.mjs
+    needs:
+      - precheck
+      - static-analysis
+      - lint
+      - test
+      - coverage-ratchet
+      - build
+      - server-validate
+      - signaling-validate
+      - e2e-smoke
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
