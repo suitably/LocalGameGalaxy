@@ -88,6 +88,94 @@ describe('D.C. / D.S. / coda / fine navigation', () => {
   });
 });
 
+/** A whole note under an ending bracket; `number` is the attribute as written, null leaves it out. */
+const ending = (number: string | null, { back = false, after = '' } = {}) => {
+  const attr = number === null ? '' : ` number="${number}"`;
+  return (
+    `<barline location="left"><ending${attr} type="start"/></barline>${WHOLE}${after}` +
+    `<barline location="right"><ending${attr} type="stop"/>${back ? '<repeat direction="backward"/>' : ''}</barline>`
+  );
+};
+const played = (measures: string[]) => parse(measures).measureNumbers;
+
+describe('ending brackets without a plain number (#2692)', () => {
+  const first = ending('1', { back: true });
+
+  it.each([
+    ['a blank', ' '],
+    ['an empty', ''],
+    ['no', null],
+    ['an unreadable', 'last'],
+  ])('plays a bracket with %s number after the first ending', (_, number) => {
+    expect(played([FORWARD + WHOLE, first, ending(number), WHOLE])).toEqual([1, 2, 1, 3, 4]);
+  });
+
+  it('counts on when no bracket has a number', () => {
+    const blank = ending(' ', { back: true });
+    expect(played([FORWARD + WHOLE, blank, blank, ending(' '), WHOLE])).toEqual([
+      1, 2, 1, 3, 1, 4, 5,
+    ]);
+  });
+
+  it('counts on from all brackets of the group, not only from the one before', () => {
+    const song = [FORWARD + WHOLE, ending('1, 3', { back: true }), ending('2', { back: true })];
+    expect(played([...song, ending(' '), WHOLE])).toEqual([1, 2, 1, 3, 1, 2, 1, 4, 5]);
+  });
+
+  it('takes the pass that the brackets before it leave free', () => {
+    const song = [FORWARD + WHOLE, ending('1, 3', { back: true })];
+    expect(played([...song, ending(' ', { back: true }), ending('4'), WHOLE])).toEqual([
+      1, 2, 1, 3, 1, 2, 1, 4, 5,
+    ]);
+    expect(played([...song, ending(' '), WHOLE])).toEqual([1, 2, 1, 3, 4]);
+  });
+
+  it.each(['dacapo="yes"', 'dalsegno="segno"'])(
+    'plays the bracket after a first ending that jumps back with %s',
+    (jump) => {
+      const start = sound('segno="segno"') + WHOLE;
+      const song = [start, ending('1', { after: sound(jump) }), ending(' '), WHOLE];
+      expect(played(song)).toEqual([1, 2, 1, 3, 4]);
+    },
+  );
+
+  it('keeps the number for every bar under the bracket', () => {
+    const open = '<barline location="left"><ending number=" " type="start"/></barline>' + WHOLE;
+    const close =
+      WHOLE + '<barline location="right"><ending number=" " type="discontinue"/></barline>';
+    expect(played([FORWARD + WHOLE, first, open, close, WHOLE])).toEqual([1, 2, 1, 3, 4, 5]);
+  });
+
+  it('plays the bracket in the same pass when the one before it does not repeat back', () => {
+    const song = [FORWARD + WHOLE, first, ending('2'), ending(' '), WHOLE];
+    expect(played(song)).toEqual([1, 2, 1, 3, 4, 5]);
+    expect(played([WHOLE, ending(' '), ending(' '), WHOLE])).toEqual([1, 2, 3, 4]);
+  });
+
+  it('plays a repeat of its own inside the bracket (#2691)', () => {
+    const second = FORWARD + ending(' ', { back: true });
+    expect(played([FORWARD + WHOLE, first, second, WHOLE])).toEqual([1, 2, 1, 3, 3, 4]);
+  });
+
+  it('starts again at 1 in the next group', () => {
+    const song = [FORWARD + WHOLE, first, ending('2')];
+    const again = [WHOLE, ending(' ', { back: true }), ending(' ')];
+    expect(played([...song, ...again])).toEqual([1, 2, 1, 3, 4, 5, 4, 6]);
+  });
+
+  it('plays the bracket as the final ending after a D.C.', () => {
+    const song = [FORWARD + WHOLE, first, ending(' '), WHOLE + sound('dacapo="yes"')];
+    expect(played(song)).toEqual([1, 2, 1, 3, 4, 1, 3, 4]);
+    const inside = [FORWARD + WHOLE, first, ending(' ', { after: sound('dacapo="yes"') })];
+    expect(played(inside)).toEqual([1, 2, 1, 3, 1, 3]);
+  });
+
+  it.each(['1-3', '1.–3.', '1 - 2, 3'])('reads the range "%s"', (number) => {
+    const song = [FORWARD + WHOLE, ending(number, { back: true }), ending('4'), WHOLE];
+    expect(played(song)).toEqual([1, 2, 1, 2, 1, 2, 1, 3, 4]);
+  });
+});
+
 describe('<harmony> chord symbols', () => {
   const harmony = (inner: string) => `<harmony>${inner}</harmony>`;
   const song = parseMusicXml(
