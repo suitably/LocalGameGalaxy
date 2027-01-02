@@ -162,6 +162,11 @@
         "type": "fixed",
         "en": "**Melodiq Notes:** sheet music with a repeat inside an ending, such as a repeated second ending, now plays those bars.",
         "de": "**Melodiq Notes:** Noten mit einer Wiederholung in einer Schlussklammer spielen deren Takte jetzt mit."
+      },
+      {
+        "type": "fixed",
+        "en": "**Game Table:** a card drawn into an area lies there like a dropped one and stays inside its frame.",
+        "de": "**Spieltisch:** Eine in eine Ablage gezogene Karte liegt dort wie eine abgelegte und bleibt im Rahmen."
       }
     ]
   },
