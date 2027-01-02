@@ -1,3 +1,4 @@
+import { decodeText } from './decodeText';
 import { guessInstrument } from './instruments';
 import { ScoreImportError } from './musicXml';
 import type { ScoreNote, ScorePart, ScoreSong, TempoEvent } from './types';
@@ -75,10 +76,8 @@ export function parseMidi(data: Uint8Array, fileName: string): ScoreSong {
         p += 2;
         const len = vlq();
         const bytes = data.subarray(p, p + len);
-        if (type === 0x03)
-          trackName = new TextDecoder('latin1').decode(bytes).replace(/\0/g, '').trim();
-        if (type === 0x05)
-          lyrics.push({ tick, text: new TextDecoder('utf-8').decode(bytes).replace(/\0/g, '') });
+        if (type === 0x03) trackName = decodeText(bytes).replace(/\0/g, '').trim();
+        if (type === 0x05) lyrics.push({ tick, text: decodeText(bytes).replace(/\0/g, '') });
         if (type === 0x51 && len === 3)
           tempos.push({ tick, bpm: 60e6 / ((bytes[0] << 16) | (bytes[1] << 8) | bytes[2]) });
         if (type === 0x58 && len >= 2) sigs.push({ tick, num: bytes[0], den: 2 ** bytes[1] });
