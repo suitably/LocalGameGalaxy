@@ -1,1 +1,0 @@
-- **Party room manager** (#2603): the devices of a room and their keys have a file of their own, `partyDevices.ts`; nothing changes for players. `npm run check:lint-budget` now also fails when a file over the limit of 300 lines grows.

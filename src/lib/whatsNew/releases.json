@@ -1,5 +1,176 @@
 [
   {
+    "version": "1.9.0",
+    "date": "2027-01-02",
+    "items": [
+      {
+        "type": "added",
+        "en": "**TuneTrace:** play timelines with chips: call a veto on another player's guess and take songs from the discard pile.",
+        "de": "**TuneTrace:** Spielt den Zeitstrahl mit Chips: Legt ein Veto gegen andere ein und nehmt Songs vom Ablagestapel."
+      },
+      {
+        "type": "added",
+        "en": "**TuneTrace:** make timelines easier for children or guests: for players you mark, the right decade is enough.",
+        "de": "**TuneTrace:** Macht den Zeitstrahl für Kinder oder Gäste leichter: Wen ihr markiert, dem reicht das Jahrzehnt."
+      },
+      {
+        "type": "added",
+        "en": "**TuneTrace:** make the timeline harder: only the start of a song plays, or every turn has a time limit.",
+        "de": "**TuneTrace:** Macht den Zeitstrahl schwerer: Nur der Anfang eines Songs spielt, oder jeder Zug hat ein Zeitlimit."
+      },
+      {
+        "type": "added",
+        "en": "**TuneTrace:** mix several playlists in one game with timelines; a song on more than one comes only once.",
+        "de": "**TuneTrace:** Mischt mehrere Playlists in einem Spiel mit Zeitstrahl; ein Song, der auf mehreren steht, kommt nur einmal."
+      },
+      {
+        "type": "added",
+        "en": "**TuneTrace:** nobody wants to guess a song? \"Skip song\" in a game with timelines brings another one.",
+        "de": "**TuneTrace:** Will niemand den Song raten? „Song überspringen“ bringt im Spiel mit Zeitstrahl einen anderen."
+      },
+      {
+        "type": "security",
+        "en": "**Game Table:** nobody can claim another player's own area with a modified app to see the pieces in it.",
+        "de": "**Spieltisch:** Niemand kann mit veränderter App den eigenen Bereich anderer an sich ziehen und Teile darin sehen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** large song libraries are listed completely and no longer bring up a wrong storage warning.",
+        "de": "**Melodiq:** Große Songbibliotheken erscheinen vollständig und ohne die falsche Warnung vor vollem Speicher."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** the server lists your songs sooner after a restart, also with a large library on a slow disk.",
+        "de": "**Melodiq:** Der Server zeigt deine Songs nach einem Neustart schneller, auch bei vielen Songs auf langsamer Platte."
+      },
+      {
+        "type": "fixed",
+        "en": "**Updates:** a new version that changes nothing in the app no longer downloads the games again.",
+        "de": "**Updates:** Eine neue Version ohne Änderung an der App lädt die Spiele nicht mehr erneut herunter."
+      },
+      {
+        "type": "changed",
+        "en": "**Faster start:** the hub and most games no longer load the QR scanner before you scan.",
+        "de": "**Schnellerer Start:** Startseite und die meisten Spiele laden den QR-Scanner erst, wenn du scannst."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq and Melodiq Notes:** artists, albums and favourites open at once, and typing a search no longer stutters.",
+        "de": "**Melodiq und Melodiq Notes:** Interpreten, Alben und Favoriten öffnen sofort, die Suche ruckelt nicht mehr."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq and Melodiq Notes** use less battery while a song is paused, not started or behind the song list.",
+        "de": "**Melodiq und Melodiq Notes** brauchen weniger Akku, wenn ein Song pausiert, nicht läuft oder die Liste offen ist."
+      },
+      {
+        "type": "fixed",
+        "en": "**First visit:** the app downloads only half as much in the background until it works offline.",
+        "de": "**Erster Besuch:** Die App lädt im Hintergrund nur noch halb so viel, bis sie offline läuft."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** without a server, it no longer reports a failed connection but offers a song folder or the setup.",
+        "de": "**Melodiq:** Ohne Server meldet es keinen Verbindungsfehler mehr, sondern bietet Ordner oder Einrichtung an."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** \"Reset to defaults\" no longer switches off the companion server for the whole app.",
+        "de": "**Melodiq:** „Auf Standard zurücksetzen“ schaltet den Companion-Server nicht mehr für die ganze App aus."
+      },
+      {
+        "type": "fixed",
+        "en": "**Library sharing:** a server without Melodiq no longer offers its songs to the other device.",
+        "de": "**Bibliothek teilen:** Ein Server ohne Melodiq bietet dem anderen Gerät seine Songs nicht mehr an."
+      },
+      {
+        "type": "fixed",
+        "en": "**Notifications:** an own push relay now sends \"your turn\" as urgent, so phones saving power get it sooner.",
+        "de": "**Benachrichtigungen:** Ein eigenes Push-Relay meldet „Du bist dran“ jetzt als dringend, auch im Stromsparmodus."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** older song files show their umlauts, play their sound and keep both when the song is changed.",
+        "de": "**Melodiq:** Ältere Songdateien zeigen ihre Umlaute, haben Ton und behalten beides, wenn der Song geändert wird."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** older song files on the device show their umlauts, and no song plays another one's recording.",
+        "de": "**Melodiq:** Ältere Songdateien auf dem Gerät zeigen Umlaute richtig, und kein Song spielt mehr eine fremde Aufnahme."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** after a repeat or a D.C., a song goes on at the right tempo even when the bar before was slower.",
+        "de": "**Melodiq Notes:** Nach Wiederholung oder D.C. stimmt das Tempo wieder, auch wenn der Takt davor langsamer war."
+      },
+      {
+        "type": "fixed",
+        "en": "**Games over days:** with a push relay, \"It's your turn\" arrives once in the ntfy app instead of twice.",
+        "de": "**Spiele über Tage:** Mit einem Push-Relay kommt „Du bist dran“ in der ntfy-App nur noch einmal statt doppelt an."
+      },
+      {
+        "type": "fixed",
+        "en": "**GuessArt:** own words in Cyrillic, Greek, Arabic, Chinese and other scripts can be guessed.",
+        "de": "**GuessArt:** Eigene Wörter in kyrillischer, griechischer, arabischer, chinesischer und anderer Schrift lassen sich erraten."
+      },
+      {
+        "type": "fixed",
+        "en": "**TuneTrace:** when YouTube stops a song after about a minute, the song goes on by itself or can be started again.",
+        "de": "**TuneTrace:** Bricht YouTube einen Song nach etwa einer Minute ab, läuft er von selbst weiter oder lässt sich neu starten."
+      },
+      {
+        "type": "added",
+        "en": "**TuneTrace:** two buttons next to \"Play\" jump 10 seconds back or forward in the song.",
+        "de": "**TuneTrace:** Zwei Tasten neben „Abspielen“ springen im Song 10 Sekunden zurück oder vor."
+      },
+      {
+        "type": "changed",
+        "en": "**Werewolf:** shows the players you entered in other games, so nobody types the names twice.",
+        "de": "**Werwolf:** zeigt die Mitspieler aus den anderen Spielen, so tippt niemand die Namen doppelt ein."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** sheet music with three or more endings now plays every ending, each in its turn.",
+        "de": "**Melodiq Notes:** Noten mit drei oder mehr Schlussklammern spielen jetzt jede Klammer, der Reihe nach."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** a song that changes its tempo inside a bar now changes it at the right beat.",
+        "de": "**Melodiq Notes:** Wechselt ein Lied mitten im Takt das Tempo, geschieht das jetzt auf dem richtigen Schlag."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq and Melodiq Notes:** sheet music with a choir bass, bassoon, harpsichord or 7-string guitar is read right.",
+        "de": "**Melodiq und Melodiq Notes:** Chorbass, Fagott, Cembalo und 7-saitige Gitarre werden in Noten richtig erkannt."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** in duets, lines meant for both singers now appear and score for both, instead of for a third singer.",
+        "de": "**Melodiq:** In Duetten erscheinen gemeinsame Zeilen jetzt bei beiden und zählen für beide, statt für eine dritte Stimme."
+      },
+      {
+        "type": "fixed",
+        "en": "**Game Table:** cards in an area with the layout \"Grid\" stay inside its frame, also in a narrow one.",
+        "de": "**Spieltisch:** Karten in einer Ablage mit Raster-Anordnung bleiben im Rahmen, auch in einer schmalen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Five Dice:** correcting an entry on one device no longer costs you your turn.",
+        "de": "**Fünf Würfel:** Wer auf einem Gerät einen Eintrag korrigiert, verliert dadurch nicht mehr den Zug."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** sheet music with a repeat inside an ending, such as a repeated second ending, now plays those bars.",
+        "de": "**Melodiq Notes:** Noten mit einer Wiederholung in einer Schlussklammer spielen deren Takte jetzt mit."
+      },
+      {
+        "type": "fixed",
+        "en": "**Game Table:** a card drawn into an area lies there like a dropped one and stays inside its frame.",
+        "de": "**Spieltisch:** Eine in eine Ablage gezogene Karte liegt dort wie eine abgelegte und bleibt im Rahmen."
+      }
+    ]
+  },
+  {
     "version": "1.8.0",
     "date": "2027-01-01",
     "items": [
