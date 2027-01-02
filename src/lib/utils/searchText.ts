@@ -13,13 +13,18 @@ const UNSPLIT_LETTERS: Record<string, string> = {
   đ: 'd',
 };
 
+/** ss for ß, o for ø and so on, in a lower-case text. */
+export const replaceUnsplitLetters = (text: string): string =>
+  text.replace(/[ßøæœłđ]/g, (letter) => UNSPLIT_LETTERS[letter]);
+
 /** Lower case, without accents, and ss for ß, o for ø and so on; signs and spaces stay. */
 export function foldLetters(text: string): string {
-  return text
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[ßøæœłđ]/g, (letter) => UNSPLIT_LETTERS[letter]);
+  return replaceUnsplitLetters(
+    text
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase(),
+  );
 }
 
 /** Case, accents, letters like ß and ø, punctuation and extra spaces make no difference. */
