@@ -15,6 +15,8 @@ import {
 } from './testing/gameHarness';
 
 const t = (key: string) => `games.tunetrace.play.${key}`;
+const jump = (label: string) =>
+  act(async () => document.querySelector<HTMLElement>(`[aria-label="${t(label)} 10"]`)!.click());
 const PLAYING = 1;
 const PAUSED = 2;
 const BUFFERING = 3;
@@ -160,4 +162,28 @@ it('can be paused while the song is opened again', async () => {
   await press(t('pause'));
   expect(youtube.vars.at(-1)).toMatchObject({ start: 49, autoplay: 0 });
   expect(button(t('play'))).toBeDefined();
+});
+
+it('jumps from the place the song was opened again at, before the new player tells it', async () => {
+  await playUntil(49);
+  await event('onError', HTML5_ERROR);
+  youtube.player.getCurrentTime.mockReturnValue(0);
+  await event('onReady');
+  await jump('forward');
+  expect(youtube.player.seekTo).toHaveBeenLastCalledWith(59, true);
+});
+
+it('goes on after a stop when the players went back in the song before it', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  await playUntil(49);
+  await event('onError', HTML5_ERROR);
+  await playUntil(75);
+  await jump('back');
+  await jump('back');
+  expect(youtube.player.seekTo).toHaveBeenLastCalledWith(55, true);
+  await act(async () => vi.advanceTimersByTimeAsync(2000));
+  youtube.player.getCurrentTime.mockReturnValue(60);
+  await event('onError', HTML5_ERROR);
+  expect(youtube.vars.at(-1)).toMatchObject({ start: 60, autoplay: 1 });
+  expect(text()).not.toContain(t('stopped'));
 });
