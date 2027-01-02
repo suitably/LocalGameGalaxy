@@ -117,25 +117,34 @@ describe('holder layout via SNAP_TO_HOLDER (#414 characterisation)', () => {
     expect(snapAll(holder({ layout: 'grid', width: 200 }), 3)).toMatchInlineSnapshot(`
       [
         [
-          160,
-          220,
+          118,
+          200,
           60,
           "h",
         ],
         [
-          244,
-          220,
-          60,
+          202,
+          200,
+          61,
           "h",
         ],
         [
-          160,
-          344,
-          60,
+          118,
+          240,
+          62,
           "h",
         ],
       ]
     `);
+  });
+
+  it('a grid holder as narrow as a card gives its cards a position (#2687)', () => {
+    const h = holder({ layout: 'grid', width: 80, height: 160 });
+    expect(snapAll(h, 3)).toEqual([
+      [100, 200, 60, 'h'],
+      [100, 220, 61, 'h'],
+      [100, 240, 62, 'h'],
+    ]);
   });
 
   it('hand re-lays all cards', () => {
