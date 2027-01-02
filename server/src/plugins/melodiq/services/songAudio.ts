@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { insideFolder } from './insideFolder';
+import { readSongTxt } from './songTxtEncoding';
 import { extractYouTubeId, headerValue } from './ultrastarTxt';
 
 /** The song's own audio files in its folder [ID: SERVER-MELODIQ-SONG-AUDIO] */
@@ -14,6 +15,10 @@ export const isStemFile = (file: string): boolean => AUDIO_FILE.test(file) && ST
 /** The audio a `.txt` names. A download changes it when the old recording had another file name. */
 export const namedAudio = (txt: string | null): string =>
   headerValue(txt, 'MP3') || headerValue(txt, 'AUDIO');
+
+/** `namedAudio` of a `.txt` on the disk; null when there is none. */
+export const readNamedAudio = async (txtPath: string | null): Promise<string | null> =>
+  txtPath && fs.existsSync(txtPath) ? namedAudio(await readSongTxt(txtPath)) : null;
 
 /**
  * Value for `#MP3` when a download keeps the song's audio: what the `.txt` names now, as long as it

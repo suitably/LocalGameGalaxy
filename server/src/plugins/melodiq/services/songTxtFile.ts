@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { replaceUserFile } from '../../../utils/atomicWrite';
 import { inSongFolder } from './songFolder';
+import { decodeSongTxt, encodeSongTxt } from './songTxtEncoding';
 
 /**
  * Writes of a song's karaoke `.txt`. Downloads, separations, AI syncs, uploads and edits can run
@@ -12,19 +13,25 @@ import { inSongFolder } from './songFolder';
 
 /** Overwrites a song's karaoke `.txt`. */
 export function writeSongTxt(safePath: string, txtContent: string): Promise<void> {
-  return inSongFolder(path.dirname(safePath), () => replaceUserFile(safePath, txtContent));
+  return inSongFolder(path.dirname(safePath), () =>
+    replaceUserFile(safePath, encodeSongTxt(txtContent)),
+  );
 }
 
-/** Replaces the `.txt` by `change(its text now)`; `current` is null when there is no file. */
+/**
+ * Replaces the `.txt` by `change(its text now)`; `current` is null when there is no file. The file
+ * is UTF-8 afterwards, whatever it was (#2604).
+ */
 export function updateSongTxt(
   txtPath: string,
   change: (current: string | null) => string | Promise<string>,
 ): Promise<void> {
   return inSongFolder(path.dirname(txtPath), async () => {
-    const current = await fs.promises.readFile(txtPath, 'utf-8').catch((e: unknown) => {
+    const bytes = await fs.promises.readFile(txtPath).catch((e: unknown) => {
       if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
       throw e; // an unreadable file must not be taken for a missing one and overwritten
     });
-    await replaceUserFile(txtPath, await change(current));
+    const text = await change(bytes && decodeSongTxt(bytes));
+    await replaceUserFile(txtPath, encodeSongTxt(text, bytes));
   });
 }

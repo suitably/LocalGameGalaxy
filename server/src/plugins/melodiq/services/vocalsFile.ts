@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { insideFolder } from './insideFolder';
 import { readFolderAudio, withoutAudioOfOthers } from './folderAudio';
+import { readSongTxt } from './songTxtEncoding';
 
 /** The vocals the AI sync aligns a song's lyrics to [ID: SERVER-MELODIQ-VOCALS-FILE] */
 
@@ -27,7 +28,7 @@ export async function findVocalsFile(
     if (fs.existsSync(path.join(songDir, file)) && ownOf([file]).length > 0) return file;
   }
 
-  const txt = await fs.promises.readFile(txtPath, 'utf-8');
+  const txt = await readSongTxt(txtPath);
   for (const line of txt.split('\n')) {
     if (!line.trim().toUpperCase().startsWith('#VOCALS:')) continue;
     const named = line.slice(line.indexOf(':') + 1).trim();

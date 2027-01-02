@@ -473,18 +473,22 @@ test('Library share pull between two server processes on localhost', async (t) =
     fs.writeFileSync(path.join(bSong, 'Song.mp3'), audio);
   });
 
-  await t.test('does not rewrite a .txt that is not UTF-8', async () => {
-    const latin1 = Buffer.from(txt.replace(' La', ' Lä'), 'latin1');
-    fs.writeFileSync(path.join(bSong, 'Song.txt'), latin1);
-    fs.rmSync(path.join(bSong, 'Song_(Vocals).mp3'));
-    const [state] = await pull([song]);
-    assert.deepStrictEqual([state.status, state.differs], ['done', ['Song.txt']]);
-    assert.ok(fs.readFileSync(path.join(bSong, 'Song.txt')).equals(latin1));
-    // the scanner finds the stems by name
-    const local = getSongCache().find((s) => s.folder === bSong);
-    assert.strictEqual(local.vocalsAudio, path.join(bSong, 'Song_(Vocals).mp3'));
-    fs.writeFileSync(path.join(bSong, 'Song.txt'), txt);
-  });
+  await t.test(
+    'keeps the umlauts of a .txt that is not UTF-8 when it adds the stems (#2604)',
+    async () => {
+      const latin1 = Buffer.from(txt.replace(' La', ' Lä'), 'latin1');
+      fs.writeFileSync(path.join(bSong, 'Song.txt'), latin1);
+      fs.rmSync(path.join(bSong, 'Song_(Vocals).mp3'));
+      const [state] = await pull([song]);
+      assert.deepStrictEqual([state.status, state.differs], ['done', ['Song.txt']]);
+      const merged = fs.readFileSync(path.join(bSong, 'Song.txt'), 'utf-8');
+      assert.match(merged, / Lä$/m);
+      assert.match(merged, /^#VOCALS:Song_\(Vocals\)\.mp3$/m);
+      const local = getSongCache().find((s) => s.folder === bSong);
+      assert.strictEqual(local.vocalsAudio, path.join(bSong, 'Song_(Vocals).mp3'));
+      fs.writeFileSync(path.join(bSong, 'Song.txt'), txt);
+    },
+  );
 
   await t.test('adds stems to a loose song in the library folder', async () => {
     const { planMerge } = require('../dist/plugins/share/pullMerge.js');

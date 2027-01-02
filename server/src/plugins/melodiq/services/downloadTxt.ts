@@ -5,6 +5,7 @@ import type { DownloadJob } from '../../../core/types';
 import type { NewMedia } from './downloadMedia';
 import { dropReplacedStems } from './replacedStems';
 import { keptAudioFile } from './songAudio';
+import { decodeSongTxt } from './songTxtEncoding';
 import { updateSongTxt } from './songTxtFile';
 import {
   buildMinimalTxt,
@@ -25,7 +26,7 @@ const errorMessage = (err: unknown): string => (err instanceof Error ? err.messa
 function readLocalLyrics(job: DownloadJob, txtPath: string): string | null {
   if (!fs.existsSync(txtPath)) return null;
   try {
-    const existing = fs.readFileSync(txtPath, 'utf-8');
+    const existing = decodeSongTxt(fs.readFileSync(txtPath));
     if (hasNotes(existing)) {
       job.log.push('📄 Using existing local .txt file with lyrics...');
       return existing;
