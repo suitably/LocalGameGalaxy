@@ -59,6 +59,14 @@ describe('song ids before #1290', () => {
     expect(formerSongIds([{ id: 'x' }, { id: 'new', legacyId: 'x' }]).size).toBe(0);
   });
 
+  it('maps the id of a song whose umlauts were not read, beside the older one (#2604)', () => {
+    const songs = [{ id: 'new', legacyId: 'old', garbledId: 'garbled' }];
+    expect([...formerSongIds(songs)]).toEqual([
+      ['old', ['new']],
+      ['garbled', ['new']],
+    ]);
+  });
+
   it('replaces list entries in place, for all songs, and keeps the rest', () => {
     const ids = ['local:a.txt', 'shared', 'gone', 'single'];
     const next = toCurrentSongIds(ids, former);

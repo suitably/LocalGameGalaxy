@@ -1,4 +1,3 @@
-import { isUtf8 } from 'node:buffer';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,7 +12,7 @@ import {
   stageFile,
   type RemoteShare,
 } from './pullClient';
-import { applyMerge, readPatchable, recordingOf, type StagedFile } from './pullMerge';
+import { applyMerge, recordingOf, type StagedFile } from './pullMerge';
 import { targetPath } from './pullPlan';
 import { namesOnlyOwnFiles } from './process/songPaths';
 import {
@@ -27,6 +26,7 @@ import {
   type StemCandidate,
   type TheirVersion,
 } from './stemMatch';
+import { readSongTxt } from '../melodiq/api';
 import { insideFolder } from '../melodiq/services/insideFolder';
 import { audioOfOtherTxts, fileKey } from '../melodiq/services/folderAudio';
 import { headerValue } from '../melodiq/services/ultrastarTxt';
@@ -53,17 +53,17 @@ export interface StemComparison {
 /** A larger karaoke `.txt` is none. */
 export const MAX_TXT_BYTES = 2 * 1024 * 1024;
 
-/** A small text file of theirs, read without leaving anything in the library. */
-export async function readRemoteBytes(
+/** A karaoke `.txt` of theirs, read without leaving anything in the library. */
+export async function readRemoteTxt(
   share: RemoteShare,
   detail: ShareItemDetail,
   file: ShareFileWithHash,
   signal?: AbortSignal,
-): Promise<Buffer> {
+): Promise<string> {
   const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'share-txt-'));
   try {
     const part = await stageFile(share, detail, file, path.join(dir, 'song.txt'), { signal });
-    return await fs.promises.readFile(part);
+    return await readSongTxt(part);
   } finally {
     await fs.promises.rm(dir, { recursive: true, force: true });
   }
@@ -78,7 +78,7 @@ export async function compareStems(
   { item, song }: StemCandidate,
   signal?: AbortSignal,
 ): Promise<StemComparison | null> {
-  const ownTxt = await fs.promises.readFile(song.txtPath, 'utf-8');
+  const ownTxt = await readSongTxt(song.txtPath);
   const ownRecording = recordingOf(ownTxt);
   const ownFile = insideFolder(song.folder, ownRecording);
   if (!ownRecording || !ownFile || (await sizeOf(ownFile)) === null) return null;
@@ -87,8 +87,7 @@ export async function compareStems(
   const txtFile = theirTxtFile(detail.files, path.basename(song.txtPath));
   // compared without being asked: nothing large is read for it
   if (!txtFile || txtFile.size > MAX_TXT_BYTES) return null;
-  const bytes = await readRemoteBytes(share, detail, txtFile, signal);
-  const theirTxt = bytes.toString(isUtf8(bytes) ? 'utf-8' : 'latin1');
+  const theirTxt = await readRemoteTxt(share, detail, txtFile, signal);
   const version = theirVersion(detail.files, theirTxt);
   if (!version || version.vocals.size + version.instrumental.size > MAX_STEMS_BYTES) return null;
   const same = (await hashFile(ownFile, signal)) === version.recording.sha256;
@@ -195,14 +194,12 @@ export async function copyStems(
 
   signal.throwIfAborted();
   // the song may have been edited or downloaded again while the files arrived
-  if ((await fs.promises.readFile(song.txtPath, 'utf-8')) !== ownTxt) {
+  if ((await readSongTxt(song.txtPath)) !== ownTxt) {
     throw new PullError('The song was changed here meanwhile.');
   }
   if (same) {
-    // a `.txt` that is not UTF-8 is not rewritten; the stems are then found by their names
-    const patchable = (await readPatchable(song.txtPath)) !== null;
     const headers = addStemHeaders(names, playsInstrumental(theirTxt));
-    await applyMerge(song.folder, staged, patchable ? [{ path: song.txtPath, headers }] : []);
+    await applyMerge(song.folder, staged, [{ path: song.txtPath, headers }]);
   } else {
     const content = takenTxt(theirTxt, ownTxt, song, names);
     await applyMerge(song.folder, staged, [{ path: song.txtPath, content }]);

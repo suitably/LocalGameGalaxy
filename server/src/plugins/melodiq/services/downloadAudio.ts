@@ -3,6 +3,7 @@ import path from 'node:path';
 import { audioOfOtherTxts, fileKey } from './folderAudio';
 import { isNumberedName } from './mediaFileName';
 import { isStemFile, namedAudio } from './songAudio';
+import { readSongTxt } from './songTxtEncoding';
 import { headerValue } from './ultrastarTxt';
 
 /**
@@ -47,9 +48,7 @@ export async function storeNewAudio(
 ): Promise<string> {
   const others = await audioOfOtherTxts(songDir, `${safeName}.txt`);
   const isShared = (name: string) => hasAudioNamed(songDir, others, name);
-  const txt = await fs.promises
-    .readFile(path.join(songDir, `${safeName}.txt`), 'utf-8')
-    .catch(() => '');
+  const txt = await readSongTxt(path.join(songDir, `${safeName}.txt`)).catch(() => '');
 
   const earlier = earlierFreeName(txt, safeName);
   let name = safeName;

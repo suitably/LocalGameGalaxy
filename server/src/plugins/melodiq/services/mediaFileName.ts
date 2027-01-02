@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileKey, protectedFiles } from './folderAudio';
+import { readSongTxt } from './songTxtEncoding';
 import { headerValue } from './ultrastarTxt';
 
 /**
@@ -25,7 +26,7 @@ export async function newMediaFileName(
   const inUse = await protectedFiles(songDir, txtFile);
   const isFree = (name: string) => !inUse.has(fileKey(songDir, name));
 
-  const txt = await fs.promises.readFile(path.join(songDir, txtFile), 'utf-8').catch(() => '');
+  const txt = await readSongTxt(path.join(songDir, txtFile)).catch(() => '');
   const current = headerValue(txt, header);
   const isEarlier = current.endsWith(ext) && isNumberedName(current.slice(0, -ext.length), base);
   if (isEarlier && isFree(current)) return current;

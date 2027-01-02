@@ -4,6 +4,7 @@ import type { Song } from '../../../core/types';
 import { recordingOf } from '../pullMerge';
 import { targetFolderName } from '../pullPlan';
 import { namesOnlyOwnFiles } from './songPaths';
+import { readSongTxt } from '../../melodiq/api';
 import { getSongCache, refreshSongFolder } from '../../melodiq/services/scanner';
 import type { ProcessRequestBody } from './types';
 
@@ -16,7 +17,7 @@ export async function importSong(
   staging: string,
   body: ProcessRequestBody,
 ): Promise<Song | string> {
-  const txt = await fs.promises.readFile(path.join(staging, body.txtFile), 'utf-8');
+  const txt = await readSongTxt(path.join(staging, body.txtFile));
   if (recordingOf(txt) !== body.recording) return 'The song file plays another recording.';
   if (!namesOnlyOwnFiles(txt)) return 'The song file names a file outside its folder.';
   const base = targetFolderName({ folder: body.folder, title: body.title, creator: body.artist });

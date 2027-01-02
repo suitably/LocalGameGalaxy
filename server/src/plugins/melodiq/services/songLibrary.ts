@@ -184,11 +184,11 @@ function removeTemp(temp: string): void {
 let former = new Map<string, string[]>();
 
 /**
- * Moves favourites and playlists from the song ids before #1290 to the current ones. Songs that
+ * Moves favourites and playlists from former song ids (#1290, #2604) to the current ones. Songs that
  * shared an id all take its place. Ids of songs the scan did not find stay, so a library that was
  * not mounted is caught up by a later scan; running it again changes nothing.
  */
-export function migrateLibrarySongIds(songs: Pick<Song, 'id' | 'legacyId'>[]): void {
+export function migrateLibrarySongIds(songs: Pick<Song, 'id' | 'legacyId' | 'garbledId'>[]): void {
   former = formerSongIds(songs);
   const lib = load();
   const isOld = (ids: string[]) => ids.some((id) => former.has(id));

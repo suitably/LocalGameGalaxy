@@ -1,4 +1,3 @@
-import { isUtf8 } from 'node:buffer';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Song } from '../../core/types';
@@ -10,7 +9,8 @@ import { namesOnlyOwnFiles } from './process/songPaths';
 import { fetchItem, PullError, sizeOf, type RemoteShare } from './pullClient';
 import { recordingOf } from './pullMerge';
 import { theirTxtFile } from './stemMatch';
-import { MAX_TXT_BYTES, readRemoteBytes } from './stemPull';
+import { MAX_TXT_BYTES, readRemoteTxt } from './stemPull';
+import { readSongTxt } from '../melodiq/api';
 import { aiSyncedOn } from '../melodiq/services/aiSync';
 import { insideFolder } from '../melodiq/services/insideFolder';
 import { getSongCache } from '../melodiq/services/scanner';
@@ -62,24 +62,19 @@ interface Comparison {
   otherRecording: string | null;
 }
 
-/** A `.txt` is read and written as UTF-8 only: any other text would lose its umlauts. */
 async function compare(
   share: RemoteShare,
   { item, song }: LyricsCandidate,
   signal: AbortSignal,
 ): Promise<Comparison | null> {
-  const ownBytes = await fs.promises.readFile(song.txtPath);
-  if (!isUtf8(ownBytes)) return null;
-  const ownTxt = ownBytes.toString('utf-8');
+  const ownTxt = await readSongTxt(song.txtPath);
   const ownFile = insideFolder(song.folder, recordingOf(ownTxt));
   if (!recordingOf(ownTxt) || !ownFile || (await sizeOf(ownFile)) === null) return null;
 
   const detail = await fetchItem(share, 'song', item.id, signal);
   const txtFile = theirTxtFile(detail.files, path.basename(song.txtPath));
   if (!txtFile || txtFile.size > MAX_TXT_BYTES) return null;
-  const bytes = await readRemoteBytes(share, detail, txtFile, signal);
-  if (!isUtf8(bytes)) return null;
-  const theirTxt = bytes.toString('utf-8');
+  const theirTxt = await readRemoteTxt(share, detail, txtFile, signal);
   const theirs = lyricsOf(theirTxt, 0);
   if (!theirs || theirs.key === lyricsKey(ownTxt)) return null;
 
