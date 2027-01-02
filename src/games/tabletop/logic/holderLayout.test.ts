@@ -3,8 +3,6 @@ import {
   applyLayout,
   CHILD_Z_OFFSET,
   FAN_PADDING,
-  GRID_CELL_HEIGHT,
-  GRID_CELL_WIDTH,
   layoutHolderChildren,
   STACK_OFFSET,
 } from './holderLayout';
@@ -49,16 +47,63 @@ describe('layoutHolderChildren', () => {
     expect(b.x).toBe(160 + STACK_OFFSET);
     expect(b.y).toBe(290 + STACK_OFFSET);
   });
-  it('wraps grid children into rows', () => {
-    // width 200 -> 2 columns of 84
-    const ids = ['a', 'b', 'c'];
-    const h = holder({ layout: 'grid', childIds: ids });
-    const w = map(...ids.map((i) => card(i)));
-    const c = layoutHolderChildren(h, w, 'c').c;
-    expect(c.x).toBe(160 + 0 * GRID_CELL_WIDTH);
-    expect(c.y).toBe(290 + GRID_CELL_HEIGHT);
-    const b = layoutHolderChildren(h, w, 'b').b;
-    expect(b.x).toBe(160 + GRID_CELL_WIDTH);
+  describe('grid', () => {
+    const grid = (width: number, height: number, cards: TabletopWidget[]) => {
+      const h = holder({ layout: 'grid', width, height, childIds: cards.map((c) => c.id) });
+      const l = layoutHolderChildren(h, map(...cards), cards[cards.length - 1].id);
+      return cards.map((c) => ({ ...l[c.id], width: c.width, height: c.height }));
+    };
+    const cards = (count: number) => Array.from({ length: count }, (_, i) => card(`c${i}`));
+
+    it.each([
+      [400, 260, 8],
+      [400, 260, 30],
+      [200, 260, 4],
+      [200, 300, 7],
+      [120, 160, 5],
+      [84, 120, 2],
+      [80, 120, 2],
+    ])('keeps every card inside a holder of %i x %i with %i cards (#2687)', (w, h, count) => {
+      for (const c of grid(w, h, cards(count))) {
+        expect(c.x).toBeGreaterThanOrEqual(100);
+        expect(c.y).toBeGreaterThanOrEqual(200);
+        expect(c.x + c.width).toBeLessThanOrEqual(100 + w);
+        expect(c.y + c.height).toBeLessThanOrEqual(200 + h);
+      }
+    });
+    it('wraps into rows and shares the free space on both sides', () => {
+      // 200 x 300: 2 columns and 2 rows, 36 and 56 px free
+      expect(grid(200, 300, cards(3)).map((c) => [c.x, c.y])).toEqual([
+        [118, 228],
+        [202, 228],
+        [118, 352],
+      ]);
+    });
+    it('moves the rows closer together when there are more than fit, later cards on top', () => {
+      const l = grid(200, 300, cards(8));
+      expect([0, 2, 4, 6].map((i) => l[i].y)).toEqual([200, 260, 320, 380]);
+      expect(l.map((c) => c.zIndex)).toEqual([15, 16, 17, 18, 19, 20, 21, 22]);
+    });
+    it('puts a card in a holder smaller than itself at the top left corner', () => {
+      expect(grid(60, 90, cards(2)).map((c) => [c.x, c.y])).toEqual([
+        [100, 200],
+        [100, 200],
+      ]);
+    });
+    it('makes the cells as large as the largest child', () => {
+      const l = grid(200, 300, [card('a', { width: 96, height: 140 }), card('b')]);
+      // 2 columns of 96 + 4 px, the smaller card in the middle of its cell
+      expect(l.map((c) => [c.x, c.y])).toEqual([
+        [102, 208],
+        [210, 218],
+      ]);
+    });
+    it('skips listed children that are gone and never lowers a child', () => {
+      const h = holder({ layout: 'grid', childIds: ['ghost', 'a', 'b'] });
+      const l = layoutHolderChildren(h, map(card('a', { zIndex: 99 }), card('b')), 'b');
+      expect(Object.keys(l)).toEqual(['a', 'b']);
+      expect([l.a.x, l.a.zIndex, l.b.zIndex]).toEqual([118, 99, 100]);
+    });
   });
   it('never lowers a child that is already above the holder', () => {
     const h = holder({ layout: 'stack', childIds: ['a'] });
