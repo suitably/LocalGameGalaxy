@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CERTIFICATE_TIMEOUT_MS,
@@ -32,7 +33,8 @@ class FakeConnection {
 
 const fingerprint = async (partyId: string) => (await partyCertificate(partyId))?.fingerprint;
 
-beforeEach(() => {
+beforeEach(async () => {
+  await Dexie.delete('lgg_party_certificates');
   lifetime = 365 * DAY;
   vi.stubGlobal('RTCPeerConnection', FakeConnection);
 });
@@ -61,7 +63,7 @@ describe('partyCertificate', () => {
   });
 
   it('forgets the party longest not visited', async () => {
-    let clock = Date.now() + DAY; // later than the parties of the other tests
+    let clock = Date.now();
     vi.spyOn(Date, 'now').mockImplementation(() => (clock += 1000));
     const [a, b] = [await fingerprint('A'), await fingerprint('B')];
     await fingerprint('A');

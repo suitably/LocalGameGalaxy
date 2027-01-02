@@ -8,9 +8,9 @@ import { useViewerFit, type ExcalidrawViewerApi } from './useViewerFit';
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 /** Excalidraw's part: it scrolls by the size it knows, which follows the container late. */
-let container = '360x720';
-let known = container;
-let fittedTo = '';
+let container: string;
+let known: string;
+let fittedTo: string;
 const api: ExcalidrawViewerApi = {
   updateScene: () => {},
   scrollToContent: () => {
@@ -44,6 +44,8 @@ function turnTo(size: string) {
 }
 
 beforeEach(() => {
+  container = known = '360x720';
+  fittedTo = '';
   vi.useFakeTimers();
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);

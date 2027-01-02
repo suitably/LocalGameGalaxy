@@ -11,9 +11,9 @@ import {
 const KEY = STORAGE_KEYS.WORDLE_DICTIONARY_ONLY;
 const defaults = { a: 1, b: 'x' };
 
-describe('stored settings store', () => {
-  beforeEach(() => storage.remove(KEY));
+beforeEach(() => storage.remove(KEY));
 
+describe('stored settings store', () => {
   it('returns defaults when nothing or non-object data is stored', () => {
     expect(readStoredSettings(KEY, defaults)).toBe(defaults);
     storage.set(KEY, 'true');

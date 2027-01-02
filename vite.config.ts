@@ -324,6 +324,8 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    // No connection to a real server, no texts over HTTP (#2610).
+    setupFiles: ['src/lib/testing/setup.ts'],
     // Bundled for tests so that `fakeRtc.ts` can replace the `webrtc-polyfill` they import.
     server: { deps: { inline: [/@thaunknown[\\/]simple-peer/, /bittorrent-tracker/] } },
     // Used by `npm run test:coverage`; `scripts/check-coverage.mjs` ratchets src/**/logic/** (#850).
