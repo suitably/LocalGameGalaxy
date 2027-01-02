@@ -2,6 +2,7 @@
  * Score file bytes → `ScoreSong`, by file name: .mxl, .musicxml/.xml, .mid/.midi or Guitar Pro 7/8
  * .gp. Shared by Melodiq Notes and Melodiq (a song without karaoke `.txt`, #604).
  */
+import { decodeText } from './decodeText';
 import { extractGpif, parseGuitarPro } from './guitarPro';
 import { parseMidi } from './midi';
 import { parseMusicXml } from './musicXml';
@@ -14,6 +15,10 @@ export interface ScoreFileContent {
   xml: string | null;
 }
 
+/** Without the declared encoding: it was the file's, and the text is saved and exported as UTF-8. */
+const dropXmlEncoding = (xml: string): string =>
+  xml.replace(/^(\s*<\?xml[^>]*?)\s+encoding\s*=\s*(["'])[^"'>]*\2/, '$1');
+
 export function readScoreBytes(
   fileName: string,
   data: ArrayBuffer,
@@ -24,6 +29,6 @@ export function readScoreBytes(
   if (/\.midi?$/.test(lower)) return { song: parseMidi(bytes, fileName), xml: null };
   if (lower.endsWith('.gp'))
     return { song: parseGuitarPro(extractGpif(bytes), fileName, xmlParser), xml: null };
-  const xml = lower.endsWith('.mxl') ? extractMxl(bytes) : new TextDecoder().decode(bytes);
+  const xml = dropXmlEncoding(lower.endsWith('.mxl') ? extractMxl(bytes) : decodeText(bytes));
   return { song: parseMusicXml(xml, fileName, xmlParser), xml };
 }

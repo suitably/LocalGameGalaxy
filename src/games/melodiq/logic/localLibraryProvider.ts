@@ -1,6 +1,6 @@
 import { songEndSec } from './songRange';
 import { type Song } from '../db';
-import { parseUltraStarTxt, type UltraStarSong } from '../../../modules/music-score';
+import { decodeText, parseUltraStarTxt, type UltraStarSong } from '../../../modules/music-score';
 import { isInstrumentalName } from '../gameplay/logic/mediaTargets';
 import { getYouTubeVideoId } from '../../../modules/youtube';
 import { createCoverThumbnail } from './coverThumbnail';
@@ -58,6 +58,9 @@ function cleanHeaderFilename(raw?: string): string | null {
   return trimmed.replace(/^(\.\/|\.\\|\/|\\)+/, '');
 }
 
+/** One key for names that differ in letter case or in how an umlaut is written (macOS: two characters). */
+const nameKey = (name: string): string => name.normalize('NFC').toLowerCase();
+
 /**
  * Finds a file in the directory files map by exact name, case-insensitive name, or extension fallback
  * (none with an empty extension list: only the named file counts).
@@ -74,7 +77,7 @@ function resolveFileHandle(
     if (exact) return exact;
 
     // 2. Case-insensitive match
-    const lower = lowerFiles.get(headerFilename.toLowerCase());
+    const lower = lowerFiles.get(nameKey(headerFilename));
     if (lower) return lower;
 
     // 3. Basename match without leading directory components
@@ -82,7 +85,7 @@ function resolveFileHandle(
     if (baseName) {
       const baseExact = files.get(baseName);
       if (baseExact) return baseExact;
-      const baseLower = lowerFiles.get(baseName.toLowerCase());
+      const baseLower = lowerFiles.get(nameKey(baseName));
       if (baseLower) return baseLower;
     }
   }
@@ -96,6 +99,24 @@ function resolveFileHandle(
   }
 
   return null;
+}
+
+/**
+ * The recording of a song whose `#MP3` / `#AUDIO` file is not there: the folder's only audio file.
+ * With several it stays open which one belongs to the song, and another song must not play (#2605).
+ */
+function onlyAudioFile(
+  files: Map<string, FileSystemFileHandle>,
+  vocals: FileSystemFileHandle | null,
+  otherRoles: Array<FileSystemFileHandle | null>,
+): FileSystemFileHandle | null {
+  const audio = [...files.values()].filter(
+    (handle) =>
+      handle !== vocals && AUDIO_EXTENSIONS.some((ext) => handle.name.toLowerCase().endsWith(ext)),
+  );
+  // A video or an instrumental of the song counts only when there is nothing else
+  const candidates = audio.length > 1 ? audio.filter((h) => !otherRoles.includes(h)) : audio;
+  return candidates.length === 1 ? candidates[0] : null;
 }
 
 /**
@@ -193,7 +214,7 @@ export async function scanLocalDirectory(
       } else if (handle.kind === 'file') {
         progress.scannedFiles++;
         files.set(name, handle as FileSystemFileHandle);
-        lowerFiles.set(name.toLowerCase(), handle as FileSystemFileHandle);
+        lowerFiles.set(nameKey(name), handle as FileSystemFileHandle);
       }
     }
 
@@ -204,8 +225,7 @@ export async function scanLocalDirectory(
 
       try {
         const file = await fileHandle.getFile();
-        // Read text
-        const text = await file.text();
+        const text = decodeText(new Uint8Array(await file.arrayBuffer()));
 
         // Check if it looks like an UltraStar file
         if (
@@ -227,16 +247,21 @@ export async function scanLocalDirectory(
         const rawVocals = cleanHeaderFilename(parsed.headers['VOCALS']);
         const rawInstrumental = cleanHeaderFilename(parsed.headers['INSTRUMENTAL']);
 
-        const audioHandle = resolveFileHandle(files, lowerFiles, rawMp3, AUDIO_EXTENSIONS);
         const coverHandle = resolveFileHandle(files, lowerFiles, rawCover, IMAGE_EXTENSIONS);
         // No extension fallback for stems: another audio file is not the vocals (#1507)
         const instrumentalHandle = resolveFileHandle(files, lowerFiles, rawInstrumental, []);
+        const namedVocals = resolveFileHandle(files, lowerFiles, rawVocals, []);
+        const audioHandle = rawMp3
+          ? (resolveFileHandle(files, lowerFiles, rawMp3, []) ??
+            onlyAudioFile(files, namedVocals, [
+              instrumentalHandle,
+              resolveFileHandle(files, lowerFiles, rawVideo, []),
+            ]))
+          : resolveFileHandle(files, lowerFiles, null, AUDIO_EXTENSIONS);
         // Without the named instrumental the vocals would play on top of the full mix
         const lacksInstrumental =
           rawInstrumental && !instrumentalHandle && !isInstrumentalName(audioHandle?.name ?? '');
-        const vocalsHandle = lacksInstrumental
-          ? null
-          : resolveFileHandle(files, lowerFiles, rawVocals, []);
+        const vocalsHandle = lacksInstrumental ? null : namedVocals;
 
         // Handle video: check if header is YouTube or a local file
         let videoTarget: string | FileSystemFileHandle | undefined;
