@@ -154,6 +154,27 @@ describe('tempo after repeats and jumps (#2606)', () => {
     ]);
   });
 
+  it('sings the third verse and the third ending in the third pass (#2683)', () => {
+    const verses = [1, 2, 3].map((n) => lyric(n, `v${n}`)).join('');
+    const song = parse([
+      FORWARD + note('C', 4, verses),
+      ending(1) + note('D', 4, lyric(1, 'one')) + endingStop(1, REPEAT),
+      ending(2) + note('E', 4, lyric(2, 'two')) + endingStop(2, REPEAT),
+      ending(3) + note('F', 4, lyric(3, 'three')) + endingStop(3),
+      WHOLE,
+    ]);
+    expect(song.measureNumbers).toEqual([1, 2, 1, 3, 1, 4, 5]);
+    expect(song.parts[0].notes.map((n) => n.syl)).toEqual([
+      'v1',
+      'one',
+      'v2',
+      'two',
+      'v3',
+      'three',
+      undefined,
+    ]);
+  });
+
   it('goes back to the first tempo at a D.C. al Fine, with the mark after a pickup bar', () => {
     const song = parse([
       WHOLE,

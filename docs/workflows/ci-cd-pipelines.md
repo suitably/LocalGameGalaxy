@@ -53,7 +53,7 @@ flowchart TD
 
 | Workflow File                                                                              | Pipeline Name                      | Trigger(s)                                                                                                                          | Target / Output                                                                                                                                                                                                                                                |
 | :----------------------------------------------------------------------------------------- | :--------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)                               | **CI Quality Gate**                | `push` (main), `pull_request` (main)                                                                                                | 7 Quality Gates + Cloudflare Production / Preview Deploy                                                                                                                                                                                                       |
+| [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)                               | **CI Quality Gate**                | `push` (main), `pull_request` (main)                                                                                                | 9 Quality Gates + Cloudflare Production / Preview Deploy                                                                                                                                                                                                       |
 | [`.github/workflows/android.yml`](../../.github/workflows/android.yml)                     | **Android Build**                  | `push` (main), `pull_request` on `android/**`, `listener/**`, `package-lock.json`; `workflow_dispatch`                              | Debug and debug-signed release APK (R8) with the room listener, uploaded for device tests (#965); Java unit tests; `RoomListenerDeviceTest` on Android 14 and 17 emulators (#1144). Not a required check                                                       |
 | [`.github/workflows/cleanup-preview.yml`](../../.github/workflows/cleanup-preview.yml)     | **Cleanup Cloudflare Preview**     | `pull_request` (`closed`), `workflow_dispatch`                                                                                      | Deletes obsolete preview branches & environments from Cloudflare                                                                                                                                                                                               |
 | [`.github/workflows/release.yml`](../../.github/workflows/release.yml)                     | **Release (Consolidated & Gated)** | `push` tags (`v*`), `workflow_dispatch`                                                                                             | Gated draft release, signed Android APK, server binaries (Linux/Win/macOS), Docker publish, and auto-undraft                                                                                                                                                   |
@@ -79,12 +79,15 @@ The primary defense line for code quality, architectural integrity, and automate
 flowchart LR
     precheck["Job: precheck (no install)"] --> static["Job: static-analysis<br/>(arch, budget, duplicates, docs)"]
     precheck --> lint["Job: lint<br/>(eslint & advisory audit)"]
-    precheck --> test["Job: test<br/>(vitest + annotations)"]
+    precheck --> test["Job: test<br/>(vitest + coverage, 3 shards)"]
+    test --> coverage["Job: coverage-ratchet<br/>(merge + compare)"]
     precheck --> build["Job: build<br/>(tsc + vite -> dist)"]
     precheck --> server["Job: server-validate<br/>(tsc & server tests)"]
     precheck --> signaling["Job: signaling-validate<br/>(tracker tests)"]
 
-    static & lint & test & build & server & signaling --> ciok["Job: ci-ok<br/>(Aggregator Gate)"]
+    build & server --> e2e["Job: e2e-smoke<br/>(built app in Chromium)"]
+
+    static & lint & coverage & signaling & e2e --> ciok["Job: ci-ok<br/>(Aggregator Gate)"]
     build & ciok --> deploy["Job: deploy-cloudflare<br/>(Production / Preview)"]
 ```
 
@@ -107,12 +110,13 @@ flowchart LR
    - Bypassed by `[skip docs]` / `[skip changelog]` in PR title or body, by the label `no-changelog` (read from `PR_LABELS` when the job runs; adding it later needs a re-run), by PR titles starting with `chore|refactor|style|test|docs|perf`, and for `fix:` PRs touching ≤ 3 core files / ≤ 50 lines.
 5. **ESLint (`npm run lint`)**: Zero errors allowed. The same job runs the production dependency audit (`npm run check:security`) with `continue-on-error` — advisory on PRs, blocking only in `release.yml` ([Supply chain](#supply-chain-provenance-sbom-dependency-audit)).
 6. **Vitest (`npm test`)**: All unit tests must pass.
-7. **Coverage ratchet (`npm run test:coverage && npm run check:coverage`)**: GitHub job "Coverage Ratchet (logic/)", not required by `ci-ok`; GitLab `ci:gates` runs it instead of the plain `npm test` ([details](../tech/pipeline-quality-gates.md#test-coverage)).
+7. **Coverage ratchet (`npm run test:coverage && npm run check:coverage`)**: in GitHub the three shards of the job `test` measure it, the job "Coverage Ratchet" merges and compares; required. GitLab `ci:gates` runs it instead of the plain `npm test` ([details](../tech/pipeline-quality-gates.md#test-coverage)).
 8. **Production Build (`npm run build`)**: `tsc -b && vite build` verifies zero TypeScript compiler errors and produces production bundles. The same job then runs `npm run check:precache-size`, which fails when the first visit would download more than the limit ([deployment §2](../tech/deployment.md), #2597), and `npm run check:stable-build`: two more builds that differ only in the commit and the What's New texts must give the same scripts ([deployment §2](../tech/deployment.md), #2593).
+9. **Browser tests (`e2e:smoke`, `e2e:offline-host`, `e2e:csp`, `e2e:app-update`)**: job `e2e-smoke` opens the build of the job `build` in Chromium; required, so a build that does not start in a browser is not deployed (#2611, [scripts](../../scripts/e2e/README.md)).
 
 #### Cloudflare Deployment Step
 
-- Runs after `build` and the `ci-ok` aggregator succeed.
+- Runs after `build` and the `ci-ok` aggregator succeed, so after the browser tests too.
 - Uses `cloudflare/wrangler-action` (pinned by SHA) with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The wrangler version is read from `tools/wrangler/package.json` (see [Runner and tool pinning](#runner-and-tool-pinning)).
 - Pushes to `main` trigger a full production release.
 - Pull requests deploy an isolated preview environment, and a bot comments on the PR with `https://${sanitized-branch}.nexumia.de/`.
@@ -275,7 +279,7 @@ The `main` branch is protected via a repository ruleset (`.github/rulesets/main.
 - **Pull Request Required**: Direct pushes to `main` are restricted; code enters through reviewed and tested PRs.
 - **Required Status Checks**:
   1. `Deterministic Prechecks (no install)`: Repository hygiene, actionlint, i18n parity, test:scripts, `reuse lint` (`fsfe/reuse-action`) and `npm run check:licences` ([dependencies](../tech/dependencies.md)).
-  2. `CI Quality Gate (Aggregator)`: Single immutable aggregator check verifying that `static-analysis`, `lint`, `test`, `build`, `server-validate` and `signaling-validate` all completed successfully. `test` runs Vitest and `npm run test:tts-compat`.
+  2. `CI Quality Gate (Aggregator)`: Single immutable aggregator check verifying that every job but the informational `deadcode-ratchet` (#841) completed successfully; `scripts/lib/ci-gates.test.mjs` fails when a job is missing in its `needs`. `test` runs Vitest and `npm run test:tts-compat`.
 - **Non-Fast-Forward Blocked**: Force pushes and branch deletions are disabled.
 
 ---

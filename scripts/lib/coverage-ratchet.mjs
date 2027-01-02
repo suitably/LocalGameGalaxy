@@ -1,5 +1,6 @@
 /**
- * Per-file line-coverage ratchet for the logic/ folders under src/ (#850).
+ * Per-file line-coverage ratchet for the code without a screen: every logic/ folder under src/
+ * (#850), src/lib and src/modules (#2611).
  * Baseline = line coverage per file, rounded down to whole percent.
  */
 
@@ -7,30 +8,30 @@ export const MAX_DROP = 2;
 export const NEW_FILE_MIN_LINES = 30;
 export const NEW_FILE_MIN_PCT = 60;
 
-const LOGIC_FILE = /^src\/(?:.*\/)?logic\/.*\.ts$/;
+const GUARDED_FILE = /^src\/(?:(?:lib|modules)\/|(?:.*\/)?logic\/).*\.ts$/;
 
 /**
  * @param {string} rel repository-relative POSIX path
- * @returns {boolean} true for non-test, non-declaration .ts files under a logic/ folder
+ * @returns {boolean} true for non-test, non-declaration .ts files of src/lib, src/modules and logic/ folders
  */
-export function isLogicFile(rel) {
-  return LOGIC_FILE.test(rel) && !/\.(test|spec)\.ts$/.test(rel) && !rel.endsWith('.d.ts');
+export function isGuardedFile(rel) {
+  return GUARDED_FILE.test(rel) && !/\.(test|spec)\.ts$/.test(rel) && !rel.endsWith('.d.ts');
 }
 
 /**
  * @param {Record<string, { lines: { total: number, covered: number } }>} summary
  *   vitest `json-summary` content (keys: "total" and absolute or relative file paths)
  * @param {string} rootDir absolute repository root
- * @returns {Record<string, { total: number, pct: number }>} logic file -> line count and floored percent
+ * @returns {Record<string, { total: number, pct: number }>} guarded file -> line count and floored percent
  */
-export function logicCoverage(summary, rootDir) {
+export function guardedCoverage(summary, rootDir) {
   const prefix = rootDir.endsWith('/') ? rootDir : `${rootDir}/`;
   const out = {};
   for (const [key, entry] of Object.entries(summary)) {
     if (key === 'total') continue;
     const normalized = key.replace(/\\/g, '/');
     const rel = normalized.startsWith(prefix) ? normalized.slice(prefix.length) : normalized;
-    if (!isLogicFile(rel)) continue;
+    if (!isGuardedFile(rel)) continue;
     const { total, covered } = entry.lines;
     out[rel] = { total, pct: total === 0 ? 100 : Math.floor((covered / total) * 100) };
   }
@@ -69,7 +70,7 @@ export function compareCoverage(current, baseline) {
 }
 
 /**
- * Baseline for `--update` and `--init`: every current logic file, sorted. An existing floor only
+ * Baseline for `--update` and `--init`: every current guarded file, sorted. An existing floor only
  * rises (a drop within MAX_DROP is not written down) unless the file is named in `allowDrop`;
  * entries of files that no longer exist are left out. Pass an empty baseline to rewrite all floors.
  * @param {Record<string, { total: number, pct: number }>} current
