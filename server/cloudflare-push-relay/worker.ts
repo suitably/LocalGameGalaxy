@@ -373,6 +373,8 @@ export default {
         webPushFailed,
         ntfySent,
         ntfyFailed,
+        // The app compares it with its own: a topic on another server is another topic (#2607).
+        ntfyServer: ntfyServer.replace(/\/$/, ''),
         totalTargets: targets.length,
         ntfyTopicsCount: ntfyTopics.size,
         details: allDetails,
