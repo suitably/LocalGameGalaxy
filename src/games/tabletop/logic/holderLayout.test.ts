@@ -117,6 +117,24 @@ describe('layoutHolderChildren', () => {
     expect(l.b.x - l.a.x).toBe(94);
     expect(l.c.zIndex).toBe(5 + CHILD_Z_OFFSET + 2);
   });
+  it.each([
+    ['fan', 120, 124, 80],
+    ['fan', 400, 160, 80],
+    ['fan', 200, 130, 96],
+    ['fan', 80, 120, 80],
+    ['stack', 120, 124, 80],
+    ['stack', 80, 120, 80],
+  ])('keeps every card of a %s inside %i x %i (#2695)', (layout, width, height, cardWidth) => {
+    const cards = Array.from({ length: 20 }, (_, i) => card(`c${i}`, { width: cardWidth }));
+    const h = holder({ layout, width, height, childIds: cards.map((c) => c.id) });
+    for (const c of cards) {
+      const { x, y } = layoutHolderChildren(h, map(...cards), c.id)[c.id];
+      expect(x).toBeGreaterThanOrEqual(100);
+      expect(y).toBeGreaterThanOrEqual(200);
+      expect(x + cardWidth).toBeLessThanOrEqual(100 + width);
+      expect(y + 120).toBeLessThanOrEqual(200 + height);
+    }
+  });
   it('clamps a dropped child inside a holder with no known layout', () => {
     const h = holder({ childIds: ['a'] });
     const l = layoutHolderChildren(h, map(card('a', { x: 1000, y: -50 })), 'a');
