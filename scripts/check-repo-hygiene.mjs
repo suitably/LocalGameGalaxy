@@ -5,7 +5,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { COPY, SOURCE, relayCopy } from './lib/push-relay-webpush.mjs';
+import { COPY, SOURCE, isCurrent } from './lib/push-relay-webpush.mjs';
 
 const errors = [];
 const warnings = [];
@@ -118,7 +118,7 @@ for (const f of files.filter((x) => workflowFile.test(x))) {
 
 // 8. The push relay's copy of the Web Push file (#2601)
 try {
-  if (read(COPY) !== relayCopy(read(SOURCE), read(COPY)))
+  if (!isCurrent(read(SOURCE), read(COPY)))
     errors.push(
       `Generated part of ${COPY} differs from ${SOURCE}: change the source, then npm run sync:push-relay`,
     );

@@ -1,14 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { COPY, SOURCE, relayCopy } from './push-relay-webpush.mjs';
+import { COPY, SOURCE, isCurrent, relayCopy } from './push-relay-webpush.mjs';
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
 const OWN = '\n// ─── END OF GENERATED CODE ─── own part\nexport const own = 1;\n';
 
 test("the relay's webpush.ts starts with the written copy of the app worker's file", () => {
-  assert.equal(read(COPY), relayCopy(read(SOURCE), read(COPY)), 'run `npm run sync:push-relay`');
+  assert.ok(isCurrent(read(SOURCE), read(COPY)), 'run `npm run sync:push-relay`');
+});
+
+test('a changed line counts as a difference, Windows line ends do not', () => {
+  const source = 'export const a = 1;\n';
+  const copy = relayCopy(source, OWN);
+  const crlf = (text) => text.replace(/\n/g, '\r\n');
+  assert.ok(isCurrent(source, copy));
+  assert.ok(isCurrent(crlf(source), crlf(copy)));
+  assert.ok(!isCurrent(source, copy.replace('a = 1', 'a = 2')));
+  assert.ok(!isCurrent(source.replace('a = 1', 'a = 2'), copy));
 });
 
 test('a source that imports something cannot be copied: the relay folder stands alone', () => {

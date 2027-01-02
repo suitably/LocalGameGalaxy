@@ -10,8 +10,15 @@ const BANNER = `// GENERATED from ${SOURCE} of suitably/LocalGameGalaxy by \`npm
 // Do not edit anything above the line "END OF GENERATED CODE".
 `;
 
+/** Git on Windows may check files out with CRLF; that is no difference. */
+const lf = (text) => text.replace(/\r\n/g, '\n');
+
+export const isCurrent = (source, copy) => lf(copy) === relayCopy(source, copy);
+
 /** The relay's `webpush.ts` for a given source: a new generated part, `current`'s own part kept. */
-export function relayCopy(source, current) {
+export function relayCopy(sourceText, currentText) {
+  const source = lf(sourceText);
+  const current = lf(currentText);
   const foreign = source.match(
     /^(?:import|export)\b[^;]*?\bfrom\s+['"][^'"]+['"]|^import\s+['"].*/m,
   );

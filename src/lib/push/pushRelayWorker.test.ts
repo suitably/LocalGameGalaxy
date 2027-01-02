@@ -198,6 +198,20 @@ describe('push relay worker', () => {
       expect(kv.rows.has('sub:g:ben')).toBe(false);
     });
 
+    it("keeps the push service's reason for refusing in the log, out of the public answer", async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const reason = 'The requested URL /fcm/send/abc was not found on this server.';
+      sent.mockImplementationOnce(async () => new Response(reason, { status: 404 }));
+      const { target } = await makeReceiver();
+      await post(env, '/subscribe', { gameId: 'g1', playerId: 'ben', subscription: target });
+      const answer = await (await post(env, '/notify', { gameId: 'g1' })).text();
+      const logged = JSON.stringify(log.mock.calls);
+      log.mockRestore();
+      expect(answer).toContain('"statusCode":404');
+      expect(answer).not.toContain('/fcm/send/');
+      expect(logged).toContain(reason);
+    });
+
     describe('takes neither endpoint nor link on trust (#1740)', () => {
       const APP = 'https://games.nexumia.de';
       const sendWith = async (url: unknown, e = env) => {

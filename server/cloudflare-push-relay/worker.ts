@@ -286,6 +286,8 @@ export default {
               webPushSent++;
             } else {
               webPushFailed++;
+              // Only to the log: anybody may call this, and the text can name the subscription.
+              console.error(`[push] push service refused (${status}):`, detail);
               if (status === 404 || status === 410) {
                 expiredPlayerIds.push(target.playerId);
               }
@@ -295,7 +297,6 @@ export default {
               channel: 'webpush',
               success,
               statusCode: status,
-              detail,
             };
           } catch (err) {
             webPushFailed++;
