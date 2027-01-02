@@ -9,13 +9,12 @@ export interface BarInfo {
   backward: boolean;
   times: number;
   endings: number[] | null;
-  tempo: number | null;
   /** Segno, coda, D.C., D.S., To Coda and Fine, merged over all parts. */
   nav?: BarNav | null;
 }
 
-/** Bar lengths, repeats, endings and tempo marks, read from the first part. */
-export function readBars(firstPart: Element, allParts: Element[], root: Element): BarInfo[] {
+/** Bar lengths, repeats and endings, read from the first part, and the jump marks of all parts. */
+export function readBars(firstPart: Element, allParts: Element[]): BarInfo[] {
   const bars: BarInfo[] = [];
   let beats = 4;
   let beatType = 4;
@@ -28,7 +27,6 @@ export function readBars(firstPart: Element, allParts: Element[], root: Element)
       backward: false,
       times: 2,
       endings: null,
-      tempo: null,
     };
     let pos = 0;
     let maxPos = 0;
@@ -84,19 +82,7 @@ export function readBars(firstPart: Element, allParts: Element[], root: Element)
       if (i >= bars.length) return;
       const nav = readNav(m);
       if (nav) bars[i].nav = { ...nav, ...bars[i].nav };
-      if (bars[i].tempo) return;
-      for (const s of Array.from(m.getElementsByTagName('sound'))) {
-        const t = Number(s.getAttribute('tempo'));
-        if (t > 0) {
-          bars[i].tempo = t;
-          break;
-        }
-      }
     });
-  }
-  if (bars.length && !bars.some((b) => b.tempo)) {
-    const pm = num(root, 'per-minute');
-    if (pm > 0) bars[0].tempo = pm;
   }
   return bars;
 }
