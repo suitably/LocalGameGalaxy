@@ -13,3 +13,9 @@ it('tries once to go on, even right after the start', () => {
   expect(again).toEqual({ start: 0, isResumed: true });
   expect(openAgain(again, 0.4)).toEqual(FROM_START);
 });
+
+it('counts what played, not where jumps went', () => {
+  const again = openAgain(FROM_START, 49);
+  expect(openAgain(again, 50, -20)).toEqual({ start: 50, isResumed: true });
+  expect(openAgain(again, 80, 30)).toEqual(FROM_START);
+});
