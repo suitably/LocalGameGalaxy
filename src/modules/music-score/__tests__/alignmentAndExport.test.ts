@@ -179,6 +179,14 @@ describe('instruments', () => {
     ['Bass Guitar', null, true, 'bass'],
     ['E-Bass', 52, true, 'bass'],
     ['Double Bass', null, true, 'bass'],
+    ['Kontrabass', null, true, 'bass'],
+    ['E.-Bass', null, true, 'bass'],
+    ['Sub Bass', 87, true, 'bass'],
+    ['Finger Bass', null, true, 'bass'],
+    ['Picked Bass', null, true, 'bass'],
+    // voices whose names only look like one of these instruments
+    ['Contralto/Bass', 52, true, 'vocals'],
+    ['Tenore e Basso', null, true, 'vocals'],
     ['Strings', 48, false, 'melody'],
     ['Kinderchor', null, false, 'vocals'],
     ['Chor 1', null, false, 'vocals'],
@@ -192,6 +200,9 @@ describe('instruments', () => {
     expect(instrumentsInName('Harpsichord')).toEqual(['keyboard']);
     expect(instrumentsInName('7 string electric guitar')).toEqual(['guitar']);
     expect(instrumentsInName('String Quartet & Guitar')).toEqual(['guitar', 'melody']);
+    // the catalogue search passes names without punctuation (normaliseSearchText)
+    expect(instrumentsInName('string quartet guitar')).toEqual(['guitar', 'melody']);
+    expect(instrumentsInName('12 string guitar')).toEqual(['guitar']);
     expect(instrumentsInName('Flute and Strings')).toEqual(['melody']);
     expect(instrumentsInName('Piano Vocal')).toEqual(['vocals', 'keyboard']);
   });

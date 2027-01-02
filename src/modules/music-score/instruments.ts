@@ -97,12 +97,13 @@ const NAME_RULES: Array<[RegExp, InstrumentKind]> = [
   [/piano|klavier|keys|keyboard|organ|orgel|synth/, 'keyboard'],
 ];
 
-/** "7-string guitar", "steel string acoustic guitar": the word describes the guitar. */
-const STRING_OF_FRETTED = /\bstring(ed)?\s+(?=(\w+\s+)?(guit|bass|ukul))/g;
+/** "7-string guitar", "steel string acoustic guitar": the word describes the guitar ("string quartet guitar" has both). */
+const STRING_OF_FRETTED =
+  /\bstring(ed)?\s+(?=((electric|acoustic|classical|baritone|lead|rhythm)\s+)?(guit|bass|ukul))/g;
 
-/** Words that make a "bass" an instrument, whatever else the part says. */
+/** Words that make a "bass" an instrument, whatever else the part says; not "Contralto", "Tenore e Basso". */
 const BASS_INSTRUMENT =
-  /guit|\be[\s-]?bass|electric|acoustic|double|upright|contra|kontra|string|synth|slap|fretless/;
+  /guit|\be\.?[\s-]?bass(?![oi])|electric|acoustic|double|upright|[ck]ontra[\s-]?bass|string|synth|slap|fretless|\bsub|finger|pick|jazz/;
 
 /**
  * Every instrument family a name mentions, most specific first ("Piano Vocal" names two).
