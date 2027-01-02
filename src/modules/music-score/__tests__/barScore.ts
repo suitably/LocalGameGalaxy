@@ -3,6 +3,8 @@ import { parseXml } from './fixtures';
 
 export const note = (step: string, duration: number, extra = '') =>
   `<note><pitch><step>${step}</step><octave>4</octave></pitch><duration>${duration}</duration><voice>1</voice>${extra}</note>`;
+export const lyric = (n: number, txt: string, syllabic = 'single') =>
+  `<lyric number="${n}"><syllabic>${syllabic}</syllabic><text>${txt}</text></lyric>`;
 export const sound = (attrs: string) => `<direction><sound ${attrs}/></direction>`;
 export const FORWARD = '<barline location="left"><repeat direction="forward"/></barline>';
 export const BACKWARD = '<barline location="right"><repeat direction="backward"/></barline>';

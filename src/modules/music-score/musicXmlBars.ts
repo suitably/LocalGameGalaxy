@@ -92,21 +92,52 @@ type PlayBar = Pick<BarInfo, 'forward' | 'backward' | 'times' | 'endings' | 'nav
 const sameEndings = (a: number[] | null, b: number[] | null) =>
   !!a && !!b && a.length === b.length && a.every((n, k) => n === b[k]);
 
-/** True when the ending bracket that holds bar `i` does not repeat back, i.e. it is the last pass. */
-function isFinalEnding(bars: PlayBar[], i: number): boolean {
-  for (let j = i; j < bars.length && sameEndings(bars[j].endings, bars[i].endings); j++)
-    if (bars[j].backward) return false;
-  return true;
+/** The neighbouring ending brackets around bar `i` ("1.", "2.", "3."), as first and last bar. */
+function endingGroup(bars: PlayBar[], i: number): [from: number, to: number] {
+  let from = i;
+  let to = i;
+  while (from > 0 && !bars[from].forward && bars[from - 1].endings) from--;
+  while (to + 1 < bars.length && !bars[to + 1].forward && bars[to + 1].endings) to++;
+  return [from, to];
+}
+
+/** Highest ending number in bars `from` to `to`, 0 without endings. */
+const highestEnding = (bars: PlayBar[], from: number, to: number) =>
+  Math.max(0, ...bars.slice(from, to + 1).flatMap((b) => b.endings ?? []));
+
+/** Passes of the section from `repeatStart` that the repeat sign of bar `i` closes. */
+function passesOf(bars: PlayBar[], repeatStart: number, i: number): number {
+  const to = bars[i].endings ? endingGroup(bars, i)[1] : i;
+  return Math.max(bars[i].times, highestEnding(bars, repeatStart, to));
 }
 
 /**
- * Order in which written bars are played: repeats and 1st/2nd endings written out, then
+ * True when the ending bracket that holds bar `i` is the last pass: it has the highest number
+ * of its group and its repeat sign, if any, does not ask for a pass after it.
+ */
+function isFinalEnding(bars: PlayBar[], i: number): boolean {
+  const highest = highestEnding(bars, ...endingGroup(bars, i));
+  if (!bars[i].endings?.includes(highest)) return false;
+  for (let j = i; j < bars.length && sameEndings(bars[j].endings, bars[i].endings); j++)
+    if (bars[j].backward && bars[j].times > highest) return false;
+  return true;
+}
+
+/** True when bar `i` is the first one after endings that repeat back: that section is over. */
+function followsRepeatedEndings(bars: PlayBar[], i: number): boolean {
+  if (i === 0 || bars[i].endings || !bars[i - 1].endings) return false;
+  const [from, to] = endingGroup(bars, i - 1);
+  return bars.slice(from, to + 1).some((b) => b.backward);
+}
+
+/**
+ * Order in which written bars are played: repeats and numbered endings written out, then
  * D.C. / D.S. jumps (each taken once), "To Coda" and "Fine" (both only after such a jump).
+ * A section with endings is repeated until its highest ending was played, whatever `times` says.
  * After a D.C. / D.S. repeats are not taken again and only final endings are played.
  */
 export function playOrder(bars: PlayBar[]): number[] {
   const order: number[] = [];
-  const counts = new Map<number, number>();
   const navs = bars.map((b) => b.nav);
   const taken = new Set<string>();
   let i = 0;
@@ -119,11 +150,10 @@ export function playOrder(bars: PlayBar[]): number[] {
     repeatStart = target;
     pass = 1;
     jumped = false;
-    counts.clear();
   };
   while (i < bars.length && order.length < MAX_PLAYED_BARS) {
     const bar = bars[i];
-    if (bar.forward && !jumped) {
+    if (!jumped && (bar.forward || followsRepeatedEndings(bars, i))) {
       repeatStart = i;
       pass = 1;
     }
@@ -139,17 +169,17 @@ export function playOrder(bars: PlayBar[]): number[] {
     }
     order.push(i);
     if (bar.backward) {
-      const c = counts.get(i) ?? 1;
-      if (!afterJump && c < bar.times) {
-        counts.set(i, c + 1);
-        pass = c + 1;
+      if (!afterJump && pass < passesOf(bars, repeatStart, i)) {
+        pass++;
         i = repeatStart;
         jumped = true;
         continue;
       }
-      counts.delete(i);
-      pass = 1;
-      repeatStart = i + 1;
+      // after the last ending, `followsRepeatedEndings` starts the next section
+      if (!bar.endings) {
+        pass = 1;
+        repeatStart = i + 1;
+      }
     }
     const nav = bar.nav;
     if (afterJump && nav?.fine) break;

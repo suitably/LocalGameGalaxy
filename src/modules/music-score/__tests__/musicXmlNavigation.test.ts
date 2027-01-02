@@ -1,11 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { parseMusicXml } from '../musicXml';
 import { playOrder } from '../musicXmlBars';
-import { BACKWARD, FORWARD, note, parse, score, sound, WHOLE } from './barScore';
+import { BACKWARD, FORWARD, lyric, note, parse, score, sound, WHOLE } from './barScore';
 import { parseXml } from './fixtures';
-
-const lyric = (n: number, txt: string, syllabic = 'single') =>
-  `<lyric number="${n}"><syllabic>${syllabic}</syllabic><text>${txt}</text></lyric>`;
 
 describe('multi-verse lyrics', () => {
   it('sings verse 1 on the first pass of a repeat and verse 2 on the second', () => {
