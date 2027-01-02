@@ -13,6 +13,7 @@ import type {
   PushNotificationPayload,
   StoredPushSubscription,
 } from './pushTypes';
+import { notifyThroughRelay } from './relayNotify';
 import { sendSitePush, subscribeWithKey } from './siteWebPush';
 import { getNotificationMethod, getNtfyServerUrl, getUserNtfyTopic } from './pushSettings';
 
@@ -324,38 +325,14 @@ export const pushClient = {
       if (siteSuccess && payload.targetMethod !== 'both') return 'sent';
     }
 
-    let relaySuccess = false;
-    if (relayUrl) {
-      try {
-        const notifyUrl = relayUrl.includes('/api/push')
-          ? `${relayUrl}/notify`
-          : `${relayUrl}/api/push/notify`;
+    const relay = relayUrl
+      ? await notifyThroughRelay(relayUrl, enrichedPayload)
+      : { accepted: false, onNtfy: false };
 
-        const res = await fetch(notifyUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(enrichedPayload),
-        });
+    // Directly only when the relay did not already publish to the topic: else it arrives twice (#2607).
+    const ntfySuccess =
+      ntfyTopic && !relay.onNtfy ? await this.sendDirectNtfyNotification(enrichedPayload) : false;
 
-        if (res.ok) {
-          log.debug('Push notification dispatched via relay');
-          relaySuccess = true;
-        } else {
-          console.warn(`[PushClient] Relay notify failed with status ${res.status}`);
-        }
-      } catch (err) {
-        console.warn('[PushClient] Failed to send push via relay:', err);
-      }
-    }
-
-    // Direct ntfy dispatch:
-    // If ntfyTopic is available (e.g. personal lgg-user-xxx topic), ALWAYS dispatch directly via ntfy POST.
-    // This ensures reliable delivery to the recipient's ntfy app/device even if browser Web Push is inactive or offline.
-    let ntfySuccess = false;
-    if (ntfyTopic) {
-      ntfySuccess = await this.sendDirectNtfyNotification(enrichedPayload);
-    }
-
-    return siteSuccess || relaySuccess || ntfySuccess ? 'sent' : 'failed';
+    return siteSuccess || relay.accepted || ntfySuccess ? 'sent' : 'failed';
   },
 };
