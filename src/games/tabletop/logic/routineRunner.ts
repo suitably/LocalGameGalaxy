@@ -19,6 +19,7 @@ import type { WidgetPatch } from './widgetEdits';
 import { MAX_DRAW_COUNT, MAX_ROUTINE_STEPS } from './routines';
 import { evaluateCondition } from './routineConditions';
 import { dealActions } from './dealCards';
+import { deckOnHolder } from './holderPile';
 import { rollValue, shuffled, spawnId, type Rng } from './rng';
 import { seatWidgetsOfType, turnSeatIndex } from './turnOrder';
 
@@ -37,21 +38,12 @@ export interface RoutineContext {
   budget: { steps: number };
 }
 
-/**
- * A deck by id, or the pile deck of a holder (VirtualTabletop holders with a pile child): the
- * deck whose `parent` is the holder, else the one whose centre lies on it (imports drop `parent`).
- */
+/** A deck by id, or the one in a holder (VirtualTabletop holders with a pile child). */
 function resolveDeckId(widgets: Widgets, id: string): string | undefined {
   const w = widgets[id];
   if (w?.type === 'deck') return id;
   if (w?.type !== 'holder') return undefined;
-  const decks = Object.values(widgets).filter((c) => c.type === 'deck');
-  const on = (d: TabletopWidget) => {
-    const cx = d.x + d.width / 2;
-    const cy = d.y + d.height / 2;
-    return cx >= w.x && cx <= w.x + w.width && cy >= w.y && cy <= w.y + w.height;
-  };
-  return (decks.find((d) => d.parent === id) ?? decks.find(on))?.id;
+  return deckOnHolder(widgets, w)?.id;
 }
 
 function seatOf(ref: RoutineSeatRef, widgets: Widgets, ctx: RoutineContext): number | undefined {

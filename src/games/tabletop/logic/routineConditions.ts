@@ -12,6 +12,7 @@ import type {
   RoutineOperand,
   TabletopWidget,
 } from './types';
+import { holderContents } from './holderPile';
 import { turnSeatIndex } from './turnOrder';
 
 type Widgets = Record<string, TabletopWidget>;
@@ -19,13 +20,13 @@ type Widgets = Record<string, TabletopWidget>;
 export const ROUTINE_CMPS: readonly RoutineCmp[] = ['==', '!=', '<', '<=', '>', '>='];
 export const OPERAND_KINDS = ['counter', 'die', 'count', 'state', 'turn', 'caller'] as const;
 
-/** Pieces in a deck, holder or bag (infinite bag = Infinity). */
-function countOf(w: TabletopWidget): number | undefined {
+/** Pieces in a deck, holder (with the cards of its pile) or bag (infinite bag = Infinity). */
+function countOf(w: TabletopWidget, widgets: Widgets): number | undefined {
   switch (w.type) {
     case 'deck':
       return (w as DeckWidget).cardIds.length;
     case 'holder':
-      return (w as HolderWidget).childIds.length;
+      return holderContents(widgets, w as HolderWidget).length;
     case 'bag': {
       const bag = w as BagWidget;
       return bag.isInfinite ? Infinity : (bag.itemIds?.length ?? bag.itemCount ?? 0);
@@ -50,7 +51,7 @@ export function operandValue(
     case 'die':
       return w.type === 'die' ? (w as DieWidget).currentValue : undefined;
     case 'count':
-      return countOf(w);
+      return countOf(w, widgets);
     case 'state':
       return w.stateIndex ?? 0;
   }

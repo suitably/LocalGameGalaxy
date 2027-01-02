@@ -216,6 +216,7 @@ export const TabletopControllerView: React.FC<TabletopControllerViewProps> = ({
       <TargetSelectionDialog
         open={Boolean(pendingFlickCardId)}
         targets={dropTargets}
+        widgets={state.game.widgets}
         onSelectTarget={(targetId) =>
           pendingFlickCardId && triggerPlay(pendingFlickCardId, targetId)
         }
