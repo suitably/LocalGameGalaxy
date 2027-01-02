@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import type { LetterStatus } from './types';
 import { wordleEngine } from './wordleEngine';
 
 describe('wordleEngine', () => {
@@ -76,6 +77,45 @@ describe('wordleEngine', () => {
     expect(loss.wins).toBe(2);
     expect(loss.currentStreak).toBe(0);
     expect(loss.maxStreak).toBe(2);
+  });
+
+  it.each([1, 6] as const)('counts a word solved in %i guesses in the distribution', (guesses) => {
+    const stats = wordleEngine.updateStats(wordleEngine.getInitialStats(), true, guesses);
+    expect(stats.guessDistribution).toEqual({
+      ...wordleEngine.getInitialStats().guessDistribution,
+      [guesses]: 1,
+    });
+  });
+
+  it('leaves the distribution alone after a loss', () => {
+    const stats = wordleEngine.updateStats(wordleEngine.getInitialStats(), false, 6);
+    expect(stats.guessDistribution).toEqual(wordleEngine.getInitialStats().guessDistribution);
+  });
+
+  describe('getKeyStatuses', () => {
+    it.each<{ seen: LetterStatus[]; key: LetterStatus }>([
+      { seen: ['correct'], key: 'correct' },
+      { seen: ['present'], key: 'present' },
+      { seen: ['absent'], key: 'absent' },
+      { seen: ['correct', 'present', 'absent'], key: 'correct' },
+      { seen: ['absent', 'present', 'correct'], key: 'correct' },
+      { seen: ['correct', 'absent'], key: 'correct' },
+      { seen: ['present', 'absent'], key: 'present' },
+      { seen: ['absent', 'present'], key: 'present' },
+    ])('shows a letter seen as $seen as $key', ({ seen, key }) => {
+      const evaluations = seen.map((status) => [{ char: 'E', status }]);
+      expect(wordleEngine.getKeyStatuses(evaluations)).toEqual({ E: key });
+    });
+
+    it('keeps the status of each letter apart', () => {
+      const evaluations = [wordleEngine.evaluateGuess('FEUER', 'BLUME')];
+      expect(wordleEngine.getKeyStatuses(evaluations)).toEqual({
+        F: 'absent',
+        E: 'present',
+        U: 'correct',
+        R: 'absent',
+      });
+    });
   });
 
   it('generates valid emoji share grid', () => {

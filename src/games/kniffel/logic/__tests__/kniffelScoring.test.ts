@@ -59,6 +59,14 @@ describe('kniffelScoring', () => {
       expect(calculateFullHouse([1, 2, 3, 4, 5])).toBe(0);
       expect(calculateFullHouse([2, 2, 2, 2, 3])).toBe(0);
     });
+
+    it.each([
+      ['three of a kind without a pair', [2, 2, 2, 5, 6]],
+      ['one pair', [2, 2, 5, 6, 1]],
+      ['two pairs', [2, 2, 5, 5, 1]],
+    ])('returns 0 for %s', (_name, dice) => {
+      expect(calculateFullHouse(dice)).toBe(0);
+    });
   });
 
   describe('calculateSmallStraight', () => {
@@ -71,6 +79,13 @@ describe('kniffelScoring', () => {
     it('returns 0 when no 4 sequential dice exist', () => {
       expect(calculateSmallStraight([1, 2, 2, 4, 5])).toBe(0);
     });
+
+    it.each([[[4, 2, 1, 3, 6]], [[5, 3, 2, 3, 4]], [[6, 1, 4, 3, 5]]])(
+      'returns 30 whatever the order of the dice: %j',
+      (dice) => {
+        expect(calculateSmallStraight(dice)).toBe(30);
+      },
+    );
   });
 
   describe('calculateLargeStraight', () => {
@@ -82,6 +97,13 @@ describe('kniffelScoring', () => {
     it('returns 0 when no 5 sequential dice exist', () => {
       expect(calculateLargeStraight([1, 2, 3, 4, 6])).toBe(0);
     });
+
+    it.each([[[5, 3, 1, 4, 2]], [[6, 2, 5, 3, 4]]])(
+      'returns 40 whatever the order of the dice: %j',
+      (dice) => {
+        expect(calculateLargeStraight(dice)).toBe(40);
+      },
+    );
   });
 
   describe('calculateKniffel', () => {
