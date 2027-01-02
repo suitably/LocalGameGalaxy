@@ -101,12 +101,24 @@ function resolveFileHandle(
   return null;
 }
 
+/** The file a song names as its recording, in `#MP3` or in `#AUDIO`. */
+function namedRecording(
+  files: Map<string, FileSystemFileHandle>,
+  lowerFiles: Map<string, FileSystemFileHandle>,
+  { headers }: UltraStarSong,
+): FileSystemFileHandle | null {
+  const find = (raw?: string) => resolveFileHandle(files, lowerFiles, cleanHeaderFilename(raw), []);
+  return find(headers['MP3']) ?? find(headers['AUDIO']);
+}
+
 /**
  * The recording of a song whose `#MP3` / `#AUDIO` file is not there: the folder's only audio file.
- * With several it stays open which one belongs to the song, and another song must not play (#2605).
+ * With several it stays open which one belongs to the song, and another song must not play (#2605);
+ * nor must the only one when another song of the folder names it (`recordings`).
  */
 function onlyAudioFile(
   files: Map<string, FileSystemFileHandle>,
+  recordings: Array<FileSystemFileHandle | null>,
   vocals: FileSystemFileHandle | null,
   otherRoles: Array<FileSystemFileHandle | null>,
 ): FileSystemFileHandle | null {
@@ -116,7 +128,7 @@ function onlyAudioFile(
   );
   // A video or an instrumental of the song counts only when there is nothing else
   const candidates = audio.length > 1 ? audio.filter((h) => !otherRoles.includes(h)) : audio;
-  return candidates.length === 1 ? candidates[0] : null;
+  return candidates.length === 1 && !recordings.includes(candidates[0]) ? candidates[0] : null;
 }
 
 /**
@@ -218,7 +230,13 @@ export async function scanLocalDirectory(
       }
     }
 
-    // Look for .txt files in the current folder
+    // Read the song texts first: which recording is free depends on all of them
+    const songTexts: Array<{
+      fileName: string;
+      fileHandle: FileSystemFileHandle;
+      text: string;
+      parsed: UltraStarSong;
+    }> = [];
     for (const [fileName, fileHandle] of files) {
       if (!fileName.toLowerCase().endsWith('.txt')) continue;
       signal?.throwIfAborted();
@@ -235,7 +253,17 @@ export async function scanLocalDirectory(
           continue;
         }
 
-        const parsed = parseUltraStarTxt(text);
+        songTexts.push({ fileName, fileHandle, text, parsed: parseUltraStarTxt(text) });
+      } catch (e) {
+        console.warn(`[LocalLibrary] Failed to parse UltraStar file ${fileName}:`, e);
+      }
+    }
+    const recordings = songTexts.map(({ parsed }) => namedRecording(files, lowerFiles, parsed));
+
+    for (const [index, { fileName, fileHandle, text, parsed }] of songTexts.entries()) {
+      signal?.throwIfAborted();
+
+      try {
         const title = parsed.headers['TITLE'] || fileName.replace(/\.txt$/i, '');
         const artist = parsed.headers['ARTIST'] || 'Unknown Artist';
 
@@ -252,8 +280,8 @@ export async function scanLocalDirectory(
         const instrumentalHandle = resolveFileHandle(files, lowerFiles, rawInstrumental, []);
         const namedVocals = resolveFileHandle(files, lowerFiles, rawVocals, []);
         const audioHandle = rawMp3
-          ? (resolveFileHandle(files, lowerFiles, rawMp3, []) ??
-            onlyAudioFile(files, namedVocals, [
+          ? (recordings[index] ??
+            onlyAudioFile(files, recordings, namedVocals, [
               instrumentalHandle,
               resolveFileHandle(files, lowerFiles, rawVideo, []),
             ]))

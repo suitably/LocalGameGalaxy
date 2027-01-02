@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
+import { decodeText } from '../decodeText';
 import { parseMidi } from '../midi';
 import { readScoreBytes } from '../readScore';
 import { REPEAT_SCORE, buildMidi, parseXml, vlq } from './fixtures';
@@ -29,6 +30,11 @@ describe('files that are not UTF-8 (#2605)', () => {
     const mxl = zipSync({ 'score.xml': utf16(score, true) });
     const { song } = readScoreBytes('a.mxl', new Uint8Array(mxl).buffer, parseXml);
     expect(song.title).toBe('Für Elise');
+  });
+
+  it('keeps the umlauts of a UTF-8 text with one damaged byte', () => {
+    const bytes = new Uint8Array([...strToU8('Die Ärzte, für dich '), 0xfc]);
+    expect(decodeText(bytes)).toBe('Die Ärzte, für dich \uFFFD');
   });
 
   const meta = (type: number, bytes: ArrayLike<number>) => [

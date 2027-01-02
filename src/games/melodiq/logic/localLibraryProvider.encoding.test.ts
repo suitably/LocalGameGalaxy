@@ -7,9 +7,12 @@ const file = (name: string, content: BlobPart = 'media') => ({
   getFile: async () => new File([content], name),
 });
 
-/** Scans one folder with a `song.txt` of this content and media files of these names. */
-const scanSong = async (txt: BlobPart, media: string[]) => {
-  const children = [...media.map((name) => file(name)), file('song.txt', txt)];
+/** Scans one folder with these song texts and media files of these names. */
+const scanSongs = (txts: BlobPart[], media: string[]) => {
+  const children = [
+    ...media.map((name) => file(name)),
+    ...txts.map((txt, i) => file(`song${i}.txt`, txt)),
+  ];
   const folder = {
     kind: 'directory',
     name: 'Songs',
@@ -17,9 +20,10 @@ const scanSong = async (txt: BlobPart, media: string[]) => {
       for (const child of children) yield [child.name, child];
     },
   } as unknown as FileSystemDirectoryHandle;
-  const [song] = await scanLocalDirectory(folder);
-  return song;
+  return scanLocalDirectory(folder);
 };
+
+const scanSong = async (txt: BlobPart, media: string[]) => (await scanSongs([txt], media))[0];
 
 const songTxt = (...headers: string[]) =>
   ['#TITLE:T', '#ARTIST:Die Ärzte', '#BPM:120', ...headers, ': 0 4 60 für', 'E', ''].join('\n');
@@ -51,6 +55,20 @@ describe('the recording a song names (#2605)', () => {
     expect(song.audioHandle).toBeNull();
     expect(song.audio).toBeUndefined();
     expect(song.originalAudio).toBeUndefined();
+  });
+
+  it('is not the one another song of the folder names', async () => {
+    const txts = [songTxt('#MP3:gone.mp3'), songTxt('#MP3:ABBA.mp3')];
+    const recordings = async (media: string[]) =>
+      (await scanSongs(txts, media)).map((song) => song.audioHandle?.name);
+    expect(await recordings(['ABBA.mp3'])).toEqual([undefined, 'ABBA.mp3']);
+    // nor the one left over: it may belong to a song without a text
+    expect(await recordings(['ABBA.mp3', 'Queen.mp3'])).toEqual([undefined, 'ABBA.mp3']);
+  });
+
+  it('is the file in #AUDIO when the one in #MP3 is missing', async () => {
+    const headers = ['#MP3:gone.mp3', '#AUDIO:song.m4a'];
+    expect(await audioOf(headers, ['ABBA.mp3', 'song.m4a'])).toBe('song.m4a');
   });
 
   it('is the only audio file of the folder when that has another name', async () => {
