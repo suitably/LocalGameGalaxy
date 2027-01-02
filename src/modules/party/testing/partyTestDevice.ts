@@ -145,13 +145,15 @@ export class PartyTestDevice {
     await this.mailbox.publish(`party_${this.roomId}`, message as PartyMessage);
     const text = JSON.stringify(message);
     // Repeated: the device under test may still be subscribing.
-    await vi.waitFor(() => {
+    const call = await vi.waitFor(() => {
       const sent = this.broker.on(topic).slice(before);
       sent.forEach((m) => this.broker.deliver(topic, m.payload));
-      const got = receive.mock.calls.some(([heard]) => JSON.stringify(heard) === text);
-      if (!got) throw new Error('The message has not arrived yet.');
+      const index = receive.mock.calls.findIndex(([heard]) => JSON.stringify(heard) === text);
+      if (index < 0) throw new Error('The message has not arrived yet.');
+      return index;
     });
-    const wire = receive.mock.contexts.at(-1) as unknown as WireUnderTest;
+    // Not the last call: the room of the test before may still hear its own late pings (#2610).
+    const wire = receive.mock.contexts[call] as unknown as WireUnderTest;
     await wire.idle();
     if ((message as { type?: string }).type !== 'ROOM_KEYS') await this.answer(wire);
   }
