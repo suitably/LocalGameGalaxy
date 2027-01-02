@@ -1,5 +1,6 @@
 export * from './types';
 export * from './timing';
+export * from './decodeText';
 export * from './instruments';
 export * from './musicXml';
 export * from './mxl';
