@@ -15,6 +15,7 @@ import type {
   ButtonWidget,
 } from './types';
 import { applyLayout, layoutHolderChildren } from './holderLayout';
+import { pileOfHolder } from './holderPile';
 import { applyGameDelta, type GameDelta } from './stateDelta';
 import { normalizeHandHolders } from './handHolder';
 import { removeFromHolderAndUpdateHand, showFaceInHand } from './reducers/holderMembership';
@@ -352,18 +353,14 @@ function applyAction(
       const card = state.game.widgets[widgetId] as CardWidget | undefined;
       const widgets = { ...state.game.widgets };
 
-      let targetDeckId: string | undefined;
-      if (targetWidget.type === 'deck') {
-        targetDeckId = targetWidget.id;
-      } else if (targetWidget.type === 'holder' && (targetWidget as HolderWidget).hasPileChild) {
-        const pileChild = Object.values(widgets).find(
-          (w) => w.type === 'deck' && w.parent === targetWidget.id,
-        );
-        if (pileChild) targetDeckId = pileChild.id;
-      }
+      const deck =
+        targetWidget.type === 'holder'
+          ? pileOfHolder(widgets, targetWidget as HolderWidget)
+          : targetWidget.type === 'deck'
+            ? (targetWidget as DeckWidget)
+            : undefined;
 
-      if (targetDeckId && card && card.type === 'card') {
-        const deck = widgets[targetDeckId] as DeckWidget;
+      if (deck && card && card.type === 'card') {
         for (const [wId, w] of Object.entries(widgets)) {
           if (w.type === 'holder') {
             const h = w as HolderWidget;

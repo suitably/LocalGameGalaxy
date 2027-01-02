@@ -12,11 +12,13 @@ import {
 } from '@mui/material';
 import LayersIcon from '@mui/icons-material/LayersRounded';
 import { useTranslation } from 'react-i18next';
-import type { HolderWidget } from '../../logic/types';
+import { holderContents } from '../../logic/holderPile';
+import type { HolderWidget, TabletopWidget } from '../../logic/types';
 
 interface TargetSelectionDialogProps {
   open: boolean;
   targets: HolderWidget[];
+  widgets: Record<string, TabletopWidget>;
   onSelectTarget: (holderId: string) => void;
   onClose: () => void;
 }
@@ -24,6 +26,7 @@ interface TargetSelectionDialogProps {
 export const TargetSelectionDialog: React.FC<TargetSelectionDialogProps> = ({
   open,
   targets,
+  widgets,
   onSelectTarget,
   onClose,
 }) => {
@@ -49,7 +52,7 @@ export const TargetSelectionDialog: React.FC<TargetSelectionDialogProps> = ({
               <ListItemText
                 primary={target.label || t('games.tabletop.target_default')}
                 secondary={t('games.tabletop.target_card_count', {
-                  count: target.childIds?.length ?? 0,
+                  count: holderContents(widgets, target).length,
                 })}
               />
             </ListItemButton>

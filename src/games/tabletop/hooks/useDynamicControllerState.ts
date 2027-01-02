@@ -10,6 +10,7 @@ import type {
   DieWidget,
   CounterWidget,
 } from '../logic/types';
+import { pileOfHolder } from '../logic/holderPile';
 import { isLockedForPlayers } from '../logic/playerLocks';
 
 export interface DynamicControllerState {
@@ -78,9 +79,11 @@ export function useDynamicControllerState(
     // Find top card on main discard pile
     let topDiscardCard: CardWidget | null = null;
     const mainDropTarget = dropTargets[0];
-    if (mainDropTarget && mainDropTarget.childIds?.length > 0) {
-      const topId = mainDropTarget.childIds[mainDropTarget.childIds.length - 1];
-      const card = widgets[topId];
+    if (mainDropTarget) {
+      // A holder with a pile keeps its cards there (#2701); a face-down pile shows none of them.
+      const pile = pileOfHolder(widgets, mainDropTarget);
+      const ids = pile?.faceUp ? pile.cardIds : (mainDropTarget.childIds ?? []);
+      const card = widgets[ids[ids.length - 1]];
       if (card && card.type === 'card') {
         topDiscardCard = card as CardWidget;
       }

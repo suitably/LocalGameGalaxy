@@ -18,6 +18,7 @@ import type {
   TabletopWidget,
 } from './types';
 import { runRoutine, type ApplyAction, type RoutineContext } from './routineRunner';
+import { pileOfHolder } from './holderPile';
 import { turnSeatIndex } from './turnOrder';
 
 const MAX_TRIGGER_DEPTH = 3;
@@ -36,6 +37,18 @@ function gainedContent(before: Widgets, after: Widgets, id: string): boolean {
   if (before[id] === after[id]) return false;
   const old = new Set(contents(before[id]));
   return contents(after[id]).some((c) => !old.has(c));
+}
+
+/** Whether something came into holder (or deck) `id`, directly or into the holder's pile. */
+function gotDrop(before: Widgets, after: Widgets, id: string): boolean {
+  if (gainedContent(before, after, id)) return true;
+  const old = before[id];
+  const holder = after[id];
+  if (old?.type !== 'holder' || holder?.type !== 'holder') return false;
+  const pile = pileOfHolder(after, holder as HolderWidget);
+  // Another deck that now lies on the holder is no drop into its pile.
+  if (!pile || pileOfHolder(before, old as HolderWidget)?.id !== pile.id) return false;
+  return gainedContent(before, after, pile.id);
 }
 
 const centreIn = (w: TabletopWidget | undefined, z: HiddenZone): boolean => {
@@ -66,7 +79,7 @@ function triggerFired(
 ): boolean {
   switch (trigger.on) {
     case 'onDrop':
-      return gainedContent(before.widgets, after.widgets, trigger.holder);
+      return gotDrop(before.widgets, after.widgets, trigger.holder);
     case 'onCounter': {
       const a = before.widgets[trigger.counter] as CounterWidget | undefined;
       const b = after.widgets[trigger.counter] as CounterWidget | undefined;
