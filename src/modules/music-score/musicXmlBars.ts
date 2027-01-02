@@ -2,6 +2,7 @@ import { findCoda, findSegno, readNav, type BarNav } from './musicXmlNav';
 import { kid, kids, num, text } from './xmlDom';
 
 const MAX_PLAYED_BARS = 20000;
+const MAX_ENDING_RANGE = 100;
 
 export interface BarInfo {
   len: number;
@@ -11,6 +12,29 @@ export interface BarInfo {
   endings: number[] | null;
   /** Segno, coda, D.C., D.S., To Coda and Fine, merged over all parts. */
   nav?: BarNav | null;
+}
+
+/** Numbers of an ending bracket: "1, 2", also the range "1-3"; empty when there is none. */
+function endingNumbers(written: string): number[] {
+  const ranges = [...written.matchAll(/(\d+)(?:\.?\s*[-–]\s*(\d+))?/g)];
+  return ranges
+    .flatMap(([, from, to = from]) => {
+      const length = Math.min(Math.max(Number(to) - Number(from), 0), MAX_ENDING_RANGE) + 1;
+      return Array.from({ length }, (_, k) => Number(from) + k);
+    })
+    .filter(Boolean);
+}
+
+/**
+ * Numbers of a bracket without a readable one that starts after the bars `before`. After a
+ * bracket that repeats back it is the next pass; otherwise play runs on into it in the same pass.
+ */
+function unnumberedEnding(before: BarInfo[]): number[] {
+  const last = before.length - 1;
+  const previous = before[last]?.endings;
+  if (!previous) return [1];
+  if (!before[last].backward) return previous;
+  return [highestEnding(before, ...endingGroup(before, last)) + 1];
 }
 
 /** Bar lengths, repeats and endings, read from the first part, and the jump marks of all parts. */
@@ -63,11 +87,10 @@ export function readBars(firstPart: Element, allParts: Element[]): BarInfo[] {
         }
         const end = c.getElementsByTagName('ending')[0];
         const type = end?.getAttribute('type');
-        if (type === 'start')
-          ending = (end?.getAttribute('number') || '1')
-            .split(/[,\s]+/)
-            .map(Number)
-            .filter(Boolean);
+        if (type === 'start') {
+          const numbers = endingNumbers(end?.getAttribute('number') ?? '');
+          ending = numbers.length ? numbers : unnumberedEnding(bars);
+        }
         if (type === 'stop' || type === 'discontinue') endingStops = true;
       }
     }
