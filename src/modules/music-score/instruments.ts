@@ -77,28 +77,58 @@ export function drumLaneOf(midiKey: number): number {
   return KIT_KEY_LANES[midiKey] ?? drumLaneOfVoice(drumVoiceOfKey(midiKey));
 }
 
-/** Names come as written (a part name) or without accents (normaliseSearchText): "flöte", "flote". */
+/**
+ * Names come as written (a part name) or without accents (normaliseSearchText): "flöte", "flote".
+ * The first match is the guess, so names that contain another family's word come first.
+ */
 const NAME_RULES: Array<[RegExp, InstrumentKind]> = [
   [/drum|schlagzeug|percussion/, 'drums'],
   [/ukul/, 'ukulele'],
   [
-    /flute|fl[öo]te|violin|geige|viola|cello|sax|trumpet|trompete|clarinet|klarinette|oboe|horn|string|streicher/,
+    /flute|fl[öo]te|violin|geige|viola|cello|sax|trumpet|trompete|trombone|posaune|clarinet|klarinette|oboe|bassoon|fagott|horn/,
     'melody',
   ],
-  [/bass/, 'bass'],
+  [/harpsichord|clavichord|cembalo|spinet/, 'keyboard'],
+  [/bass(?!oon)/, 'bass'],
   [/guit|gitarr/, 'guitar'],
-  [/voc|voice|gesang|stimme|sing|sopran|tenor|choir|chor/, 'vocals'],
+  [/string|streicher/, 'melody'],
+  // "chor", "Kinderchor" and "chorus", but not "chord"
+  [/voc|voice|gesang|stimme|sing|sopran|tenor|choir|chor(?!d)/, 'vocals'],
   [/piano|klavier|keys|keyboard|organ|orgel|synth/, 'keyboard'],
 ];
+
+/** "7-string guitar", "steel string acoustic guitar": the word describes the guitar ("string quartet guitar" has both). */
+const STRING_OF_FRETTED =
+  /\bstring(ed)?\s+(?=((electric|acoustic|classical|baritone|lead|rhythm)\s+)?(guit|bass|ukul))/g;
+
+/** Words that make a "bass" an instrument, whatever else the part says; not "Contralto", "Tenore e Basso". */
+const BASS_INSTRUMENT =
+  /guit|\be\.?[\s-]?bass(?![oi])|electric|acoustic|double|upright|[ck]ontra[\s-]?bass|string|synth|slap|fretless|\bsub|finger|pick|jazz/;
 
 /**
  * Every instrument family a name mentions, most specific first ("Piano Vocal" names two).
  * A bass guitar is a bass, not also a guitar.
  */
 export function instrumentsInName(name: string): InstrumentKind[] {
-  const n = name.toLowerCase().replace(/bass\s*-?\s*(guitar|gitarre)|e-bass/g, 'bass');
-  return NAME_RULES.filter(([re]) => re.test(n)).map(([, kind]) => kind);
+  const n = name
+    .toLowerCase()
+    .replace(/bass\s*-?\s*(guitar|gitarre)|e-bass/g, 'bass')
+    .replace(STRING_OF_FRETTED, '');
+  return [...new Set(NAME_RULES.filter(([re]) => re.test(n)).map(([, kind]) => kind))];
 }
+
+const isChoirProgram = (program: number | null) =>
+  program !== null && program >= 52 && program <= 54;
+const isBassProgram = (program: number | null) =>
+  program !== null && program >= 32 && program <= 39;
+
+/**
+ * Whether a part named "Bass" is the lowest voice of a choir. Lyrics alone do not say so next to a
+ * bass program: a MIDI file with a single track puts its lyrics on every part.
+ */
+const isBassVoice = (name: string, program: number | null, hasLyrics: boolean) =>
+  !BASS_INSTRUMENT.test(name.toLowerCase()) &&
+  (isChoirProgram(program) || (hasLyrics && !isBassProgram(program)));
 
 /** Best guess of the instrument family from part name, GM program and content. */
 export function guessInstrument(
@@ -109,13 +139,14 @@ export function guessInstrument(
 ): InstrumentKind {
   if (isDrum) return 'drums';
   const [named] = instrumentsInName(name);
+  if (named === 'bass' && isBassVoice(name, program, hasLyrics)) return 'vocals';
   if (named) return named;
   if (hasLyrics) return 'vocals';
   if (program !== null) {
     if (program <= 23) return 'keyboard';
     if (program <= 31) return 'guitar';
-    if (program <= 39) return 'bass';
-    if (program >= 52 && program <= 54) return 'vocals';
+    if (isBassProgram(program)) return 'bass';
+    if (isChoirProgram(program)) return 'vocals';
   }
   return 'melody';
 }
