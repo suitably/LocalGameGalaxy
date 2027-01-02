@@ -156,6 +156,20 @@ describe('playOrder', () => {
       expect(played(start(), last(1), own([1]), last(2), plain())).toEqual([1, 2, 3, 3, 1, 4, 5]);
     });
 
+    it('plays two repeats in a row inside the first ending', () => {
+      expect(played(start(), own([1]), own([1]), back([1]), last(2), plain())).toEqual([
+        1, 2, 2, 3, 3, 4, 1, 5, 6,
+      ]);
+    });
+
+    it('goes on at the next repeat start when a first ending has no stop', () => {
+      const open = start({ endings: [1] });
+      // bar 3 still counts as the first ending, so it is left out like before #2691
+      expect(played(start(), back([1]), last(1), open, back([1]), open, back([1]))).toEqual([
+        1, 2, 1, 4, 5, 6, 7,
+      ]);
+    });
+
     it('still starts a new section at a first ending with a repeat start', () => {
       const order = [1, 2, 1, 3, 4, 5, 6];
       expect(played(start(), back([1]), back([2]), own([1]), last(2), plain())).toEqual(order);

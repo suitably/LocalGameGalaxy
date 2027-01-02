@@ -92,11 +92,9 @@ type PlayBar = Pick<BarInfo, 'forward' | 'backward' | 'times' | 'endings' | 'nav
 const sameEndings = (a: number[] | null, b: number[] | null) =>
   !!a && !!b && a.length === b.length && a.every((n, k) => n === b[k]);
 
-/** First and last bar of the ending bracket that holds bar `i`. ":| |:" parts two first endings. */
-function bracketOf(bars: PlayBar[], i: number): [from: number, to: number] {
-  const joined = (k: number) =>
-    sameEndings(bars[k]?.endings ?? null, bars[k + 1]?.endings ?? null) &&
-    !(bars[k].backward && bars[k + 1].forward && bars[k].endings?.includes(1));
+/** First and last bar of the neighbouring bars with the same ending numbers as bar `i`. */
+function sameEndingRun(bars: PlayBar[], i: number): [from: number, to: number] {
+  const joined = (k: number) => sameEndings(bars[k]?.endings ?? null, bars[k + 1]?.endings ?? null);
   let from = i;
   let to = i;
   while (joined(from - 1)) from--;
@@ -104,18 +102,42 @@ function bracketOf(bars: PlayBar[], i: number): [from: number, to: number] {
   return [from, to];
 }
 
+/** Bar from `from` to `to` whose repeat sign closes no repeat started there, -1 without one. */
+function outerRepeatSign(bars: PlayBar[], from: number, to: number): number {
+  let open = false;
+  for (let j = from; j <= to; j++) {
+    if (bars[j].forward) open = true;
+    if (!bars[j].backward) continue;
+    if (!open) return j;
+    open = false;
+  }
+  return -1;
+}
+
+/**
+ * First and last bar of the ending bracket that holds bar `i`. A first ending is over at the sign
+ * that repeats the section around it: bars after it with the same number belong to a next first
+ * ending (":| |:") or to an ending without a stop.
+ */
+function bracketOf(bars: PlayBar[], i: number): [from: number, to: number] {
+  const [from, to] = sameEndingRun(bars, i);
+  const sign = bars[i].endings?.includes(1) ? outerRepeatSign(bars, from, to) : -1;
+  if (sign < 0) return [from, to];
+  return i <= sign ? [from, sign] : [sign + 1, to];
+}
+
 /**
  * True when the repeat start of bar `i` lies inside an ending of the section around it
  * ("[2. |: … :|"). A repeat start at a first ending opens a new section instead, unless its
- * bracket began before it or repeats back once more than it starts.
+ * bracket began before it or also has the sign that repeats the section around it.
  */
 function startsInsideEnding(bars: PlayBar[], i: number): boolean {
   const { forward, endings } = bars[i];
   if (!forward || !endings) return false;
-  const [from, to] = bracketOf(bars, i);
-  if (!endings.includes(1) || from < i) return true;
-  const bracket = bars.slice(i, to + 1);
-  return bracket.filter((b) => b.backward).length > bracket.filter((b) => b.forward).length;
+  if (!endings.includes(1)) return true;
+  const [from, to] = sameEndingRun(bars, i);
+  const sign = outerRepeatSign(bars, from, to);
+  return sign < 0 ? from < i : i <= sign;
 }
 
 /** True when the repeat start of bar `i` opens a section of its own. */
