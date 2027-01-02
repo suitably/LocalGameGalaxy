@@ -102,6 +102,22 @@ test('lyrics: what is compared and what is taken', async (t) => {
     assert.strictEqual(crlf.split('\r\n').length, crlf.split('\n').length);
   });
 
+  await t.test('the name of a third singer comes with the lyrics (#2686)', () => {
+    for (const name of ['#P3:Cleo', '#DUETSINGERP3:Cleo']) {
+      const trio = theirs.replace('#BPM', `${name}\n#BPM`);
+      assert.notStrictEqual(lyricsKey(trio), lyricsKey(theirs));
+      const taken = takeLyrics(trio, ours);
+      assert.ok(taken.split('\n').includes(name));
+      assert.strictEqual(lyricsKey(taken), lyricsKey(trio));
+      assert.ok(!takeLyrics(theirs, taken).includes('Cleo'));
+    }
+    // hosts of different versions compare keys: one without these headers must not change
+    assert.strictEqual(
+      lyricsKey(ours),
+      'd1f1a52c2e32ac3d567ad548bb2c87f1073167f48f5dc929bd0ac516a13776b8',
+    );
+  });
+
   await t.test('candidates are songs both have by id with other lyrics', () => {
     const song = (id, txtContent) => ({ id, karaoke: true, txtPath: `/s/${id}.txt`, txtContent });
     const item = (id, txt) => ({ kind: 'song', id, lyrics: lyricsOf(txt, 1) });

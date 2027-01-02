@@ -119,7 +119,7 @@ export interface UltraStarTrack {
 export interface UltraStarSong {
   headers: Record<string, string>; // upper-cased #KEY: value
   notes: UltraStarNote[]; // @deprecated → tracks[0].notes
-  tracks: UltraStarTrack[]; // duets have two
+  tracks: UltraStarTrack[]; // duets have two; `P 3` lines are in both (#2686)
   bpm: number; // default 120
   gap: number; // ms, default 0
 }

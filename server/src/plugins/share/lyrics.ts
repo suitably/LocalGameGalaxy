@@ -31,6 +31,12 @@ const LYRICS_HEADERS = [
   'DUETSINGERP2',
 ];
 
+/**
+ * A name of a third singer makes `P 3` lines theirs instead of both singers' (#2686). They count in
+ * the key only when set, so that every other song keeps the key an older host makes of it.
+ */
+const THIRD_SINGER_HEADERS = ['P3', 'DUETSINGERP3'];
+
 const linesOf = (txt: string): string[] =>
   txt
     .replace(/^\uFEFF/, '')
@@ -43,6 +49,10 @@ export function lyricsKey(txt: string): string {
   const lines = linesOf(txt);
   const plain = lines.join('\n');
   const values = LYRICS_HEADERS.map((name) => headerValue(plain, name).replace(',', '.'));
+  for (const name of THIRD_SINGER_HEADERS) {
+    const value = headerValue(plain, name);
+    if (value) values.push(`${name}:${value}`);
+  }
   const body = lines.filter((l) => !isHeader(l) && l.trim()).map((l) => l.trimEnd());
   return crypto
     .createHash('sha256')
@@ -78,7 +88,10 @@ export function takeLyrics(theirs: string, ours: string): string {
     ...linesOf(theirs).filter((l) => !isHeader(l)),
   ].join('\n');
   const headers = Object.fromEntries(
-    [...LYRICS_HEADERS, AI_SYNC_HEADER].map((name) => [name, headerValue(source, name) || null]),
+    [...LYRICS_HEADERS, ...THIRD_SINGER_HEADERS, AI_SYNC_HEADER].map((name) => [
+      name,
+      headerValue(source, name) || null,
+    ]),
   );
   const result = setHeaders(merged, headers);
   return ours.includes('\r\n') ? result.replace(/\n/g, '\r\n') : result;
