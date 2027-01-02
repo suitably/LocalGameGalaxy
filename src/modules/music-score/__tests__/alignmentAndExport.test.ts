@@ -5,7 +5,14 @@ import { refineMarksWithOnsets } from '../onsets';
 import { applyBarMarksToMusicXml, barTemposFromMarks, readAudioOffset } from '../tempoExport';
 import { parseMusicXml } from '../musicXml';
 import { createAudioMap, beatToSec, firstRecordedBeat } from '../timing';
-import { assignTab, drumLaneOf, guessInstrument, STRING_TUNINGS, topLine } from '../instruments';
+import {
+  assignTab,
+  drumLaneOf,
+  guessInstrument,
+  instrumentsInName,
+  STRING_TUNINGS,
+  topLine,
+} from '../instruments';
 import type { BarMark, ScoreSong } from '../types';
 import { REPEAT_SCORE, parseXml, serializeXml } from './fixtures';
 
@@ -147,6 +154,46 @@ describe('instruments', () => {
     expect(guessInstrument('Track 1', 26, false, false)).toBe('guitar');
     expect(guessInstrument('Track 2', null, false, true)).toBe('vocals');
     expect(guessInstrument('Anything', null, true, false)).toBe('drums');
+  });
+
+  it.each([
+    // name, program, lyrics, family (#2685)
+    ['Bass', 52, true, 'vocals'],
+    ['Bass', 52, false, 'vocals'],
+    ['Bass 2', null, true, 'vocals'],
+    ['Tenor/Bass', 0, true, 'vocals'],
+    ['Bassoon', 70, false, 'melody'],
+    ['Kontrafagott', 70, false, 'melody'],
+    ['Bass Trombone', 57, false, 'melody'],
+    ['Harpsichord', 6, false, 'keyboard'],
+    ['Clavichord', 7, false, 'keyboard'],
+    ['Cembalo', null, false, 'keyboard'],
+    ['Spinet', null, false, 'keyboard'],
+    ['7-string Electric Guitar', 27, false, 'guitar'],
+    ['12-string Guitar', 25, false, 'guitar'],
+    ['Guitar (7-string)', 27, false, 'guitar'],
+    ['5-string Bass', 33, false, 'bass'],
+    ['Chords', 25, false, 'guitar'],
+    // instruments stay instruments, also where a one-track MIDI file puts its lyrics on every part
+    ['Bass', 33, true, 'bass'],
+    ['Bass Guitar', null, true, 'bass'],
+    ['E-Bass', 52, true, 'bass'],
+    ['Double Bass', null, true, 'bass'],
+    ['Strings', 48, false, 'melody'],
+    ['Kinderchor', null, false, 'vocals'],
+    ['Chor 1', null, false, 'vocals'],
+    ['Chorus', null, false, 'vocals'],
+  ] as const)('guesses "%s" (program %s, lyrics %s) as %s', (name, program, lyrics, kind) => {
+    expect(guessInstrument(name, program, false, lyrics)).toBe(kind);
+  });
+
+  it('finds only the families a name really mentions', () => {
+    expect(instrumentsInName('Bassoon')).toEqual(['melody']);
+    expect(instrumentsInName('Harpsichord')).toEqual(['keyboard']);
+    expect(instrumentsInName('7 string electric guitar')).toEqual(['guitar']);
+    expect(instrumentsInName('String Quartet & Guitar')).toEqual(['guitar', 'melody']);
+    expect(instrumentsInName('Flute and Strings')).toEqual(['melody']);
+    expect(instrumentsInName('Piano Vocal')).toEqual(['vocals', 'keyboard']);
   });
 
   it('maps GM drum keys to lanes', () => {
