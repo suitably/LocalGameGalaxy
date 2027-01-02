@@ -93,7 +93,7 @@ knip dead-code ratchet; baseline `deadcode-baselines.json`. Lower it with `-- --
 
 ### `check-coverage.mjs`
 
-Line-coverage ratchet for `src/**/logic/`; baseline `coverage-baselines.json`. `-- --update` rewrites it from the last coverage run.
+Line-coverage ratchet for `src/**/logic/`, `src/lib/` and `src/modules/`; baseline `coverage-baselines.json`. `-- --update` rewrites it from the last coverage run.
 
 - **Execution**:
   ```bash
@@ -161,15 +161,15 @@ Sums tokens and estimated list-price cost of a Claude Code session from its loca
 
 ## 3. Manual tools and browser runs
 
-None of these is part of the CI gates.
+Four of the browser runs are part of the CI gates, the rest is manual.
 
 ### `e2e/`
 
-Manual Playwright runs: multiplayer pairing, app update, offline hosting, room listener. Scripts and requirements: [e2e/README.md](e2e/README.md).
+Playwright runs. CI runs the smoke test, offline hosting, the security headers and the app update; multiplayer pairing and the room listener are manual. Scripts and requirements: [e2e/README.md](e2e/README.md).
 
 - **Execution**:
   ```bash
-  npm run e2e:multiplayer      # also e2e:app-update, e2e:offline-host, e2e:room-listener
+  npm run e2e:multiplayer      # also e2e:smoke, e2e:csp, e2e:app-update, e2e:offline-host, e2e:room-listener
   ```
 
 ### `perf/tabletop-800-widgets.mjs`

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * A new build while the app is open (#1456), with the real service worker. Not part of the CI gates.
+ * A new build while the app is open (#1456), with the real service worker. Runs in the CI job
+ * `e2e-smoke`.
  *
  *   npm run build && npm run e2e:app-update
  *
