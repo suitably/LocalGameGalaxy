@@ -65,6 +65,15 @@ describe('Knister Scoring Logic', () => {
     expect(res.type).toBe('straight_without_seven');
   });
 
+  it.each([
+    { line: [9, 5, 7, 6, 8], type: 'straight_with_seven', points: 8 },
+    { line: [11, 7, 10, 8, 9], type: 'straight_with_seven', points: 8 },
+    { line: [4, 2, 6, 3, 5], type: 'straight_without_seven', points: 12 },
+    { line: [12, 8, 10, 9, 11], type: 'straight_without_seven', points: 12 },
+  ])('evaluates the straight $line in mixed order as $points points', ({ line, type, points }) => {
+    expect(evaluateLine(line)).toMatchObject({ type, points });
+  });
+
   it('correctly calculates total score with double diagonal bonus', () => {
     const grid = createEmptyGrid();
     // Fill main diagonal with five 7s (10 points -> doubles to 20)
@@ -77,7 +86,7 @@ describe('Knister Scoring Logic', () => {
     grid[3][1] = 8;
     grid[4][0] = 8;
 
-    // Fill remaining cells with distinct values to have 0 other combos
+    // The remaining cells give two rows points and the columns none
     grid[0][1] = 2;
     grid[0][2] = 3;
     grid[0][3] = 4;
@@ -98,7 +107,25 @@ describe('Knister Scoring Logic', () => {
     const scores = calculateBoardScores(grid);
     expect(scores.mainDiag.points).toBe(10); // 5 of a kind
     expect(scores.antiDiag.points).toBe(6); // 4 of a kind (four 8s + one 7)
-    // Diagonals double: 10*2 + 6*2 = 32 points
-    expect(scores.totalScore).toBeGreaterThanOrEqual(32);
+    // Two rows are a straight with 7
+    expect(scores.rows.map((r) => r.points)).toEqual([0, 8, 0, 0, 8]);
+    expect(scores.cols.map((c) => c.points)).toEqual([0, 0, 0, 0, 0]);
+    // Rows 8 + 8, diagonals double: 10*2 + 6*2
+    expect(scores.totalScore).toBe(48);
+  });
+
+  it('adds the columns to the total', () => {
+    // Column 1 five 2s (10), column 2 a straight without 7 (12), nothing anywhere else
+    const scores = calculateBoardScores([
+      [2, 12, 4, 6, 11],
+      [2, 8, 5, 10, 12],
+      [2, 10, 7, 11, 3],
+      [2, 9, 11, 4, 8],
+      [2, 11, 9, 3, 5],
+    ]);
+    expect(scores.cols.map((c) => c.points)).toEqual([10, 12, 0, 0, 0]);
+    expect(scores.rows.map((r) => r.points)).toEqual([0, 0, 0, 0, 0]);
+    expect([scores.mainDiag.points, scores.antiDiag.points]).toEqual([0, 0]);
+    expect(scores.totalScore).toBe(22);
   });
 });
