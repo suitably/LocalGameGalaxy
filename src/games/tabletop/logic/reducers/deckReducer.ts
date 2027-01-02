@@ -3,9 +3,8 @@
  */
 import { shuffled } from '../rng';
 import type { TabletopWidget, CardWidget, DeckWidget, HolderWidget } from '../types';
-import { applyLayout, layoutHolderChildren } from '../holderLayout';
 import { isHandHolderWidget } from '../handHolder';
-import { removeFromHolderAndUpdateHand } from './holderMembership';
+import { addDrawnToHolder, removeFromHolderAndUpdateHand } from './holderMembership';
 import { removeFromDecks, setRemainingCards, withCardIds } from './deckMembership';
 import type { TabletopAction, TabletopGameState } from '../tabletopReducer';
 
@@ -122,11 +121,11 @@ export function deckReducer(state: TabletopGameState, action: DeckAction): Table
       const topZ = Math.max(0, ...Object.values(widgets).map((w) => w.zIndex || 0));
       const faceUp = position ? (action.payload.faceUp ?? true) : true;
       /** The drawn card outside its deck, on the side it shows. */
-      const place = (x: number, y: number, zIndex: number, parent?: string) => {
+      const place = (x: number, y: number, zIndex: number) => {
         if (!card) return;
         widgets[drawnCardId] = {
           ...card,
-          parent,
+          parent: undefined,
           x,
           y,
           inPile: false,
@@ -143,14 +142,8 @@ export function deckReducer(state: TabletopGameState, action: DeckAction): Table
         // Laid on the table, a card goes on top of what lies there (a layout overlaps in order).
         place(position.x, position.y, Math.max(DRAWN_Z, topZ + 1));
       } else if (holder) {
-        // The holder the card goes into: `childIds` and `parent` always change together.
-        const index = holder.childIds.length;
-        const filled = { ...holder, childIds: [...holder.childIds, drawnCardId] };
-        widgets[holder.id] = filled;
-        // Where the card starts in a holder without a layout (game board); a layout moves it.
-        const spread = Math.min(30, (holder.width - 40) / (index + 1));
-        place(holder.x + 10 + index * spread, holder.y + 10, topZ + 1, holder.id);
-        applyLayout(widgets, layoutHolderChildren(filled, widgets, drawnCardId), holder.id);
+        place(holder.x, holder.y, topZ);
+        addDrawnToHolder(widgets, holder, drawnCardId);
       } else {
         const { width, height } = state.game.table;
         place(

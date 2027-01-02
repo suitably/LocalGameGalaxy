@@ -3,102 +3,61 @@
  */
 import type { TabletopWidget, HolderWidget, BagWidget } from '../types';
 import type { TabletopAction, TabletopGameState } from '../tabletopReducer';
+import { addDrawnToHolder } from './holderMembership';
 import { localId } from '../../../../lib/secureRandom';
 
 export type BagAction = Extract<TabletopAction, { type: 'DRAW_FROM_BAG' }>;
 
+/** Takes the next piece out of `bag` (mutates the map); its id, undefined when the bag is empty. */
+function takePiece(
+  widgets: Record<string, TabletopWidget>,
+  bag: BagWidget,
+  spawnedId?: string,
+): string | undefined {
+  if (bag.isInfinite) {
+    if (!bag.templateWidget) return undefined;
+    const id = spawnedId || localId('tok');
+    const maxZ = Math.max(1, ...Object.values(widgets).map((w) => w.zIndex || 0));
+    widgets[id] = { ...bag.templateWidget, id, zIndex: maxZ + 1 };
+    return id;
+  }
+  const drawnId = bag.itemIds?.at(-1);
+  if (!drawnId) return undefined;
+  const itemIds = (bag.itemIds ?? []).filter((id) => id !== drawnId);
+  widgets[bag.id] = { ...bag, itemIds, itemCount: itemIds.length } as BagWidget;
+  return drawnId;
+}
+
 export function bagReducer(state: TabletopGameState, action: BagAction): TabletopGameState {
   switch (action.type) {
     case 'DRAW_FROM_BAG': {
-      const bagWidget = state.game.widgets[action.payload.bagId];
-      if (!bagWidget || bagWidget.type !== 'bag') return state;
-      const bag = bagWidget as BagWidget;
+      const { bagId, targetHolderId, position, spawnedId } = action.payload;
+      const bag = state.game.widgets[bagId];
+      if (!bag || bag.type !== 'bag') return state;
+
       const widgets: Record<string, TabletopWidget> = { ...state.game.widgets };
+      const pieceId = takePiece(widgets, bag as BagWidget, spawnedId);
+      if (!pieceId) return state;
 
-      if (bag.isInfinite && bag.templateWidget) {
-        const template = bag.templateWidget;
-        const spawnedId = action.payload.spawnedId || localId('tok');
-
-        let nextX = bag.x + bag.width + 16;
-        let nextY = bag.y;
-        const target = widgets[action.payload.targetHolderId ?? ''];
-
-        if (action.payload.position) {
-          nextX = action.payload.position.x;
-          nextY = action.payload.position.y;
-        } else if (target?.type === 'holder') {
-          const holder = target as HolderWidget;
-          const childIndex = holder.childIds?.length || 0;
-          widgets[holder.id] = {
-            ...holder,
-            childIds: [...(holder.childIds || []), spawnedId],
-          };
-          const spread = Math.min(30, (holder.width - 40) / Math.max(1, childIndex + 1));
-          nextX = holder.x + 10 + childIndex * spread;
-          nextY = holder.y + 10;
-        }
-
-        const maxZ = Math.max(1, ...Object.values(widgets).map((w) => w.zIndex || 0));
-
-        const cloned: TabletopWidget = {
-          ...template,
-          id: spawnedId,
-          x: nextX,
-          y: nextY,
-          zIndex: maxZ + 1,
+      // A bag may list an id whose widget is gone.
+      const piece = widgets[pieceId];
+      if (piece) {
+        widgets[pieceId] = {
+          ...piece,
+          parent: undefined,
+          x: position?.x ?? bag.x + bag.width + 16,
+          y: position?.y ?? bag.y,
           movable: true,
           pinned: false,
         };
-
-        widgets[spawnedId] = cloned;
-
-        return {
-          ...state,
-          game: {
-            ...state.game,
-            widgets,
-            updatedAt: Date.now(),
-          },
-        };
-      } else if (!bag.isInfinite && bag.itemIds && bag.itemIds.length > 0) {
-        const drawnId = bag.itemIds[bag.itemIds.length - 1];
-        const remainingItemIds = bag.itemIds.filter((id) => id !== drawnId);
-
-        widgets[bag.id] = {
-          ...bag,
-          itemIds: remainingItemIds,
-          itemCount: remainingItemIds.length,
-        };
-
-        let nextX = bag.x + bag.width + 16;
-        let nextY = bag.y;
-        if (action.payload.position) {
-          nextX = action.payload.position.x;
-          nextY = action.payload.position.y;
+        const target = position ? undefined : widgets[targetHolderId ?? ''];
+        // A holder that was in the bag itself does not go into itself.
+        if (target?.type === 'holder' && target.id !== pieceId) {
+          addDrawnToHolder(widgets, target as HolderWidget, pieceId);
         }
-
-        const item = widgets[drawnId];
-        if (item) {
-          widgets[drawnId] = {
-            ...item,
-            x: nextX,
-            y: nextY,
-            movable: true,
-            pinned: false,
-          };
-        }
-
-        return {
-          ...state,
-          game: {
-            ...state.game,
-            widgets,
-            updatedAt: Date.now(),
-          },
-        };
       }
 
-      return state;
+      return { ...state, game: { ...state.game, widgets, updatedAt: Date.now() } };
     }
   }
 }
