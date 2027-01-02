@@ -64,6 +64,18 @@ export function openPlayerAfter(players: KniffelPlayer[], from: number): number 
   return from;
 }
 
+/**
+ * Whose turn it is after a filled box was corrected: a correction is no entry of a turn, so it is
+ * the turn after the last real entry. That is the active player, unless somebody was switched back
+ * to (`SWITCH_PLAYER`) only for the correction.
+ */
+function turnAfterCorrection(state: KniffelState, players: KniffelPlayer[]): number {
+  const entry = state.moveHistory
+    .filter((move) => move.category !== 'kniffel_bonus' && move.previousScore === null)
+    .at(-1);
+  return entry ? openPlayerAfter(players, entry.playerIndex) : state.activePlayerIndex;
+}
+
 export function kniffelReducer(state: KniffelState, action: KniffelAction): KniffelState {
   switch (action.type) {
     case 'ROLL_DICE': {
@@ -117,10 +129,13 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
       const isOver = checkGameOver(newPlayers);
 
       // Auto-switch to the next player with an open box if game isn't over, unless it was just a
-      // bonus points addition
+      // bonus points addition or a correction
       let nextPlayerIndex = state.activePlayerIndex;
       if (!isOver && !isBonus) {
-        nextPlayerIndex = openPlayerAfter(newPlayers, state.activePlayerIndex);
+        nextPlayerIndex =
+          previousScore === null
+            ? openPlayerAfter(newPlayers, state.activePlayerIndex)
+            : turnAfterCorrection(state, newPlayers);
       }
 
       return {

@@ -68,6 +68,7 @@ Catalogue order = display order.
 **Dice games on one device** (`modules/pass-and-play`, #467 slice 4; players are set in each game's "Spieler" dialog)
 
 - New names alone keep the running game (`RENAME_PLAYERS`, `renameTable`); adding or removing a player starts a new one. Names can also be tapped: in Kniffel any player's name (the total below it gives that player the turn), in Knister the open tab, in Qwixx the chip of the open sheet (#1288).
+- Kniffel with the dice hidden: a filled box of the active column can be corrected (`SCORE_CATEGORY`). That is no entry of a turn: the turn stays, or goes back to who had it when a player was switched to only for the correction (`turnAfterCorrection`, derived from `moveHistory`, #2688).
 - Kniffel and Knister cover the screen when the turn moves on (`usePassAndPlayTurns`); local Knister keeps one roll for every player (`logic/knisterLocal.ts`).
 - Qwixx keeps a sheet per player (`logic/qwixxTable.ts`, `useQwixxLocalTable`, "<name> fertig"). The end is derived from the sheets with the rule of the party room (`isTableOver`), nothing is stored: a notice announces the last roll, the sheets stay open because the device does not know who has crossed it, and "Show result" brings the ranking (`QwixxTableEnd`). An entry taken back lets the game go on; the next end asks again (#2461).
 
