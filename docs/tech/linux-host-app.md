@@ -173,17 +173,17 @@ A failed run shows an `AdwBanner` with a "Start Again" button: "The server could
 
 ## 5. Run, test, build
 
-- From the source tree and tests: `linux/README.md`. Tests use a stand-in server (`linux/tests/fake_server.py`) on a real GLib main loop; CI job "Linux app tests" (`.github/workflows/linux-app.yml`, phosh-toolkit pinned to v0.27.0).
+- From the source tree and tests: `linux/README.md`. Tests use a stand-in server (`linux/tests/fake_server.py`) on a real GLib main loop; CI job "Linux app tests" (`.github/workflows/linux-app.yml`, phosh-toolkit pinned to v0.34.0).
 - `meson setup build linux && meson install -C build` installs the package, launcher, desktop file, metainfo and icon.
 - Design: libadwaita defaults; accent "Sun" `#ffc233` with `#17141c` text ([DESIGN.md](../../DESIGN.md)), set in `ludus/style.css`.
 
 ## 6. Flatpak
 
-`linux/de.nexumia.Ludus.yml` (GNOME runtime 51), built for x86_64 and aarch64 by the workflow "Linux app Flatpak" (`.github/workflows/linux-flatpak.yml`, phosh-toolkit's reusable workflow v0.27.0; runs when `linux/**`, `server/**` or `listener/**` changes). The bundles are workflow artifacts `de.nexumia.Ludus-<arch>`; published builds: §7.
+`linux/de.nexumia.Ludus.yml` (GNOME runtime 51), built for x86_64 and aarch64 by the workflow "Linux app Flatpak" (`.github/workflows/linux-flatpak.yml`, phosh-toolkit's reusable workflow v0.34.0; runs when `linux/**`, `server/**` or `listener/**` changes). The bundles are workflow artifacts `de.nexumia.Ludus-<arch>`; published builds: §7.
 
 | Module             | What it puts into the bundle                                                                                                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `phosh-toolkit`    | the shared Python package                                                                                                                                                                               |
+| `phosh-toolkit`    | the shared Python package, installed by the toolkit's own `scripts/install-lib.sh`, which knows the files of the package                                                                                |
 | `nodejs`           | Node 24 (official binaries); npm is removed after the build                                                                                                                                             |
 | `yt-dlp`           | yt-dlp and yt-dlp-ejs wheels; `/app/bin/yt-dlp` is `linux/flatpak/yt-dlp`, which adds `--js-runtimes node`, because yt-dlp enables only Deno by default. The build fails if the runtime has no `ffmpeg` |
 | `nexumia-server`   | `server/` built in the sandbox (`npm ci --offline`, `tsc`, production `node_modules`) to `/app/lib/nexumia-server`                                                                                      |
@@ -203,7 +203,7 @@ A failed run shows an `AdwBanner` with a "Start Again" button: "The server could
 The workflow "Linux app update check" (`.github/workflows/linux-update-check.yml`, Mondays and by hand) calls the toolkit's `update-check.yml`. It reads the `x-checker-data` blocks of the manifest and opens one pull request with the new URLs and checksums; a second job opens an issue when Flathub has a newer GNOME runtime.
 
 - **Token.** `RELEASE_TOKEN` is passed as `UPDATE_TOKEN`, so CI runs on the pull request. Without the secret the workflow falls back to `GITHUB_TOKEN`: the pull request then starts no workflow and needs the repository setting _Allow GitHub Actions to create and approve pull requests_.
-- **Reviewing the pull request.** Update the versions in [dependencies §5](dependencies.md#5-modules-bundled-in-the-linux-app-flatpak). The check "Changelog" asks for a `linux/changelog.d/` fragment (or the label `no-changelog`). A `phosh-toolkit` module update must move the workflows' pinned toolkit commit too. Check that `yt-dlp-ejs` is the version the new `yt-dlp` expects: the checker updates each on its own and the build installs with `--no-deps`.
+- **Reviewing the pull request.** Update the versions in [dependencies §5](dependencies.md#5-modules-bundled-in-the-linux-app-flatpak). The check "Changelog" asks for a `linux/changelog.d/` fragment (or the label `no-changelog`). A `phosh-toolkit` module update must move the toolkit commit pinned in the five workflows too (`linux-*.yml` and `changelog-release.yml`); `python3 ../phosh-toolkit/scripts/check_pins.py --strict linux/de.nexumia.Ludus.yml` says whether all agree. Check that `yt-dlp-ejs` is the version the new `yt-dlp` expects: the checker updates each on its own and the build installs with `--no-deps`.
 
 ## 7. Releases and the app repository
 
