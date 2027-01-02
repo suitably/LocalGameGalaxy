@@ -57,7 +57,7 @@ Install-free prechecks: stray artifacts and keystores in git, conflict markers, 
 
 ### `check-lint-budget.mjs`
 
-Per-file ESLint warning ratchet; baseline `lint-warning-baselines.json`. Lower it with `-- --update` ([coding-conventions](../docs/tech/coding-conventions.md#eslint-warning-budget)).
+Per-file ESLint ratchets: warnings (`lint-warning-baselines.json`) and the lines of files over the `max-lines` limit (`line-count-baselines.json`). Lower both with `-- --update` ([coding-conventions](../docs/tech/coding-conventions.md#eslint-warning-budget)).
 
 - **Execution**:
   ```bash
