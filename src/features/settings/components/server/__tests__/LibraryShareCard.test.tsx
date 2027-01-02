@@ -33,6 +33,9 @@ vi.mock('../../../../../lib/companion/libraryShareApi', () => ({
     discovery: vi.fn(() => Promise.reject(new Error('HTTP 404'))),
   },
 }));
+vi.mock('../../../../../lib/companion/autoSeparationApi', () => ({
+  autoSeparationApi: { status: vi.fn(() => Promise.reject(new Error('HTTP 404'))) },
+}));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const OLD_SOURCE = 'http://192.168.1.20:3000';
